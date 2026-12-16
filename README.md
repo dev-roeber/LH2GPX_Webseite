@@ -1,6 +1,6 @@
 # LH2GPX_Webseite
 
-Eigenständige statische Browser-App für Standortverläufe. Keine KI, keine Anmeldung, keine Upload-API. LH2GPX Web ist ein eigenständiges Produkt. Das 3D-Streckenlabor ist unter tour.html erreichbar.
+Eigenständige statische Browser-App für Standortverläufe. Keine KI, keine Upload-API. Anmeldung optional: Sie schaltet nur Funktionen frei, Standortdaten bleiben im Browser. LH2GPX Web ist ein eigenständiges Produkt. Das 3D-Streckenlabor ist unter tour.html erreichbar.
 
 ## Lokal starten
 
@@ -16,6 +16,22 @@ Mit Python 3 im Projektordner `python3 -m http.server 8080 --bind 127.0.0.1 --di
 
 6. **Visualisierungen.** WebGL-Globus mit schematischem Gradnetz und lokalen Trackstichproben; separates 3D-Streckenlabor mit WebGL-Geländemesh (Canvas-Fallback), Kamerafahrten und Höhenprofil. Aktivitätskalender, Aktivitätsring, Kennzahlen, Animationen und Hell-/Dunkel-/Systemdesign. Bewegungsreduktion wird berücksichtigt. Keine externe Globuskarte oder globale Geländetextur.
 7. **Datenexport und Sicherungen.** CSV-Statistik, GeoJSON, KML und Druckansicht für PDF. GeoJSON/KML sind nur ohne aktiven GPX-Schutz und nach Warnung verfügbar. Sammlungssicherung mit Tracks und Fotos, optional AES-GCM/PBKDF2-verschlüsselt; Wiederherstellung per Zusammenführen. Kein vollständiges Datenbankabbild: Einstellungen, PIN, laufende Aufnahmen und Importentwürfe sind nicht enthalten. Die aktive Browserdatenbank bleibt unverschlüsselt.
+
+## Design und 3D (ab 0.6.0)
+
+Designsystem „Gelände“ aus LH2GPX 2.0: Tokens in `dist/web.css` (Hell, Dunkel, System). `dist/ui.js` steuert Design-Umschalter, Navigation, Seitenübergänge, Zahlenanimation, Konto und die 3D-Karte. `dist/scene3d.js` zeichnet WebGL2-Reliefs der Strecken (stilisiert: gemessene Höhen prägen das Relief, sonst Rauschen; ohne WebGL2 ein 2D-Fallback). Der Kartenschalter „3D“ neigt und dreht die Karte; mit Online-Karte lädt er Höhenkacheln (Terrarium, Amazon S3) für Gelände und Schummerung. Die Karte startet immer in 2D.
+
+## Anmeldung und Freischaltungen
+
+`dist/login.html` ist die Login-Seite (E-Mail und Passwort, Google und Apple, sobald eingerichtet). `deploy/auth/lh2gpx_auth.py` ist ein eigenständiger Python-Dienst (nur Standardbibliothek; Apple benötigt zusätzlich `cryptography`) auf 127.0.0.1:8622. Er speichert keine Standortdaten, prüft scrypt-Passworthashes, bremst Fehlversuche, setzt ein signiertes HttpOnly-Cookie (30 Tage) und liefert unter `/auth/me` die freigeschalteten Funktionen des Kontos. In der App blendet `data-feature="…"` Elemente nur bei passender Freischaltung ein; aktuell ist keine Funktion gesperrt. Ohne laufenden Dienst bleibt die App unverändert nutzbar und zeigt keinen Konto-Knopf.
+
+Einrichtung auf devroeber (einmalig, erst nach Freigabe):
+1. `install -D -m 0755 deploy/auth/lh2gpx_auth.py /usr/local/libexec/lh2gpx-web/lh2gpx_auth.py` (root).
+2. `~/.config/lh2gpx-auth/config.json` nach `deploy/auth/config.example.json` anlegen, Modus 0600. Werte mit `python3 lh2gpx_auth.py secret` und `python3 lh2gpx_auth.py hash` erzeugen.
+3. `deploy/auth/lh2gpx-auth.service` nach `~/.config/systemd/user/` kopieren, `systemctl --user enable --now lh2gpx-auth`.
+4. `sudo bash deploy/auth/apply-caddy-auth.sh` leitet `/auth/*` an den Dienst (Backup, Validierung, Smoke-Test, Rückfall).
+
+Google: OAuth-Client (Web) mit Weiterleitung `https://lh2gpx.devroeber.de/auth/oidc/google/callback`. Apple: Services-ID, Schlüssel (.p8), Team-ID, Rückleitung `…/auth/oidc/apple/callback`. OIDC-Konten müssen unter `allowed_emails` stehen. Bezahlte Freischaltungen sind vorbereitet (Funktionsliste pro Konto), ein Zahlungsanbieter ist noch nicht angebunden.
 
 ## Daten und Grenzen
 

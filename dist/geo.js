@@ -124,20 +124,23 @@ function cluster(){
 }
 map.on('moveend',cluster)
 function profile(cv,pts,line){
- const g=cv.getContext('2d');cv.width=900;cv.height=132
+ // Match the canvas to its CSS box: a fixed 900×132 bitmap was squeezed
+ // non-uniformly on phones (text ~7 px, line ~1 px).
+ const box=cv.getBoundingClientRect(),dpr=Math.min(3,devicePixelRatio||1),W=Math.round((box.width||300)*dpr),H=Math.round((box.height||59)*dpr)
+ const g=cv.getContext('2d');cv.width=W;cv.height=H
  let lo=Infinity,hi=-Infinity
  for(let p of pts)if(p[3]!=null){lo=Math.min(lo,p[3]);hi=Math.max(hi,p[3])}
- if(lo===Infinity){g.font='28px sans-serif';g.fillStyle='#567566';g.fillText('Keine gemessenen Höhen',14,84);return}
+ if(lo===Infinity){g.font='600 '+Math.round(12*dpr)+'px DM,system-ui,sans-serif';g.fillStyle='#7f9a8b';g.textBaseline='middle';g.fillText('Keine Höhendaten',10*dpr,H/2-8*dpr);return}
  let split=true,last=-2
  g.beginPath()
  pts.forEach((p,i)=>{
   if(i&&Engine.gap(pts[i-1],p))split=true
   if(p[3]==null){split=true;return}
-  const x=900*(line.timed?(p[2]-pts[0][2])/line.duration:i/(pts.length-1))
+  const x=W*(line.timed?(p[2]-pts[0][2])/line.duration:i/(pts.length-1))
   if(!split&&x-last<.5)return
-  g[split?'moveTo':'lineTo'](x,115-98*(p[3]-lo)/(hi-lo||1));split=false;last=x
+  g[split?'moveTo':'lineTo'](x,H*.87-H*.74*(p[3]-lo)/(hi-lo||1));split=false;last=x
  })
- g.strokeStyle='#379960';g.lineWidth=5;g.stroke()
+ g.strokeStyle='#379960';g.lineWidth=2*dpr;g.lineJoin='round';g.stroke()
 }
 function setupReplay(r){
  replay=r;series=Engine.timeline(r.pts)
@@ -151,9 +154,9 @@ function setupReplay(r){
 function seek(f){
  percent=f;const {p,hole,time,m}=series.at(f)
  if(p)setMarker(nearMap(p));else clearMarker()
- $('#seek').value=Math.round(f*1000)
+ $('#seek').value=Math.round(f*1000);$('#seek').parentNode.style.setProperty('--p',(f*100).toFixed(2)+'%')
  $('#elapsed').textContent=dist(m)+' / '+dist(series.d.at(-1))
- $('#alt').textContent=(hole?'GPS-Lücke · ':p?.[3]!=null?num(p[3],0)+' m · ':'')+(series.timed?new Date(time??p[2]).toISOString().slice(11,19)+' UTC':'Simulation')
+ $('#alt').textContent=(hole?'GPS-Lücke · ':p?.[3]!=null?num(p[3],0)+' m · ':'')+(series.timed?new Date(time??p[2]).toLocaleTimeString('de-DE',{timeZoneName:'short'}):'Simulation')
 }
 $('#seek').oninput=e=>{stop();seek(e.target.value/1000)}
 $('#speed').onclick=e=>{rate=rate>=4096?1:rate*2;e.currentTarget.textContent=num(rate)+'×'}
