@@ -6,9 +6,14 @@ const loadRoute=async r=>r?.packed?{...r,pts:(await get(r.id,'geometry'))??(()=>
 async function cachedDays(list){
  if(!db||!records.length)return C.summary(list).map(d=>({...d,...Engine.summarize(d.items.map(Engine.metrics))}))
  const byDay=new Map(),old=new Map((await readAll('stats')).map(d=>[d.day,d])),changed=[],out=[]
- for(let r of list){if(!byDay.has(r.day))byDay.set(r.day,[]);byDay.get(r.day).push(r)}
+ const zone=cfg.timezone==='local'?Intl.DateTimeFormat().resolvedOptions().timeZone:'UTC'
+ for(let r of list){
+  const first=Engine.calendarDay(r.start,zone),last=Engine.calendarDay(r.end,zone)
+  const rows=r.kind==='track'&&first!==last&&first!=='Undatiert'&&last!=='Undatiert'?Engine.splitTrack(await loadRoute(r),zone):[{...r,day:first}]
+  for(const row of rows){if(!byDay.has(row.day))byDay.set(row.day,[]);byDay.get(row.day).push(row)}
+ }
  for(let [day,items] of byDay){
-  const key='4/'+items.map(r=>r.id).join('/'),cache=old.get(day)
+  const key='6/'+zone+'/'+items.map(r=>r.id).join('/'),cache=old.get(day)
   let d=cache?.key===key?cache:{...Engine.summarize(items.map(r=>r.count?r:Engine.metrics(r))),key}
   if(d!==cache)changed.push(d)
   old.delete(day);out.push({...d,items})
@@ -19,19 +24,20 @@ async function cachedDays(list){
 function summaryRow(r){
  if(r.pts.length<=256)return r
  const jump=Math.ceil((r.pts.length-1)/200),pts=[]
- for(let i=0;i<r.pts.length;i++)if(i%jump===0||i===r.pts.length-1||i&&Engine.gap(r.pts[i-1],r.pts[i]))pts.push(r.pts[i])
- return {...r,packed:true,pts}
+ for(let i=0;i<r.pts.length;i++)if(i%jump===0||i===r.pts.length-1||i&&Engine.gap(r.pts[i-1],r.pts[i])||i+1<r.pts.length&&Engine.gap(r.pts[i],r.pts[i+1]))pts.push(r.pts[i])
+ const preview=Engine.spans(r.pts).map(part=>part.filter((_,i)=>i%jump===0||i===part.length-1))
+ return {...r,packed:true,pts,preview}
 }
 const keys=n=>tx(n,false,o=>o(n).getAllKeys())
 function busy(on){working=on;$('#close').disabled=on;modal.oncancel=e=>{if(working)e.preventDefault()}}
 const elapsed=ms=>Math.round(ms/1000)+' s'
 function diagnostics(job){
- return '<div class="facts">'+[['Dateien',job.i+' / '+job.files.length],['Punkte',num(job.points)],['Einträge',num(job.count)],['Neu',num(job.fresh)],['Duplikate',num(job.duplicates)],['Ähnlich',num(job.similar)],['Zeitlücken',num(job.holes)],['Auffälligkeiten',num(job.flags)],['Metadaten',num(job.meta)],['Unbekannt',num(job.ignored)]].map(([k,v])=>'<span>'+k+'<b>'+v+'</b></span>').join('')+'</div><small>'+esc(job.status)+' · '+elapsed(job.ms)+' · '+num(job.bytes/1048576)+' MiB</small>'+
+ return '<div class="facts">'+[['Dateien',job.i+' / '+job.files.length],['Punkte',num(job.points)],['Punkte/s',num(job.ms>0?job.points/(job.ms/1000):0,0)],['Einträge',num(job.count)],['Neu',num(job.fresh)],['Duplikate',num(job.duplicates)],['Ähnlich',num(job.similar)],['Zeitlücken',num(job.holes)],['Auffälligkeiten',num(job.flags)],['Metadaten',num(job.meta)],['Unbekannt',num(job.ignored)]].map(([k,v])=>'<span>'+k+'<b>'+v+'</b></span>').join('')+'</div><small>'+esc(job.status)+' · '+elapsed(job.ms)+' · '+num(job.bytes/1048576)+' MiB</small>'+
  (job.problem?'<p class="error">'+esc(job.problem)+'</p>':'')+(job.signatures.length?'<p>Unbekannte Felder: '+esc(job.signatures.join(' · '))+'</p>':'')
 }
 async function importDialog(){
  const job=await get('job','journal'),legacy=await get('pendingInfo')
- show('Daten importieren','<div id="progress"></div><div id="chooser" '+(job||legacy?'hidden':'')+'><div class="drop" id="drop"><h3>Google-Zeitachse oder GPX</h3><p>JSON, Takeout-ZIP oder GPX. Mehrfachauswahl möglich.</p><input id="files" type="file" multiple hidden accept=".gpx,.json,.zip"><button id="choose" class="primary">Dateien wählen</button></div><p>Für die Wiederaufnahme verbleiben die Originaldateien bis zum Abschluss oder Verwerfen lokal im Browser. Während der Prüfung kannst du pausieren.</p><a href="entdecken.html#anleitung">Anleitung zum Google-Export</a></div>')
+ show('Daten importieren','<div id="progress"></div><div id="chooser" '+(job||legacy?'hidden':'')+'><div class="drop" id="drop"><h3>Google-Zeitachse oder GPX</h3><p>JSON, Takeout-ZIP oder GPX. Mehrfachauswahl möglich.</p><input id="files" type="file" multiple hidden accept=".gpx,.json,.zip"><button id="choose" class="primary">Dateien wählen</button></div><p>Für die Wiederaufnahme verbleiben die Originaldateien bis zum Abschluss oder Verwerfen lokal im Browser. Während der Prüfung kannst du pausieren.</p><a href="./#mehr">Anleitung zum Google-Export</a></div>')
  $('#choose').onclick=()=>$('#files').click();$('#files').onchange=e=>prepare([...e.target.files])
  let drop=$('#drop')
  drop.ondragover=e=>{e.preventDefault();drop.classList.add('drag')};drop.ondragleave=()=>drop.classList.remove('drag');drop.ondrop=e=>{e.preventDefault();drop.classList.remove('drag');prepare([...e.dataTransfer.files])}
@@ -133,7 +139,8 @@ async function resumeImport(job){
  return navigator.locks?navigator.locks.request('lh2gpx-import',{ifAvailable:true},task):task(true)
 }
 function staged(job){
- $('#progress').innerHTML='<section class="stack"><h3>'+(job.ready?'Importvorschau':'Import fortsetzen')+'</h3>'+(job.legacy?'<p>Gesicherte Vorschau der Vorversion</p>':diagnostics(job))+(job.ready?'<p>Ähnliche Einträge bleiben erhalten. Exakte Duplikate werden beim Zusammenführen ausgelassen.</p><button class="primary" id="merge">Zusammenführen</button><button id="replace">Sammlung ersetzen</button>':'<p>Ab dem letzten Prüfpunkt. Die aktuelle Datei wird erneut gelesen, bereits gesicherte Einträge werden übersprungen.</p><button id="resume" class="primary">Fortsetzen</button>')+'<button id="discard">Vorschau verwerfen</button></section>'
+ $('#progress').innerHTML='<section class="stack"><h3>'+(job.ready?'Importvorschau':'Import fortsetzen')+'</h3>'+(job.legacy?'<p>Gesicherte Vorschau der Vorversion</p>':diagnostics(job))+(job.ready?'<p>Ähnliche Einträge bleiben erhalten. Exakte Duplikate werden beim Zusammenführen ausgelassen.</p><button class="primary" id="merge">Zusammenführen</button><button id="replace">Sammlung ersetzen</button>':'<p>Ab dem letzten Prüfpunkt. Die aktuelle Datei wird erneut gelesen, bereits gesicherte Einträge werden übersprungen.</p><button id="resume" class="primary">Fortsetzen</button>')+'<button id="diagExport">Diagnose als JSON</button><button id="discard">Vorschau verwerfen</button></section>'
+ if($('#diagExport'))$('#diagExport').onclick=()=>extraJSON({...job,files:job.files.length,signatures:job.signatures},'LH2GPX-Importdiagnose.json')
  if($('#resume'))$('#resume').onclick=()=>resumeImport(job)
  async function commit(mode){
   if(working)return

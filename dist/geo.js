@@ -41,19 +41,20 @@ async function drawMap(fit=true){
  const budget=device().budget,per=Math.max(2,Math.floor(budget/Math.max(1,active.length)))
  let tick=performance.now()
  for(const r of active){
-  const full=r===selected&&!$('#player').hidden?replay:await loadRoute(r)
+  const full=r===selected&&!$('#player').hidden?replay:heat||r.packed&&!r.preview?await loadRoute(r):r
   if(epoch!==revisionMap)return
   const picked=r===selected,pts=full.pts,step=Math.max(1,Math.ceil(pts.length/(picked?8000:per)))
   if(heat)heatRows.push({pts:pts.filter((_,i)=>!(i%step)),step})
   if(r.kind==='visit'||pts.length===1){visits.push(r);continue}
   const lines=[]
-  for(const part of Engine.spans(r.kind==='activity'?pts.map(latlon):pts,origin)){
+  const spans=full.packed&&full.preview?full.preview.map(seg=>seg.map(nearMap)):Engine.spans(r.kind==='activity'?pts.map(latlon):pts,origin)
+  for(const part of spans){
    if(part.length===1){if(picked)L.circleMarker(part[0],{radius:3}).addTo(layers);continue}
    const simple=part.filter((_,i)=>i%step===0||i===part.length-1)
    lines.push(simple)
   }
   if(lines.length){
-   const opts={weight:picked?5:3,color:picked?'#0c6341':'#4379a3',opacity:heat?.2:picked?1:.7,dashArray:r.kind==='activity'?'6 8':null,smoothFactor:picked?.6:1.6}
+   const opts={weight:picked?5:3,color:picked?'#0c6341':cfg.trackColor||'#4379a3',opacity:heat?.2:picked?1:.7,dashArray:r.kind==='activity'?'6 8':null,smoothFactor:picked?.6:1.6}
    if(picked)L.polyline(lines,{...opts,weight:9,color:'#fff',interactive:false}).addTo(layers)
    L.polyline(lines,opts).on('click',()=>pick(r)).addTo(layers)
   }
@@ -133,4 +134,4 @@ $('#seek').oninput=e=>{stop();seek(e.target.value/1000)}
 $('#speed').onclick=e=>{rate=rate>=4096?1:rate*2;e.currentTarget.textContent=num(rate)+'×'}
 $('#play').onclick=()=>{if(playing)return stop();playing=true;if(percent>=1)seek(0);$('#play').innerHTML=icon('pause');$('#play').setAttribute('aria-label','Pause')
  let prev=performance.now();function frame(now){if(!playing)return;seek(Math.min(1,percent+Math.min(now-prev,120)*rate/series.duration));prev=now;if(percent<1)timer=requestAnimationFrame(frame);else stop()}timer=requestAnimationFrame(frame)}
-$('#open3').onclick=async()=>{const out=C.exportXML([replay]);if(out.xml.length>8e6)return say('3D-Vorschau bis 8 MB.');await put('track',{time:Date.now(),xml:out.xml},'bridge');location.href='entdecken.html?track=local#tour'}
+$('#open3').onclick=async()=>{const out=C.exportXML([replay]);if(out.xml.length>8e6)return say('3D-Vorschau bis 8 MB.');await put('track',{time:Date.now(),xml:out.xml},'bridge');location.href='tour.html?track=local#tour'}
