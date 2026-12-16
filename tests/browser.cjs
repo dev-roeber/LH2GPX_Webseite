@@ -30,8 +30,10 @@ const server=createServer(async(req,res)=>{
   assert.equal(await page.locator('html').getAttribute('data-theme'),'dark')
   await page.locator('header [data-action="import"]').click()
   const rows=[{latitudeE7:530000000,longitudeE7:80000000,timestampMs:'1760000000000'},{latitudeE7:530000010,longitudeE7:80000010,timestampMs:'1760000002000'}]
-  await page.locator('#files').setInputFiles({name:'Records.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({locations:rows}))})
-  await page.locator('#merge').waitFor({timeout:20000});await page.locator('#merge').click()
+  await page.locator('#files').setInputFiles({name:'Records.json',mimeType:'application/json',buffer:Buffer.concat([Buffer.alloc(4*1024*1024-20,32),Buffer.from(JSON.stringify({locations:rows}))])})
+  try{await page.locator('#merge').waitFor({timeout:30000})}catch(e){console.error('Import diagnostics:',await page.locator('#body').innerText(),errors);throw e}
+  const source=await page.evaluate(()=>get(0,'journal'));assert.equal(source.kind,'chunk-source-v1');assert.equal(source.chunks,2)
+  await page.locator('#merge').click()
   await page.waitForFunction(()=>records.length===1)
   // Seed the durable preview, exactly as completed import staging would.
   // Large collections of short Timeline entries are expensive to merge.
@@ -99,6 +101,6 @@ const server=createServer(async(req,res)=>{
   await page.goto(url+'/entdecken.html#tour');await page.waitForURL('**/tour.html#tour')
   await page.goto(url+'/entdecken.html#faq');await page.waitForURL('**/#mehr')
   assert.deepEqual(errors,[])
-  console.log('PASS: mobile layout, globe (Chromium), calendar, PNG, dark theme, JSON import, large merge, contention, atomic rollback, duplicate merge, encrypted backup + restore, persistence, terrain lab, redirects')
+  console.log('PASS: mobile layout, globe (Chromium only), calendar, PNG, dark theme, JSON import, large merge, contention, atomic rollback, duplicate merge, encrypted backup + restore, persistence, terrain lab, redirects')
  }finally{await browser?.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

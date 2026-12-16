@@ -48,17 +48,47 @@ async function importDialog(){
  if(job)staged(job)
  else if(legacy)staged({...legacy,files:Array(legacy.files),i:legacy.files,ready:true,legacy:true})
 }
+// Copy file-backed blobs in bounded binary blocks. WebKit may stall when a
+// selected File is persisted directly. The journal never marks an incomplete
+// source as resumable, and all later reads use the durable local blocks.
+const sourceKey=(job,i,n)=>'source/'+job.when+'/'+i+'/'+n
+const sourceBlock=4*1024*1024
 async function prepare(files){
  if(!files.length||working)return
  if(await get('job','journal'))return importDialog()
  if(files.some(f=>!/[.](gpx|zip|json)$/i.test(f.name)||/\.gpx$/i.test(f.name)&&f.size>33554432))throw Error('Bitte JSON, ZIP oder GPX bis 32 MiB pro GPX-Datei wählen.')
  const bytes=files.reduce((s,f)=>s+f.size,0),storage=await navigator.storage?.estimate?.()
+ if(working)return
  if(storage&&bytes>storage.quota-storage.usage)throw Error('Nicht genug lokaler Speicher für die Quelldateien.')
- const job={when:Date.now(),files:files.map(f=>f.name),bytes,i:0,skip:0,count:0,points:0,fresh:0,duplicates:0,similar:0,holes:0,flags:0,meta:0,ignored:0,signatures:[],ms:0,status:'Vorbereitet',ready:false}
- await tx(['pending','journal','queued'],true,o=>{const check=o('journal').get('job')
-  check.onsuccess=()=>{
-   if(check.result)return
-   o('pending').clear();o('queued').clear();files.forEach((f,i)=>o('journal').put(f,i));o('journal').put(job,'job')}})
+ const job={when:Date.now(),files:files.map(f=>f.name),bytes,i:0,skip:0,count:0,points:0,fresh:0,duplicates:0,similar:0,holes:0,flags:0,meta:0,ignored:0,signatures:[],ms:0,status:'Quelldateien sichern',copying:true,ready:false}
+ busy(true);$('#chooser').hidden=true;$('#progress').innerHTML='<div class="stack"><b id="sourceStatus">Quelldateien werden lokal gesichert …</b><progress id="sourceBar" value="0" max="'+Math.max(1,bytes)+'"></progress><small>Bitte den Tab geöffnet lassen.</small></div>'
+ let owns=false,copied=0
+ try{
+  const task=async available=>{
+   if(!available)throw Error('Ein anderer Tab importiert bereits.')
+   await tx(['pending','journal','queued'],true,o=>{const check=o('journal').get('job');check.onsuccess=()=>{if(check.result)return;owns=true;o('pending').clear();o('queued').clear();o('journal').put(job,'job')}})
+   if(!owns)throw Error('Eine andere Importvorschau existiert bereits.')
+   // Every chunk write verifies ownership in the same transaction. An old tab
+   // cannot add blocks after another tab has discarded its incomplete copy.
+   async function write(key,value){
+    let valid=false
+    await tx('journal',true,o=>{const store=o('journal'),req=store.get('job');req.onsuccess=()=>{if(req.result?.when!==job.when)return;valid=true;store.put(value,key)}})
+    if(!valid)throw Error('Importvorschau wurde zwischenzeitlich verworfen.')
+   }
+   for(let i=0;i<files.length;i++){
+    const f=files[i],chunks=Math.ceil(f.size/sourceBlock)
+    for(let n=0;n<chunks;n++){
+     const block=await f.slice(n*sourceBlock,(n+1)*sourceBlock).arrayBuffer()
+     await write(sourceKey(job,i,n),block);copied+=block.byteLength;$('#sourceBar').value=copied
+    }
+    await write(i,{kind:'chunk-source-v1',job:job.when,index:i,name:f.name,size:f.size,blockSize:sourceBlock,chunks})
+   }
+   await write('job',{...job,copying:false,status:'Vorbereitet'});job.copying=false;job.status='Vorbereitet'
+  }
+  if(navigator.locks)await navigator.locks.request('lh2gpx-import',{ifAvailable:true},task);else await task(true)
+ }catch(e){if(owns){job.problem=e.message;job.status='Quelldateien unvollständig';await tx('journal',true,o=>{const store=o('journal'),req=store.get('job');req.onsuccess=()=>{if(req.result?.when===job.when)store.put(job,'job')}})}else{ $('#chooser').hidden=false;$('#progress').textContent=e.message;return }}
+ finally{busy(false)}
+ if(job.copying){const saved=await get('job','journal');if(saved?.when===job.when)staged(saved);else importDialog();return}
  await resumeImport(job)
 }
 async function resumeImport(job){
@@ -66,7 +96,7 @@ async function resumeImport(job){
  const task=async available=>{
  if(!available)throw Error('Ein anderer Tab importiert bereits.')
  const valid=await get('job','journal')
- if(!valid||valid.when!==job.when)return importDialog()
+ if(!valid||valid.when!==job.when||valid.copying)return importDialog()
  job=valid
  busy(true);halt=false
  $('#chooser').hidden=true
@@ -107,7 +137,9 @@ async function resumeImport(job){
    const file=await get(job.i,'journal')
    if(!file)throw Error('Quelldatei fehlt. Vorschau verwerfen und neu auswählen.')
    if(/\.gpx$/i.test(job.files[job.i])){
-    const list=C.gpx(await file.text())
+    let input=file
+    if(file.kind==='chunk-source-v1'){const blocks=[];for(let n=0;n<file.chunks;n++){const block=await get(sourceKey(job,job.i,n),'journal');if(!(block instanceof ArrayBuffer))throw Error('Quelldateiblock fehlt.');blocks.push(block)}input=new Blob(blocks)}
+    const list=C.gpx(await input.text())
     if(!list.length)throw Error('Keine GPX-Position gefunden.')
     for(let i=job.skip;i<list.length;){
      const rows=list.slice(i,i+30).map(Engine.metrics)
@@ -143,7 +175,7 @@ async function resumeImport(job){
  return navigator.locks?navigator.locks.request('lh2gpx-import',{ifAvailable:true},task):task(true)
 }
 function staged(job){
- $('#progress').innerHTML='<section class="stack"><h3>'+(job.ready?'Importvorschau':'Import fortsetzen')+'</h3>'+(job.legacy?'<p>Gesicherte Vorschau der Vorversion</p>':diagnostics(job))+(job.ready?'<p>Ähnliche Einträge bleiben erhalten. Exakte Duplikate werden beim Zusammenführen ausgelassen.</p><button class="primary" id="merge">Zusammenführen</button><button id="replace">Sammlung ersetzen</button>':'<p>Ab dem letzten Prüfpunkt. Die aktuelle Datei wird erneut gelesen, bereits gesicherte Einträge werden übersprungen.</p><button id="resume" class="primary">Fortsetzen</button>')+'<button id="diagExport">Diagnose als JSON</button><button id="discard">Vorschau verwerfen</button></section>'
+ $('#progress').innerHTML='<section class="stack"><h3>'+(job.ready?'Importvorschau':job.copying?'Quelldateien unvollständig':'Import fortsetzen')+'</h3>'+(job.legacy?'<p>Gesicherte Vorschau der Vorversion</p>':diagnostics(job))+(job.ready?'<p>Ähnliche Einträge bleiben erhalten. Exakte Duplikate werden beim Zusammenführen ausgelassen.</p><button class="primary" id="merge">Zusammenführen</button><button id="replace">Sammlung ersetzen</button>':job.copying?'<p>Die Originaldateien wurden nicht vollständig gesichert. Bitte Vorschau verwerfen und Dateien erneut wählen.</p>':'<p>Ab dem letzten Prüfpunkt. Die aktuelle Datei wird erneut gelesen, bereits gesicherte Einträge werden übersprungen.</p><button id="resume" class="primary">Fortsetzen</button>')+'<button id="diagExport">Diagnose als JSON</button><button id="discard">Vorschau verwerfen</button></section>'
  if($('#diagExport'))$('#diagExport').onclick=()=>extraJSON({...job,files:job.files.length,signatures:job.signatures},'LH2GPX-Importdiagnose.json')
  if($('#resume'))$('#resume').onclick=()=>resumeImport(job)
  const controls=Array.from($('#progress').querySelectorAll('button'))

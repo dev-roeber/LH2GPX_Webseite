@@ -120,3 +120,15 @@ test('Räumlicher Index filtert auch ungerollte Längengrade exakt',()=>{
  assert.deepEqual(index.query(52,178,54,182),rows.slice(2,4))
  assert.equal(index.query(-90,-360,90,360).length,rows.length)
 })
+
+test('Blockquelle liest nur angeforderte Bereiche und erkennt fehlende Blöcke',async()=>{
+ const vm=require('node:vm'),fs=require('node:fs'),env={importScripts(){},onmessage:null,ArrayBuffer,Uint8Array,ReadableStream,Response}
+ vm.runInNewContext(fs.readFileSync(__dirname+'/dist/import-worker.js','utf8'),env)
+ const data=new TextEncoder().encode('abcdefghijk'),reads=[]
+ const meta={name:'test.zip',size:data.length,blockSize:4},read=async n=>{reads.push(n);return data.slice(n*4,(n+1)*4).buffer}
+ const file=env.localSource(meta,read)
+ assert.equal(new TextDecoder().decode(await file.slice(3,9).arrayBuffer()),'defghi');assert.deepEqual(reads,[0,1,2]);reads.length=0
+ assert.equal(new TextDecoder().decode(await file.slice(4,8).arrayBuffer()),'efgh');assert.deepEqual(reads,[1]);reads.length=0
+ assert.equal(new TextDecoder().decode(await file.arrayBuffer()),'abcdefghijk');assert.deepEqual(reads,[0,1,2])
+ await assert.rejects(env.localSource(meta,async()=>new ArrayBuffer(0)).arrayBuffer(),/Quelldateiblock/)
+})

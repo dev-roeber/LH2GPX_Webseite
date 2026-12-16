@@ -1,5 +1,16 @@
 'use strict'
 importScripts('core.js','engine.js')
+// Read only the blocks needed for the current byte range, including ZIP slices.
+function localSource(meta,read){
+ const {name,size,blockSize}=meta
+ function part(start,end){return {name,size:end-start,slice(a=0,b=end-start){return part(start+Math.min(end-start,Math.max(0,a)),start+Math.min(end-start,Math.max(a,b)))},stream(){let offset=start;return new ReadableStream({async pull(controller){if(offset>=end){controller.close();return}const index=Math.floor(offset/blockSize),base=index*blockSize,block=await read(index);if(!(block instanceof ArrayBuffer)||block.byteLength!==Math.min(blockSize,size-base))throw Error('Quelldateiblock fehlt oder ist unvollständig.');const last=Math.min(end,base+block.byteLength);controller.enqueue(new Uint8Array(block,offset-base,last-offset));offset=last}})},async arrayBuffer(){return new Response(this.stream()).arrayBuffer()}}}
+ return part(0,size)
+}
+async function openSource(meta){
+ const db=await new Promise((ok,no)=>{const req=indexedDB.open('lh2gpx-web-v1');req.onsuccess=()=>ok(req.result);req.onerror=()=>no(req.error);req.onupgradeneeded=()=>{req.transaction.abort();no(Error('Lokaler Importspeicher fehlt.'))}})
+ db.onversionchange=()=>db.close()
+ return {file:localSource(meta,n=>new Promise((ok,no)=>{const tx=db.transaction('journal'),r=tx.objectStore('journal').get('source/'+meta.job+'/'+meta.index+'/'+n);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);tx.onabort=()=>no(tx.error||Error('Quelldateiblock nicht lesbar.'))})),close:()=>db.close()}
+}
 async function unpack(file,which){
  const tail=new DataView(await file.slice(Math.max(0,file.size-65557)).arrayBuffer())
  let i=tail.byteLength-22
@@ -99,7 +110,7 @@ async function scan(stream,size,emit,checkpoint){
 let ack
 onmessage=async({data})=>{
  if(data.ack){ack?.(data.profile);return}
- const {file,skip=0}=data
+ let {file,skip=0}=data,source=null
  let profile=data.profile,sequence=0,group=[],bridgePoint=false,batch=[],points=0,ignored=0,meta=0,raw=0,last=0,unsupported={},entries=0
  function enqueue(r){
   if(!r||++sequence<=skip)return
@@ -133,6 +144,7 @@ onmessage=async({data})=>{
   }else if(performance.now()-last>160){postMessage({progress,raw});last=performance.now()}
  }
  try{
+  if(file?.kind==='chunk-source-v1'){source=await openSource(file);file=source.file}
   const zip=/\.zip$/i.test(file.name)
   const names=zip?await unpack(file):[file.name]
   entries=names.length
@@ -145,5 +157,5 @@ onmessage=async({data})=>{
   await checkpoint(1,true)
   if(!sequence)throw Error('Keine verwertbaren Zeitachseneinträge gefunden.')
   postMessage({complete:true,sequence,raw,meta,ignored,unsupported,entries})
- }catch(e){postMessage({error:e.message,raw,ignored,unsupported})}
+ }catch(e){postMessage({error:e.message,raw,ignored,unsupported})}finally{source?.close()}
 }
