@@ -239,6 +239,6 @@ async function init(){
  if(cfg.pin)lock()
  await reload();session()
  if(await get('pendingInfo')||await get('job','journal'))say('Eine Importvorschau wartet unter „Importieren“.')
- }catch(e){if(!days.length){days=C.summary(demo);render()}say('Lokaler Speicher nicht verfügbar. '+e.message)}
+ }catch(e){if(!days.length){days=C.summary(demo).map(d=>({...d,...Engine.summarize(d.items.map(Engine.metrics))}));render()}say('Lokaler Speicher nicht verfügbar. '+e.message)}
  if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>say('Offline-Start hier nicht unterstützt.'))
 }

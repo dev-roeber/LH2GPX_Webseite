@@ -89,6 +89,7 @@ function stats(){
  all('[data-month]').forEach(b=>b.onclick=()=>monthView(+b.dataset.month));monthView(months.indexOf(month));visualStats(ds)
 }
 async function weather(d,onMap=false){
+ if(!d)return say('Dafür wird ein datierter Weg benötigt.')
  const r=onMap?selected:d.items.find(r=>r.kind==='track')||d.items[0]
  if(!r||d.day==='Undatiert')return say('Dafür wird ein datierter Weg benötigt.')
  const p=onMap&&replay?.id===r.id?series.at(percent).p:r.pts[0]
@@ -113,7 +114,7 @@ async function weather(d,onMap=false){
  }catch{say('Wetter für diesen Ort und Tag nicht verfügbar.')}
 }
 $('#style').insertAdjacentHTML('afterend','<button id="sky" class="icon" title="Wetter am Streckenpunkt" aria-label="Wetter am Streckenpunkt">☀</button>')
-$('#sky').onclick=()=>selected?weather(days.find(d=>d.day===selected.day),true):say('Wähle zuerst einen Weg.')
+$('#sky').onclick=()=>{const d=selected&&days.find(x=>x.day===selected.day);d?weather(d,true):say('Wähle zuerst einen Weg.')}
 function exif(buffer){
  try{
   const v=new DataView(buffer)
@@ -168,7 +169,7 @@ async function gallery(d,root,epoch){
  async function view(i){
   const photo=await read(i)
   if(!photo||epoch!==dayEpoch)return
-  const r=d.items.find(r=>r.id===photo.match?.id||r.originalId===photo.match?.id)
+  const r=photo.match?.id?d.items.find(r=>r.id===photo.match.id||r.originalId===photo.match.id):null
   show('Foto '+(i+1)+' / '+ids.length,'<img class="bigPhoto" alt="Tagesfoto" src="'+imageURL(photo.file)+'"><p>'+esc(photo.file.name)+(r?' · '+esc(r.name)+' · '+photo.match.dist+' m Abstand':' · manuell')+'</p><div class="row wrap"><button id="left">←</button><button id="right">→</button>'+(r?'<button id="way">Zum Weg</button>':'')+'<button id="delPhoto" class="danger">Entfernen</button></div>')
   $('#left').onclick=()=>view((i+ids.length-1)%ids.length);$('#right').onclick=()=>view((i+1)%ids.length)
   if(r)$('#way').onclick=()=>{close();pick(r)}

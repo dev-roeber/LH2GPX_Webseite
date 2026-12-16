@@ -64,7 +64,7 @@ const DEM=(()=>{
     return {data:await blob.arrayBuffer()}
    })
   }
-  return {type:'raster',tiles:['demcontour://{z}/{x}/{y}'],tileSize:256,minzoom:7,maxzoom:14,attribution:'<a href=https://github.com/tilezen/joerd/blob/master/docs/attribution.md>Mapzen Terrain • Quellen</a>'}
+  return {type:'raster',tiles:['demcontour://{z}/{x}/{y}'],tileSize:256,minzoom:7,maxzoom:14,attribution:'<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen Terrain • Quellen</a>'}
  }
  
 return {surface,contours}

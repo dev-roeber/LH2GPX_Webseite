@@ -88,7 +88,7 @@ async function geoExport(kind){
   for(const part of parts){features.push({type:'Feature',properties:{name:r.name,source:r.source,day:r.day},geometry:part.length===1?{type:'Point',coordinates:coords(part[0])}:{type:'LineString',coordinates:part.map(coords)}})}
  }
  if(kind==='geojson')return extraJSON({type:'FeatureCollection',features},'LH2GPX.geojson')
- const xml=features.map(f=>'<Placemark><name>'+esc(f.properties.name)+'</name>'+(f.geometry.type==='Point'?'<Point><coordinates>'+f.geometry.coordinates.join(',')+'</coordinates></Point>':'<LineString><coordinates>'+f.geometry.coordinates.map(c=>c.join(',')).join(' ')+'</coordinates></LineString>')+'</Placemark>').join('')
+ const xml=features.map(f=>'<Placemark><name>'+esc(f.properties.name).replace(/[\x00-\x08\x0b-\x1f]/g,'')+'</name>'+(f.geometry.type==='Point'?'<Point><coordinates>'+f.geometry.coordinates.join(',')+'</coordinates></Point>':'<LineString><coordinates>'+f.geometry.coordinates.map(c=>c.join(',')).join(' ')+'</coordinates></LineString>')+'</Placemark>').join('')
  download(new Blob(['<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document>'+xml+'</Document></kml>'],{type:'application/vnd.google-earth.kml+xml'}),'LH2GPX.kml')
 }
 function extraSettings(){
@@ -112,7 +112,7 @@ function visualStats(ds){
 }
 
 function mapFilterDialog(){
- show('Kartenfilter','<div class="stack"><label>Datentyp<select id="mfKind"><option value="all">Alle</option><option value="track">Tracks</option><option value="visit">Aufenthalte</option><option value="activity">Aktivitäten</option></select></label><label>Quelle<select id="mfSource"><option value="all">Alle</option><option>Google</option><option>GPX</option><option>GPS</option><option>Demo</option></select></label><label>Letzte erfasste Tage<select id="mfLimit"><option>30</option><option>90</option><option>365</option></select></label><label>Trackfarbe<input type="color" id="mfColor" value="'+(cfg.trackColor||'#4379a3')+'"></label><button class="primary" id="mfApply">Anwenden</button></div>')
+ show('Kartenfilter','<div class="stack"><label>Datentyp<select id="mfKind"><option value="all">Alle</option><option value="track">Tracks</option><option value="visit">Aufenthalte</option><option value="activity">Aktivitäten</option></select></label><label>Quelle<select id="mfSource"><option value="all">Alle</option><option>Google</option><option>GPX</option><option>GPS</option><option>Demo</option></select></label><label>Letzte erfasste Tage<select id="mfLimit"><option>30</option><option>90</option><option>365</option></select></label><label>Trackfarbe<input type="color" id="mfColor" value="'+esc(cfg.trackColor||'#4379a3')+'"></label><button class="primary" id="mfApply">Anwenden</button></div>')
  $('#mfKind').value=mapFilter.kind;$('#mfSource').value=mapFilter.source;$('#mfLimit').value=mapFilter.limit
  $('#mfApply').onclick=async()=>{mapFilter={kind:$('#mfKind').value,source:$('#mfSource').value,limit:+$('#mfLimit').value};cfg.trackColor=$('#mfColor').value;await save();close();drawMap()}
 }

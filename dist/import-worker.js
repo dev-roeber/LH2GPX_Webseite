@@ -69,7 +69,7 @@ async function scan(stream,size,emit,checkpoint){
   if(parent){if(parent.state!=='value'&&!(parent.type==='array'&&parent.state==='first'))error();if(parent.target&&kind!=='{')error();parent.state='end'}
   else{if(root||!['{','['].includes(kind))error();root=1}
   if(kind==='{'||kind==='['){
-   const target=kind==='['&&!cap&&(!parent||parent.type==='object'&&known.has(parent.key))
+   const target=kind==='['&&!cap&&(!parent||stack.length===1&&parent.type==='object'&&known.has(parent.key))
    if(target)found=true
    if(stack.length>=256)throw Error('JSON-Verschachtelung zu tief.')
    stack.push({type:kind==='{'?'object':'array',state:'first',target,key:''})

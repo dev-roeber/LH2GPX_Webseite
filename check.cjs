@@ -94,6 +94,7 @@ test('Strikter Streaming-Parser: Fehler und gültige Escape-Sequenzen',async()=>
  assert.equal((await run('['+raw+',]')).complete,undefined)
  assert.equal((await run('{"locations":['+raw+'],"bad":01}')).complete,undefined)
  assert.equal((await run('{"locations":['+raw+'],"meta":{"str":"x"}}')).complete,true)
+ assert.equal((await run('{"metadata":{"locations":["DE"]},"locations":['+raw+']}')).complete,true)
 })
 test('Tagesgrenzen: UTC und Sommerzeit, Distanz bleibt erhalten',()=>{
  const t=C.record('track',[[53,8,Date.parse('2026-07-01T21:59Z'),null],[53,8.01,Date.parse('2026-07-01T22:01Z'),null]],'Test','GPX')

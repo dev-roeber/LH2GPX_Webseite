@@ -298,8 +298,10 @@ if(new URLSearchParams(location.search).get('track')==='local'){
  req.onupgradeneeded=()=>req.transaction.abort()
  req.onsuccess=()=>{
   const db=req.result
-  if(!db.objectStoreNames.contains('bridge'))return
-  const box=db.transaction('bridge','readwrite').objectStore('bridge'),q=box.get('track')
+  db.onversionchange=()=>db.close()
+  if(!db.objectStoreNames.contains('bridge')){db.close();return}
+  const t=db.transaction('bridge','readwrite'),box=t.objectStore('bridge'),q=box.get('track')
+  t.oncomplete=t.onabort=()=>db.close()
   q.onsuccess=()=>{if(q.result){box.delete('track');if(Date.now()-q.result.time<60000)openFile(new File([q.result.xml],'Tour.gpx'))}}
  }
 }
