@@ -4,6 +4,7 @@ const paths={map:'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17',calendar:'M3
 const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>'
 all('[data-icon]').forEach(b=>b.insertAdjacentHTML('afterbegin',icon(b.dataset.icon)))
 const modal=$('#modal'),body=$('#body'),close=()=>modal.close()
+modal.addEventListener('close',()=>{body.innerHTML=''})
 $('#close').onclick=close
 function show(title,html){$('#heading').textContent=title;body.innerHTML=html;if(!$('#curtain').hidden)return;if(!modal.open)modal.showModal();modal.scrollTop=0}
 let toastId

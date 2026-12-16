@@ -41,6 +41,7 @@ function diagnostics(job){
 async function importDialog(){
  if(working)return say('Import läuft. Bitte diesen Tab geöffnet lassen.')
  const job=await get('job','journal'),legacy=await get('pendingInfo')
+ if(working)return
  show('Daten importieren','<div id="progress"></div><div id="chooser" '+(job||legacy?'hidden':'')+'><div class="drop" id="drop"><h3>Google-Zeitachse oder GPX</h3><p>JSON, Takeout-ZIP oder GPX. Mehrfachauswahl möglich.</p><input id="files" type="file" multiple hidden accept=".gpx,.json,.zip"><button id="choose" class="primary">Dateien wählen</button></div><p>Für die Wiederaufnahme verbleiben die Originaldateien bis zum Abschluss oder Verwerfen lokal im Browser. Während der Prüfung kannst du pausieren.</p><a href="./#mehr">Anleitung zum Google-Export</a></div>')
  $('#choose').onclick=()=>$('#files').click();$('#files').onchange=e=>{const list=[...e.target.files];e.target.value='';prepare(list)}
  let drop=$('#drop')
