@@ -17,14 +17,17 @@ async function unpack(file,which){
  while(i>=0&&tail.getUint32(i,true)!==0x06054b50)i--
  if(i<0)throw Error('ZIP-Verzeichnis fehlt.')
  const n=tail.getUint16(i+10,true),offset=tail.getUint32(i+16,true),size=tail.getUint32(i+12,true)
+ if(n===0xffff||offset===0xffffffff||size===0xffffffff)throw Error('ZIP64 wird nicht unterstützt.')
  if(size>8e6||offset+size>file.size)throw Error('ZIP zu groß oder ungültig.')
  const c=new DataView(await file.slice(offset,offset+size).arrayBuffer())
  let entries=[],p=0
  for(let k=0;k<n;k++){
-  if(c.getUint32(p,true)!==0x02014b50)throw Error('Ungültiges ZIP.')
-  const len=c.getUint16(p+28,true),name=new TextDecoder().decode(new Uint8Array(c.buffer,p+46,len))
+  if(p+46>c.byteLength||c.getUint32(p,true)!==0x02014b50)throw Error('Ungültiges ZIP.')
+  const len=c.getUint16(p+28,true),extra=c.getUint16(p+30,true),comment=c.getUint16(p+32,true)
+  if(p+46+len+extra+comment>c.byteLength)throw Error('Ungültiges ZIP.')
+  const name=new TextDecoder().decode(new Uint8Array(c.buffer,p+46,len))
   if(/\.json$/i.test(name)&&!name.startsWith('__MACOSX'))entries.push({name,off:c.getUint32(p+42,true),method:c.getUint16(p+10,true),len:c.getUint32(p+20,true),out:c.getUint32(p+24,true),crc:c.getUint32(p+16,true),flags:c.getUint16(p+8,true)})
-  p+=46+len+c.getUint16(p+30,true)+c.getUint16(p+32,true)
+  p+=46+len+extra+comment
  }
  const selected=entries.filter(a=>/records|timeline|location history|standortverlauf|semanticsegments|20[0-9][0-9]_[a-z]+/i.test(a.name))
  const choices=selected.length?selected:entries
@@ -32,8 +35,11 @@ async function unpack(file,which){
  if(which===undefined)return choices.map(a=>a.name)
  const a=choices[which]
  if(a.flags&1||![0,8].includes(a.method)||a.out>536870912)throw Error('ZIP verschlüsselt, zu groß oder unbekannte Kompression.')
+ if(a.off+30>file.size)throw Error('Ungültiges ZIP.')
  const h=new DataView(await file.slice(a.off,a.off+30).arrayBuffer())
+ if(h.getUint32(0,true)!==0x04034b50)throw Error('Ungültiges ZIP.')
  const start=a.off+30+h.getUint16(26,true)+h.getUint16(28,true)
+ if(start+a.len>file.size)throw Error('Ungültiges ZIP.')
  let stream=file.slice(start,start+a.len).stream()
  if(a.method)stream=stream.pipeThrough(new DecompressionStream('deflate-raw'))
  const table=Uint32Array.from({length:256},(_,v)=>{for(let j=0;j<8;j++)v=v&1?(v>>>1)^0xedb88320:v>>>1;return v})

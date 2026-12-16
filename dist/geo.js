@@ -95,14 +95,19 @@ function cluster(){
  clearPins()
  if(!viewSet)return
  const cells=new Map(),b=padded(map.getBounds(),.1)
- const near=visitIndex?visitIndex.query(b.getSouth(),b.getWest(),b.getNorth(),b.getEast()):visits
+ let near=visits
+ if(visitIndex){
+  const seen=new Set()
+  for(const shift of [-360,0,360])for(const r of visitIndex.query(b.getSouth(),b.getWest()+shift,b.getNorth(),b.getEast()+shift))seen.add(r)
+  near=[...seen]
+ }
  for(const r of near){
   const xy=map.project(ll(nearMap(r.pts[0]))),k=Math.round(xy.x/45)+','+Math.round(xy.y/45)
   if(!cells.has(k))cells.set(k,[]);cells.get(k).push(r)
  }
  for(const items of cells.values()){
   const x=items[0],p=nearMap(x.pts[0])
-  if(!b.contains(ll(p)))continue
+  if(![-360,0,360].some(shift=>b.contains([p[1]+shift,p[0]])))continue
   const el=document.createElement('div')
   const activate=items.length===1?()=>detail(x):()=>{show('Aufenthalte',items.slice(0,150).map(item).join(''));wire(body)}
   el.tabIndex=0;el.setAttribute('role','button')

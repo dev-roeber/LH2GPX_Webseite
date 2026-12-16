@@ -117,7 +117,7 @@ $('#follow').onclick=()=>trackCamera(!follow)
 function large(on){
  document.body.classList.toggle('big',on);$('#wide').setAttribute('aria-pressed',on)
  $('#wide').setAttribute('aria-label',on?'Großansicht schließen':'Großansicht')
- for(const el of document.body.children)if(!['tour','SCRIPT','DIALOG'].includes(el.id)&&el!==$('#tour')&&el.tagName!=='SCRIPT')el.inert=on
+ for(const el of document.body.children)if(el!==$('#tour')&&!['SCRIPT','DIALOG'].includes(el.tagName))el.inert=on
  if(!on)view.scrollIntoView({block:'center'})
  refresh()
 }

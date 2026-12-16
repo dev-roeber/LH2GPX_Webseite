@@ -161,7 +161,7 @@ async function resumeImport(job){
      }
      worker.postMessage({file,skip:job.skip,profile:device()})
     })
-    worker.terminate();worker=null;abort=null;job.meta+=final.meta;job.ignored+=final.ignored;job.signatures.push(...Object.keys(final.unsupported))
+    worker.terminate();worker=null;abort=null;job.meta+=final.meta;job.ignored+=final.ignored;job.signatures=[...new Set([...job.signatures,...Object.keys(final.unsupported)])]
    }
    job.i++;job.skip=0;await put('job',job,'journal')
   }

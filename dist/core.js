@@ -17,7 +17,7 @@ function point(obj,t){
  if(!v)return null
  let lat,lon
  if(typeof v==='string'){
-  let m=v.replace(/^geo:/i,'').replaceAll('°','').match(/^\s*([-+\d.]+)\s*,\s*([-+\d.]+)/)
+  let m=v.replace(/^geo:/i,'').replaceAll('°','').match(/^\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)\s*,\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)/i)
   if(!m)return null
   lat=+m[1];lon=+m[2]
  }else{
@@ -44,7 +44,7 @@ function google(o){
  const a=o.activity||o.activitySegment,v=o.visit||o.placeVisit
  const d=(a||v||o).duration||o,from=time(o.startTime??o.startTimeMs??d.startTime??d.startTimestamp??d.startTimestampMs),to=time(o.endTime??o.endTimeMs??d.endTime??d.endTimestamp??d.endTimestampMs)
  if(Array.isArray(o.timelinePath)){
-  let pts=o.timelinePath.map(p=>point(p,p.time??p.timestamp??p.timestampMs??(from!=null&&isFinite(+p.durationMinutesOffsetFromStartTime)?from+60000*Number(p.durationMinutesOffsetFromStartTime):null))).filter(Boolean)
+  let pts=o.timelinePath.map(p=>point(p,p.time??p.timestamp??p.timestampMs??(from!=null&&p.durationMinutesOffsetFromStartTime!=null&&p.durationMinutesOffsetFromStartTime!==''&&Number.isFinite(+p.durationMinutesOffsetFromStartTime)?from+60000*Number(p.durationMinutesOffsetFromStartTime):null))).filter(Boolean)
   return record('track',pts,'Zeitachsenpfad','Google',from,to)
  }
  if(v){
@@ -52,14 +52,14 @@ function google(o){
   if(p)return record('visit',[p],loc?.name||v.topCandidate?.semanticType||loc?.address||'Aufenthalt','Google',from,to)
  }
  if(a){
+  let mode=a.topCandidate?.type||a.activityType||a.activities?.[0]?.activityType||''
   const detailed=a.simplifiedRawPath?.points||a.waypointPath?.waypoints
   if(Array.isArray(detailed)){
    const pts=detailed.map(p=>point(p,p.timestamp??p.timestampMs??p.time)).filter(Boolean)
-   if(pts.length>1)return record('track',pts,'Aktivitätspfad','Google',from,to,0,a.activityType)
+   if(pts.length>1)return record('track',pts,'Aktivitätspfad','Google',from,to,0,mode)
   }
   const pts=[point(a.start||a.startLocation,from),point(a.end||a.endLocation,to)].filter(Boolean)
-  let mode=a.topCandidate?.type||a.activityType||a.activities?.[0]?.activityType||'Aktivität'
-  return record('activity',pts,mode,'Google',from,to,a.distanceMeters??a.distance??a.distanceInMeters,mode)
+  return record('activity',pts,mode||'Aktivität','Google',from,to,a.distanceMeters??a.distance??a.distanceInMeters,mode||'Aktivität')
  }
 
 }
@@ -140,6 +140,16 @@ function exportXML(list,zones=[],radius=0){
  }
  return {count,dropped,protect,xml:'<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="LH2GPX Web" xmlns="http://www.topografix.com/GPX/1/1">'+visits.join('')+tracks.join('')+'</gpx>'}
 }
-return {record,point,google,gpx,hash,meters,summary,exportXML,valid,day,time,crossesZone}
+function stitch(rows){
+ const out=[],same=(a,b)=>a&&b&&a[0]===b[0]&&a[1]===b[1]&&a[2]===b[2]&&a[3]===b[3]
+ for(const r of rows){
+  const prev=out.at(-1)
+  const cont=prev&&r.kind==='track'&&prev.kind==='track'&&same(prev.pts.at(-1),r.pts[0])&&((r.originalId&&r.originalId===prev.originalId)||(r.source==='Google'&&r.name==='Standortverlauf'&&prev.source==='Google'&&prev.name==='Standortverlauf'))
+  if(cont){prev.pts.push(...r.pts.slice(1));prev.end=r.end}
+  else out.push(r.kind==='track'?{...r,pts:r.pts.slice()}:r)
+ }
+ return out
+}
+return {record,point,google,gpx,hash,meters,summary,exportXML,stitch,valid,day,time,crossesZone}
 })()
 if(typeof module!=='undefined')module.exports=Core

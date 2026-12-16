@@ -7,11 +7,12 @@ base=/var/www/lh2gpx
 origin=https://github.com/dev-roeber/LH2GPX_Webseite.git
 host=https://lh2gpx.devroeber.de
 state="$HOME/.local/state/lh2gpx-web-auto"
-infra="$HOME/services/.ai-toolbox-sync/devroeber_ai_toolbox/config/caddy/Caddyfile.devroeber-public"
+caddy=/etc/devroeber-caddy/Caddyfile
+check_caddy(){ [[ -r "$caddy" ]] && grep -q 'https://lh2gpx\.devroeber\.de' "$caddy" && grep -q 'root \* /var/www/lh2gpx/current' "$caddy"; }
 mkdir -p -m 700 "$state"
 exec 9>"$state/lock"; flock -n 9 || exit 0
 [[ -d "$base" && ! -L "$base" && -d "$base/releases" && ! -L "$base/releases" && -L "$base/current" ]]
-cmp /etc/devroeber-caddy/Caddyfile "$infra" || { echo 'Live infrastructure drift; no deploy'; exit 1; }
+check_caddy || { echo 'Live Caddy config missing lh2gpx block; no deploy'; exit 1; }
 old=$(readlink "$base/current")
 [[ "$old" =~ ^releases/[0-9a-f]{40}$ && -d "$base/$old" && ! -L "$base/$old" ]]
 repo="$state/source.git"
@@ -77,11 +78,10 @@ check_public(){
  cmp "$path/index.html" "$work/http"
 }
 check_public "$base/$old"
-"$HOME/bin/services-snapshot.sh" "vor Deploy LH2GPX Web $sha"
-# Recheck active release and main immediately before promotion.
+# Recheck active release, main and Caddy site block immediately before promotion.
 [[ "$(readlink "$base/current")" = "$old" ]]
 [[ "$(git ls-remote "$origin" refs/heads/main | cut -f1)" = "$sha" ]]
-cmp /etc/devroeber-caddy/Caddyfile "$infra"
+check_caddy
 staging=$(mktemp -d "$base/releases/.stage.XXXXXX")
 git -C "$repo" archive "$sha" dist | tar -xf - --strip-components=1 -C "$staging"
 chmod 0755 "$staging"; find "$staging" -type f -exec chmod 0644 {} +
@@ -96,7 +96,9 @@ staging=''
 ln -s "releases/$sha" "$base/.next-$$"
 switched=1; mv -Tf "$base/.next-$$" "$base/current"
 check_public "$base/releases/$sha"
-[[ "$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' https://devroeber.de/api/health)" = 200 ]]
+hdr=$(curl -fsSI --max-time 10 "$host/")
+grep -iq '^content-security-policy:' <<<"$hdr"
+grep -iq '^x-content-type-options:.*nosniff' <<<"$hdr"
 switched=0
 printf '%s\t%s\t%s\n' "$(date -Iseconds)" "$sha" "$old" >> "$state/releases.log"
 echo "LIVE $host — $sha"

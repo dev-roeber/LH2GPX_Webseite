@@ -7,7 +7,6 @@ set -euo pipefail
 CF=/etc/devroeber-caddy/Caddyfile
 CADDY=/usr/local/libexec/devroeber-caddy/caddy
 UNIT=caddy-devroeber-public.service
-INFRA=/home/sebastian/services/.ai-toolbox-sync/devroeber_ai_toolbox/config/caddy/Caddyfile.devroeber-public
 OLD="connect-src 'self' https://api.open-meteo.com https://archive-api.open-meteo.com;"
 NEW="connect-src 'self' data: https://api.open-meteo.com https://archive-api.open-meteo.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://tile.opentopomap.org;"
 CHECK="connect-src[^;]*https://tile.opentopomap.org"
@@ -29,6 +28,5 @@ for u in https://lh2gpx.devroeber.de/ https://lh2gpx.devroeber.de/web.js; do
 done
 code=$(curl -s -o /dev/null -w '%{http_code}' --resolve devroeber.de:443:88.99.160.117 https://devroeber.de/login || echo 000); echo "devroeber.de/login -> $code"; [ "$code" = 200 ] || ok=0
 if [ "$ok" -ne 1 ]; then echo "Smoke fehlgeschlagen - stelle Backup wieder her." >&2; cp -a "$BAK" "$CF"; systemctl restart "$UNIT"; exit 1; fi
-cat "$CF" > "$INFRA"
 echo "Fertig. Neuer SHA-256:"; sha256sum "$CF"
-echo "Rollback: cp -a $BAK $CF && systemctl restart $UNIT   (danach auch $INFRA zuruecksetzen)"
+echo "Rollback: cp -a $BAK $CF && systemctl restart $UNIT"

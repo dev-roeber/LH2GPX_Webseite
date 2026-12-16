@@ -106,6 +106,10 @@ const server=createServer(async(req,res)=>{
   const path=await dl.path();const encrypted=JSON.parse(await readFile(path,'utf8'));assert.equal(encrypted.format,'lh2gpx-encrypted')
   await page.locator('#backupFile').setInputFiles(path);await page.locator('#backupRestore').click();await page.waitForFunction(()=>!document.querySelector('#modal').open)
   assert.equal(await page.evaluate(()=>records.length),1)
+  // Repeated restore must deduplicate photos as well as routes.
+  await page.locator('#backup').click();await page.locator('#backupPass').fill('browser-test-passphrase')
+  await page.locator('#backupFile').setInputFiles(path);await page.locator('#backupRestore').click();await page.waitForFunction(()=>!document.querySelector('#modal').open)
+  assert.equal(await page.evaluate(async()=>(await keys('gallery')).length),1)
   await page.reload();await page.waitForFunction(()=>records.length===1);assert.equal(await page.locator('html').getAttribute('data-theme'),'dark')
   await page.goto(url+'/tour.html#tour');await page.locator('#trailname').waitFor()
   await page.waitForFunction(()=>document.querySelector('#trailname').textContent.length>0)

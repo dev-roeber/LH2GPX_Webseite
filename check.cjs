@@ -133,3 +133,42 @@ test('Blockquelle liest nur angeforderte Bereiche und erkennt fehlende Blöcke',
  assert.equal(new TextDecoder().decode(await file.arrayBuffer()),'abcdefghijk');assert.deepEqual(reads,[0,1,2])
  await assert.rejects(env.localSource(meta,async()=>new ArrayBuffer(0)).arrayBuffer(),/Quelldateiblock/)
 })
+
+test('Wissenschaftliche Koordinaten, leeres Offset und Aktivitätspfad-Typ',()=>{
+ assert.deepEqual(C.point('1.2e-4, -8.5e0'),[0.00012,-8.5,null,null])
+ assert.equal(C.google({startTime:'2025-01-01T00:00:00Z',timelinePath:[{point:'geo:53,8',durationMinutesOffsetFromStartTime:''}]}).pts[0][2],null)
+ const act=C.google({startTime:'2026-01-01T10:00:00Z',endTime:'2026-01-01T10:10:00Z',activity:{topCandidate:{type:'CYCLING'},simplifiedRawPath:{points:[{latLng:'53,8',timestamp:'2026-01-01T10:00:00Z'},{latLng:'53.01,8.01',timestamp:'2026-01-01T10:10:00Z'}]}}})
+ assert.equal(act.name,'Aktivitätspfad');assert.equal(act.mode,'CYCLING')
+})
+
+test('GPX-Stitching erhält Brückenpunkte bei Endpunktschutz und nach Zeitlücken',()=>{
+ const a=C.record('track',[[0,0,1000,null],[0,.005,2000,null],[0,.01,3000,null]],'Standortverlauf','Google')
+ const b=C.record('track',[[0,.01,3000,null],[0,.015,4000,null],[0,.02,5000,null]],'Standortverlauf','Google')
+ const merged=C.stitch([a,b])
+ assert.equal(merged.length,1);assert.equal(merged[0].pts.length,5)
+ const protectedOut=C.exportXML(merged,[],100)
+ assert.equal(protectedOut.count,3)
+ assert.equal(protectedOut.xml.match(/<trkseg>/g).length,1)
+ const c=C.record('track',[[0,.02,5000,null],[0,.03,400000,null],[0,.035,401000,null]],'Standortverlauf','Google')
+ const withGap=C.exportXML(C.stitch([a,b,c]))
+ assert.equal(withGap.count,7)
+ assert.equal(withGap.xml.match(/<trkseg>/g).length,2)
+})
+
+test('Überlappende Aktivitätspfad- und Zeitachsenpfad-Tracks werden nicht doppelt gezählt',()=>{
+ const p1=E.metrics(C.record('track',[[53,8,1000,10],[53,8.01,101000,20]],'Aktivitätspfad','Google',1000,101000,0,'WALKING'))
+ const p2=E.metrics(C.record('track',[[53,8,1000,10],[53,8.01,101000,20]],'Zeitachsenpfad','Google',1000,101000))
+ assert.equal(E.summarize([p1,p2]).m,p1.m)
+ assert.equal(E.summarize([p1,p2]).up,p1.up)
+})
+
+test('ZIP-Parser lehnt ZIP64 und abgeschnittene Verzeichnisse sauber ab',async()=>{
+ const vm=require('node:vm'),fs=require('node:fs'),env={Core:C,Engine:E,TextDecoder,Uint8Array,DataView,importScripts(){},onmessage:null}
+ vm.runInNewContext(fs.readFileSync(__dirname+'/dist/import-worker.js','utf8'),env)
+ const zip64=new Uint8Array(22),dv=new DataView(zip64.buffer)
+ dv.setUint32(0,0x06054b50,true);dv.setUint16(10,0xffff,true)
+ await assert.rejects(env.unpack(new File([zip64],'huge.zip')),/ZIP64/)
+ const trunc=new Uint8Array(32),tdv=new DataView(trunc.buffer)
+ tdv.setUint32(0,0x02014b50,true);tdv.setUint32(10,0x06054b50,true);tdv.setUint16(20,1,true);tdv.setUint32(22,10,true);tdv.setUint32(26,0,true)
+ await assert.rejects(env.unpack(new File([trunc],'bad.zip')),/Ungültiges ZIP/)
+})

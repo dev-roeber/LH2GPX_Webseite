@@ -120,7 +120,16 @@ function exif(buffer){
   const v=new DataView(buffer)
   if(v.getUint16(0)!==65535-39)return {}
   let t=2
-  while(v.getUint16(t)!==0xffe1||v.getUint32(t+4)!==0x45786966)t+=2+v.getUint16(t+2)
+  while(t+4<=v.byteLength){
+   const marker=v.getUint16(t)
+   if(marker===0xffda||marker===0xffd9)return {}
+   if(marker===0xff01||(marker>=0xffd0&&marker<=0xffd8)){t+=2;continue}
+   const segLen=v.getUint16(t+2)
+   if(segLen<2||t+2+segLen>v.byteLength)return {}
+   if(marker===0xffe1&&t+8<=v.byteLength&&v.getUint32(t+4)===0x45786966)break
+   t+=2+segLen
+  }
+  if(t+10>v.byteLength||v.getUint16(t)!==0xffe1)return {}
   t+=10
   const le=v.getUint16(t)===0x4949,u=i=>v.getUint16(t+i,le),w=i=>v.getUint32(t+i,le)
   function tags(offset){
@@ -134,11 +143,11 @@ function exif(buffer){
   const main=tags(w(4)),extra=tags(main[34665]&&w(main[34665])),gps=tags(main[34853]&&w(main[34853]))
   const str=(i,n)=>i?new TextDecoder().decode(new Uint8Array(buffer,t+i,n)):''
   const stamp=extra[36867]||main[306],dt=stamp?str(w(stamp),19):''
-  let day=dt.slice(0,10).replaceAll(':','-'),clockText=dt.slice(11),offset=extra[36881]?str(w(extra[36881]),6):''
+  let day=dt.slice(0,10).replaceAll(':','-'),clockText=dt.slice(11),rawOff=extra[36881]?str(w(extra[36881]),6).trim():'',offset=/^[+-]\d{2}:\d{2}$/.test(rawOff)?rawOff:''
   let time=Date.parse(day+'T'+clockText+(offset||'Z'))
   const rational=(id,k)=>{let i=w(gps[id])+k*8;return w(i)/w(i+4)}
   const coord=id=>(rational(id,0)+rational(id,1)/60+rational(id,2)/3600)*(/[SW]/.test(str(gps[id-1],1))?-1:1)
-  if(gps[29]&&gps[7])time=Date.parse(str(w(gps[29]),10).replaceAll(':','-')+'T00:00:00Z')+1000*(rational(7,0)*3600+rational(7,1)*60+rational(7,2))
+  if(gps[29]&&gps[7]){const gt=Date.parse(str(w(gps[29]),10).replaceAll(':','-')+'T00:00:00Z')+1000*(rational(7,0)*3600+rational(7,1)*60+rational(7,2));if(Number.isFinite(gt))time=gt}
   const p=gps[2]&&gps[4]?[coord(2),coord(4)]:null
   return {time,p:p&&C.valid(...p)?p:null}
  }catch{return {}}
@@ -197,7 +206,8 @@ async function gallery(d,root,epoch){
    const match=assign?await matchPhoto(f,d):null
    if(epoch!==dayEpoch)return
    if(match){linked++;if(match.day!==d.day)others++}
-   await put((match?.day||d.day)+'/'+crypto.randomUUID(),{file:f,match},'gallery');saved++
+   const id=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await f.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('').slice(0,32)
+   await put((match?.day||d.day)+'/'+id,{file:f,match},'gallery');saved++
   }
   say(saved+' Fotos gespeichert · '+linked+' GPS-Treffer · '+others+' an anderen Tagen · '+(list.length-saved)+' übersprungen (max. 20 MB).')
   if(epoch===dayEpoch)displayDay(d)
