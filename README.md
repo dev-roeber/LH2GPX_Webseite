@@ -44,3 +44,35 @@ Nur den Inhalt von dist in einen neuen, für den Dienst lesbaren Release-Ordner 
 ### Automatisiertes Deployment
 
 Der dedizierte Server-Publisher `deploy/publish.sh` prüft GitHub main, den aktuellen öffentlichen Release und die versionierte Live-Caddy-Konfiguration. Er übernimmt nur einen erfolgreich getesteten Push-Commit (GitHub Actions), oder einen ausdrücklich lokal verifizierten SHA per manuellem Aufruf. Neue Releases werden atomar aktiviert, per HTTPS auf vollständige Dateiintegrität geprüft und bei Fehlern auf den vorigen Symlink zurückgestellt. Der bestehende öffentliche Caddy wird dabei nicht neu gestartet. Es werden ausschließlich öffentliche statische Dateien unter /var/www/lh2gpx veröffentlicht; keine selbst gehosteten GitHub-Runner und keine Ausführung von Pull-Request-Code auf dem Server. Der Timer prüft alle zehn Minuten. Die einmalige Einrichtung benötigt Administratorrechte für die beiden dedizierten Verzeichnisse; `deploy/setup-local.sh` richtet die stabile Publisher-Kopie und User-systemd-Einheiten ein. Bei blockierten CI-Jobs erfolgt kein automatischer Release. Die Einrichtung erfolgt einmalig als sebastian über `bash deploy/setup-local.sh`; für eine ausdrücklich lokal geprüfte aktuelle main-Version gilt optional `/usr/local/libexec/lh2gpx-web/publish.sh --approved-sha <vollständiger SHA>`. Der Timer startet bei aktivem User-systemd/Linger auch nach Abmeldung. Die alte Sites-Domain und der Browserspeicher werden nicht migriert.
+
+### Geprüfter Betriebsstand (16.12.2026, 20:40 MEZ)
+
+Live am Server, an GitHub und per HTTPS geprüft:
+
+- Produktiv ist https://lh2gpx.devroeber.de/ mit Version 0.5.1-beta.1. Die öffentlich ausgelieferten Dateien sind SHA-256-identisch mit `dist/` des jeweils veröffentlichten main-Commits.
+- Das automatische Deployment ist nachgewiesen: Der Timer hat am 16.12.2026 um 20:10:19 MEZ nach erfolgreicher Push-CI von `81d272e` auf `a671f36` gewechselt. Folgeläufe melden „Already live“, der vorige Release bleibt für ein Rollback erhalten.
+- HTTP leitet mit 308 auf HTTPS weiter. CSP, Permissions-Policy, Referrer-Policy und nosniff sind aktiv. README, Repository-Dateien und `/.git/` werden nicht ausgeliefert.
+- Die frühere Adresse https://lh2gpx.artfulfir32768.chatgpt.site/ liefert weiterhin den alten Stand `4f64103` (ChatGPT Sites). Sie leitet nicht auf die neue Domain weiter und übernimmt keine Browserdaten.
+
+## Offene Punkte (am Code von main geprüft, 16.12.2026)
+
+Abnahme und Tests:
+
+- Abnahme auf echten Mobilgeräten (insbesondere iPhone Safari) mit Speicherknappheit, GPS, Sperrbildschirm, Fotos, Netzabbrüchen und repräsentativen Originalexporten steht aus. Die automatischen Prüfungen nutzen ausschließlich synthetische Daten.
+- Die sechs Entwicklungspakete aus 0.5.0 (Geometrie/Privatsphäre, strikter JSON-Stream, Zeitintervalle, GPS-Sperre, Sicherung/Export, Visualisierungen) sind implementiert, aber nicht vollständig abgenommen. Ein Abnahmeprotokoll gibt es nicht.
+- Die CI prüft den Merge mit 12.001 vorbereiteten Einträgen. Ein größerer Lauf mit 68.001 Einträgen wurde nur einmal lokal in Chromium ausgeführt und ist nicht Teil der CI.
+
+Bekannte Grenzen im Code:
+
+- Die aktive Browserdatenbank `lh2gpx-web-v1` ist unverschlüsselt. AES-GCM/PBKDF2 gilt nur für die Sammlungssicherung, die PIN ist nur ein Sichtschutz.
+- ZIP64 wird nicht unterstützt. Der Leser erkennt nur das normale ZIP-Verzeichnisende.
+- Der Globus zeigt ein schematisches Gradnetz ohne Kartentextur. Gelände gibt es nur abschnittsweise über Terrarium-Kacheln (AWS), kein weltweites texturiertes Terrain.
+- GPS zeichnet nur im sichtbaren Tab auf. Hintergrund und gesperrter Bildschirm sind im Browser nicht zuverlässig möglich.
+- KI-Funktionen sind bewusst zurückgestellt. Die Web-App enthält keinen KI-Code.
+
+Technische Nacharbeiten:
+
+- `esc()` in `dist/core.js` maskiert `&`, `<` und `>`, aber keine Anführungszeichen. In `value="…"` eingesetzte Werte können deshalb das Attribut verlassen. Die CSP blockiert Inline-Handler.
+- `deploy/publish.sh` macht die Freigabe nach dem Umschalten zusätzlich von `https://devroeber.de/api/health` abhängig. Fällt dieser fremde Endpunkt aus, wird ein korrekter Release zurückgenommen.
+- Das Repository ist öffentlich, hat aber keine Lizenzdatei. `main` hat keinen Branch-Schutz, deshalb geht jeder Push mit erfolgreicher CI automatisch live.
+- Die bereits gemergten Branches `codex/web-six-packages-20261216` und `codex/web-import-deployment-20261216` sind noch vorhanden.
