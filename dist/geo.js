@@ -1,20 +1,23 @@
 'use strict'
 const eox='https://tiles.maps.eox.at/wmts/1.0.0/',credits='© <a href="https://cloudless.eox.at">EOxCloudless by EOX IT Services GmbH</a> (modified Copernicus Sentinel data 2016) · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>'
 function mapBase(){
- base.clearLayers();tileFail=false
- const add=l=>l.on('tileerror',()=>{if(!tileFail){say('Kartendienst nicht erreichbar. Andere Ebene wählen.');tileFail=true}}).addTo(base)
- if(cfg.online){
-  if(cfg.layer==='topo')add(L.tileLayer('https://tile.opentopomap.org/{z}/{x}/{y}.png',{maxNativeZoom:17,attribution:'© OpenStreetMap contributors, SRTM · <a href="https://opentopomap.org">OpenTopoMap</a> (CC BY-SA)'}))
-  else if(['sat','hybrid'].includes(cfg.layer)){
-   add(L.tileLayer(eox+'s2cloudless_3857/default/g/{z}/{y}/{x}.jpg',{maxNativeZoom:13,attribution:credits}))
-   if(cfg.layer==='hybrid')add(L.tileLayer(eox+'overlay_bright_3857/default/g/{z}/{y}/{x}.png',{maxNativeZoom:13,zIndex:3,attribution:'Data © OpenStreetMap contributors, Rendering © EOX and MapServer'}))
-  }else osm.addTo(base)
- }else if(!records.length&&!draft)L.imageOverlay('sample.webp',[[47.4,11],[47.476,11.133]],{attribution:'Illustration · Beispieldaten'}).addTo(base)
- else{
-  const area=cfg.areas.find(a=>a.id===cfg.area)
-  if(area?.img)L.imageOverlay(area.img,area.bounds).addTo(base)
- }
- if(cfg.lines)add(DEM.contours())
+ ready.then(()=>{
+  const st=map.getStyle()
+  for(const l of st.layers)if(l.id.startsWith('base-'))map.removeLayer(l.id)
+  for(const id of Object.keys(st.sources))if(id.startsWith('base-'))map.removeSource(id)
+  tileFail=false
+  const raster=(id,url,o)=>{map.addSource('base-'+id,{type:'raster',tiles:[url],tileSize:256,...o});map.addLayer({id:'base-'+id,type:'raster',source:'base-'+id,paint:{'raster-fade-duration':150}},'heat')}
+  const image=(id,url,b)=>{map.addSource('base-'+id,{type:'image',url,coordinates:[[b[0][1],b[1][0]],[b[1][1],b[1][0]],[b[1][1],b[0][0]],[b[0][1],b[0][0]]]});map.addLayer({id:'base-'+id,type:'raster',source:'base-'+id,paint:{'raster-fade-duration':0}},'heat')}
+  if(cfg.online){
+   if(cfg.layer==='topo')raster('topo','https://tile.opentopomap.org/{z}/{x}/{y}.png',{maxzoom:17,attribution:'© OpenStreetMap contributors, SRTM · <a href=https://opentopomap.org>OpenTopoMap</a> (CC BY-SA)'})
+   else if(['sat','hybrid'].includes(cfg.layer)){
+    raster('sat',eox+'s2cloudless_3857/default/g/{z}/{y}/{x}.jpg',{maxzoom:13,attribution:credits})
+    if(cfg.layer==='hybrid')raster('overlay',eox+'overlay_bright_3857/default/g/{z}/{y}/{x}.png',{maxzoom:13,attribution:'Data © OpenStreetMap contributors, Rendering © EOX and MapServer'})
+   }else raster('osm','https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxzoom:19,attribution:'© <a href=https://www.openstreetmap.org/copyright target=_blank rel=noopener>OpenStreetMap</a>'})
+  }else if(!records.length&&!draft)image('sample','sample.webp',[[47.4,11],[47.476,11.133]])
+  else{const area=cfg.areas.find(a=>a.id===cfg.area);if(area?.img)image('area',area.img,area.bounds)}
+  if(cfg.lines){map.addSource('base-lines',DEM.contours());map.addLayer({id:'base-lines',type:'raster',source:'base-lines'},'heat')}
+ })
 }
 function styles(){
  oldStyles()
@@ -25,21 +28,48 @@ function styles(){
 $('#style').onclick=styles
 let revisionMap=0,origin=0,replay,heatRows=[],visitIndex=null
 const nearMap=p=>[p[0],origin+Engine.wrap(p[1]-origin)]
+const pinMarkers=[]
+const padded=(b,f)=>{const dx=(b.getEast()-b.getWest())*f,dy=(b.getNorth()-b.getSouth())*f;return new maplibregl.LngLatBounds([b.getWest()-dx,b.getSouth()-dy],[b.getEast()+dx,b.getNorth()+dy])}
+function paintTracks(){
+ const sel=['==',['get','sel'],1],col=/^#[0-9a-f]{3,8}$/i.test(cfg.trackColor||'')?cfg.trackColor:'#4379a3'
+ for(const id of ['trk','trk-dash']){
+  map.setPaintProperty(id,'line-color',['case',sel,'#0c6341',col])
+  map.setPaintProperty(id,'line-width',['case',sel,5,3])
+  map.setPaintProperty(id,'line-opacity',heat?.2:['case',sel,1,.7])
+ }
+ map.setPaintProperty('trk-halo','line-opacity',heat?.2:1)
+}
+function heatData(){
+ const raw=[];let peak=1
+ for(const {pts,step} of heatRows){
+  const seen=new Set()
+  pts.forEach((v,i)=>{
+   const dt=i&&v[2]!=null&&pts[i-1][2]!=null?(v[2]-pts[i-1][2])/1000:0
+   const w=cfg.density==='Dauer'?(dt>0&&dt<=300*step?dt:0):cfg.density==='Wegen'?1:step
+   if(!w)return
+   if(cfg.density==='Wegen'){const k=Math.round(v[0]*4000)+','+Math.round(v[1]*4000);if(seen.has(k))return;seen.add(k)}
+   peak=Math.max(peak,w);raw.push([nearMap(v),w])
+  })
+ }
+ return raw.map(([p,w])=>({type:'Feature',properties:{w:w/peak},geometry:{type:'Point',coordinates:ll(p)}}))
+}
 async function drawMap(fit=true){
- const epoch=++revisionMap;map.closePopup()
- stop();map.invalidateSize();layers.clearLayers();grouped.clearLayers();active=chosen();heatRows=[];visitIndex=null
+ const epoch=++revisionMap;popup?.remove()
+ stop();map.resize();await ready;if(epoch!==revisionMap)return
+ clearOverlays();active=chosen();heatRows=[];visitIndex=null;trackIndex.clear()
  if(draft&&!records.length)active=[]
  if(!active.includes(selected))selected=active.find(r=>r.kind==='track'&&r.pts.length>1)||active[0]
- origin=selected?.pts[0][1]??0;bounds=L.latLngBounds([]);visits=[];$('#player').hidden=true
- for(const r of active)for(const p of r.pts)bounds.extend(nearMap(p))
+ origin=selected?.pts[0][1]??0;bounds=new maplibregl.LngLatBounds();visits=[];$('#player').hidden=true
+ for(const r of active)for(const p of r.pts)bounds.extend(ll(nearMap(p)))
  if(selected?.kind==='track'&&selected.pts.length>1){
   const r=await loadRoute(selected);if(epoch!==revisionMap)return
   setupReplay(r)
  }
- if(fit||!map._loaded)fitBounds()
+ if(fit||!viewSet)fitBounds()
  mapBase();side()
  const budget=device().budget,per=Math.max(2,Math.floor(budget/Math.max(1,active.length)))
- let tick=performance.now()
+ let tick=performance.now(),flushed=tick
+ const feats=[],singles=[],flush=()=>{setData('tracks',feats.slice());setData('pts',singles.slice())}
  for(const r of active){
   const full=r===selected&&!$('#player').hidden?replay:heat||r.packed&&!r.preview?await loadRoute(r):r
   if(epoch!==revisionMap)return
@@ -49,53 +79,40 @@ async function drawMap(fit=true){
   const lines=[]
   const spans=full.packed&&full.preview?full.preview.map(seg=>seg.map(nearMap)):Engine.spans(r.kind==='activity'?pts.map(latlon):pts,origin)
   for(const part of spans){
-   if(part.length===1){if(picked)L.circleMarker(part[0],{radius:3}).addTo(layers);continue}
-   const simple=part.filter((_,i)=>i%step===0||i===part.length-1)
-   lines.push(simple)
+   if(part.length===1){if(picked)singles.push(pointFeature(part[0]));continue}
+   lines.push(part.filter((_,i)=>i%step===0||i===part.length-1))
   }
-  if(lines.length){
-   const opts={weight:picked?5:3,color:picked?'#0c6341':cfg.trackColor||'#4379a3',opacity:heat?.2:picked?1:.7,dashArray:r.kind==='activity'?'6 8':null,smoothFactor:picked?.6:1.6}
-   if(picked)L.polyline(lines,{...opts,weight:9,color:'#fff',interactive:false}).addTo(layers)
-   L.polyline(lines,opts).on('click',()=>pick(r)).addTo(layers)
-  }
-  if(performance.now()-tick>18){await sleep(5);tick=performance.now()}
+  if(lines.length){trackIndex.set(r.id,r);feats.push({type:'Feature',properties:{id:r.id,sel:picked?1:0,dash:r.kind==='activity'?1:0},geometry:{type:'MultiLineString',coordinates:lines.map(l=>l.map(ll))}})}
+  if(performance.now()-tick>18){if(performance.now()-flushed>300){flush();flushed=performance.now()}await sleep(5);if(epoch!==revisionMap)return;tick=performance.now()}
  }
- if(epoch===revisionMap){visitIndex=Engine.spatialIndex(visits,r=>nearMap(r.pts[0]));marker?.bringToFront();cluster()}
+ if(epoch!==revisionMap)return
+ flush();paintTracks()
+ if(heat)setData('heat',heatData())
+ visitIndex=Engine.spatialIndex(visits,r=>nearMap(r.pts[0]));cluster()
 }
 function cluster(){
- grouped.clearLayers();if(!map._loaded)return
- const cells=new Map()
- const b=map.getBounds().pad(.1),nearVisits=visitIndex?visitIndex.query(b.getSouth(),b.getWest(),b.getNorth(),b.getEast()):visits
- for(const r of nearVisits){
-  const p=nearMap(r.pts[0]),xy=map.latLngToContainerPoint(p),k=[Math.round(xy.x/45),Math.round(xy.y/45)].join()
+ for(const m of pinMarkers)m.remove()
+ pinMarkers.length=0
+ if(!viewSet)return
+ const cells=new Map(),b=padded(map.getBounds(),.1)
+ const near=visitIndex?visitIndex.query(b.getSouth(),b.getWest(),b.getNorth(),b.getEast()):visits
+ for(const r of near){
+  const xy=map.project(ll(nearMap(r.pts[0]))),k=Math.round(xy.x/45)+','+Math.round(xy.y/45)
   if(!cells.has(k))cells.set(k,[]);cells.get(k).push(r)
  }
  for(const items of cells.values()){
   const x=items[0],p=nearMap(x.pts[0])
-  if(!map.getBounds().pad(.1).contains(p))continue
-  if(items.length===1)L.circleMarker(p,{radius:7,fillColor:'#f49a39',color:'white',weight:3,fillOpacity:1}).bindTooltip(esc(x.name),{permanent:!records.length,direction:'top'}).on('click',()=>detail(x)).addTo(grouped)
-  else L.marker(p,{icon:L.divIcon({className:'pin',html:String(items.length),iconSize:[34,34]})}).on('click',()=>{show('Aufenthalte',items.slice(0,150).map(item).join(''));wire(body)}).addTo(grouped)
- }
- if(heat){
-  const weights=new Map(),size=27
-  let peak=1
-  for(const {pts,step} of heatRows){
-   const seen=new Set()
-   pts.forEach((v,i)=>{
-    const p=nearMap(v),xy=map.latLngToContainerPoint(p),key=[Math.floor(xy.x/size),Math.floor(xy.y/size)].join()
-    if(!map.getBounds().contains(p)||cfg.density==='Wegen'&&seen.has(key))return
-    seen.add(key)
-    const dt=i&&v[2]!=null&&pts[i-1][2]!=null?(v[2]-pts[i-1][2])/1000:0
-    const weight=cfg.density==='Dauer'?(dt>0&&dt<=300*step?dt:0):cfg.density==='Wegen'?1:step
-    if(!weight)return
-    const n=(weights.get(key)?.n||0)+weight
-    peak=Math.max(peak,n);weights.set(key,{p,n})
-   })
+  if(!b.contains(ll(p)))continue
+  const el=document.createElement('div')
+  if(items.length===1){
+   el.className='visit';el.tabIndex=0;el.setAttribute('role','button');el.title=x.name;el.setAttribute('aria-label',x.name)
+   if(!records.length){const s=document.createElement('span');s.textContent=x.name;el.append(s)}
+   el.onclick=()=>detail(x)
+  }else{
+   el.className='pin';el.textContent=String(items.length)
+   el.onclick=()=>{show('Aufenthalte',items.slice(0,150).map(item).join(''));wire(body)}
   }
-  for(const {p,n} of weights.values()){
-   const t=Math.log1p(n)/Math.log1p(peak)
-   for(let k=4;k>0;k--)L.circleMarker(p,{radius:9*k,fillColor:'hsl('+Math.round(190*(1-t)+12*k)+',92%,50%)',stroke:false,fillOpacity:(.16+.42*t)/k,interactive:k===1}).bindTooltip('≈ '+num(n)+' '+(cfg.density==='Dauer'?'s':cfg.density==='Wegen'?'Wege':'Punkte')).addTo(grouped)
-  }
+  pinMarkers.push(new maplibregl.Marker({element:el}).setLngLat(ll(p)).addTo(map))
  }
 }
 map.on('moveend',cluster)
@@ -120,13 +137,13 @@ function setupReplay(r){
  $('#player').hidden=false;$('#track').textContent=r.name
  rate=series.timed?Math.max(1,Math.min(4096,2**Math.round(Math.log2(series.duration/35000)))):1
  $('#speed').textContent=rate+'×'
- marker=L.circleMarker(nearMap(r.pts[0]),{radius:8,color:'white',weight:3,fillOpacity:1,fillColor:'#1673f4'}).addTo(layers)
+ setMarker(nearMap(r.pts[0]))
  profile($('#elevation'),r.pts,series);seek(0)
  if(playFrom!=null){seek(playFrom);playFrom=null;$('#play').click()}
 }
 function seek(f){
  percent=f;const {p,hole,time,m}=series.at(f)
- if(p){marker.setLatLng(nearMap(p));if(!layers.hasLayer(marker))layers.addLayer(marker)}else layers.removeLayer(marker)
+ if(p)setMarker(nearMap(p));else clearMarker()
  $('#seek').value=Math.round(f*1000)
  $('#elapsed').textContent=dist(m)+' / '+dist(series.d.at(-1))
  $('#alt').textContent=(hole?'GPS-Lücke · ':p?.[3]!=null?num(p[3],0)+' m · ':'')+(series.timed?new Date(time??p[2]).toISOString().slice(11,19)+' UTC':'Simulation')

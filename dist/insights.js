@@ -108,7 +108,7 @@ async function weather(d,onMap=false){
   const unit=(a,i,u)=>a[i]==null?'–':num(a[i])+u
   const at=i=>'<b>'+h.time[i].slice(11,16)+' UTC · '+label(i)+'</b><br>'+unit(h.temperature_2m,i,' °C')+' · '+unit(h.precipitation,i,' mm')+' · '+unit(h.wind_speed_10m,i,' km/h Wind')+'<br>Feuchte '+unit(h.relative_humidity_2m,i,' %')+' · Wolken '+unit(h.cloud_cover,i,' %')
   const credit='<small>'+date(day)+' · <a href="https://open-meteo.com/">Open-Meteo</a> · Modellwerte</small>'
-  if(onMap)return L.popup().setLatLng(nearMap(p)).setContent(at(p[2]?new Date(p[2]).getUTCHours():12)+'<br>'+credit).openOn(map)
+  if(onMap)return showPopup(nearMap(p),at(p[2]?new Date(p[2]).getUTCHours():12)+'<br>'+credit)
   show('Tageswetter',credit+facts([['Minimum',num(Math.min(...temps))+' °C'],['Maximum',num(Math.max(...temps))+' °C'],['Niederschlag',num(h.precipitation.reduce((a,b)=>a+b,0))+' mm'],['Ort',lat+', '+lon]])+h.time.map((t,i)=>'<p>'+at(i)+'</p>').join(''))
  }catch{say('Wetter für diesen Ort und Tag nicht verfügbar.')}
 }

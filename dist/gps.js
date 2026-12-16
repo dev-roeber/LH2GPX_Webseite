@@ -45,17 +45,17 @@ function journal(point){
 }
 function session(increment){
  const b=$('#session');b.hidden=!draft;document.documentElement.style.setProperty('--session',draft?'60px':'0px')
- if(!increment||!draft){map.invalidateSize();live.clearLayers();gpsLine=null;gpsLon=null
+ if(!increment||!draft){map.resize();liveParts=[];drawLive();gpsLine=null;gpsLon=null
   if(!draft){b.innerHTML='';return}
   for(let s of draft.segs)if(s.length)for(const part of Engine.spans(s)){
-   gpsLine=L.polyline(part,{color:'#db492c',weight:5}).addTo(live);gpsLon=part.at(-1)[1]
+   gpsLine=part.map(ll);liveParts.push(gpsLine);gpsLon=part.at(-1)[1]
   }
  }else{
   const {p,start}=increment
-  if(start||!gpsLine){gpsLon=p[1];gpsLine=L.polyline([[p[0],gpsLon]],{color:'#db492c',weight:5}).addTo(live)}
-  else{gpsLon+=Engine.wrap(p[1]-gpsLon);gpsLine.addLatLng([p[0],gpsLon])}
+  if(start||!gpsLine){gpsLon=p[1];gpsLine=[[gpsLon,p[0]]];liveParts.push(gpsLine)}
+  else{gpsLon+=Engine.wrap(p[1]-gpsLon);gpsLine.push([gpsLon,p[0]])}
  }
- b.innerHTML='<button id="signal">'+(watch==null?'Pausiert':document.hidden?'Unterbrochen':auto?'Auto-Pause':'GPS')+' · '+draft.n+'</button><button id="pause">'+(watch==null?'Fortsetzen':'Pause')+'</button><button id="finish">Sichern</button><button id="dropGPS" aria-label="Aufnahme verwerfen">×</button>'
+ drawLive();b.innerHTML='<button id="signal">'+(watch==null?'Pausiert':document.hidden?'Unterbrochen':auto?'Auto-Pause':'GPS')+' · '+draft.n+'</button><button id="pause">'+(watch==null?'Fortsetzen':'Pause')+'</button><button id="finish">Sichern</button><button id="dropGPS" aria-label="Aufnahme verwerfen">×</button>'
  $('#signal').onclick=()=>show('GPS-Journal',facts([['Punkte',draft.n],['Abschnitte',draft.segs.length],['Verworfen',draft.skips],['Tabwechsel',draft.breaks],['Genauigkeit',draft.accuracy!=null?'± '+num(draft.accuracy)+' m':'–'],['Display aktiv',wake&&!wake.released?'Ja':'Nicht zugesichert']])+'<p>'+esc(draft.status||'Warte auf GPS')+'</p><p>Ab 80 m Ungenauigkeit, bei veralteten Messungen oder Sprüngen wird gefiltert. Unterbrechungen erzeugen einen neuen Abschnitt. Bildschirm an und App sichtbar lassen.</p>')
  $('#pause').onclick=()=>watch==null?startWatch():pauseGPS()
  $('#finish').onclick=()=>finishGPS(false)

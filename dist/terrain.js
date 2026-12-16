@@ -40,30 +40,32 @@ const DEM=(()=>{
    return bank.get(Math.floor(x)+','+Math.floor(y))[(Math.floor(y*256)&255)*256+(Math.floor(x*256)&255)]
   })
  }
+ let protocolDone=false
  function contours(){
-  const layer=L.gridLayer({attribution:'<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen Terrain • Quellen</a>',maxNativeZoom:14,minZoom:7,zIndex:450})
-  layer.createTile=({x,y,z},done)=>{
-   const c=document.createElement('canvas');c.width=c.height=256
-   const gap=z>=14?10:z>=12?25:z>=10?100:250
-   tile(z,x,y).then(data=>{
-    const g=c.getContext('2d');g.strokeStyle='#522708ae';g.lineWidth=.85;g.beginPath()
+  if(!protocolDone){protocolDone=true
+   maplibregl.addProtocol('demcontour',async params=>{
+    const [z,x,y]=params.url.slice(13).split('/').map(Number)
+    const data=await tile(z,x,y),c=document.createElement('canvas');c.width=c.height=256
+    const gap=z>=14?10:z>=12?25:z>=10?100:250,g=c.getContext('2d');g.strokeStyle='#522708ae';g.lineWidth=.85;g.beginPath()
     for(let i=0;i<255;i+=3)for(let j=0;j<255;j+=3){
      const k=i+j*256,v=[data[k],data[k+3],data[k+771],data[k+768]],xs=[i,i+3,i+3,i],ys=[j,j,j+3,j+3]
      for(let h=Math.ceil(Math.min(...v)/gap)*gap;h<Math.max(...v);h+=gap){
       let move=true
       for(let l=0;l<4;l++){
-       let m=(l+1)%4
+       const m=(l+1)%4
        if((v[l]>h)===(v[m]>h))continue
        const t=(h-v[l])/(v[m]-v[l])
        g[move?'moveTo':'lineTo'](xs[l]+t*(xs[m]-xs[l]),ys[l]+t*(ys[m]-ys[l]));move=!move
       }
      }
     }
-    g.stroke();done(null,c)
-   }).catch(e=>done(e,c))
-   return c
+    g.stroke()
+    const blob=await new Promise(ok=>c.toBlob(ok,'image/png'))
+    return {data:await blob.arrayBuffer()}
+   })
   }
-  return layer
+  return {type:'raster',tiles:['demcontour://{z}/{x}/{y}'],tileSize:256,minzoom:7,maxzoom:14,attribution:'<a href=https://github.com/tilezen/joerd/blob/master/docs/attribution.md>Mapzen Terrain • Quellen</a>'}
  }
- return {surface,contours}
+ 
+return {surface,contours}
 })()

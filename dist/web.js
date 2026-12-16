@@ -38,20 +38,47 @@ makeDemo()
 const current=()=>records.length?records:demo
 async function recompute(){days=await cachedDays(current());if(!days.some(d=>d.day===selectedDay))selectedDay=days[0]?.day}
 async function reload(){records=await readAll('routes');log=await get('history')||[];selected=null;scope=null;page=0;await recompute();render()}
-const map=L.map('map',{zoomControl:false,preferCanvas:true,attributionControl:true,maxZoom:19,minZoom:2,zoomSnap:.25})
-map.attributionControl.setPrefix(false);L.control.zoom({position:'topright',zoomInTitle:'Vergrößern',zoomOutTitle:'Verkleinern'}).addTo(map)
-const layers=L.layerGroup().addTo(map),base=L.layerGroup().addTo(map),live=L.layerGroup().addTo(map)
-const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'})
-let tileFail=false
-osm.on('tileerror',()=>{if(!tileFail){tileFail=true;say('Kartenkacheln nicht erreichbar. Deine Spuren bleiben lokal sichtbar.')}})
+const ll=p=>[p[1],p[0]],emptyFC={type:'FeatureCollection',features:[]},trackIndex=new Map()
+let viewSet=false,popup=null,liveParts=[],tileFail=false
+maplibregl.setWorkerUrl(new URL('maplibre-gl-csp-worker.js',location.href).href)
+const map=new maplibregl.Map({container:'map',style:{version:8,sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#e7efe4'}}]},center:[10,51],zoom:4,minZoom:1,maxZoom:18,attributionControl:false,dragRotate:false,pitchWithRotate:false,locale:{'NavigationControl.ZoomIn':'Vergrößern','NavigationControl.ZoomOut':'Verkleinern'}})
+map.touchZoomRotate.disableRotation()
+map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right')
+map.addControl(new maplibregl.AttributionControl({compact:true}),'bottom-right')
+const setData=(id,f)=>map.getSource(id)?.setData(Array.isArray(f)?{type:'FeatureCollection',features:f}:f)
+const pointFeature=p=>({type:'Feature',properties:{},geometry:{type:'Point',coordinates:ll(p)}})
+const setMarker=p=>setData('replay',pointFeature(p)),clearMarker=()=>setData('replay',[])
+const drawLive=()=>setData('live',{type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:liveParts}})
+function showPopup(p,html){popup?.remove();popup=new maplibregl.Popup({maxWidth:'260px'}).setLngLat(ll(p)).setHTML(html).addTo(map);return popup}
+function clearOverlays(){for(const id of ['tracks','pts','heat','replay'])setData(id,[])}
+function initLayers(){
+ for(const id of ['tracks','pts','heat','replay','live','loc'])map.addSource(id,{type:'geojson',data:emptyFC})
+ const round={'line-cap':'round','line-join':'round'}
+ map.addLayer({id:'heat',type:'heatmap',source:'heat',paint:{'heatmap-weight':['get','w'],'heatmap-intensity':['interpolate',['linear'],['zoom'],0,.6,15,2.2],'heatmap-radius':['interpolate',['linear'],['zoom'],0,5,9,14,15,30],'heatmap-opacity':.85,'heatmap-color':['interpolate',['linear'],['heatmap-density'],0,'rgba(47,199,230,0)',.2,'rgba(47,199,230,.5)',.45,'#35e08a',.7,'#e6e035',.88,'#f49a39',1,'#e4452f']}})
+ map.addLayer({id:'trk-halo',type:'line',source:'tracks',filter:['==',['get','sel'],1],layout:round,paint:{'line-color':'#ffffff','line-width':9}})
+ map.addLayer({id:'trk',type:'line',source:'tracks',filter:['==',['get','dash'],0],layout:round,paint:{'line-color':'#4379a3','line-width':3}})
+ map.addLayer({id:'trk-dash',type:'line',source:'tracks',filter:['==',['get','dash'],1],layout:{'line-join':'round'},paint:{'line-color':'#4379a3','line-width':3,'line-dasharray':[2,2.5]}})
+ map.addLayer({id:'pts',type:'circle',source:'pts',paint:{'circle-radius':3,'circle-color':'#0c6341'}})
+ map.addLayer({id:'live',type:'line',source:'live',layout:round,paint:{'line-color':'#db492c','line-width':5}})
+ map.addLayer({id:'replay',type:'circle',source:'replay',paint:{'circle-radius':8,'circle-color':'#1673f4','circle-stroke-color':'#ffffff','circle-stroke-width':3}})
+ map.addLayer({id:'loc',type:'circle',source:'loc',paint:{'circle-radius':8,'circle-color':'#246ee3','circle-stroke-color':'#ffffff','circle-stroke-width':3}})
+ const hit=e=>{const r=trackIndex.get(e.features?.[0]?.properties.id);if(r)pick(r)}
+ for(const id of ['trk','trk-dash']){map.on('click',id,hit);map.on('mouseenter',id,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave',id,()=>map.getCanvas().style.cursor='')}
+ drawLive()
+}
+const ready=new Promise(ok=>map.once('load',()=>{initLayers();ok()}))
+map.on('error',e=>{if(String(e.sourceId||'').startsWith('base-')&&!tileFail){tileFail=true;say('Kartendienst nicht erreichbar. Andere Ebene wählen.')}})
 let heat=false,bounds,active=[],timer=0,marker,percent=0,rate=1,playing=false,series=[],shown,visits=[],visibleCount=30
 function latlon(p){return [p[0],p[1]]}
 function chosen(){
  let items=scope?days.filter(d=>d.day===scope):days.slice(0,mapFilter.limit)
  return items.flatMap(d=>d.items.slice().sort((a,b)=>a.start-b.start)).filter(r=>(mapFilter.kind==='all'||r.kind===mapFilter.kind)&&(mapFilter.source==='all'||r.source===mapFilter.source))
 }
-const grouped=L.layerGroup().addTo(map)
-function fitBounds(animated=false){if(bounds?.isValid())map[animated&&cfg.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'flyToBounds':'fitBounds'](bounds,{paddingTopLeft:[46,80],paddingBottomRight:[50,$('#player').hidden?60:164],maxZoom:16,animate:!!animated,duration:.85});else map.setView([51,10],5)}
+
+function fitBounds(animated=false){
+ if(bounds&&!bounds.isEmpty()){const anim=!!animated&&cfg.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches;map.fitBounds(bounds,{padding:{top:80,left:46,right:50,bottom:$('#player').hidden?60:164},maxZoom:15,animate:anim,duration:850})}else map.jumpTo({center:[10,51],zoom:4})
+ viewSet=true
+}
 $('#fit').onclick=()=>fitBounds(true)
 $('#heat').onclick=e=>{heat=!heat;e.currentTarget.setAttribute('aria-pressed',heat);drawMap(false)}
 function pick(r){if(!r)return;mapFilter.kind=mapFilter.source='all';scope=r.day;selected=days.flatMap(d=>d.items).find(x=>x.id===r.id)||days.flatMap(d=>d.items).find(x=>x.originalId===r.id)||r;scope=selected.day;visibleCount=30;if(location.hash!=='#karte')location.hash='karte';else drawMap();window.scrollTo(0,0)}
@@ -147,7 +174,7 @@ async function displayDay(d){
 }
 function oldStyles(){
  show('Kartenstil','<p>Die lokale Ansicht zeigt eigene Spuren ohne Kartenanbieter. Die Beispielkarte ist eine Illustration. Für eine Straßenkarte sendet der Browser die sichtbaren Kartenausschnitte und deine IP an OpenStreetMap.</p><div class="stack"><button id="offline">Nur lokale Spuren</button><button id="osm">OpenStreetMap aktivieren</button><button id="area">Offline-Gebiet speichern</button>'+cfg.areas.map((a,i)=>'<div class="row"><button class="grow" data-area="'+i+'">'+esc(a.name)+'</button><button data-rm="'+i+'">Entfernen</button></div>').join('')+'</div><p>Offline-Gebiete speichern Ausschnitt und Zoom für lokale Spuren. Optional kannst du ein passendes eigenes Kartenbild hinterlegen. Keine Kartenkacheln werden vorab geladen.</p>')
- async function choose(online,a){cfg.online=online;cfg.layer='osm';if(!online)cfg.lines=false;cfg.area=a?.id;await save();close();mapBase();if(a)map.fitBounds(a.bounds)}
+ async function choose(online,a){cfg.online=online;cfg.layer='osm';if(!online)cfg.lines=false;cfg.area=a?.id;await save();close();mapBase();if(a)map.fitBounds([[a.bounds[0][1],a.bounds[0][0]],[a.bounds[1][1],a.bounds[1][0]]])}
  $('#offline').onclick=()=>choose(false);$('#osm').onclick=()=>{choose(true);}
  $('#area').onclick=()=>{let b=map.getBounds();show('Offline-Gebiet','<div class="stack"><label>Name<input id="areaName" value="Gebiet '+(cfg.areas.length+1)+'"></label><label>Optionales Kartenbild für den sichtbaren Bereich<input id="areaImg" type="file" accept="image/png,image/jpeg,image/webp"></label><button id="addArea" class="primary">Ausschnitt sichern</button></div>')
  $('#addArea').onclick=async()=>{let file=$('#areaImg').files[0],img=''
@@ -164,7 +191,7 @@ function zoneForm(p){
 function selectField(k,label,values){return '<label>'+label+'<select data-config="'+k+'">'+values.map(v=>'<option value="'+esc(v)+'" '+(cfg[k]===v?'selected':'')+'>'+esc(v)+(k==='radius'||k==='gap'?' m':'')+'</option>').join('')+'</select></label>'}
 function check(k,label){return '<label class="row"><input type="checkbox" data-config="'+k+'" '+(cfg[k]?'checked':'')+'>'+label+'</label>'}
 function more(){
- $('#mehr').innerHTML='<h1>Mehr</h1><div class="grid"><section class="card"><h2>Meine Daten</h2><p>'+records.length+' lokale Einträge. Tage nach gewählter Zeitzone. Mehrtägige Tracks werden für die Tagesansicht geteilt; Besuche und Aktivitätsmeldungen zählen zum Starttag.</p><div class="stack"><button class="primary" data-action="import">Import & Vorschau</button><button id="allGPX">Zeitraum als GPX</button><button id="persist">Dauerhaften Speicher anfragen</button><button class="danger" id="clear">Sammlung löschen</button></div><p id="quota"></p><h3>Importverlauf</h3>'+log.slice(0,8).map(x=>'<div class="line">'+new Date(x.when).toLocaleString('de-DE')+'<br><small>'+x.files+' Dateien · '+x.count+' Einträge · '+(x.points!=null?num(x.points)+' Punkte · '+x.duplicates+' Duplikate · '+x.flags+' Auffälligkeiten · '+x.ignored+' unbekannt · '+elapsed(x.ms)+' · ':'')+(x.mode==='merge'?'Zusammengeführt':'Ersetzt')+'</small></div>').join('')+'</section><section class="card"><h2>Darstellung & GPS</h2><div class="stack gap">'+selectField('theme','Design',['system','light','dark'])+selectField('timezone','Tagesgrenzen',['UTC','local'])+selectField('unit','Einheiten',['km','mi'])+selectField('mode','Unterwegs mit',['Zu Fuß','Wandern','Fahrrad','Auto','Bahn','Sonstiges'])+selectField('gap','Punktabstand',[5,10,25])+check('autoPause','Auto-Pause bei Stillstand')+check('motion','Kartenanimationen')+check('haptic','Vibration, wenn verfügbar')+'</div><p>Die Aufnahme benötigt Standortfreigabe. Halte den Tab im Vordergrund. Bei gesperrtem Bildschirm kann der Browser die Aufnahme unterbrechen.</p><a class="pill" href="#karte">Karte öffnen</a></section><section class="card"><h2>Privatsphäre</h2><p>Die Daten bleiben in diesem Browserprofil. Privatzonen wirken beim Export.</p>'+selectField('radius','Endpunktschutz',[0,100,200,500,1000])+cfg.zones.map((z,i)=>'<div class="line spread">'+esc(z.name)+' · '+z.radius+' m<button class="mini" data-zone="'+i+'">Entfernen</button></div>').join('')+'<div class="stack gap"><button id="newZone">Privatzone hinzufügen</button><button id="pin">'+(cfg.pin?'PIN ändern oder entfernen':'Sichtschutz-PIN setzen')+'</button>'+check('autoLock','Beim Tabwechsel ausblenden')+'</div><small>Der Sichtschutz ist keine Verschlüsselung. Beim Löschen der Browserdaten gehen auch deine gespeicherten Wege verloren.</small></section></div><section class="card"><h2>LH2GPX Web</h2><p>Lokale Browseranwendung. Kein Konto, keine Synchronisierung. Die Straßenkarte und Wetterabfragen sind optional. Für Wetter werden gerundete Ortsdaten an Open-Meteo gesendet, für Karten und Gelände die angeforderten Kacheln an OpenStreetMap, OpenTopoMap, EOX oder AWS. Der Hoster verarbeitet die technischen Aufrufe der Seite.</p><div class="row wrap"><a href="tour.html">3D-Streckenlabor</a><a href="tour.html#tour">3D-Touren</a><a href="LEAFLET-LICENSE.txt">Leaflet-Lizenz</a><a href="OFL.txt">DM Sans</a></div></section>'
+ $('#mehr').innerHTML='<h1>Mehr</h1><div class="grid"><section class="card"><h2>Meine Daten</h2><p>'+records.length+' lokale Einträge. Tage nach gewählter Zeitzone. Mehrtägige Tracks werden für die Tagesansicht geteilt; Besuche und Aktivitätsmeldungen zählen zum Starttag.</p><div class="stack"><button class="primary" data-action="import">Import & Vorschau</button><button id="allGPX">Zeitraum als GPX</button><button id="persist">Dauerhaften Speicher anfragen</button><button class="danger" id="clear">Sammlung löschen</button></div><p id="quota"></p><h3>Importverlauf</h3>'+log.slice(0,8).map(x=>'<div class="line">'+new Date(x.when).toLocaleString('de-DE')+'<br><small>'+x.files+' Dateien · '+x.count+' Einträge · '+(x.points!=null?num(x.points)+' Punkte · '+x.duplicates+' Duplikate · '+x.flags+' Auffälligkeiten · '+x.ignored+' unbekannt · '+elapsed(x.ms)+' · ':'')+(x.mode==='merge'?'Zusammengeführt':'Ersetzt')+'</small></div>').join('')+'</section><section class="card"><h2>Darstellung & GPS</h2><div class="stack gap">'+selectField('theme','Design',['system','light','dark'])+selectField('timezone','Tagesgrenzen',['UTC','local'])+selectField('unit','Einheiten',['km','mi'])+selectField('mode','Unterwegs mit',['Zu Fuß','Wandern','Fahrrad','Auto','Bahn','Sonstiges'])+selectField('gap','Punktabstand',[5,10,25])+check('autoPause','Auto-Pause bei Stillstand')+check('motion','Kartenanimationen')+check('haptic','Vibration, wenn verfügbar')+'</div><p>Die Aufnahme benötigt Standortfreigabe. Halte den Tab im Vordergrund. Bei gesperrtem Bildschirm kann der Browser die Aufnahme unterbrechen.</p><a class="pill" href="#karte">Karte öffnen</a></section><section class="card"><h2>Privatsphäre</h2><p>Die Daten bleiben in diesem Browserprofil. Privatzonen wirken beim Export.</p>'+selectField('radius','Endpunktschutz',[0,100,200,500,1000])+cfg.zones.map((z,i)=>'<div class="line spread">'+esc(z.name)+' · '+z.radius+' m<button class="mini" data-zone="'+i+'">Entfernen</button></div>').join('')+'<div class="stack gap"><button id="newZone">Privatzone hinzufügen</button><button id="pin">'+(cfg.pin?'PIN ändern oder entfernen':'Sichtschutz-PIN setzen')+'</button>'+check('autoLock','Beim Tabwechsel ausblenden')+'</div><small>Der Sichtschutz ist keine Verschlüsselung. Beim Löschen der Browserdaten gehen auch deine gespeicherten Wege verloren.</small></section></div><section class="card"><h2>LH2GPX Web</h2><p>Lokale Browseranwendung. Kein Konto, keine Synchronisierung. Die Straßenkarte und Wetterabfragen sind optional. Für Wetter werden gerundete Ortsdaten an Open-Meteo gesendet, für Karten und Gelände die angeforderten Kacheln an OpenStreetMap, OpenTopoMap, EOX oder AWS. Der Hoster verarbeitet die technischen Aufrufe der Seite.</p><div class="row wrap"><a href="tour.html">3D-Streckenlabor</a><a href="tour.html#tour">3D-Touren</a><a href="MAPLIBRE-LICENSE.txt">MapLibre-Lizenz</a><a href="OFL.txt">DM Sans</a></div></section>'
  all('[data-config]').forEach(el=>el.onchange=async()=>{let k=el.dataset.config;cfg[k]=el.type==='checkbox'?el.checked:typeof cfg[k]==='number'?+el.value:el.value;document.documentElement.classList.toggle('still',!cfg.motion);applyTheme();await save();if(k==='timezone'){await recompute();render()}})
  $('#allGPX').onclick=()=>exportDialog(days.flatMap(d=>d.items));extraSettings()
  $('#newZone').onclick=()=>zoneForm(records.length?(selected||records[0]).pts[0]:[0,0])
@@ -194,7 +221,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&cfg.autoLo
 let draft,watch=null,loc=null,auto=false
 const gpsOpts={enableHighAccuracy:true,maximumAge:2000,timeout:20000}
 function gpsError(e){say(e.code===1?'Standortfreigabe fehlt. Prüfe die Browser-Einstellungen.':'Kein GPS-Signal verfügbar.')}
-function locate(p){if(loc)map.removeLayer(loc);loc=L.circleMarker(p,{radius:8,color:'white',fillColor:'#246ee3',fillOpacity:1,weight:3}).addTo(map);map.setView(p,16,{animate:cfg.motion})}
+function locate(p){setData('loc',pointFeature(p));map.easeTo({center:ll(p),zoom:15,animate:cfg.motion,duration:600})}
 $('#locate').onclick=()=>{if(!navigator.geolocation)return say('Kein Standortzugriff.');navigator.geolocation.getCurrentPosition(p=>locate([p.coords.latitude,p.coords.longitude]),gpsError,gpsOpts)}
 function applyTheme(){document.documentElement.dataset.theme=cfg.theme||'system'}
 function render(){
