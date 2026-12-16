@@ -110,7 +110,7 @@ async function startWatch(){
 }
 document.addEventListener('visibilitychange',()=>{
  if(watch==null)return
- if(document.hidden)enqueueGPS(async()=>{cut=true;draft.breaks++;draft.status='Tab ausgeblendet';await journal()})
+ if(document.hidden)enqueueGPS(async()=>{if(!draft)return;cut=true;draft.breaks++;draft.status='Tab ausgeblendet';await journal()})
  else{pauseGPS();startWatch()}
 })
 $('#record').onclick=()=>{

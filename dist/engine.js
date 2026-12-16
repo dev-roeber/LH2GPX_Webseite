@@ -71,16 +71,18 @@ const Engine=(()=>{
   let total=0,time=0,up=0,down=0,visits=0,gaps=0,suspects=0,untimed=0,modes={},moving=0
   const acceptable=r=>!(r.end!=null&&r.start!=null&&(r.end<r.start||r.end>r.start&&r.m*3600/(r.end-r.start)>1200))
   const detailed=rs.filter(r=>r.kind==='track'&&r.source==='Google'&&r.name!=='Standortverlauf'&&r.m>0&&acceptable(r))
+  const activityPath=detailed.filter(r=>r.name==='Aktivitätspfad')
   const activity=rs.filter(r=>r.kind==='activity'&&r.source==='Google'&&r.m>0&&acceptable(r))
-  const detailedCoverage=intervalCoverage(detailed),activityCoverage=intervalCoverage(activity),allCoverage=intervalCoverage([...detailed,...activity])
+  const detailedCoverage=intervalCoverage(detailed),activityPathCoverage=intervalCoverage(activityPath),activityCoverage=intervalCoverage(activity),pathAndActivityCoverage=intervalCoverage([...activityPath,...activity]),allCoverage=intervalCoverage([...detailed,...activity])
   for(let r of rs){
    if(r.kind==='visit'){visits++;continue}
    gaps+=r.gaps||0;suspects+=r.anomalies||0
    if(!acceptable(r)){suspects++;continue}
    if(r.start==null||r.end==null)untimed++
    const raw=r.kind==='track'&&r.source==='Google'&&r.name==='Standortverlauf'
-   const geomRatio=raw?detailedCoverage(r):1
-   const ratio=r.kind==='track'&&r.source==='Google'?(raw?allCoverage(r):activityCoverage(r)):1
+   const timeline=r.kind==='track'&&r.source==='Google'&&!raw&&r.name!=='Aktivitätspfad'
+   const geomRatio=raw?detailedCoverage(r):timeline?activityPathCoverage(r):1
+   const ratio=r.kind==='track'&&r.source==='Google'?(raw?allCoverage(r):timeline?pathAndActivityCoverage(r):activityCoverage(r)):1
    up+=r.up*geomRatio;down+=(r.down||0)*geomRatio;moving+=(r.moving||0)*geomRatio
    if(!ratio)continue
    const secs=r.start!=null&&r.end>r.start?(r.end-r.start)/1000*ratio:0

@@ -14,7 +14,7 @@ async function packBackup(password){
  for(const store of ['photos','gallery']){
   const keys=await tx(store,false,o=>o(store).getAllKeys())
   for(const k of keys){const a=await get(k,store),f=store==='photos'?a:a?.file
-   if(f instanceof Blob&&/^image\/(jpeg|png|webp)$/.test(f.type))photos.push({day:String(k).split('/')[0],name:f.name||'Foto',type:f.type,data:extraBytes(new Uint8Array(await f.arrayBuffer()))})
+   if(f instanceof Blob&&/^image\/(jpeg|png|webp)$/.test(f.type))photos.push({day:String(k).split('/')[0],name:f.name||'Foto',type:f.type,match:store==='gallery'&&a?.match?a.match:null,data:extraBytes(new Uint8Array(await f.arrayBuffer()))})
   }
  }
  const data={format:'lh2gpx-collection',version:1,routes,photos}
@@ -43,7 +43,10 @@ async function decodeBackup(file,password){
  }
  for(const p of obj.photos){
   if(!/^(?:\d{4}-\d{2}-\d{2}|Undatiert)$/.test(p.day)||!['image/jpeg','image/png','image/webp'].includes(p.type)||typeof p.data!=='string'||p.data.length>27000000)throw Error('Ungültige Fotodaten.')
-  photos.push({key:p.day+'/'+crypto.randomUUID(),file:new File([extraDecode(p.data)],String(p.name).slice(0,200),{type:p.type})})
+  const raw=extraDecode(p.data)
+  const id=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),b=>b.toString(16).padStart(2,'0')).join('').slice(0,32)
+  const match=p.match&&typeof p.match==='object'&&typeof p.match.id==='string'&&Number.isFinite(p.match.dist)?{day:String(p.match.day||p.day).slice(0,16),id:p.match.id.slice(0,128),dist:Math.max(0,Math.round(p.match.dist))}:null
+  photos.push({key:p.day+'/'+id,match,file:new File([raw],String(p.name).slice(0,200),{type:p.type})})
  }
  return {routes,photos}
 }
@@ -55,7 +58,7 @@ async function restoreBackup(file,password){
   if(!confirm(routes.length+' Einträge und '+photos.length+' Fotos zur Sammlung hinzufügen? Bestehende Tracks bleiben erhalten.'))return
   await tx(['routes','geometry','gallery'],true,o=>{
    for(const r of routes){const req=o('routes').getKey(r.id);req.onsuccess=()=>{if(req.result==null){const row=summaryRow(r);o('routes').put(row,r.id);if(row.packed)o('geometry').put(r.pts,r.id)}}}
-   for(const p of photos)o('gallery').put({file:p.file},p.key)
+   for(const p of photos){const req=o('gallery').getKey(p.key);req.onsuccess=()=>{if(req.result==null)o('gallery').put({file:p.file,match:p.match},p.key)}}
   })
   await reload();say('Sicherung wiederhergestellt.')
  })
@@ -88,7 +91,7 @@ async function geoExport(kind){
   for(const part of parts){features.push({type:'Feature',properties:{name:r.name,source:r.source,day:r.day},geometry:part.length===1?{type:'Point',coordinates:coords(part[0])}:{type:'LineString',coordinates:part.map(coords)}})}
  }
  if(kind==='geojson')return extraJSON({type:'FeatureCollection',features},'LH2GPX.geojson')
- const xml=features.map(f=>'<Placemark><name>'+esc(f.properties.name)+'</name>'+(f.geometry.type==='Point'?'<Point><coordinates>'+f.geometry.coordinates.join(',')+'</coordinates></Point>':'<LineString><coordinates>'+f.geometry.coordinates.map(c=>c.join(',')).join(' ')+'</coordinates></LineString>')+'</Placemark>').join('')
+ const xml=features.map(f=>'<Placemark><name>'+esc(f.properties.name).replace(/[\x00-\x08\x0b-\x1f]/g,'')+'</name>'+(f.geometry.type==='Point'?'<Point><coordinates>'+f.geometry.coordinates.join(',')+'</coordinates></Point>':'<LineString><coordinates>'+f.geometry.coordinates.map(c=>c.join(',')).join(' ')+'</coordinates></LineString>')+'</Placemark>').join('')
  download(new Blob(['<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document>'+xml+'</Document></kml>'],{type:'application/vnd.google-earth.kml+xml'}),'LH2GPX.kml')
 }
 function extraSettings(){
@@ -99,8 +102,8 @@ function extraSettings(){
 function visualStats(ds){
  const root=$('#statistik');if(!root||!ds.length)return
  const max=Math.max(1,...ds.map(d=>d.m)),byDate=new Map(ds.map(d=>[d.day,d]))
- const y=Number(year),start=Date.UTC(y,0,1),n=Math.round((Date.UTC(y+1,0,1)-start)/86400000)
- const calendar=Array.from({length:n},(_,i)=>{const day=C.day(start+i*86400000),d=byDate.get(day);return '<button class="calendar-cell" data-vday="'+day+'" '+(!d?'disabled':'')+' style="--level:'+(d?0.18+.82*d.m/max:0)+'" title="'+day+' · '+dist(d?.m||0)+'" aria-label="'+day+' · '+dist(d?.m||0)+'"></button>'}).join('')
+ const y=Number(year),start=Date.UTC(y,0,1),n=Math.round((Date.UTC(y+1,0,1)-start)/86400000),pad=(new Date(start).getUTCDay()+6)%7
+ const calendar='<span aria-hidden="true"></span>'.repeat(pad)+Array.from({length:n},(_,i)=>{const day=C.day(start+i*86400000),d=byDate.get(day);return '<button class="calendar-cell" data-vday="'+day+'" '+(!d?'disabled':'')+' style="--level:'+(d?0.18+.82*d.m/max:0)+'" title="'+day+' · '+dist(d?.m||0)+'" aria-label="'+day+' · '+dist(d?.m||0)+'"></button>'}).join('')
  const peak=ds.reduce((a,b)=>a.m>b.m?a:b)
  const speed=ds.flatMap(d=>d.items).map(r=>r.top||0).filter(v=>v>0)
  const totals=breakdown(ds).slice(0,6),sumMode=totals.reduce((a,b)=>a+b[1].m,0)
@@ -112,7 +115,7 @@ function visualStats(ds){
 }
 
 function mapFilterDialog(){
- show('Kartenfilter','<div class="stack"><label>Datentyp<select id="mfKind"><option value="all">Alle</option><option value="track">Tracks</option><option value="visit">Aufenthalte</option><option value="activity">Aktivitäten</option></select></label><label>Quelle<select id="mfSource"><option value="all">Alle</option><option>Google</option><option>GPX</option><option>GPS</option><option>Demo</option></select></label><label>Letzte erfasste Tage<select id="mfLimit"><option>30</option><option>90</option><option>365</option></select></label><label>Trackfarbe<input type="color" id="mfColor" value="'+(cfg.trackColor||'#4379a3')+'"></label><button class="primary" id="mfApply">Anwenden</button></div>')
+ show('Kartenfilter','<div class="stack"><label>Datentyp<select id="mfKind"><option value="all">Alle</option><option value="track">Tracks</option><option value="visit">Aufenthalte</option><option value="activity">Aktivitäten</option></select></label><label>Quelle<select id="mfSource"><option value="all">Alle</option><option>Google</option><option>GPX</option><option>GPS</option><option>Demo</option></select></label><label>Letzte erfasste Tage<select id="mfLimit"><option>30</option><option>90</option><option>365</option></select></label><label>Trackfarbe<input type="color" id="mfColor" value="'+esc(cfg.trackColor||'#4379a3')+'"></label><button class="primary" id="mfApply">Anwenden</button></div>')
  $('#mfKind').value=mapFilter.kind;$('#mfSource').value=mapFilter.source;$('#mfLimit').value=mapFilter.limit
  $('#mfApply').onclick=async()=>{mapFilter={kind:$('#mfKind').value,source:$('#mfSource').value,limit:+$('#mfLimit').value};cfg.trackColor=$('#mfColor').value;await save();close();drawMap()}
 }

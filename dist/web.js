@@ -116,26 +116,22 @@ function exportDialog(items){
   const a=$('#from').value,b=$('#to').value
   let list=items.filter(r=>r.day==='Undatiert'?$('#undated').checked:(!a||r.day>=a)&&(!b||r.day<=b))
   const out=C.exportXML([],cfg.zones,cfg.radius),parts=[out.xml.slice(0,-6)]
-  list.sort((a,b)=>(b.kind==='visit')-(a.kind==='visit')||a.source.localeCompare(b.source)||a.name.localeCompare(b.name)||a.start-b.start)
-  let previous=null
-  const suffix='</trkseg></trk>'
+  list.sort((a,b)=>(b.kind==='visit')-(a.kind==='visit')||a.source.localeCompare(b.source)||a.name.localeCompare(b.name)||(a.start??0)-(b.start??0))
+  let carry=null
+  function emit(r){
+   const result=C.exportXML([r],cfg.zones,cfg.radius)
+   out.count+=result.count;out.dropped+=result.dropped
+   const xml=result.xml.slice(out.xml.length-6,-6)
+   if(xml)parts.push(new Blob([xml]))
+  }
   for(let i=0;i<list.length;i+=8){
    const rows=await Promise.all(list.slice(i,i+8).map(loadRoute))
    if(id!==generation||button!==$('#saveFile')||!modal.open)return
-   for(const r of rows){
-    const result=C.exportXML([r],cfg.zones,cfg.radius)
-    out.count+=result.count;out.dropped+=result.dropped
-    let xml=result.xml.slice(out.xml.length-6,-6)
-    if(!out.protect&&r.source==='Google'&&r.name==='Standortverlauf'&&r.kind==='track'&&xml.endsWith(suffix)){
-     if(previous&&JSON.stringify(previous)===JSON.stringify(r.pts[0])){
-      xml=xml.slice(xml.indexOf('</trkpt>')+8);out.count--
-     }else if(previous)parts.push(suffix)
-     previous=r.pts.at(-1);xml=xml.slice(0,-suffix.length)
-    }else if(previous){parts.push(suffix);previous=null}
-    if(xml)parts.push(new Blob([xml]))
-   }
+   const merged=C.stitch(carry?[carry,...rows]:rows)
+   carry=merged.at(-1)?.kind==='track'?merged.pop():null
+   for(const r of merged)emit(r)
   }
-  if(previous)parts.push(suffix)
+  if(carry)emit(carry)
   parts.push('</gpx>')
   $('#preview').innerHTML='<div class="card"><strong>'+num(out.count)+' Punkte</strong> · '+num(out.dropped)+' ausgelassen<p>'+(out.protect?'Orte, Namen, Zeiten und Höhen entfernt. Übrige Koordinaten bleiben sichtbar.':'Ohne Schutz. Genaue Koordinaten, Namen, Zeiten und Höhen können enthalten sein.')+'</p><small>Reine Aktivitätsverbindungen und einzelne Trackpunkte werden ausgelassen.</small></div><br>'
   file=new File(parts,'LH2GPX.gpx',{type:'application/gpx+xml'})
@@ -178,7 +174,7 @@ function oldStyles(){
  $('#offline').onclick=()=>choose(false);$('#osm').onclick=()=>{choose(true);}
  $('#area').onclick=()=>{let b=map.getBounds();show('Offline-Gebiet','<div class="stack"><label>Name<input id="areaName" value="Gebiet '+(cfg.areas.length+1)+'"></label><label>Optionales Kartenbild für den sichtbaren Bereich<input id="areaImg" type="file" accept="image/png,image/jpeg,image/webp"></label><button id="addArea" class="primary">Ausschnitt sichern</button></div>')
  $('#addArea').onclick=async()=>{let file=$('#areaImg').files[0],img=''
- if(file){if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>4000000)throw Error('PNG, JPEG oder WebP bis 4 MB wählen.');img=await new Promise((ok,no)=>{let r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(file)})}
+ if(file){if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>4000000)throw Error('PNG, JPEG oder WebP bis 4 MB wählen.');img=await new Promise((ok,no)=>{let r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(Error('Bild konnte nicht gelesen werden.'));r.readAsDataURL(file)})}
  let a={id:Date.now(),name:$('#areaName').value,bounds:[[b.getSouth(),b.getWest()],[b.getNorth(),b.getEast()]],img};cfg.areas.push(a);await choose(false,a)}}
  all('[data-area]').forEach(b=>b.onclick=()=>choose(false,cfg.areas[b.dataset.area]))
  all('[data-rm]').forEach(b=>b.onclick=async()=>{cfg.areas.splice(+b.dataset.rm,1);await save();mapBase();styles()})
@@ -239,6 +235,6 @@ async function init(){
  if(cfg.pin)lock()
  await reload();session()
  if(await get('pendingInfo')||await get('job','journal'))say('Eine Importvorschau wartet unter „Importieren“.')
- }catch(e){if(!days.length){days=C.summary(demo);render()}say('Lokaler Speicher nicht verfügbar. '+e.message)}
+ }catch(e){if(!days.length){days=C.summary(demo).map(d=>({...d,...Engine.summarize(d.items.map(Engine.metrics))}));render()}say('Lokaler Speicher nicht verfügbar. '+e.message)}
  if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>say('Offline-Start hier nicht unterstützt.'))
 }

@@ -31,6 +31,7 @@ const server=createServer(async(req,res)=>{
   await page.locator('header [data-action="import"]').click()
   const rows=[{latitudeE7:530000000,longitudeE7:80000000,timestampMs:'1760000000000'},{latitudeE7:530000010,longitudeE7:80000010,timestampMs:'1760000002000'}]
   await page.locator('#files').setInputFiles({name:'Records.json',mimeType:'application/json',buffer:Buffer.concat([Buffer.alloc(4*1024*1024-20,32),Buffer.from(JSON.stringify({locations:rows}))])})
+  assert.equal(await page.locator('#files').inputValue(),'')
   try{await page.locator('#merge').waitFor({timeout:30000})}catch(e){console.error('Import diagnostics:',await page.locator('#body').innerText(),errors);throw e}
   const source=await page.evaluate(()=>get(0,'journal'));assert.equal(source.kind,'chunk-source-v1');assert.equal(source.chunks,2)
   await page.locator('#merge').click()
@@ -83,6 +84,21 @@ const server=createServer(async(req,res)=>{
   await page.locator('#files').setInputFiles({name:'Records.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({locations:rows}))})
   await page.locator('#merge').waitFor({timeout:20000});await page.locator('#merge').click()
   await page.waitForFunction(()=>records.length===1)
+  // Offline contour guard: lines checkbox must not load S3 contours while offline.
+  await page.locator('#style').click()
+  await page.locator('[data-config="lines"]').click()
+  assert.equal(await page.locator('[data-config="lines"]').isChecked(),false)
+  assert.equal(await page.evaluate(()=>Boolean(cfg.lines)||Boolean(map.getSource('base-lines'))),false)
+  await page.locator('#close').click()
+  // Manual photo (without GPS match) must open cleanly without TypeError.
+  await page.locator('nav a[href="#tage"]').click()
+  const png1x1=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64')
+  await page.locator('#pictures').setInputFiles({name:'manual.png',mimeType:'image/png',buffer:png1x1})
+  await page.locator('.gallery button').first().waitFor({timeout:15000})
+  await page.locator('.gallery button').first().click()
+  await page.locator('#modal .bigPhoto').waitFor({timeout:10000})
+  assert.match(await page.locator('#body').innerText(),/manuell/)
+  await page.locator('#close').click()
   await page.locator('nav a[href="#mehr"]').click()
   await page.locator('#backup').click();await page.locator('#backupPass').fill('browser-test-passphrase')
   const download=page.waitForEvent('download');await page.locator('#backupSave').click();const dl=await download
@@ -90,6 +106,10 @@ const server=createServer(async(req,res)=>{
   const path=await dl.path();const encrypted=JSON.parse(await readFile(path,'utf8'));assert.equal(encrypted.format,'lh2gpx-encrypted')
   await page.locator('#backupFile').setInputFiles(path);await page.locator('#backupRestore').click();await page.waitForFunction(()=>!document.querySelector('#modal').open)
   assert.equal(await page.evaluate(()=>records.length),1)
+  // Repeated restore must deduplicate photos as well as routes.
+  await page.locator('#backup').click();await page.locator('#backupPass').fill('browser-test-passphrase')
+  await page.locator('#backupFile').setInputFiles(path);await page.locator('#backupRestore').click();await page.waitForFunction(()=>!document.querySelector('#modal').open)
+  assert.equal(await page.evaluate(async()=>(await keys('gallery')).length),1)
   await page.reload();await page.waitForFunction(()=>records.length===1);assert.equal(await page.locator('html').getAttribute('data-theme'),'dark')
   await page.goto(url+'/tour.html#tour');await page.locator('#trailname').waitFor()
   await page.waitForFunction(()=>document.querySelector('#trailname').textContent.length>0)

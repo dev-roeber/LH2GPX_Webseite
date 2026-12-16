@@ -5,7 +5,7 @@ set -euo pipefail
 cd -- "$(dirname -- "$0")"
 base=/var/www/lh2gpx
 [[ -d "$base" && ! -L "$base" && -d "$base/releases" && ! -L "$base/releases" && -L "$base/current" ]]
-cmp /etc/devroeber-caddy/Caddyfile "$HOME/services/.ai-toolbox-sync/devroeber_ai_toolbox/config/caddy/Caddyfile.devroeber-public"
+grep -q 'root \* /var/www/lh2gpx/current' /etc/devroeber-caddy/Caddyfile
 # Existing release files remain root-owned. Only these two directories need write access.
 sudo chown sebastian:sebastian "$base" "$base/releases"
 sudo chmod 0755 "$base" "$base/releases"

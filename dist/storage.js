@@ -42,7 +42,7 @@ async function importDialog(){
  if(working)return say('Import läuft. Bitte diesen Tab geöffnet lassen.')
  const job=await get('job','journal'),legacy=await get('pendingInfo')
  show('Daten importieren','<div id="progress"></div><div id="chooser" '+(job||legacy?'hidden':'')+'><div class="drop" id="drop"><h3>Google-Zeitachse oder GPX</h3><p>JSON, Takeout-ZIP oder GPX. Mehrfachauswahl möglich.</p><input id="files" type="file" multiple hidden accept=".gpx,.json,.zip"><button id="choose" class="primary">Dateien wählen</button></div><p>Für die Wiederaufnahme verbleiben die Originaldateien bis zum Abschluss oder Verwerfen lokal im Browser. Während der Prüfung kannst du pausieren.</p><a href="./#mehr">Anleitung zum Google-Export</a></div>')
- $('#choose').onclick=()=>$('#files').click();$('#files').onchange=e=>prepare([...e.target.files])
+ $('#choose').onclick=()=>$('#files').click();$('#files').onchange=e=>{const list=[...e.target.files];e.target.value='';prepare(list)}
  let drop=$('#drop')
  drop.ondragover=e=>{e.preventDefault();drop.classList.add('drag')};drop.ondragleave=()=>drop.classList.remove('drag');drop.ondrop=e=>{e.preventDefault();drop.classList.remove('drag');prepare([...e.dataTransfer.files])}
  if(job)staged(job)
@@ -161,7 +161,7 @@ async function resumeImport(job){
      }
      worker.postMessage({file,skip:job.skip,profile:device()})
     })
-    worker.terminate();worker=null;abort=null;job.meta+=final.meta;job.ignored+=final.ignored;job.signatures.push(...Object.keys(final.unsupported))
+    worker.terminate();worker=null;abort=null;job.meta+=final.meta;job.ignored+=final.ignored;job.signatures=[...new Set([...job.signatures,...Object.keys(final.unsupported)])]
    }
    job.i++;job.skip=0;await put('job',job,'journal')
   }

@@ -1,5 +1,5 @@
 'use strict'
-const eox='https://tiles.maps.eox.at/wmts/1.0.0/',credits='© <a href="https://cloudless.eox.at">EOxCloudless by EOX IT Services GmbH</a> (modified Copernicus Sentinel data 2016) · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>'
+const eox='https://tiles.maps.eox.at/wmts/1.0.0/',credits='© <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless by EOX IT Services GmbH</a> (modified Copernicus Sentinel data 2016) · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>'
 function mapBase(){
  ready.then(()=>{
   const st=map.getStyle()
@@ -9,26 +9,27 @@ function mapBase(){
   const raster=(id,url,o)=>{map.addSource('base-'+id,{type:'raster',tiles:[url],tileSize:256,...o});map.addLayer({id:'base-'+id,type:'raster',source:'base-'+id,paint:{'raster-fade-duration':150}},'heat')}
   const image=(id,url,b)=>{map.addSource('base-'+id,{type:'image',url,coordinates:[[b[0][1],b[1][0]],[b[1][1],b[1][0]],[b[1][1],b[0][0]],[b[0][1],b[0][0]]]});map.addLayer({id:'base-'+id,type:'raster',source:'base-'+id,paint:{'raster-fade-duration':0}},'heat')}
   if(cfg.online){
-   if(cfg.layer==='topo')raster('topo','https://tile.opentopomap.org/{z}/{x}/{y}.png',{maxzoom:17,attribution:'© OpenStreetMap contributors, SRTM · <a href=https://opentopomap.org>OpenTopoMap</a> (CC BY-SA)'})
+   if(cfg.layer==='topo')raster('topo','https://tile.opentopomap.org/{z}/{x}/{y}.png',{maxzoom:17,attribution:'© OpenStreetMap contributors, SRTM · <a href="https://opentopomap.org" target="_blank" rel="noopener">OpenTopoMap</a> (CC BY-SA)'})
    else if(['sat','hybrid'].includes(cfg.layer)){
     raster('sat',eox+'s2cloudless_3857/default/g/{z}/{y}/{x}.jpg',{maxzoom:13,attribution:credits})
     if(cfg.layer==='hybrid')raster('overlay',eox+'overlay_bright_3857/default/g/{z}/{y}/{x}.png',{maxzoom:13,attribution:'Data © OpenStreetMap contributors, Rendering © EOX and MapServer'})
-   }else raster('osm','https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxzoom:19,attribution:'© <a href=https://www.openstreetmap.org/copyright target=_blank rel=noopener>OpenStreetMap</a>'})
+   }else raster('osm','https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxzoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'})
   }else if(!records.length&&!draft)image('sample','sample.webp',[[47.4,11],[47.476,11.133]])
   else{const area=cfg.areas.find(a=>a.id===cfg.area);if(area?.img)image('area',area.img,area.bounds)}
-  if(cfg.lines){map.addSource('base-lines',DEM.contours());map.addLayer({id:'base-lines',type:'raster',source:'base-lines'},'heat')}
+  if(cfg.online&&cfg.lines){map.addSource('base-lines',DEM.contours());map.addLayer({id:'base-lines',type:'raster',source:'base-lines'},'heat')}
  })
 }
 function styles(){
  oldStyles()
  $('#area').insertAdjacentHTML('beforebegin','<button data-base="sat">Satellit · Sentinel-2 (2016)</button><button data-base="hybrid">Hybrid · Satellit und Beschriftung</button><button data-base="topo">Topografie · OpenTopoMap</button>'+check('lines','Automatische Höhenlinien · ab Zoom 7')+selectField('density','Heatmap nach',['Punkten','Dauer','Wegen'])+'<small>Online-Ebenen senden Ausschnitt und IP an den gewählten Dienst (OSM, EOX oder OpenTopoMap). Höhenlinien laden Höhenkacheln von Amazon S3. Intervall je Zoom 250 / 100 / 25 / 10 m. „Nur lokale Spuren“ deaktiviert alle Dienste.</small>')
  for(const el of all('[data-base]'))el.onclick=async()=>{cfg.online=true;cfg.layer=el.dataset.base;await save();close();mapBase()}
- for(const el of all('[data-config]'))el.onchange=async()=>{cfg[el.dataset.config]=el.type==='checkbox'?el.checked:el.value;await save();mapBase();cluster()}
+ for(const el of all('[data-config]'))el.onchange=async()=>{if(el.dataset.config==='lines'&&el.checked&&!cfg.online){el.checked=false;cfg.lines=false;return say('Höhenlinien benötigen eine Online-Karte.')}cfg[el.dataset.config]=el.type==='checkbox'?el.checked:el.value;await save();mapBase();cluster()}
 }
 $('#style').onclick=styles
 let revisionMap=0,origin=0,replay,heatRows=[],visitIndex=null
 const nearMap=p=>[p[0],origin+Engine.wrap(p[1]-origin)]
 const pinMarkers=[]
+function clearPins(){for(const m of pinMarkers)m.remove();pinMarkers.length=0}
 const padded=(b,f)=>{const dx=(b.getEast()-b.getWest())*f,dy=(b.getNorth()-b.getSouth())*f;return new maplibregl.LngLatBounds([b.getWest()-dx,b.getSouth()-dy],[b.getEast()+dx,b.getNorth()+dy])}
 function paintTracks(){
  const sel=['==',['get','sel'],1],col=/^#[0-9a-f]{3,8}$/i.test(cfg.trackColor||'')?cfg.trackColor:'#4379a3'
@@ -56,7 +57,7 @@ function heatData(){
 async function drawMap(fit=true){
  const epoch=++revisionMap;popup?.remove()
  stop();map.resize();await ready;if(epoch!==revisionMap)return
- clearOverlays();active=chosen();heatRows=[];visitIndex=null;trackIndex.clear()
+ clearOverlays();clearPins();active=chosen();heatRows=[];visitIndex=null;trackIndex.clear()
  if(draft&&!records.length)active=[]
  if(!active.includes(selected))selected=active.find(r=>r.kind==='track'&&r.pts.length>1)||active[0]
  origin=selected?.pts[0][1]??0;bounds=new maplibregl.LngLatBounds();visits=[];$('#player').hidden=true
@@ -91,27 +92,33 @@ async function drawMap(fit=true){
  visitIndex=Engine.spatialIndex(visits,r=>nearMap(r.pts[0]));cluster()
 }
 function cluster(){
- for(const m of pinMarkers)m.remove()
- pinMarkers.length=0
+ clearPins()
  if(!viewSet)return
  const cells=new Map(),b=padded(map.getBounds(),.1)
- const near=visitIndex?visitIndex.query(b.getSouth(),b.getWest(),b.getNorth(),b.getEast()):visits
+ let near=visits
+ if(visitIndex){
+  const seen=new Set()
+  for(const shift of [-360,0,360])for(const r of visitIndex.query(b.getSouth(),b.getWest()+shift,b.getNorth(),b.getEast()+shift))seen.add(r)
+  near=[...seen]
+ }
  for(const r of near){
   const xy=map.project(ll(nearMap(r.pts[0]))),k=Math.round(xy.x/45)+','+Math.round(xy.y/45)
   if(!cells.has(k))cells.set(k,[]);cells.get(k).push(r)
  }
  for(const items of cells.values()){
   const x=items[0],p=nearMap(x.pts[0])
-  if(!b.contains(ll(p)))continue
+  if(![-360,0,360].some(shift=>b.contains([p[1]+shift,p[0]])))continue
   const el=document.createElement('div')
+  const activate=items.length===1?()=>detail(x):()=>{show('Aufenthalte',items.slice(0,150).map(item).join(''));wire(body)}
+  el.tabIndex=0;el.setAttribute('role','button')
   if(items.length===1){
-   el.className='visit';el.tabIndex=0;el.setAttribute('role','button');el.title=x.name;el.setAttribute('aria-label',x.name)
+   el.className='visit';el.title=x.name;el.setAttribute('aria-label',x.name)
    if(!records.length){const s=document.createElement('span');s.textContent=x.name;el.append(s)}
-   el.onclick=()=>detail(x)
   }else{
-   el.className='pin';el.textContent=String(items.length)
-   el.onclick=()=>{show('Aufenthalte',items.slice(0,150).map(item).join(''));wire(body)}
+   el.className='pin';el.textContent=String(items.length);el.setAttribute('aria-label',items.length+' Aufenthalte')
   }
+  el.onclick=activate
+  el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate()}}
   pinMarkers.push(new maplibregl.Marker({element:el}).setLngLat(ll(p)).addTo(map))
  }
 }
