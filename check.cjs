@@ -103,3 +103,20 @@ test('Tagesgrenzen: UTC und Sommerzeit, Distanz bleibt erhalten',()=>{
  assert.ok(Math.abs(days.reduce((n,r)=>n+r.m,0)-t.m)<.1)
  assert.equal(E.calendarDay(t.end,'UTC'),'2026-07-01')
 })
+test('Intervallindex stimmt mit direkter Vereinigungsberechnung überein',()=>{
+ const rows=Array.from({length:200},(_,i)=>({start:i*17%221,end:i*17%221+1+i%19}))
+ const indexed=E.intervalCoverage(rows)
+ for(let start=-5;start<260;start+=3){
+  const r={start,end:start+29}
+  let covered=0
+  for(let t=r.start;t<r.end;t++)if(rows.some(x=>x.start<=t&&t<x.end))covered++
+  assert.ok(Math.abs(indexed(r)-(1-covered/29))<1e-10)
+ }
+})
+test('Räumlicher Index filtert auch ungerollte Längengrade exakt',()=>{
+ const rows=[[53,8],[53.5,8.5],[53,179],[53,181],[-10,0]]
+ const index=E.spatialIndex(rows,r=>r)
+ assert.deepEqual(index.query(52,7,54,9),rows.slice(0,2))
+ assert.deepEqual(index.query(52,178,54,182),rows.slice(2,4))
+ assert.equal(index.query(-90,-360,90,360).length,rows.length)
+})

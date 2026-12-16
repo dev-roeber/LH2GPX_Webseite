@@ -34,7 +34,7 @@ function stats(){
   ['Am weitesten unterwegs',winner?.[0].slice(2)||'Nur Aufenthalte',dist(winner?.[1].m||0)+' · '+hours(sum(ds,'moving'))+' in Bewegung'],
   ['Höhenmeter',num(sum(ds,'up'),0)+' m ↑',num(sum(ds,'down'),0)+' m bergab · '+sum(ds,'visits')+' Aufenthalte']
  ]
- $('#statistik').innerHTML='<div class="row spread"><h1>Statistik</h1><select aria-label="Jahr" id="year">'+options(year)+'</select></div><section class="recap"><span class="tag">LH2GPX Wrapped · '+(records.length?'Dein Jahr':'Beispieldaten')+'</span><div id="story" aria-live="polite"></div><div class="row wrap"><button id="prevSlide">←</button><button id="slide">Weiter →</button><button id="shareStory">Rückblick teilen</button></div></section>'+numbers(ds)+'<section class="card"><h2>Monate</h2><div class="bars">'+groups.map((a,i)=>'<button data-month="'+i+'" '+(!a.length?'disabled':'')+' aria-pressed="'+(month===months[i])+'">'+(a.length?num(sum(a,'m')/(cfg.unit==='mi'?1609.344:1000),0):'–')+'<i style="height:'+Math.round(sum(a,'m')/(max||1)*106)+'px"></i>'+labels[i]+'</button>').join('')+'</div><div id="month"></div></section><div class="grid gap"><section class="card"><h2>Jahresprofil '+year+'</h2>'+details(ds)+'</section><section class="card"><h2>Jahresvergleich</h2>'+(prev.length?'<select id="compare" aria-label="Vergleichsjahr">'+options(compare)+'</select><h3>'+(delta>0?'+':'')+dist(delta)+' gegenüber '+compare+'</h3>'+numbers(prev)+labels.map((l,i)=>'<div class="line spread">'+l+'<b>'+dist(sum(groups[i],'m'))+'</b>'+dist(sum(prev.filter(d=>d.day.slice(5,7)===months[i].slice(5)),'m'))+'</div>').join(''):'Ein zweites Jahr mit Daten wird für den Vergleich benötigt.')+'</section></div>'
+ $('#statistik').innerHTML='<div class="row spread"><h1>Statistik</h1><select aria-label="Jahr" id="year">'+options(year)+'</select></div><section class="recap"><span class="tag">LH2GPX Wrapped · '+(records.length?'Dein Jahr':'Beispieldaten')+'</span><div id="story" aria-live="polite"></div><div class="row wrap"><button id="prevSlide">←</button><button id="slide">Weiter →</button><button id="shareStory">Rückblick teilen</button><button id="storyImage">PNG</button><button id="storyVideo">Video</button></div></section>'+numbers(ds)+'<section class="card"><h2>Monate</h2><div class="bars">'+groups.map((a,i)=>'<button data-month="'+i+'" '+(!a.length?'disabled':'')+' aria-pressed="'+(month===months[i])+'">'+(a.length?num(sum(a,'m')/(cfg.unit==='mi'?1609.344:1000),0):'–')+'<i style="height:'+Math.round(sum(a,'m')/(max||1)*106)+'px"></i>'+labels[i]+'</button>').join('')+'</div><div id="month"></div></section><div class="grid gap"><section class="card"><h2>Jahresprofil '+year+'</h2>'+details(ds)+'</section><section class="card"><h2>Jahresvergleich</h2>'+(prev.length?'<select id="compare" aria-label="Vergleichsjahr">'+options(compare)+'</select><h3>'+(delta>0?'+':'')+dist(delta)+' gegenüber '+compare+'</h3>'+numbers(prev)+labels.map((l,i)=>'<div class="line spread">'+l+'<b>'+dist(sum(groups[i],'m'))+'</b>'+dist(sum(prev.filter(d=>d.day.slice(5,7)===months[i].slice(5)),'m'))+'</div>').join(''):'Ein zweites Jahr mit Daten wird für den Vergleich benötigt.')+'</section></div>'
  let n=0
  function slide(){let [a,b,c]=cards[n];$('#story').innerHTML='<p>'+(n+1)+' / '+cards.length+' · '+esc(a)+'</p><h2>'+esc(b)+'</h2><p>'+esc(c)+'</p>'}
  slide();$('#slide').onclick=()=>{n=(n+1)%cards.length;slide()};$('#prevSlide').onclick=()=>{n=(n+cards.length-1)%cards.length;slide()}
@@ -42,6 +42,41 @@ function stats(){
   const text=cards.map(a=>a.join(' · ')).join('\n')
   if(navigator.share)await navigator.share({text}).catch(e=>{if(e.name!=='AbortError')fail(e)})
   else download(new Blob([text]),'LH2GPX-'+year+'.txt')
+ }
+ const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1920
+ function storyFrame(i,target=canvas){
+  const g=target.getContext('2d'),[title,value,sub]=cards[i],gradient=g.createLinearGradient(0,0,1080,1920)
+  gradient.addColorStop(0,'#102d2b');gradient.addColorStop(1,'#264e3e');g.fillStyle=gradient;g.fillRect(0,0,1080,1920)
+  g.fillStyle='#b9e8d0';g.font='44px DM, sans-serif';g.fillText('LH2GPX WRAPPED · '+year,70,126)
+  g.strokeStyle='#4b9d82';g.lineWidth=3
+  for(let k=0;k<8;k++){g.beginPath();g.ellipse(850,700,400+k*46,240+k*34,-.6,0,2*Math.PI);g.stroke()}
+  function line(text,y,size,color){
+   g.font='bold '+size+'px DM, sans-serif';g.fillStyle=color
+   let words=String(text).split(/\s+/),row='',dy=size*1.25
+   for(const w of words){if(row&&g.measureText(row+' '+w).width>940){g.fillText(row,70,y);y+=dy;row=w}else row+=(row?' ':'')+w}
+   if(row)g.fillText(row,70,y)
+   return y+dy
+  }
+  line(title,420,58,'#b9e8d0')
+  let y=line(value,820,108,'#fff')
+  line(sub,Math.max(y+110,1150),45,'#d9ece2')
+  g.fillStyle='#83d2aa';g.font='38px DM, sans-serif';g.fillText((i+1)+' / '+cards.length+' · '+(records.length?'Lokale Sammlung':'Beispieldaten'),70,1810)
+ }
+ $('#storyImage').onclick=()=>{storyFrame(n);canvas.toBlob(b=>b?download(b,'LH2GPX-Wrapped-'+year+'-'+(n+1)+'.png'):say('PNG konnte nicht erstellt werden.'),'image/png')}
+ const video=$('#storyVideo')
+ const mime=typeof MediaRecorder!=='undefined'&&typeof MediaRecorder.isTypeSupported==='function'&&['video/webm;codecs=vp8','video/webm','video/mp4'].find(t=>MediaRecorder.isTypeSupported(t))
+ video.disabled=!mime||typeof canvas.captureStream!=='function'
+ if(video.disabled)video.title='Dieser Browser unterstützt keine Canvas-Videoaufnahme.'
+ video.onclick=async()=>{
+  video.disabled=true;const original=video.textContent,recording=document.createElement('canvas');recording.width=canvas.width;recording.height=canvas.height
+  let stream,rec
+  try{
+   storyFrame(0,recording);stream=recording.captureStream(12);rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:1800000})
+   const chunks=[],finished=new Promise((ok,no)=>{rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};rec.onstop=()=>ok(new Blob(chunks,{type:mime}));rec.onerror=e=>no(e.error||Error('Videoaufnahme fehlgeschlagen.'))})
+   rec.start(500)
+   for(let i=0;i<cards.length;i++){if(!video.isConnected||!$('#curtain').hidden)throw Error('Videoaufnahme beendet.');video.textContent=(i+1)+' / '+cards.length;storyFrame(i,recording);await sleep(1800)}
+   if(!video.isConnected||!$('#curtain').hidden)throw Error('Videoaufnahme beendet.');rec.stop();const b=await finished;if(!b.size)throw Error('Leeres Video.');download(b,'LH2GPX-Wrapped-'+year+(mime.includes('mp4')?'.mp4':'.webm'))
+  }catch(e){fail(e)}finally{if(rec?.state==='recording')rec.stop();stream?.getTracks().forEach(t=>t.stop());video.textContent=original;video.disabled=false}
  }
  $('#year').onchange=e=>{year=e.target.value;stats()}
  if($('#compare')){$('#compare').querySelectorAll('option').forEach(o=>o.disabled=o.value===year);$('#compare').onchange=e=>{compare=e.target.value;stats()}}

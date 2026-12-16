@@ -8,7 +8,7 @@ $('#close').onclick=close
 function show(title,html){$('#heading').textContent=title;body.innerHTML=html;if(!$('#curtain').hidden)return;if(!modal.open)modal.showModal();modal.scrollTop=0}
 let toastId
 function say(msg){const t=$('#toast');t.hidden=false;t.textContent=msg;clearTimeout(toastId);toastId=setTimeout(()=>t.hidden=true,5200)}
-function fail(e){if(modal.open){let p=document.createElement('p');p.className='error';p.textContent=e.message;body.prepend(p)}else say(e.message)}
+function fail(e){e=e instanceof Error?e:Error(String(e));if(modal.open){let p=document.createElement('p');p.className='error';p.textContent=e.message;body.prepend(p)}else say(e.message)}
 window.addEventListener('unhandledrejection',e=>fail(e.reason))
 let db,records=[],days=[],cfg={unit:'km',gap:10,mode:'Zu Fuß',zones:[],radius:0,areas:[],motion:true,timezone:'UTC',theme:'system'},log=[],selected=null,scope=null,selectedDay=null,year='',filter={},mapFilter={kind:'all',source:'all',limit:30},page=0,historyAll=false
 function openDB(){return new Promise((ok,no)=>{const r=indexedDB.open('lh2gpx-web-v1',3)
