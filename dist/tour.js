@@ -21,6 +21,9 @@ function build(){
   let lake=hypot((x+.22+.05*sin(10*z))/.33,(z-.14)/.42)
   H[k]=max(0,.082+ridge*(.8+1.3*m)+m*(.51+ridge)-.24*max(0,1-lake*.72))
  }
+ shade()
+}
+function shade(){
  for(let k=0;k<H.length;k++){
   let h=H[k],dx=(H[k+1]||0)-(H[k-1]||0),dz=(H[k+N]||0)-(H[k-N]||0),g=hypot(dx,dz)*N/4,shine=(1-dx*133+dz*96)/hypot(1,g*1.6)
   let v=clamp(.77+shine*.31+rand()*.12,.39,1.35),snow=h+rand()*.09-g*.04
@@ -82,7 +85,7 @@ function parseGPX(xml){
   p.push([(lerp(a.x,b.x)-(x0+x1)/2)/span,(lerp(a.z,b.z)-(z0+z1)/2)/span,ele===null?.06:.06+(ele-lo)*vertical])
   heights.push(ele)
  }
- return {p,heights,breaks,km:total/1000,up:lo===Infinity?null:round(ascent),count:raw.length,missing:raw.some(q=>q.ele===null)}
+ return {geo:(x,z)=>[lat0-(z*span+(z0+z1)/2)/111195,lon0+(x*span+(x0+x1)/2)/(cos(lat0*rad)*111195)],p,heights,breaks,km:total/1000,up:lo===Infinity?null:round(ascent),count:raw.length,missing:raw.some(q=>q.ele===null)}
 }
 let revision=0
 async function openFile(file){
@@ -129,13 +132,37 @@ function wireframe(){
  points.forEach(([x,z,y],i)=>{if(i%4===0){base.moveTo(...place(x,z,0));base.lineTo(...place(x,z,y))}});base.stroke()
 }
 
+const reliefButton=document.createElement('button')
+reliefButton.hidden=true;reliefButton.textContent='Gelände laden · Mapzen / AWS'
+$('#legend').after(reliefButton)
+reliefButton.onclick=async()=>{
+ if(!confirm('Für das Gelände werden Kartenausschnitt und IP an Amazon S3 übermittelt. Laden?'))return
+ let current=local;reliefButton.disabled=true
+ try{
+  const grid=await DEM.surface(current.geo,N)
+  if(current!==local)return
+  let low=Infinity,high=-Infinity
+  for(let h of grid){low=min(low,h);high=max(high,h)}
+  current.dem=grid.map(h=>.03+.55*(h-low)/max(10,high-low))
+  current.heights=current.p.map(([x,z])=>grid[index(x,z)])
+  current.up=round(current.heights.reduce((s,h,i,a)=>s+(i&&!current.breaks.has(i)?max(0,h-a[i-1]):0),0))
+  current.p.forEach(q=>q[2]=current.dem[index(...q)]+.009)
+  if(selected===3)select(3)
+ }catch(e){$('#legend').textContent=e.message}
+ finally{reliefButton.disabled=false}
+}
+let usingDEM=false
 function select(n){
  introStart=0;if(!ready){build();ready=true}
  if(n===3&&!local)return
- $('#iso').hidden=n===3
+ reliefButton.hidden=n!==3||!!local?.dem
+ if(n===3&&local.dem){H.set(local.dem);shade();usingDEM=true}
+ else if(usingDEM){build();usingDEM=false}
+ $('#iso').hidden=n===3&&!local.dem
  $('#kind').textContent=n===3?'LOKALE GPX-DATEI':'BEISPIELTOUR'
  $('#legend').textContent=n===3?'Höhen zur besseren Sichtbarkeit überhöht. Aufstieg aus ungeglätteten Höhenwerten. '+(local.missing?'Fehlende Höhen werden flach dargestellt.':''):legend
 
+ if(n===3&&local.dem)$('#legend').innerHTML='Geländehöhen und Aufstieg aus <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen Terrain</a> · vertikal überhöht · Farben stilisiert'
  selected=n;mark('.trackList button',n);let [name,km,up,knots,names]=n===3?["Meine Tour",local.km,local.up,[],["Start","25 %","75 %","Ziel"]]:tours[n];distance=km
  $('#trailname').textContent=name
  $('#numbers').innerHTML='<span>Strecke<strong>'+fmt(km)+' km</strong></span><span>Aufstieg<strong>'+(up===null?'–':up+' m')+'</strong></span>'
@@ -166,7 +193,7 @@ function terrain(){
   const [x,z,y]=points[round(pct*500)], [a,b]=place(x,z,y)
   cx+=w*.5-a;cy+=h*.54-b
  }
- if(selected===3){wireframe();dirty=false;return}
+ if(selected===3&&!local.dem){wireframe();dirty=false;return}
  const pixels=base.createImageData(w,h),data=new Uint32Array(pixels.data.buffer)
  const c=cos(angle),s=sin(angle),st=sin(tilt),ct=cos(tilt),palette=colors[sky],step=1/scale
  const edge1=pack(72,91,76),edge2=pack(40,65,56),edge3=pack(26,47,45),isoColor=pack(201,215,168)

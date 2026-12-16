@@ -14,3 +14,22 @@ dialog{background:white;padding:25px;border:0;border-radius:24px;color:inherit;w
 html.still *{animation:none!important;transition:none!important}
 #dayDetail{scroll-margin-top:85px}.leaflet-container img.leaflet-image-layer{max-width:none!important}.leaflet-container{z-index:0}.leaflet-control-attribution{margin:0!important}.leaflet-control-zoom a{color:var(--ink)}#geo{grid-column:2;grid-row:1}#side{min-height:0}#karte{grid-template-rows:minmax(0,1fr)}
 .leaflet-container{background-color:#e7efe4;background-image:linear-gradient(90deg,#54745a0c 1px,transparent 1px),linear-gradient(#54745a0c 1px,transparent 1px);background-size:45px 45px}
+.facts,.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:8px;margin:16px 0}
+.facts span{display:grid;gap:4px;padding:12px;border-radius:14px;color:#516859;background:#eef5eb;font-size:13px;overflow-wrap:anywhere}
+.facts b{font-size:17px;color:#143f2b}
+.gallery button{padding:0;overflow:hidden;border-radius:14px;max-width:180px}
+.gallery img{width:100%;aspect-ratio:1;object-fit:cover;transition:transform .35s}
+.gallery button:hover img{transform:scale(1.06)}
+.bigPhoto{width:100%;max-height:58vh;object-fit:contain}
+#dayProfile,#daySeek,#pictures,progress{display:block;width:100%;accent-color:var(--g);margin:10px 0}
+#dayProfile{background:linear-gradient(#fff,#eaf5ef);border-radius:14px}
+#story h2{color:white;font-size:clamp(28px,5vw,56px);margin:0;overflow-wrap:anywhere}
+#statistik select{width:auto;max-width:100%}
+.bars [aria-pressed=true] i{background:#e79342}
+#statistik .line,#dayDetail .line{flex-wrap:wrap;overflow-wrap:anywhere}
+#statistik .grid{margin-top:16px}
+#dayDetail{overflow-wrap:anywhere}
+#dayDetail select{max-width:100%}
+#sky{font-size:22px}
+.leaflet-control-attribution{max-width:min(65vw,520px);font-size:10px}
+@media(max-width:440px){.mapbar button svg{display:none}.mapbar #fit svg{display:block}#session button{font-size:11px;padding:0 5px}#session{height:auto;min-height:60px}}

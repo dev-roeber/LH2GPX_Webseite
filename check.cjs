@@ -1,13 +1,68 @@
 const test=require('node:test'),assert=require('node:assert/strict'),C=require('./dist/core.js')
-const p=[0,0,1000,3],q=[0,.01,401000,11],r=C.record('track',[p,q],'A & B','Google')
+const p=[0,0,1000,3],q=[0,.01,201000,11],r=C.record('track',[p,q],'A & B','Google')
 test('Haversine und Aufstieg',()=>{assert.ok(Math.abs(r.m-1111.95)<.1);assert.equal(r.up,8)})
 test('Google iOS',()=>assert.deepEqual(C.google({startTime:'2025-01-01T00:00:00Z',timelinePath:[{point:'geo:53,8',durationMinutesOffsetFromStartTime:'2'}]}).pts[0],[53,8,Date.parse('2025-01-01T00:02Z'),null]))
 test('Google Android',()=>assert.equal(C.google({visit:{topCandidate:{placeLocation:{latLng:'53.12°, 8.00°'}}}}).pts[0][0],53.12))
 test('Records',()=>assert.deepEqual(C.google({latitudeE7:530000000,longitudeE7:80000000,timestampMs:'1000'}),[53,8,1000,null]))
-test('Takeout und Quellpriorität',()=>{let a=C.google({activitySegment:{duration:{startTimestampMs:1000,endTimestampMs:401000},startLocation:{latitudeE7:10000000,longitudeE7:10000000},endLocation:{latitudeE7:11000000,longitudeE7:11000000},distance:1550}});assert.equal(C.summary([r,a])[0].m,1550);assert.equal(C.exportXML([a]).count,0)})
+test('Takeout und Quellpriorität',()=>{let a=C.google({activitySegment:{duration:{startTimestampMs:1000,endTimestampMs:201000},startLocation:{latitudeE7:10000000,longitudeE7:10000000},endLocation:{latitudeE7:11000000,longitudeE7:11000000},distance:1550}});assert.equal(C.summary([r,a])[0].m,1550);assert.equal(C.exportXML([a]).count,0)})
 test('Extremwerte erkennen',()=>assert.equal(C.summary([{...r,end:1100}])[0].rejected,1))
 test('Exakte Deduplizierung',async()=>assert.equal(await C.hash(r),await C.hash(structuredClone(r))))
 test('GPX XML und Wegpunkte',()=>{let v=C.record('visit',[p],'Test','GPX'),out=C.exportXML([r,v]);assert.equal(out.count,3);assert.ok(out.xml.includes('A &amp; B'));assert.ok(out.xml.indexOf('<wpt')<out.xml.indexOf('<trk>'))})
-test('Privatzone trennt Segmente',()=>{let t=C.record('track',[-2,-1,0,1,2].map(x=>[0,x,1000,7]),'Privat','GPX'),out=C.exportXML([t],[{lat:0,lon:0,radius:100}]);assert.equal(out.dropped,1);assert.equal(out.xml.match(/<trkseg>/g).length,2);assert.doesNotMatch(out.xml,/<name>|<ele>|<time>|lon="0"/)})
+test('Privatzone trennt Segmente',()=>{let t=C.record('track',[-2,-1,0,1,2].map(x=>[0,x,1000+x*100,7]),'Privat','GPX'),out=C.exportXML([t],[{lat:0,lon:0,radius:100}]);assert.equal(out.dropped,1);assert.equal(out.xml.match(/<trkseg>/g).length,2);assert.doesNotMatch(out.xml,/<name>|<ele>|<time>|lon="0"/)})
 test('Endpunkte und Aufenthalte entfernt',()=>assert.equal(C.exportXML([r,C.record('visit',[p],'Name','GPX')],[],100).count,0))
 test('Ungültige Koordinaten',()=>assert.equal(C.point('geo:123,8'),null))
+const E=require('./dist/engine.js')
+test('Lücken bleiben im GPX und in der Wiedergabe getrennt',()=>{
+ let pts=[p,q,[1,1,700000,2],[1,1.1,710000,4]]
+ assert.ok(E.timeline(pts).at(.5).hole)
+ assert.equal(E.spans(pts).length,2)
+ assert.equal(C.exportXML([{...r,pts}]).xml.match(/<trkseg>/g).length,2)
+ assert.ok(E.gap(p,[1,1,1000]))
+})
+test('Datumsgrenze und Zeitinterpolation',()=>{
+ const pts=[[0,179,1],[0,-179,101],[0,-178,401]]
+ assert.equal(E.spans(pts)[0][1][1],181)
+ assert.equal(E.timeline(pts).at(.125).p[1],-180)
+})
+test('GPS-Qualität und Druck im Speicher',()=>{
+ assert.ok(E.quality(p,q,85,201000));assert.equal(E.quality(p,q,5,201000),'')
+ assert.ok(E.adapt(8,8,true).points<E.adapt(8,8).points)
+})
+test('Stream mit Abbruch und Wiederaufnahme',async()=>{
+ const vm=require('node:vm'),fs=require('node:fs'),limit=Number(process.env.POINTS||32000)
+ const profile=E.adapt(4,4),seen=new Set()
+ let skip=0,count=0,stopped=false
+ const file={name:'Records.json',size:limit*67,stream(){
+  let i=0
+  return new ReadableStream({pull(c){
+   let s=i?'':'{"locations":['
+   for(let j=0;j<800&&i<limit;j++,i++)s+=(i?',':'')+'{"latitudeE7":530000000,"longitudeE7":'+(80000000+i)+',"timestampMs":'+(1700000000000+i*10)+'}'
+   if(i===limit)s+=']}'
+   c.enqueue(new TextEncoder().encode(s));if(i===limit)c.close()
+  }})
+ }}
+ function run(){return new Promise((ok,no)=>{
+  const env={Core:C,Engine:E,TextDecoderStream,performance,importScripts(){},onmessage:null,postMessage(d){
+   if(d.error)return no(Error(d.error))
+   if(d.batch){
+    for(let r of d.batch){assert.ok(!seen.has(r.id));seen.add(r.id);count+=r.count-1}
+    skip=d.sequence
+    if(!stopped){stopped=true;return ok()}
+    queueMicrotask(()=>env.onmessage({data:{ack:true,profile}}))
+   }
+   if(d.complete)ok()
+  }}
+  vm.runInNewContext(fs.readFileSync(__dirname+'/dist/import-worker.js','utf8'),env)
+  env.onmessage({data:{file,profile,skip}})
+ })}
+ await run();assert.ok(skip>0);await run()
+ assert.equal(count+seen.size-Math.floor((limit-1)/4999),limit)
+})
+test('Records mit activity-Array und Android-Rohsignale',()=>{
+ assert.deepEqual(C.google({latitudeE7:530000000,longitudeE7:80000000,timestampMs:'1000',activity:[{}]}),[53,8,1000,null])
+ assert.deepEqual(C.google({position:{LatLng:'53°, 8°',timestamp:'1000'}}),[53,8,1000,null])
+})
+test('Semantischer Pfad und Rohdaten werden nicht doppelt gezählt',()=>{
+ const rows=[r,{...r,name:'Standortverlauf'}].map(E.metrics)
+ assert.equal(E.summarize(rows).m,rows[0].m)
+})

@@ -21,8 +21,8 @@ function point(obj,t){
   if(!m)return null
   lat=+m[1];lon=+m[2]
  }else{
-  lat=v.latitudeE7!=null?v.latitudeE7/1e7:v.latitude
-  lon=v.longitudeE7!=null?v.longitudeE7/1e7:v.longitude
+  lat=v.latitudeE7!=null?v.latitudeE7/1e7:v.latE7!=null?v.latE7/1e7:v.latitude??v.lat
+  lon=v.longitudeE7!=null?v.longitudeE7/1e7:v.lngE7!=null?v.lngE7/1e7:v.longitude??v.lng??v.lon
  }
  if(!valid(lat,lon))return null
  return [lat,lon,time(t),Number.isFinite(v.altitude)?v.altitude:null]
@@ -39,10 +39,12 @@ function record(kind,pts,name,source,start,end,reported=0,mode=''){
  return {kind,pts,name:String(name||'').slice(0,240),source,start:from,end:to,day:day(from),m,up,mode:String(mode||'').slice(0,80)}
 }
 function google(o){
+ if(o.position?.LatLng||o.position?.latLng)return point(o.position.LatLng||o.position.latLng,o.position.timestamp??o.timestamp)
+ if(o.latitudeE7!=null||o.latE7!=null||o.latitude!=null)return point(o,o.timestamp??o.timestampMs??o.time)
  const a=o.activity||o.activitySegment,v=o.visit||o.placeVisit
- const d=(a||v||o).duration||o,from=time(o.startTime??d.startTimestamp??d.startTimestampMs),to=time(o.endTime??d.endTimestamp??d.endTimestampMs)
+ const d=(a||v||o).duration||o,from=time(o.startTime??o.startTimeMs??d.startTime??d.startTimestamp??d.startTimestampMs),to=time(o.endTime??o.endTimeMs??d.endTime??d.endTimestamp??d.endTimestampMs)
  if(Array.isArray(o.timelinePath)){
-  let pts=o.timelinePath.map(p=>point(p,p.time??p.timestamp??(from!=null&&isFinite(+p.durationMinutesOffsetFromStartTime)?from+60000*Number(p.durationMinutesOffsetFromStartTime):null))).filter(Boolean)
+  let pts=o.timelinePath.map(p=>point(p,p.time??p.timestamp??p.timestampMs??(from!=null&&isFinite(+p.durationMinutesOffsetFromStartTime)?from+60000*Number(p.durationMinutesOffsetFromStartTime):null))).filter(Boolean)
   return record('track',pts,'Zeitachsenpfad','Google',from,to)
  }
  if(v){
@@ -50,11 +52,16 @@ function google(o){
   if(p)return record('visit',[p],loc?.name||v.topCandidate?.semanticType||loc?.address||'Aufenthalt','Google',from,to)
  }
  if(a){
+  const detailed=a.simplifiedRawPath?.points||a.waypointPath?.waypoints
+  if(Array.isArray(detailed)){
+   const pts=detailed.map(p=>point(p,p.timestamp??p.timestampMs??p.time)).filter(Boolean)
+   if(pts.length>1)return record('track',pts,'Aktivitätspfad','Google',from,to,0,a.activityType)
+  }
   const pts=[point(a.start||a.startLocation,from),point(a.end||a.endLocation,to)].filter(Boolean)
-  let mode=a.topCandidate?.type||a.activityType||'Aktivität'
+  let mode=a.topCandidate?.type||a.activityType||a.activities?.[0]?.activityType||'Aktivität'
   return record('activity',pts,mode,'Google',from,to,a.distanceMeters??a.distance??a.distanceInMeters,mode)
  }
- if(o.latitudeE7!=null){const p=point(o,o.timestamp??o.timestampMs);if(p)return p}
+
 }
 function gpx(text){
  if(/<!DOCTYPE|<!ENTITY/i.test(text))throw Error('XML-Deklaration nicht unterstützt.')
@@ -105,7 +112,10 @@ function exportXML(list,zones=[],radius=0){
   const name=protect?'':'<name>'+esc(r.name)+'</name>'
   let seg=[],parts=[]
   function flush(){if(seg.length>1){parts.push('<trkseg>'+seg.join('')+'</trkseg>');count+=seg.length}else dropped+=seg.length;seg=[]}
+  let prev
   for(const p of r.pts){
+   if(prev&&prev[2]!=null&&p[2]!=null&&(p[2]-prev[2]>300000||p[2]<prev[2]||p[2]===prev[2]&&(p[0]!==prev[0]||p[1]!==prev[1])))flush()
+   prev=p
    if((protect&&r.kind==='visit')||zones.some(z=>meters(p,[z.lat,z.lon])<=z.radius)||(radius&&Math.min(meters(p,r.pts[0]),meters(p,r.pts.at(-1)))<=radius)){dropped++;flush();continue}
    let tag=r.kind==='visit'?'wpt':'trkpt'
    let q='<'+tag+' lat="'+p[0]+'" lon="'+p[1]+'">'+(protect?'':(p[3]!=null?'<ele>'+p[3]+'</ele>':'')+(p[2]!=null?'<time>'+new Date(p[2]).toISOString()+'</time>':''))+(tag==='wpt'?name:'')+'</'+tag+'>'

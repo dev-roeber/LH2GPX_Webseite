@@ -1,6 +1,6 @@
 'use strict'
-importScripts('core.js')
-async function unpack(file){
+importScripts('core.js','engine.js')
+async function unpack(file,which){
  const tail=new DataView(await file.slice(Math.max(0,file.size-65557)).arrayBuffer())
  let i=tail.byteLength-22
  while(i>=0&&tail.getUint32(i,true)!==0x06054b50)i--
@@ -12,11 +12,14 @@ async function unpack(file){
  for(let k=0;k<n;k++){
   if(c.getUint32(p,true)!==0x02014b50)throw Error('Ungültiges ZIP.')
   const len=c.getUint16(p+28,true),name=new TextDecoder().decode(new Uint8Array(c.buffer,p+46,len))
-  if(/\.json$/i.test(name)&&!name.startsWith('__MACOSX'))entries.push({off:c.getUint32(p+42,true),method:c.getUint16(p+10,true),len:c.getUint32(p+20,true),out:c.getUint32(p+24,true),crc:c.getUint32(p+16,true),flags:c.getUint16(p+8,true)})
+  if(/\.json$/i.test(name)&&!name.startsWith('__MACOSX'))entries.push({name,off:c.getUint32(p+42,true),method:c.getUint16(p+10,true),len:c.getUint32(p+20,true),out:c.getUint32(p+24,true),crc:c.getUint32(p+16,true),flags:c.getUint16(p+8,true)})
   p+=46+len+c.getUint16(p+30,true)+c.getUint16(p+32,true)
  }
- if(entries.length!==1)throw Error('Bitte die gewünschte JSON einzeln aus dem ZIP auswählen.')
- const a=entries[0]
+ const selected=entries.filter(a=>/records|timeline|location history|standortverlauf|semanticsegments|20[0-9][0-9]_[a-z]+/i.test(a.name))
+ const choices=selected.length?selected:entries
+ if(!choices.length)throw Error('Keine JSON-Datei im ZIP.')
+ if(which===undefined)return choices.map(a=>a.name)
+ const a=choices[which]
  if(a.flags&1||![0,8].includes(a.method)||a.out>536870912)throw Error('ZIP verschlüsselt, zu groß oder unbekannte Kompression.')
  const h=new DataView(await file.slice(a.off,a.off+30).arrayBuffer())
  const start=a.off+30+h.getUint16(26,true)+h.getUint16(28,true)
@@ -31,7 +34,7 @@ async function unpack(file){
  },flush(){if(sum!==a.out||((crc^-1)>>>0)!==a.crc)throw Error('ZIP-Prüfsumme falsch.')}}))}
 }
 // Extract complete array entries across chunk boundaries, with quoted strings and nesting.
-async function scan(stream,size,emit){
+async function scan(stream,size,emit,checkpoint){
  const reader=stream.pipeThrough(new TextDecoderStream('utf-8',{fatal:true})).getReader()
  let depth=0,quote=false,escape=false,key='',target=-1,found=false,token='',read=0,prev='',entry=false,outer='',doneRoot=false
  for(;;){
@@ -44,7 +47,7 @@ async function scan(stream,size,emit){
     if(escape)escape=false
     else if(c==='\\')escape=true
     else if(c==='"')quote=false
-    else if(!entry&&depth===1&&key.length<100)key+=c
+    else if(!entry&&depth>=1&&key.length<100)key+=c
     continue
    }
    if(/\s/.test(c))continue
@@ -52,7 +55,7 @@ async function scan(stream,size,emit){
    if(c==='"'){quote=true;key='';continue}
    if(!outer){outer=c;if(c!=='['&&c!=='{')throw Error('Unbekanntes JSON-Format.')}
    if(c==='['||c==='{'){
-    if(c==='['&&(depth===0||depth===1&&prev===':'&&['semanticSegments','timelineObjects','locations'].includes(key))){found=true;target=depth+1}
+    if(c==='['&&(depth===0||depth>=1&&target===-1&&prev===':'&&['semanticSegments','timelineObjects','locations','locationHistory','timelinePaths','rawSignals','visits','activities'].includes(key))){found=true;target=depth+1}
     if(depth===target&&c==='{'){entry=true;token='{'}
     depth++
    }else if(c===']'||c==='}'){
@@ -63,28 +66,59 @@ async function scan(stream,size,emit){
    }else if(target===depth&&c!==',')throw Error('Unerwarteter Zeitachseneintrag.')
    prev=c
   }
-  postMessage({progress:Math.min(.99,read/size)})
+  await checkpoint(Math.min(.99,read/size))
  }
- if(!found||depth||quote||entry||!doneRoot)throw Error('Zeitachse fehlt oder Datei unvollständig.')
+ if(depth||quote||entry||!doneRoot)throw Error('Zeitachse fehlt oder Datei unvollständig.')
+ return found
 }
-async function parseFile(file,emit){
- let source=/\.zip$/i.test(file.name)?await unpack(file):{size:file.size,stream:file.stream()}
- let group=[],ignored=0
- function flush(){if(group.length)emit(Core.record(group.length===1?'visit':'track',group,'Standortverlauf','Google'));group=[]}
- await scan(source.stream,source.size,o=>{
-  const r=Core.google(o)
+let ack
+onmessage=async({data})=>{
+ if(data.ack){ack?.(data.profile);return}
+ const {file,skip=0}=data
+ let profile=data.profile,sequence=0,group=[],bridgePoint=false,batch=[],points=0,ignored=0,meta=0,raw=0,last=0,unsupported={},entries=0
+ function enqueue(r){
+  if(!r||++sequence<=skip)return
+  batch.push(Engine.metrics(r));points+=r.pts.length
+ }
+ function finishGroup(){
+  if(!group.length)return
+  const row=Core.record(group.length===1?'visit':'track',group,'Standortverlauf','Google')
+  row.bridgePoint=bridgePoint;bridgePoint=false;enqueue(row)
+  group=[]
+ }
+ function receive(o){
+  raw++
+  if(!o||typeof o!=='object'){ignored++;return}
+  let r=Core.google(o)
   if(Array.isArray(r)){
-   const last=group.at(-1)
-   if(last&&(Core.day(last[2])!==Core.day(r[2])||r[2]-last[2]>300000||r[2]<last[2]||group.length>=25000))flush()
+   const a=group.at(-1)
+   if(a&&(Core.day(a[2])!==Core.day(r[2])||Engine.gap(a,r)))finishGroup()
+   if(group.length>=5000){let bridge=group.at(-1);finishGroup();group=[bridge];bridgePoint=true}
    group.push(r)
-  }else if(r)emit(r);else ignored++
- })
- flush();return ignored
-}
-onmessage=async({data:file})=>{
- let list=[]
+  }else if(r){finishGroup();enqueue(r)}
+  else if(o.timelineMemory||o.metadata)meta++
+  else{ignored++;const key=Object.keys(o).slice(0,3).join(',').slice(0,90);if(Object.keys(unsupported).length<8)unsupported[key]=(unsupported[key]||0)+1}
+ }
+ async function checkpoint(progress,force=false){
+  if(batch.length&&(force||points>=profile.points||batch.length>=profile.entries)){
+   for(let i=0;i<batch.length;i+=40)await Promise.all(batch.slice(i,i+40).map(async r=>{r.id=await Core.hash(r)}))
+   const wait=new Promise(resolve=>ack=resolve)
+   postMessage({batch,sequence,progress,ignored,raw,meta,unsupported})
+   profile=await wait;batch=[];points=0
+  }else if(performance.now()-last>160){postMessage({progress,raw});last=performance.now()}
+ }
  try{
-  const ignored=await parseFile(file,r=>{list.push(r);if(list.length>=500){postMessage({list});list=[]}})
-  postMessage({list,complete:true,ignored})
- }catch(e){postMessage({error:e.message})}
+  const zip=/\.zip$/i.test(file.name)
+  const names=zip?await unpack(file):[file.name]
+  entries=names.length
+  for(let i=0;i<entries;i++){
+   let source=zip?await unpack(file,i):{size:file.size,stream:file.stream()}
+   const found=await scan(source.stream,source.size,receive,p=>checkpoint((i+p)/entries))
+   if(!found){ignored++;unsupported['Unbekannte JSON-Struktur']=1}
+   finishGroup()
+  }
+  await checkpoint(1,true)
+  if(!sequence)throw Error('Keine verwertbaren Zeitachseneinträge gefunden.')
+  postMessage({complete:true,sequence,raw,meta,ignored,unsupported,entries})
+ }catch(e){postMessage({error:e.message,raw,ignored,unsupported})}
 }
