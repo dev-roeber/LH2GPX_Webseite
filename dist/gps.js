@@ -1,5 +1,5 @@
 'use strict'
-let wake=null,token=0,cut=false,writing=Promise.resolve(),gpsBusy=false,gpsRelease=null
+let wake=null,token=0,cut=false,writing=Promise.resolve(),gpsBusy=false,gpsRelease=null,gpsLine=null,gpsLon=null
 // A lock covers the entire draft, including a paused recording. Reload the
 // authoritative journal after acquiring it, never continue a stale tab snapshot.
 async function ownGPS(){
@@ -43,10 +43,18 @@ function journal(point){
   if(point)o('gps').put(point,state.n)
  })
 }
-function session(){
- const b=$('#session');b.hidden=!draft;document.documentElement.style.setProperty('--session',draft?'60px':'0px');map.invalidateSize();live.clearLayers()
- if(!draft){b.innerHTML='';return}
- for(let s of draft.segs)if(s.length)L.polyline(Engine.spans(s),{color:'#db492c',weight:5}).addTo(live)
+function session(increment){
+ const b=$('#session');b.hidden=!draft;document.documentElement.style.setProperty('--session',draft?'60px':'0px')
+ if(!increment||!draft){map.invalidateSize();live.clearLayers();gpsLine=null;gpsLon=null
+  if(!draft){b.innerHTML='';return}
+  for(let s of draft.segs)if(s.length)for(const part of Engine.spans(s)){
+   gpsLine=L.polyline(part,{color:'#db492c',weight:5}).addTo(live);gpsLon=part.at(-1)[1]
+  }
+ }else{
+  const {p,start}=increment
+  if(start||!gpsLine){gpsLon=p[1];gpsLine=L.polyline([[p[0],gpsLon]],{color:'#db492c',weight:5}).addTo(live)}
+  else{gpsLon+=Engine.wrap(p[1]-gpsLon);gpsLine.addLatLng([p[0],gpsLon])}
+ }
  b.innerHTML='<button id="signal">'+(watch==null?'Pausiert':document.hidden?'Unterbrochen':auto?'Auto-Pause':'GPS')+' · '+draft.n+'</button><button id="pause">'+(watch==null?'Fortsetzen':'Pause')+'</button><button id="finish">Sichern</button><button id="dropGPS" aria-label="Aufnahme verwerfen">×</button>'
  $('#signal').onclick=()=>show('GPS-Journal',facts([['Punkte',draft.n],['Abschnitte',draft.segs.length],['Verworfen',draft.skips],['Tabwechsel',draft.breaks],['Genauigkeit',draft.accuracy!=null?'± '+num(draft.accuracy)+' m':'–'],['Display aktiv',wake&&!wake.released?'Ja':'Nicht zugesichert']])+'<p>'+esc(draft.status||'Warte auf GPS')+'</p><p>Ab 80 m Ungenauigkeit, bei veralteten Messungen oder Sprüngen wird gefiltert. Unterbrechungen erzeugen einen neuen Abschnitt. Bildschirm an und App sichtbar lassen.</p>')
  $('#pause').onclick=()=>watch==null?startWatch():pauseGPS()
@@ -82,7 +90,7 @@ async function accept(pos){
  const start=cut||auto||!prev||Engine.gap(prev,p)
  if(start)draft.segs.push([])
  auto=cut=false;draft.segs.at(-1).push(p);draft.n++;draft.status='Gesichert · '+clock(p[2])
- await journal({p,start});session();locate(latlon(p))
+ await journal({p,start});session({p,start});locate(latlon(p))
 }
 async function startWatch(){
  if(gpsBusy||watch!=null)return

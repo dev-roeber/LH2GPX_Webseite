@@ -55,26 +55,32 @@ const Engine=(()=>{
  }
  // Ratio of a record's time interval not covered by higher-priority
  // sources. Union overlaps first; duration allocation is an approximation.
- function uncovered(r,others){
-  if(!(r.end>r.start&&r.start!=null))return 1
-  const intervals=others.filter(o=>o!==r&&o.start!=null&&o.end>o.start).map(o=>[Math.max(r.start,o.start),Math.min(r.end,o.end)]).filter(a=>a[1]>a[0]).sort((a,b)=>a[0]-b[0])
-  let end=r.start,covered=0
-  for(const [a,b] of intervals){covered+=Math.max(0,b-Math.max(a,end));end=Math.max(end,b)}
-  return Math.max(0,1-covered/(r.end-r.start))
+ function intervalCoverage(rows){
+  const spans=rows.filter(o=>o.start!=null&&o.end>o.start).map(o=>[o.start,o.end]).sort((a,b)=>a[0]-b[0]),merged=[]
+  for(const [a,b] of spans){const prev=merged.at(-1);if(prev&&a<=prev[1])prev[1]=Math.max(prev[1],b);else merged.push([a,b])}
+  let total=0;for(const m of merged){m.push(total);total+=m[1]-m[0]}
+  function before(t){
+   let lo=0,hi=merged.length
+   while(lo<hi){const mid=(lo+hi)>>1;if(merged[mid][0]<t)lo=mid+1;else hi=mid}
+   const r=merged[lo-1];return r?r[2]+Math.min(t-r[0],r[1]-r[0]):0
+  }
+  return r=>r.start!=null&&r.end>r.start?Math.max(0,Math.min(1,1-(before(r.end)-before(r.start))/(r.end-r.start))):1
  }
+ function uncovered(r,others){return intervalCoverage(others.filter(o=>o!==r))(r)}
  function summarize(rs){
   let total=0,time=0,up=0,down=0,visits=0,gaps=0,suspects=0,untimed=0,modes={},moving=0
   const acceptable=r=>!(r.end!=null&&r.start!=null&&(r.end<r.start||r.end>r.start&&r.m*3600/(r.end-r.start)>1200))
   const detailed=rs.filter(r=>r.kind==='track'&&r.source==='Google'&&r.name!=='Standortverlauf'&&r.m>0&&acceptable(r))
   const activity=rs.filter(r=>r.kind==='activity'&&r.source==='Google'&&r.m>0&&acceptable(r))
+  const detailedCoverage=intervalCoverage(detailed),activityCoverage=intervalCoverage(activity),allCoverage=intervalCoverage([...detailed,...activity])
   for(let r of rs){
    if(r.kind==='visit'){visits++;continue}
    gaps+=r.gaps||0;suspects+=r.anomalies||0
    if(!acceptable(r)){suspects++;continue}
    if(r.start==null||r.end==null)untimed++
    const raw=r.kind==='track'&&r.source==='Google'&&r.name==='Standortverlauf'
-   const geomRatio=raw?uncovered(r,detailed):1
-   const ratio=r.kind==='track'&&r.source==='Google'?uncovered(r,raw?[...detailed,...activity]:activity):1
+   const geomRatio=raw?detailedCoverage(r):1
+   const ratio=r.kind==='track'&&r.source==='Google'?(raw?allCoverage(r):activityCoverage(r)):1
    up+=r.up*geomRatio;down+=(r.down||0)*geomRatio;moving+=(r.moving||0)*geomRatio
    if(!ratio)continue
    const secs=r.start!=null&&r.end>r.start?(r.end-r.start)/1000*ratio:0
@@ -116,10 +122,25 @@ const Engine=(()=>{
   // Keep singleton track slices as tracks, not synthetic visits.
   return groups.map((v,i)=>({...v,kind:r.kind,id:r.id+'-day-'+i,originalId:r.id,packed:false}))
  }
+ function spatialIndex(rows,point,size=1){
+  const cells=new Map()
+  for(const row of rows){const p=point(row);if(!p||!Number.isFinite(p[0])||!Number.isFinite(p[1]))continue
+   const y=Math.floor(p[0]/size),x=Math.floor(p[1]/size),key=y+'/'+x
+   if(!cells.has(key))cells.set(key,{y,x,items:[]})
+   cells.get(key).items.push({row,p})
+  }
+  return {query(s,w,n,e){
+   const y0=Math.floor(s/size),y1=Math.floor(n/size),x0=Math.floor(w/size),x1=Math.floor(e/size),out=[]
+   const add=c=>{if(c)for(const {row,p} of c.items)if(p[0]>=s&&p[0]<=n&&p[1]>=w&&p[1]<=e)out.push(row)}
+   if((y1-y0+1)*(x1-x0+1)<=cells.size*2){for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)add(cells.get(y+'/'+x))}
+   else for(const c of cells.values())if(c.y>=y0&&c.y<=y1&&c.x>=x0&&c.x<=x1)add(c)
+   return out
+  }}
+ }
  function adapt(memory,threads,pressure=false){
   if(pressure||memory<=4||threads<=4)return {points:6000,entries:96,delay:35,budget:20000}
   return {points:25000,entries:320,delay:4,budget:75000}
  }
- return {wrap,spans,gap,timeline,quality,metrics,summarize,adapt,uncovered,calendarDay,splitTrack}
+ return {wrap,spans,gap,timeline,quality,metrics,summarize,adapt,uncovered,intervalCoverage,calendarDay,splitTrack,spatialIndex}
 })()
 if(typeof module!=='undefined')module.exports=Engine

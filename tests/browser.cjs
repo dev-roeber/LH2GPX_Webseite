@@ -1,4 +1,4 @@
-const {chromium}=require(process.env.LH2GPX_PLAYWRIGHT||'playwright')
+const {chromium,webkit}=require(process.env.LH2GPX_PLAYWRIGHT||'playwright')
 const {createServer}=require('node:http'),{readFile}=require('node:fs/promises'),{resolve,extname,sep}=require('node:path'),assert=require('node:assert/strict')
 const root=resolve('dist'),mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.webp':'image/webp','.woff':'font/woff'}
 const server=createServer(async(req,res)=>{
@@ -11,23 +11,75 @@ const server=createServer(async(req,res)=>{
  let browser
  try{
   await new Promise(ok=>server.listen(0,'127.0.0.1',ok))
-  browser=await chromium.launch({headless:true,executablePath:process.env.LH2GPX_CHROMIUM||undefined,args:['--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
+  const isWebKit=process.env.LH2GPX_BROWSER==='webkit'
+  browser=await (isWebKit?webkit:chromium).launch({headless:true,executablePath:(isWebKit?process.env.LH2GPX_WEBKIT:process.env.LH2GPX_CHROMIUM)||undefined,...(!isWebKit?{args:['--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}: {})})
   const ctx=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true})
   const page=await ctx.newPage(),errors=[]
   page.on('pageerror',e=>errors.push(e.message))
   page.on('dialog',d=>d.accept())
   const url='http://127.0.0.1:'+server.address().port
   await page.goto(url);await page.locator('#side .hero').waitFor()
-  await page.locator('#atlasMap').click();await page.locator('#atlasCanvas').waitFor()
+  if(!isWebKit){await page.locator('#atlasMap').click();await page.locator('#atlasCanvas').waitFor()
   await page.waitForFunction(()=>document.querySelector('#atlasInfo').textContent.includes('Liniensegmente'))
-  await page.locator('#atlasSpin').click();await page.locator('#atlasIn').click();await page.locator('#close').click()
+  await page.locator('#atlasSpin').click();await page.locator('#atlasIn').click();await page.locator('#close').click()}
   await page.locator('nav a[href="#statistik"]').click()
   await page.locator('.calendar-viz').waitFor();assert.ok(await page.locator('.calendar-cell').count()>=365)
+  const png=page.waitForEvent('download');await page.locator('#storyImage').click();assert.match((await png).suggestedFilename(),/\.png$/)
   await page.locator('nav a[href="#mehr"]').click()
   await page.locator('[data-config="theme"]').selectOption('dark')
   assert.equal(await page.locator('html').getAttribute('data-theme'),'dark')
   await page.locator('header [data-action="import"]').click()
   const rows=[{latitudeE7:530000000,longitudeE7:80000000,timestampMs:'1760000000000'},{latitudeE7:530000010,longitudeE7:80000010,timestampMs:'1760000002000'}]
+  await page.locator('#files').setInputFiles({name:'Records.json',mimeType:'application/json',buffer:Buffer.concat([Buffer.alloc(4*1024*1024-20,32),Buffer.from(JSON.stringify({locations:rows}))])})
+  try{await page.locator('#merge').waitFor({timeout:30000})}catch(e){console.error('Import diagnostics:',await page.locator('#body').innerText(),errors);throw e}
+  const source=await page.evaluate(()=>get(0,'journal'));assert.equal(source.kind,'chunk-source-v1');assert.equal(source.chunks,2)
+  await page.locator('#merge').click()
+  await page.waitForFunction(()=>records.length===1)
+  // Seed the durable preview, exactly as completed import staging would.
+  // Large collections of short Timeline entries are expensive to merge.
+  const large=Number(process.env.LH2GPX_LARGE||12000)
+  await page.evaluate(async n=>{
+   const rows=[]
+   for(let i=0;i<n;i++){let t=Date.UTC(2026,0,1)+i*300001
+    const r=Engine.metrics(Core.record('visit',[[53+(i%100)*.0001,8,t,null]],'Synthetic '+i,'Google',t,t+1000))
+    r.id='synthetic-'+String(i).padStart(8,'0');rows.push(r)}
+   const packed=Engine.metrics(Core.record('track',Array.from({length:500},(_,i)=>[53,8+i*.00001,Date.UTC(2026,0,1)+i*1000,null]),'Packed test','GPX'));packed.id='packed-test'
+   await tx(['pending','queued','journal'],true,o=>{
+    rows.forEach(r=>o('pending').put(r,r.id));o('pending').put(summaryRow(packed),packed.id);o('queued').put(packed.pts,packed.id)
+    o('journal').put({when:100,files:['synthetic.json'],i:1,ready:true,count:n+1,points:n+500,fresh:n+1,duplicates:0,similar:0,holes:0,flags:0,meta:0,ignored:0,ms:100,bytes:49073357,status:'Vorschau bereit',signatures:[]},'job')
+   })
+  },large)
+  await page.locator('header [data-action="import"]').click()
+  // Occupied lock: explicit feedback; the preview survives and can be retried.
+  if(await page.evaluate(()=>!!navigator.locks)){
+   await page.evaluate(()=>{window.releaseTestLock=null;return new Promise(ok=>navigator.locks.request('lh2gpx-import',()=>new Promise(release=>{window.releaseTestLock=release;ok()})))})
+   await page.locator('#merge').click()
+   await page.waitForFunction(()=>document.querySelector('.commit-status').textContent.includes('anderer Tab'))
+   assert.equal(await page.evaluate(async()=>!!await get('job','journal')),true)
+   await page.evaluate(()=>window.releaseTestLock())
+  }
+  await page.locator('#merge').click()
+  await page.locator('.commit-status').waitFor({state:'visible'});console.log('Merge started:',large+1,'staged entries')
+  await page.waitForFunction(n=>records.length===n+2,large,{timeout:Math.max(120000,large*6)})
+  await page.waitForFunction(()=>!document.querySelector('#modal').open);console.log('Merge finished:',large+1,'staged entries')
+  assert.equal(await page.evaluate(async()=>!!await get('job','journal')),false)
+  assert.equal(await page.evaluate(async()=>(await get('packed-test','geometry')).length),500)
+  // A deliberately aborted transaction must retain the old collection and preview.
+  await page.evaluate(async()=>{let r=await get('packed-test','routes')
+   await tx(['pending','journal'],true,o=>{o('pending').put({...r,id:'must-rollback'},'must-rollback');o('journal').put({when:99,ready:true,files:['test.json'],count:1},'job')})
+   try{await commitStaged({when:99,files:['test.json']},'replace',()=>{throw Error('simulated failure')});throw Error('expected failure')}catch(e){if(e.message!=='simulated failure')throw e}
+   if(!await get('packed-test','routes')||!await get('job','journal'))throw Error('atomic rollback failed')
+   await commitStaged({when:99,files:['test.json']},'discard')
+  })
+  // Repeat with exact duplicates, keeping existing records and geometry.
+  await page.evaluate(async()=>{const r=await get('packed-test','routes')
+   await tx(['pending','queued','journal'],true,o=>{o('pending').put(r,r.id);o('journal').put({when:101,files:['duplicate.json'],i:1,ready:true,count:1,points:500,fresh:0,duplicates:1,similar:0,holes:0,flags:0,meta:0,ignored:0,ms:1,bytes:1,status:'Vorschau bereit',signatures:[]},'job')})})
+  await page.locator('header [data-action="import"]').click();await page.locator('#merge').click()
+  await page.waitForFunction(()=>!document.querySelector('#modal').open)
+  assert.equal(await page.evaluate(()=>records.length),large+2)
+  // Restore one record for remaining existing test expectations.
+  await page.evaluate(async()=>{await tx(['routes','geometry','stats'],true,o=>{o('routes').clear();o('geometry').clear();o('stats').clear()});await reload()})
+  await page.locator('header [data-action="import"]').click()
   await page.locator('#files').setInputFiles({name:'Records.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({locations:rows}))})
   await page.locator('#merge').waitFor({timeout:20000});await page.locator('#merge').click()
   await page.waitForFunction(()=>records.length===1)
@@ -41,6 +93,7 @@ const server=createServer(async(req,res)=>{
   await page.reload();await page.waitForFunction(()=>records.length===1);assert.equal(await page.locator('html').getAttribute('data-theme'),'dark')
   await page.goto(url+'/tour.html#tour');await page.locator('#trailname').waitFor()
   await page.waitForFunction(()=>document.querySelector('#trailname').textContent.length>0)
+  if(!isWebKit)await page.waitForFunction(()=>document.querySelector('.viewport').dataset.renderer==='webgl')
   await page.locator('#orbit').click();await page.locator('#orbit').click()
   const xml='<gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg><trkpt lat="53" lon="8"/><trkpt lat="53.001" lon="8.001"/></trkseg></trk></gpx>'
   await page.locator('#gpx').setInputFiles({name:'route.gpx',mimeType:'application/gpx+xml',buffer:Buffer.from(xml)})
@@ -48,6 +101,6 @@ const server=createServer(async(req,res)=>{
   await page.goto(url+'/entdecken.html#tour');await page.waitForURL('**/tour.html#tour')
   await page.goto(url+'/entdecken.html#faq');await page.waitForURL('**/#mehr')
   assert.deepEqual(errors,[])
-  console.log('PASS: mobile layout, WebGL globe, calendar, dark theme, JSON import, encrypted backup + restore, persistence, independent terrain lab, legacy redirects')
+  console.log('PASS: mobile layout, globe (Chromium only), calendar, PNG, dark theme, JSON import, large merge, contention, atomic rollback, duplicate merge, encrypted backup + restore, persistence, terrain lab, redirects')
  }finally{await browser?.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

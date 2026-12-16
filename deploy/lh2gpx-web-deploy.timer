@@ -1,0 +1,11 @@
+[Unit]
+Description=Check GitHub for tested LH2GPX Web releases
+
+[Timer]
+OnCalendar=*:0/10
+Persistent=true
+RandomizedDelaySec=30s
+Unit=lh2gpx-web-deploy.service
+
+[Install]
+WantedBy=timers.target

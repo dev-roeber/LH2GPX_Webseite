@@ -1,7 +1,8 @@
 ;(()=>{
 const canvas=$('#relief'),ctx=canvas.getContext('2d'),view=$('.viewport'),cache=document.createElement('canvas'),base=cache.getContext('2d'),graph=$('#profile'),gc=graph.getContext('2d')
 const {sin,cos,hypot,floor,max,min,exp,abs,round,PI}=Math, clamp=(n,a,b)=>max(a,min(n,b)),fmt=n=>n.toFixed(1).replace('.',',')
-let seed=9753
+let seed=9753,meshRevision=0,gpu=null
+try{gpu=createTerrainGPU()}catch{}
 const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
 const N=384,H=new Float32Array(N*N),noise=Float32Array.from({length:65536},rand),colors=[0,1,2].map(()=>new Uint32Array(N*N))
 function sample(x,z){
@@ -24,6 +25,7 @@ function build(){
  shade()
 }
 function shade(){
+ meshRevision++
  for(let k=0;k<H.length;k++){
   let h=H[k],dx=(H[k+1]||0)-(H[k-1]||0),dz=(H[k+N]||0)-(H[k-N]||0),g=hypot(dx,dz)*N/4,shine=(1-dx*133+dz*96)/hypot(1,g*1.6)
   let v=clamp(.77+shine*.31+rand()*.12,.39,1.35),snow=h+rand()*.09-g*.04
@@ -193,7 +195,13 @@ function terrain(){
   const [x,z,y]=points[round(pct*500)], [a,b]=place(x,z,y)
   cx+=w*.5-a;cy+=h*.54-b
  }
- if(selected===3&&!local.dem){wireframe();dirty=false;return}
+ if(selected===3&&!local.dem){wireframe();dirty=false;view.dataset.renderer='wireframe';return}
+ if(gpu){
+  try{const mesh=gpu.draw({w,h,cx,cy,scale,angle,tilt,contours,heights:H,palette:colors[sky],n:N,revision:meshRevision*3+sky})
+   if(mesh){base.clearRect(0,0,w,h);base.drawImage(mesh,0,0);dirty=false;view.dataset.renderer='webgl';return}
+  }catch{gpu=null}
+ }
+ view.dataset.renderer='canvas'
  const pixels=base.createImageData(w,h),data=new Uint32Array(pixels.data.buffer)
  const c=cos(angle),s=sin(angle),st=sin(tilt),ct=cos(tilt),palette=colors[sky],step=1/scale
  const edge1=pack(72,91,76),edge2=pack(40,65,56),edge3=pack(26,47,45),isoColor=pack(201,215,168)

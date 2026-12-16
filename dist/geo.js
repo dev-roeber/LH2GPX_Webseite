@@ -23,11 +23,11 @@ function styles(){
  for(const el of all('[data-config]'))el.onchange=async()=>{cfg[el.dataset.config]=el.type==='checkbox'?el.checked:el.value;await save();mapBase();cluster()}
 }
 $('#style').onclick=styles
-let revisionMap=0,origin=0,replay,heatRows=[]
+let revisionMap=0,origin=0,replay,heatRows=[],visitIndex=null
 const nearMap=p=>[p[0],origin+Engine.wrap(p[1]-origin)]
 async function drawMap(fit=true){
  const epoch=++revisionMap;map.closePopup()
- stop();map.invalidateSize();layers.clearLayers();grouped.clearLayers();active=chosen();heatRows=[]
+ stop();map.invalidateSize();layers.clearLayers();grouped.clearLayers();active=chosen();heatRows=[];visitIndex=null
  if(draft&&!records.length)active=[]
  if(!active.includes(selected))selected=active.find(r=>r.kind==='track'&&r.pts.length>1)||active[0]
  origin=selected?.pts[0][1]??0;bounds=L.latLngBounds([]);visits=[];$('#player').hidden=true
@@ -60,12 +60,13 @@ async function drawMap(fit=true){
   }
   if(performance.now()-tick>18){await sleep(5);tick=performance.now()}
  }
- if(epoch===revisionMap){marker?.bringToFront();cluster()}
+ if(epoch===revisionMap){visitIndex=Engine.spatialIndex(visits,r=>nearMap(r.pts[0]));marker?.bringToFront();cluster()}
 }
 function cluster(){
  grouped.clearLayers();if(!map._loaded)return
  const cells=new Map()
- for(const r of visits){
+ const b=map.getBounds().pad(.1),nearVisits=visitIndex?visitIndex.query(b.getSouth(),b.getWest(),b.getNorth(),b.getEast()):visits
+ for(const r of nearVisits){
   const p=nearMap(r.pts[0]),xy=map.latLngToContainerPoint(p),k=[Math.round(xy.x/45),Math.round(xy.y/45)].join()
   if(!cells.has(k))cells.set(k,[]);cells.get(k).push(r)
  }

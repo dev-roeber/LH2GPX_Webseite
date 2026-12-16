@@ -103,3 +103,32 @@ test('Tagesgrenzen: UTC und Sommerzeit, Distanz bleibt erhalten',()=>{
  assert.ok(Math.abs(days.reduce((n,r)=>n+r.m,0)-t.m)<.1)
  assert.equal(E.calendarDay(t.end,'UTC'),'2026-07-01')
 })
+test('Intervallindex stimmt mit direkter Vereinigungsberechnung überein',()=>{
+ const rows=Array.from({length:200},(_,i)=>({start:i*17%221,end:i*17%221+1+i%19}))
+ const indexed=E.intervalCoverage(rows)
+ for(let start=-5;start<260;start+=3){
+  const r={start,end:start+29}
+  let covered=0
+  for(let t=r.start;t<r.end;t++)if(rows.some(x=>x.start<=t&&t<x.end))covered++
+  assert.ok(Math.abs(indexed(r)-(1-covered/29))<1e-10)
+ }
+})
+test('Räumlicher Index filtert auch ungerollte Längengrade exakt',()=>{
+ const rows=[[53,8],[53.5,8.5],[53,179],[53,181],[-10,0]]
+ const index=E.spatialIndex(rows,r=>r)
+ assert.deepEqual(index.query(52,7,54,9),rows.slice(0,2))
+ assert.deepEqual(index.query(52,178,54,182),rows.slice(2,4))
+ assert.equal(index.query(-90,-360,90,360).length,rows.length)
+})
+
+test('Blockquelle liest nur angeforderte Bereiche und erkennt fehlende Blöcke',async()=>{
+ const vm=require('node:vm'),fs=require('node:fs'),env={importScripts(){},onmessage:null,ArrayBuffer,Uint8Array,ReadableStream,Response}
+ vm.runInNewContext(fs.readFileSync(__dirname+'/dist/import-worker.js','utf8'),env)
+ const data=new TextEncoder().encode('abcdefghijk'),reads=[]
+ const meta={name:'test.zip',size:data.length,blockSize:4},read=async n=>{reads.push(n);return data.slice(n*4,(n+1)*4).buffer}
+ const file=env.localSource(meta,read)
+ assert.equal(new TextDecoder().decode(await file.slice(3,9).arrayBuffer()),'defghi');assert.deepEqual(reads,[0,1,2]);reads.length=0
+ assert.equal(new TextDecoder().decode(await file.slice(4,8).arrayBuffer()),'efgh');assert.deepEqual(reads,[1]);reads.length=0
+ assert.equal(new TextDecoder().decode(await file.arrayBuffer()),'abcdefghijk');assert.deepEqual(reads,[0,1,2])
+ await assert.rejects(env.localSource(meta,async()=>new ArrayBuffer(0)).arrayBuffer(),/Quelldateiblock/)
+})

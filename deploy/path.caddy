@@ -1,7 +1,7 @@
 # Alternative innerhalb der bestehenden HTTPS-Route vor dem 404-Fallback.
 redir /lh2gpx /lh2gpx/ 308
 handle_path /lh2gpx/* {
-    root * /srv/lh2gpx/current
+    root * /var/www/lh2gpx/current
     encode gzip
     header Cache-Control "no-cache"
     file_server

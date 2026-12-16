@@ -1,0 +1,8 @@
+[Unit]
+Description=Publish tested LH2GPX Web main release
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/lh2gpx-web/publish.sh
+TimeoutStartSec=10min
+NoNewPrivileges=true
