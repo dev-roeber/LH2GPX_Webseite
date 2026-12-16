@@ -14,7 +14,8 @@ async function packBackup(password){
  for(const store of ['photos','gallery']){
   const keys=await tx(store,false,o=>o(store).getAllKeys())
   for(const k of keys){const a=await get(k,store),f=store==='photos'?a:a?.file
-   if(f instanceof Blob&&/^image\/(jpeg|png|webp)$/.test(f.type))photos.push({day:String(k).split('/')[0],name:f.name||'Foto',type:f.type,match:store==='gallery'&&a?.match?a.match:null,data:extraBytes(new Uint8Array(await f.arrayBuffer()))})
+   const type=f instanceof Blob?f.type:a?.type,bytes=f instanceof Blob?new Uint8Array(await f.arrayBuffer()):a?.data?new Uint8Array(a.data):null
+   if(bytes&&/^image\/(jpeg|png|webp)$/.test(type||''))photos.push({day:String(k).split('/')[0],name:a?.name||f?.name||'Foto',type,match:store==='gallery'&&a?.match?a.match:null,data:extraBytes(bytes)})
   }
  }
  const data={format:'lh2gpx-collection',version:1,routes,photos}
@@ -46,7 +47,7 @@ async function decodeBackup(file,password){
   const raw=extraDecode(p.data)
   const id=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),b=>b.toString(16).padStart(2,'0')).join('').slice(0,32)
   const match=p.match&&typeof p.match==='object'&&typeof p.match.id==='string'&&Number.isFinite(p.match.dist)?{day:String(p.match.day||p.day).slice(0,16),id:p.match.id.slice(0,128),dist:Math.max(0,Math.round(p.match.dist))}:null
-  photos.push({key:p.day+'/'+id,match,file:new File([raw],String(p.name).slice(0,200),{type:p.type})})
+  photos.push({key:p.day+'/'+id,match,data:raw.buffer,type:p.type,name:String(p.name).slice(0,200)})
  }
  return {routes,photos}
 }
@@ -58,7 +59,7 @@ async function restoreBackup(file,password){
   if(!confirm(routes.length+' Einträge und '+photos.length+' Fotos zur Sammlung hinzufügen? Bestehende Tracks bleiben erhalten.'))return
   await tx(['routes','geometry','gallery'],true,o=>{
    for(const r of routes){const req=o('routes').getKey(r.id);req.onsuccess=()=>{if(req.result==null){const row=summaryRow(r);o('routes').put(row,r.id);if(row.packed)o('geometry').put(r.pts,r.id)}}}
-   for(const p of photos){const req=o('gallery').getKey(p.key);req.onsuccess=()=>{if(req.result==null)o('gallery').put({file:p.file,match:p.match},p.key)}}
+   for(const p of photos){const req=o('gallery').getKey(p.key);req.onsuccess=()=>{if(req.result==null)o('gallery').put({data:p.data,type:p.type,name:p.name,match:p.match},p.key)}}
   })
   await reload();say('Sicherung wiederhergestellt.')
  })

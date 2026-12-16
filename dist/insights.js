@@ -174,12 +174,13 @@ async function gallery(d,root,epoch){
  const prefix=d.day+'/',ids=await tx('gallery',false,o=>o('gallery').getAllKeys(IDBKeyRange.bound(prefix,prefix+'￿')))
  if(await get(d.day,'photos'))ids.unshift(null)
  if(epoch!==dayEpoch)return
- const read=async i=>ids[i]===null?{file:await get(d.day,'photos')}:get(ids[i],'gallery')
+ const photoBlob=a=>a?.file instanceof Blob?a.file:a?.data?new Blob([a.data],{type:a.type||'image/jpeg'}):null
+ const read=async i=>{const a=ids[i]===null?{file:await get(d.day,'photos')}:await get(ids[i],'gallery');return a?{...a,blob:photoBlob(a),name:a.name||a.file?.name||'Foto'}:null}
  async function view(i){
   const photo=await read(i)
-  if(!photo||epoch!==dayEpoch)return
+  if(!photo?.blob||epoch!==dayEpoch)return
   const r=photo.match?.id?d.items.find(r=>r.id===photo.match.id||r.originalId===photo.match.id):null
-  show('Foto '+(i+1)+' / '+ids.length,'<img class="bigPhoto" alt="Tagesfoto" src="'+imageURL(photo.file)+'"><p>'+esc(photo.file.name)+(r?' · '+esc(r.name)+' · '+photo.match.dist+' m Abstand':' · manuell')+'</p><div class="row wrap"><button id="left">←</button><button id="right">→</button>'+(r?'<button id="way">Zum Weg</button>':'')+'<button id="delPhoto" class="danger">Entfernen</button></div>')
+  show('Foto '+(i+1)+' / '+ids.length,'<img class="bigPhoto" alt="Tagesfoto" src="'+imageURL(photo.blob)+'"><p>'+esc(photo.name)+(r?' · '+esc(r.name)+' · '+photo.match.dist+' m Abstand':' · manuell')+'</p><div class="row wrap"><button id="left">←</button><button id="right">→</button>'+(r?'<button id="way">Zum Weg</button>':'')+'<button id="delPhoto" class="danger">Entfernen</button></div>')
   $('#left').onclick=()=>view((i+ids.length-1)%ids.length);$('#right').onclick=()=>view((i+1)%ids.length)
   if(r)$('#way').onclick=()=>{close();pick(r)}
   $('#delPhoto').onclick=async()=>{if(!confirm('Dieses Foto aus LH2GPX entfernen?'))return
@@ -193,7 +194,8 @@ async function gallery(d,root,epoch){
   for(let end=Math.min(start+12,ids.length);start<end;start++){
    const i=start,photo=await read(i)
    if(epoch!==dayEpoch)return
-   const b=document.createElement('button');b.innerHTML='<img loading="lazy" alt="Foto '+(i+1)+'" src="'+imageURL(photo.file)+'">';b.onclick=()=>view(i);grid.append(b)
+   if(!photo?.blob)continue
+   const b=document.createElement('button');b.innerHTML='<img loading="lazy" alt="Foto '+(i+1)+'" src="'+imageURL(photo.blob)+'">';b.onclick=()=>view(i);grid.append(b)
   }
   next.disabled=false;next.hidden=start>=ids.length
  }
@@ -206,8 +208,9 @@ async function gallery(d,root,epoch){
    const match=assign?await matchPhoto(f,d):null
    if(epoch!==dayEpoch)return
    if(match){linked++;if(match.day!==d.day)others++}
-   const id=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await f.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('').slice(0,32)
-   await put((match?.day||d.day)+'/'+id,{file:f,match},'gallery');saved++
+   const buf=await f.arrayBuffer()
+   const id=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buf)),b=>b.toString(16).padStart(2,'0')).join('').slice(0,32)
+   await put((match?.day||d.day)+'/'+id,{data:buf,type:f.type,name:f.name,match},'gallery');saved++
   }
   say(saved+' Fotos gespeichert · '+linked+' GPS-Treffer · '+others+' an anderen Tagen · '+(list.length-saved)+' übersprungen (max. 20 MB).')
   if(epoch===dayEpoch)displayDay(d)
