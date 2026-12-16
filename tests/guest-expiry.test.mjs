@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isGuestImportActive } from '../dist/guest-expiry.mjs';
+import { isGuestImportActive } from '../dist/guest-expiry.js';
 
 test('expires 60 minutes after completion', () => {
   assert.equal(isGuestImportActive(1000, 1000), true);
