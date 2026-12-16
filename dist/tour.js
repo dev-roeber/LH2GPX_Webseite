@@ -150,7 +150,7 @@ reliefButton.onclick=async()=>{
   current.up=round(current.heights.reduce((s,h,i,a)=>s+(i&&!current.breaks.has(i)?max(0,h-a[i-1]):0),0))
   current.p.forEach(q=>q[2]=current.dem[index(...q)]+.009)
   if(selected===3)select(3)
- }catch(e){$('#legend').textContent=e.message}
+ }catch(e){$('#legend').textContent='Gelände konnte nicht geladen werden: '+e.message}
  finally{reliefButton.disabled=false}
 }
 let usingDEM=false

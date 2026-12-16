@@ -28,16 +28,16 @@ const DEM=(()=>{
  }
  async function surface(geo,N){
   let z=14,a,b
-  for(;z>=0;z--){
-   a=project(geo(-1,1),z);b=project(geo(1,-1),z)
-   if(Math.max(b[0]-a[0],b[1]-a[1])<=2.4)break
+  for(;;z--){
+   const p=project(geo(-1,-1),z),q=project(geo(1,1),z);a=[Math.min(p[0],q[0]),Math.min(p[1],q[1])];b=[Math.max(p[0],q[0]),Math.max(p[1],q[1])]
+   if(z<=0||Math.max(b[0]-a[0],b[1]-a[1])<=2.4)break
   }
   const bank=new Map(),jobs=[]
-  for(let i=Math.floor(a[0]);i<=b[0];i++)for(let j=Math.floor(a[1]);j<=b[1];j++)jobs.push(tile(z,i,j).then(data=>bank.set(i+','+j,data)))
+  for(let i=Math.floor(a[0]);i<=Math.floor(b[0]);i++)for(let j=Math.floor(a[1]);j<=Math.floor(b[1]);j++)jobs.push(tile(z,i,j).then(data=>bank.set(i+','+j,data)))
   await Promise.all(jobs)
   return Float32Array.from({length:N*N},(_,k)=>{
    const [x,y]=project(geo(k%N*2/(N-1)-1,Math.floor(k/N)*2/(N-1)-1),z)
-   return bank.get(Math.floor(x)+','+Math.floor(y))[(Math.floor(y*256)&255)*256+(Math.floor(x*256)&255)]
+   return bank.get(Math.floor(x)+','+Math.floor(y))?.[(Math.floor(y*256)&255)*256+(Math.floor(x*256)&255)]??0
   })
  }
  let protocolDone=false
