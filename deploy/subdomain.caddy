@@ -11,7 +11,7 @@ https://lh2gpx.devroeber.de {
         X-Content-Type-Options nosniff
         Referrer-Policy strict-origin-when-cross-origin
         Permissions-Policy "geolocation=(self), microphone=(), camera=()"
-        Content-Security-Policy "default-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org https://tiles.maps.eox.at https://tile.opentopomap.org https://s3.amazonaws.com; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.open-meteo.com https://archive-api.open-meteo.com; font-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+        Content-Security-Policy "default-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org https://tiles.maps.eox.at https://tile.opentopomap.org https://s3.amazonaws.com; style-src 'self' 'unsafe-inline'; connect-src 'self' data: https://api.open-meteo.com https://archive-api.open-meteo.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://tile.opentopomap.org; font-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
         Cache-Control "no-cache"
     }
     file_server
