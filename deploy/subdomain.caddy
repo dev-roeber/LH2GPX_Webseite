@@ -1,0 +1,18 @@
+# In das bestehende öffentliche Caddyfile auf oberster Ebene einbinden.
+http://lh2gpx.devroeber.de {
+    bind 88.99.160.117
+    redir https://lh2gpx.devroeber.de{uri} 308
+}
+https://lh2gpx.devroeber.de {
+    bind 88.99.160.117
+    root * /srv/lh2gpx/current
+    encode zstd gzip
+    header {
+        X-Content-Type-Options nosniff
+        Referrer-Policy strict-origin-when-cross-origin
+        Permissions-Policy "geolocation=(self), microphone=(), camera=()"
+        Content-Security-Policy "default-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.open-meteo.com https://archive-api.open-meteo.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+        Cache-Control "no-cache"
+    }
+    file_server
+}

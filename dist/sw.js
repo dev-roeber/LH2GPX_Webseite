@@ -1,0 +1,10 @@
+const name='lh2gpx-web-20261216-2'
+const app=['./','index.html','web.js','web.css','core.js','import-worker.js','web.webmanifest','icon.png','leaflet.min.js','leaflet.css','sample.webp','DMSans_400Regular.woff','DMSans_700Bold.woff','alpen.webp','entdecken.html','app.js','style.css','tour.js','terrain.webp']
+self.addEventListener('install',e=>e.waitUntil(caches.open(name).then(c=>c.addAll(app)).then(()=>self.skipWaiting())))
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('lh2gpx-web-')&&k!==name).map(k=>caches.delete(k)))).then(()=>self.clients.claim())))
+const allowed=new Set(app.map(p=>new URL(p,self.registration.scope).href))
+self.addEventListener('fetch',e=>{
+ const url=new URL(e.request.url);url.search=''
+ if(e.request.method!=='GET'||!allowed.has(url.href))return
+ e.respondWith(fetch(e.request).catch(()=>caches.open(name).then(c=>c.match(url.href))))
+})
