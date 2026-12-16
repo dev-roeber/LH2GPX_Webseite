@@ -3,7 +3,7 @@
   "version": "0.5.1-beta.1",
   "private": true,
   "scripts": {
-    "test": "node --test check.cjs",
+    "test": "node --test check.cjs tests/guest-expiry.test.mjs",
     "test:browser": "node tests/browser.cjs",
     "check": "node scripts/check-syntax.cjs",
     "benchmark": "POINTS=2000000 node --test check.cjs"
