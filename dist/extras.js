@@ -1,0 +1,134 @@
+'use strict'
+// Local-only visualization, portable collection backup and export.
+const extraBytes=bytes=>{let s='';for(let i=0;i<bytes.length;i+=16384)s+=String.fromCharCode(...bytes.subarray(i,i+16384));return btoa(s)}
+const extraDecode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))
+const extraJSON=(obj,name)=>download(new Blob([JSON.stringify(obj)],{type:'application/json'}),name)
+async function backupKey(password,salt){
+ const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey'])
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},key,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
+}
+async function packBackup(password){
+ const routes=[]
+ for(const row of records){const r=await loadRoute(row);routes.push({kind:r.kind,pts:r.pts,name:r.name,source:r.source,start:r.start,end:r.end,m:r.m,mode:r.mode})}
+ const photos=[]
+ for(const store of ['photos','gallery']){
+  const keys=await tx(store,false,o=>o(store).getAllKeys())
+  for(const k of keys){const a=await get(k,store),f=store==='photos'?a:a?.file
+   if(f instanceof Blob&&/^image\/(jpeg|png|webp)$/.test(f.type))photos.push({day:String(k).split('/')[0],name:f.name||'Foto',type:f.type,data:extraBytes(new Uint8Array(await f.arrayBuffer()))})
+  }
+ }
+ const data={format:'lh2gpx-collection',version:1,routes,photos}
+ if(!password)return data
+ const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12))
+ const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},await backupKey(password,salt),new TextEncoder().encode(JSON.stringify(data)))
+ return {format:'lh2gpx-encrypted',version:1,salt:extraBytes(salt),iv:extraBytes(iv),data:extraBytes(new Uint8Array(cipher))}
+}
+async function decodeBackup(file,password){
+ if(file.size>268435456)throw Error('Sicherung überschreitet das 256-MiB-Limit.')
+ let obj=JSON.parse(await file.text())
+ if(obj.format==='lh2gpx-encrypted'){
+  if(obj.version!==1||!password)throw Error('Passwort und unterstützte Sicherung erforderlich.')
+  const salt=extraDecode(obj.salt),iv=extraDecode(obj.iv)
+  if(salt.length!==16||iv.length!==12)throw Error('Ungültiger Sicherungskopf.')
+  try{const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv},await backupKey(password,salt),extraDecode(obj.data));obj=JSON.parse(new TextDecoder().decode(plain))}
+  catch{throw Error('Passwort falsch oder Sicherung beschädigt.')}
+ }
+ if(obj.format!=='lh2gpx-collection'||obj.version!==1||!Array.isArray(obj.routes)||!Array.isArray(obj.photos))throw Error('Unbekanntes Sicherungsformat.')
+ const routes=[],photos=[]
+ for(const r of obj.routes){
+  if(!['track','visit','activity'].includes(r.kind)||!Array.isArray(r.pts)||!r.pts.length||!r.pts.every(p=>Array.isArray(p)&&p.length===4&&C.valid(p[0],p[1])&&(p[2]===null||C.time(p[2])===p[2])&&(p[3]===null||Number.isFinite(p[3]))))throw Error('Ungültige Trackdaten.')
+  if(!['Google','GPX','GPS','Demo'].includes(r.source)||r.start!=null&&C.time(r.start)!==r.start||r.end!=null&&C.time(r.end)!==r.end||!Number.isFinite(r.m)||r.m<0)throw Error('Ungültige Metadaten.')
+  const row=Engine.metrics(C.record(r.kind,r.pts,r.name,r.source,r.start,r.end,r.m,r.mode))
+  row.id=await C.hash(row);routes.push(row)
+ }
+ for(const p of obj.photos){
+  if(!/^(?:\d{4}-\d{2}-\d{2}|Undatiert)$/.test(p.day)||!['image/jpeg','image/png','image/webp'].includes(p.type)||typeof p.data!=='string'||p.data.length>27000000)throw Error('Ungültige Fotodaten.')
+  photos.push({key:p.day+'/'+crypto.randomUUID(),file:new File([extraDecode(p.data)],String(p.name).slice(0,200),{type:p.type})})
+ }
+ return {routes,photos}
+}
+async function restoreBackup(file,password){
+ if(!navigator.locks)throw Error('Sichere Wiederherstellung benötigt Web Locks.')
+ return navigator.locks.request('lh2gpx-import',{ifAvailable:true},async lock=>{
+  if(!lock||working||await get('job','journal'))throw Error('Bitte laufenden Import zuerst abschließen.')
+  const {routes,photos}=await decodeBackup(file,password)
+  if(!confirm(routes.length+' Einträge und '+photos.length+' Fotos zur Sammlung hinzufügen? Bestehende Tracks bleiben erhalten.'))return
+  await tx(['routes','geometry','gallery'],true,o=>{
+   for(const r of routes){const req=o('routes').getKey(r.id);req.onsuccess=()=>{if(req.result==null){const row=summaryRow(r);o('routes').put(row,r.id);if(row.packed)o('geometry').put(r.pts,r.id)}}}
+   for(const p of photos)o('gallery').put({file:p.file},p.key)
+  })
+  await reload();say('Sicherung wiederhergestellt.')
+ })
+}
+function backupDialog(){
+ show('Lokale Sicherung','<p>Gesicherte Tracks und Tagesfotos exportieren oder wiederherstellen. Keine laufenden Entwürfe, Importdateien, PIN oder Einstellungen. Die Sicherung enthält genaue Standorte. Mit Passwort wird die Datei per AES-GCM verschlüsselt.</p><label>Passwort (optional, mindestens 12 Zeichen)<input id="backupPass" type="password" autocomplete="new-password"></label><div class="stack"><button class="primary" id="backupSave">Sicherung erstellen</button><label>Sicherung laden<input type="file" id="backupFile" accept=".json"></label><button id="backupRestore">Zusammenführen</button></div>')
+ const saveButton=$('#backupSave'),restoreButton=$('#backupRestore'),pass=$('#backupPass'),file=$('#backupFile')
+ async function run(fn){saveButton.disabled=restoreButton.disabled=true;try{await fn()}finally{saveButton.disabled=restoreButton.disabled=false}}
+ saveButton.onclick=()=>run(async()=>{
+  if(pass.value&&pass.value.length<12)throw Error('Passwort mindestens 12 Zeichen.')
+  if(!pass.value&&!confirm('Unverschlüsselte Sicherung mit exakten Standorten speichern?'))return
+  const obj=await packBackup(pass.value);extraJSON(obj,'LH2GPX-Sicherung.json');say('Sicherung erstellt.')
+ })
+ restoreButton.onclick=()=>run(async()=>{if(!file.files[0])throw Error('Sicherung auswählen.');await restoreBackup(file.files[0],pass.value);close()})
+}
+function csvCell(s){s=String(s??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'}
+function statsCSV(ds){
+ const rows=[['Tag','Distanz_m','Aufstieg_m','Abstieg_m','Zeit_s','Aufenthalte','Lücken'],...ds.map(d=>[d.day,d.m,d.up,d.down,d.seconds,d.visits,d.gaps])]
+ download(new Blob(['\ufeff'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}),'LH2GPX-Statistik.csv')
+}
+async function geoExport(kind){
+ if(cfg.radius||cfg.zones.length)throw Error('Für geschützte Exporte bitte GPX nutzen; GeoJSON und KML würden genaue Standorte enthalten.')
+ if(!confirm('Exakte Koordinaten ohne Privatzonenschutz exportieren?'))return
+ const features=[]
+ for(const row of records){
+  const r=await loadRoute(row);if(r.kind==='activity')continue
+  let seg=[],parts=[]
+  for(const p of r.pts){if(seg.length&&Engine.gap(seg.at(-1),p)){parts.push(seg);seg=[]}seg.push(p)}if(seg.length)parts.push(seg)
+  const coords=p=>[p[1],p[0],...(p[3]==null?[]:[p[3]])]
+  for(const part of parts){features.push({type:'Feature',properties:{name:r.name,source:r.source,day:r.day},geometry:part.length===1?{type:'Point',coordinates:coords(part[0])}:{type:'LineString',coordinates:part.map(coords)}})}
+ }
+ if(kind==='geojson')return extraJSON({type:'FeatureCollection',features},'LH2GPX.geojson')
+ const xml=features.map(f=>'<Placemark><name>'+esc(f.properties.name)+'</name>'+(f.geometry.type==='Point'?'<Point><coordinates>'+f.geometry.coordinates.join(',')+'</coordinates></Point>':'<LineString><coordinates>'+f.geometry.coordinates.map(c=>c.join(',')).join(' ')+'</coordinates></LineString>')+'</Placemark>').join('')
+ download(new Blob(['<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document>'+xml+'</Document></kml>'],{type:'application/vnd.google-earth.kml+xml'}),'LH2GPX.kml')
+}
+function extraSettings(){
+ $('#mehr').insertAdjacentHTML('beforeend','<section class="card"><span class="tag">Daten & Visualisierung</span><h2>Dein digitales Bewegungsarchiv</h2><p>Lokale Sicherungen, alternative Formate und visuelle Analysen.</p><div class="row wrap"><button id="backup">Sicherung & Wiederherstellung</button><button id="csvExport">CSV-Statistik</button><button id="geoExport">GeoJSON</button><button id="kmlExport">KML</button><button id="openAtlas">3D-Globus</button><button id="guide">Kurzanleitung</button></div></section>')
+ $('#backup').onclick=backupDialog;$('#csvExport').onclick=()=>statsCSV(days);$('#geoExport').onclick=()=>geoExport('geojson');$('#kmlExport').onclick=()=>geoExport('kml');$('#openAtlas').onclick=atlasDialog
+ $('#guide').onclick=()=>show('Erste Schritte','<div class="stack"><p><b>1. Importieren:</b> Google Timeline, ZIP oder GPX auswählen und Vorschau prüfen.</p><p><b>2. Entdecken:</b> Karte, Höhenprofil, 3D-Globus und Statistik öffnen.</p><p><b>3. Sichern:</b> Privatzonen prüfen und GPX oder verschlüsselte Sicherung erstellen.</p></div>')
+}
+function visualStats(ds){
+ const root=$('#statistik');if(!root||!ds.length)return
+ const max=Math.max(1,...ds.map(d=>d.m)),byDate=new Map(ds.map(d=>[d.day,d]))
+ const y=Number(year),start=Date.UTC(y,0,1),n=Math.round((Date.UTC(y+1,0,1)-start)/86400000)
+ const calendar=Array.from({length:n},(_,i)=>{const day=C.day(start+i*86400000),d=byDate.get(day);return '<button class="calendar-cell" data-vday="'+day+'" '+(!d?'disabled':'')+' style="--level:'+(d?0.18+.82*d.m/max:0)+'" title="'+day+' · '+dist(d?.m||0)+'" aria-label="'+day+' · '+dist(d?.m||0)+'"></button>'}).join('')
+ const peak=ds.reduce((a,b)=>a.m>b.m?a:b)
+ const speed=ds.flatMap(d=>d.items).map(r=>r.top||0).filter(v=>v>0)
+ const totals=breakdown(ds).slice(0,6),sumMode=totals.reduce((a,b)=>a+b[1].m,0)
+ const ring=totals.map(([k,v],i)=>{const colors=['#48d5a1','#51a7f9','#f4bd61','#b58cf8','#ef8585','#7c9ca3'];return {name:k.slice(2),value:v.m,color:colors[i]}})
+ let at=0;const stops=ring.map(r=>{const a=at;at+=r.value/(sumMode||1)*100;return r.color+' '+a+'% '+at+'%'})
+ root.insertAdjacentHTML('beforeend','<section class="card viz-panel"><span class="tag">Movement intelligence</span><h2>Dein Bewegungsjahr</h2><div class="viz-kpis"><div><small>Spitzentag</small><strong>'+dist(peak.m)+'</strong><span>'+date(peak.day)+'</span></div><div><small>Max. Trackgeschwindigkeit</small><strong>'+num(speed.reduce((a,b)=>Math.max(a,b),0))+' km/h</strong><span>Gefilterte GPS-Messung</span></div><div><small>Erfasste Tage</small><strong>'+ds.length+'</strong><span>von '+n+' Tagen</span></div></div><h3>Aktivitätskalender</h3><div class="calendar-viz" role="group" aria-label="Tagesdistanzen">'+calendar+'</div><p><small>Dunkel = mehr Strecke · Tage auswählen für Details</small></p><div class="viz-split"><div class="viz-ring" role="img" aria-label="Distanz nach Aktivität" style="--ring:conic-gradient('+(stops.length?stops.join(',')+', #334a44 '+at+'% 100%':'#334a44 0% 100%')+')"><div><small>Gesamt</small><b>'+dist(sumMode)+'</b></div></div><div>'+ring.map(r=>'<p><span class="legend-dot" style="background:'+r.color+'"></span> '+esc(r.name)+' <b>'+dist(r.value)+'</b></p>').join('')+'</div></div><div class="row wrap"><button id="vizAtlas">3D-Globus</button><button id="vizCSV">CSV</button><button id="vizPrint">Drucken / PDF</button></div></section>')
+ all('[data-vday]').forEach(b=>b.onclick=()=>{selectedDay=b.dataset.vday;filter={s:selectedDay,u:selectedDay};page=0;location.hash='tage'})
+ $('#vizAtlas').onclick=atlasDialog;$('#vizCSV').onclick=()=>statsCSV(ds);$('#vizPrint').onclick=()=>window.print()
+}
+
+function mapFilterDialog(){
+ show('Kartenfilter','<div class="stack"><label>Datentyp<select id="mfKind"><option value="all">Alle</option><option value="track">Tracks</option><option value="visit">Aufenthalte</option><option value="activity">Aktivitäten</option></select></label><label>Quelle<select id="mfSource"><option value="all">Alle</option><option>Google</option><option>GPX</option><option>GPS</option><option>Demo</option></select></label><label>Letzte erfasste Tage<select id="mfLimit"><option>30</option><option>90</option><option>365</option></select></label><label>Trackfarbe<input type="color" id="mfColor" value="'+(cfg.trackColor||'#4379a3')+'"></label><button class="primary" id="mfApply">Anwenden</button></div>')
+ $('#mfKind').value=mapFilter.kind;$('#mfSource').value=mapFilter.source;$('#mfLimit').value=mapFilter.limit
+ $('#mfApply').onclick=async()=>{mapFilter={kind:$('#mfKind').value,source:$('#mfSource').value,limit:+$('#mfLimit').value};cfg.trackColor=$('#mfColor').value;await save();close();drawMap()}
+}
+function speedChart(canvas,pts){
+ const ctx=canvas.getContext('2d');canvas.width=900;canvas.height=170
+ const values=[]
+ for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],dt=(b[2]-a[2])/1000
+  if(a[2]==null||b[2]==null||dt<=0||Engine.gap(a,b)){values.push(null);continue}
+  const v=C.meters(a,b)/dt*3.6;values.push(v<=1200?v:null)
+ }
+ const max=values.reduce((a,b)=>Math.max(a,b??0),0)
+ if(!max){ctx.fillStyle='#809c91';ctx.font='24px sans-serif';ctx.fillText('Keine verwertbaren Geschwindigkeiten',16,85);return}
+ const gradient=ctx.createLinearGradient(0,0,0,170);gradient.addColorStop(0,'#52d7ab88');gradient.addColorStop(1,'#52d7ab00')
+ let run=[]
+ function draw(){if(!run.length)return;ctx.beginPath();ctx.moveTo(run[0][0],150);for(const [x,y] of run)ctx.lineTo(x,y);ctx.lineTo(run.at(-1)[0],150);ctx.fillStyle=gradient;ctx.fill();ctx.beginPath();run.forEach(([x,y],i)=>ctx[i?'lineTo':'moveTo'](x,y));ctx.strokeStyle='#37ae85';ctx.lineWidth=3;ctx.stroke();run=[]}
+ const step=Math.max(1,Math.floor(values.length/850))
+ values.forEach((v,i)=>{if(v==null){draw();return}if(i%step===0||i===values.length-1)run.push([8+i/Math.max(1,values.length-1)*884,150-v/max*125])});draw()
+ ctx.fillStyle='#79988a';ctx.font='20px sans-serif';ctx.fillText(num(max,1)+' km/h Spitze',12,22)
+}

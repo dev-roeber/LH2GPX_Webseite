@@ -1,9 +1,26 @@
 'use strict'
-let wake=null,token=0,cut=false,writing=Promise.resolve(),gpsBusy=false
+let wake=null,token=0,cut=false,writing=Promise.resolve(),gpsBusy=false,gpsRelease=null
+// A lock covers the entire draft, including a paused recording. Reload the
+// authoritative journal after acquiring it, never continue a stale tab snapshot.
+async function ownGPS(){
+ if(gpsRelease)return true
+ if(!navigator.locks){say('GPS-Aufnahme benötigt Web Locks zur sicheren Speicherung.');return false}
+ return new Promise((ok,no)=>{
+  navigator.locks.request('lh2gpx-gps',{ifAvailable:true},async lock=>{
+   if(!lock){say('Ein anderer Tab verwaltet die GPS-Aufnahme.');ok(false);return}
+   const hold=new Promise(resolve=>gpsRelease=resolve)
+   try{draft=await restoreGPS();ok(true);await hold}
+   catch(e){gpsRelease=null;no(e)}
+  }).catch(no)
+ })
+}
+function releaseGPS(){const release=gpsRelease;gpsRelease=null;release?.()}
+
 async function restoreGPS(){
  const d=await get('draft')
  if(!d)return null
  if(!d.version){
+  if(!gpsRelease)return d
   const next={version:2,mode:d.mode,n:0,skips:0,breaks:0}
   await tx(['gps','prefs'],true,o=>{
    o('gps').clear()
@@ -73,6 +90,7 @@ async function startWatch(){
  gpsBusy=true
  try{
   await writing
+  if(!await ownGPS())return
   draft??={segs:[],version:2,n:0,skips:0,breaks:0,mode:cfg.mode}
   cut=true;await journal();drawMap(false)
   const id=++token
@@ -96,7 +114,9 @@ async function finishGPS(discard){
  if(gpsBusy)return
  gpsBusy=true
  try{
+  if(!await ownGPS())return
   pauseGPS();await writing
+  if(!draft){releaseGPS();session();return say('Keine offene GPS-Aufnahme.')}
   const routes=discard?[]:draft.segs.filter(s=>s.length).map(s=>Engine.metrics(C.record(s.length>1?'track':'visit',s,draft.mode,'GPS',null,null,0,draft.mode)))
   if(!discard&&!routes.length)return say('Noch keine GPS-Punkte.')
   for(let r of routes)r.id=await C.hash(r)
@@ -104,7 +124,7 @@ async function finishGPS(discard){
    for(let r of routes){let row=summaryRow(r);o('routes').put(row,r.id);if(row.packed)o('geometry').put(r.pts,r.id)}
    o('prefs').delete('draft');o('gps').clear()
   })
-  draft=null;session();await reload()
+  draft=null;releaseGPS();session();await reload()
   if(routes.length)pick(records.find(r=>r.id===routes[0].id))
  }finally{gpsBusy=false}
 }

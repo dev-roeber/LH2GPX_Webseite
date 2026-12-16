@@ -33,3 +33,46 @@ html.still *{animation:none!important;transition:none!important}
 #sky{font-size:22px}
 .leaflet-control-attribution{max-width:min(65vw,520px);font-size:10px}
 @media(max-width:440px){.mapbar button svg{display:none}.mapbar #fit svg{display:block}#session button{font-size:11px;padding:0 5px}#session{height:auto;min-height:60px}}
+
+/* Accessible theme selection; native color controls follow the theme. */
+html[data-theme=dark]{color-scheme:dark;--g:#65b78e;--ink:#e3efe8;--muted:#a9bdb0;--rule:#395047;--paper:#172a23;--soft:#28483a;--white:#233c31}
+html[data-theme=dark] :is(header,.card,.item,dialog,input,select,#side,#player,.mapbar button,.locator button){background:var(--white);color:var(--ink);border-color:var(--rule)}
+html[data-theme=dark] :is(.item.selected,nav a.active){background:var(--soft)}
+html[data-theme=dark] :is(.primary,button.active,button[aria-pressed=true]){color:#102d20;background:var(--g)}
+html[data-theme=dark] :is(.hero,.leaflet-tooltip){color:#17342a}
+@media(prefers-color-scheme:dark){
+ html[data-theme=system]{color-scheme:dark;--g:#65b78e;--ink:#e3efe8;--muted:#a9bdb0;--rule:#395047;--paper:#172a23;--soft:#28483a;--white:#233c31}
+ html[data-theme=system] :is(header,.card,.item,dialog,input,select,#side,#player,.mapbar button,.locator button){background:var(--white);color:var(--ink);border-color:var(--rule)}
+ html[data-theme=system] :is(.item.selected,nav a.active){background:var(--soft)}
+ html[data-theme=system] :is(.primary,button.active,button[aria-pressed=true]){color:#102d20;background:var(--g)}
+ html[data-theme=system] :is(.hero,.leaflet-tooltip){color:#17342a}
+}
+:focus-visible{outline:3px solid #287bd3;outline-offset:3px}
+
+/* Motion system: layered depth, restrained entry animations and data graphics. */
+:root{--motion-fast:180ms;--motion-enter:520ms;--ease-out:cubic-bezier(.16,1,.3,1)}
+.viz-panel{background:linear-gradient(145deg,#102d28,#142634 70%);color:#eaf8f1;border:1px solid #33564e;box-shadow:0 20px 55px #061d2428;overflow:hidden}
+.viz-panel h2{font-size:clamp(28px,4vw,40px);margin:7px 0 20px}
+.viz-panel :is(p,small,.tag){color:#b4d6ca}.viz-panel button:not(.calendar-cell){background:#22483f;color:#eaf8f1}
+.viz-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin-bottom:25px;perspective:900px}
+.viz-kpis>div{background:linear-gradient(145deg,#ffffff13,#ffffff05);border:1px solid #ffffff25;border-radius:20px;padding:18px;display:grid;gap:6px;transform-origin:50% 70%;animation:depthIn var(--motion-enter) var(--ease-out) both;transition:transform var(--motion-fast),box-shadow var(--motion-fast)}
+.viz-kpis>div:nth-child(2){animation-delay:80ms}.viz-kpis>div:nth-child(3){animation-delay:160ms}
+.viz-kpis>div strong{font-size:clamp(23px,3vw,34px);color:#8df2c6}.viz-kpis>div span{font-size:13px;color:#bad7d0}
+@media(hover:hover) and (pointer:fine){.viz-kpis>div:hover{transform:translateY(-4px) rotateX(5deg);box-shadow:0 12px 24px #0004}}
+@keyframes depthIn{from{opacity:0;transform:translateY(17px) rotateX(-15deg) scale(.97)}to{opacity:1;transform:none}}
+.calendar-viz{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;grid-auto-columns:minmax(9px,1fr);gap:3px;overflow-x:auto;padding:7px 0;max-width:100%}
+.calendar-cell{min-height:0!important;height:auto;aspect-ratio:1;padding:0!important;border-radius:3px;background:color-mix(in srgb,#253b42,#65edb6 calc(var(--level)*100%))!important;transition:transform .18s;opacity:1!important}
+.calendar-cell:not(:disabled):hover{transform:scale(1.25);z-index:1}
+.viz-split{display:grid;grid-template-columns:minmax(130px,210px) 1fr;gap:20px;align-items:center;margin:24px 0}
+.viz-ring{aspect-ratio:1;border-radius:50%;background:var(--ring);display:grid;place-items:center;animation:depthIn .7s var(--ease-out) both;box-shadow:0 8px 40px #0004}
+.viz-ring>div{background:#152c32;width:72%;height:72%;border-radius:50%;display:grid;align-content:center;justify-items:center;text-align:center}.viz-ring b{font-size:clamp(15px,2.4vw,25px)}
+.legend-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.atlas{border-radius:20px;overflow:hidden;background:#071923;color:#e7fff3;padding:16px}.atlas-head{padding:9px 5px}.atlas :is(p,.tag){color:#9bc6c1}.atlas h2{font-size:clamp(24px,4vw,34px)}.atlas canvas{width:100%;height:clamp(235px,50vh,420px);display:block;touch-action:none;border-radius:16px;cursor:grab}.atlas canvas:active{cursor:grabbing}.atlas-controls{justify-content:center;margin-top:12px}.atlas-controls button{background:#1b3c40;color:#effff8}.atlas-controls button[aria-pressed=true]{background:#32765e}
+#statistik .recap{perspective:900px;overflow:hidden}#story h2{animation:depthIn .4s var(--ease-out) both}
+@media(max-width:480px){.viz-split{grid-template-columns:1fr}.viz-ring{max-width:190px;margin:auto}.calendar-viz{grid-auto-columns:11px}}
+@media(prefers-reduced-motion:reduce){.viz-kpis>div,.viz-ring,#story h2{animation:none!important;transition:none!important}.viz-kpis>div:hover{transform:none}}
+.still .viz-kpis>div,.still .viz-ring,.still #story h2{animation:none!important;transition:none!important}
+@media print{header,#session,#statistik button,#statistik select,#toast,dialog{display:none!important}main:not(#karte){width:100%;padding:0}#statistik .card{break-inside:avoid}.viz-panel{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+#speedChart{display:block;width:100%;height:auto;max-height:160px;background:color-mix(in srgb,var(--soft),transparent 40%);border-radius:14px;margin:10px 0}
+#diagExport{width:100%}.mapbar{flex-wrap:wrap;max-width:calc(100% - 65px)}.mapbar #atlasMap{font-weight:800;letter-spacing:-.03em}
+@media(max-width:440px){.mapbar{gap:4px}.mapbar button{font-size:12px;min-height:38px}}

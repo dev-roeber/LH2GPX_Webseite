@@ -285,17 +285,6 @@ $('#position').oninput=e=>seek(e.target.value/1000)
 all('.trackList button').forEach((b,i)=>b.onclick=()=>select(i))
 new ResizeObserver(()=>{refresh();if(points.length)profile()}).observe(view)
 new IntersectionObserver(es=>{visible=es[0].isIntersecting;if(visible){if(!ready){select(0);if(!reduce.matches){introStart=performance.now()}}requestDraw()}else then=0},{rootMargin:'180px'}).observe($('#tour'))
-const vertices=[[87,111],[103,120],[119,116],[131,99],[140,67],[162,61],[190,68],[218,49],[241,66],[266,65],[277,84],[303,78],[318,53],[337,56]]
-$('#privateLine').setAttribute('points',vertices.join(' '))
-function privacy(){
- let m=[0,100,200,500,1000][+$('#radius').value],r=m*.22
- $('#meters').textContent=m?m+' m':'Aus'
- $('#radius').setAttribute('aria-valuetext',$('#meters').textContent)
- all('#zone,#cut circle').forEach(c=>c.setAttribute('r',r))
- let hidden=vertices.filter(([x,y])=>hypot(x-87,y-111)<r).length
- $('#kept').textContent='Beispiel · '+hidden+' von '+vertices.length+' Wegpunkten ausgeblendet'
-}
-$('#radius').oninput=privacy;privacy()
 if(new URLSearchParams(location.search).get('track')==='local'){
  const req=indexedDB.open('lh2gpx-web-v1')
  req.onupgradeneeded=()=>req.transaction.abort()

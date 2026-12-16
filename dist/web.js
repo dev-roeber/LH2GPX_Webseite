@@ -10,14 +10,18 @@ let toastId
 function say(msg){const t=$('#toast');t.hidden=false;t.textContent=msg;clearTimeout(toastId);toastId=setTimeout(()=>t.hidden=true,5200)}
 function fail(e){if(modal.open){let p=document.createElement('p');p.className='error';p.textContent=e.message;body.prepend(p)}else say(e.message)}
 window.addEventListener('unhandledrejection',e=>fail(e.reason))
-let db,records=[],days=[],cfg={unit:'km',gap:10,mode:'Zu Fuß',zones:[],radius:0,areas:[],motion:true},log=[],selected=null,scope=null,selectedDay=null,year='',filter={},page=0,historyAll=false
-function openDB(){return new Promise((ok,no)=>{const r=indexedDB.open('lh2gpx-web-v1',2)
- r.onupgradeneeded=()=>['routes','prefs','photos','pending','bridge','journal','gps','stats','geometry','gallery','queued'].forEach(n=>{if(!r.result.objectStoreNames.contains(n))r.result.createObjectStore(n)})
+let db,records=[],days=[],cfg={unit:'km',gap:10,mode:'Zu Fuß',zones:[],radius:0,areas:[],motion:true,timezone:'UTC',theme:'system'},log=[],selected=null,scope=null,selectedDay=null,year='',filter={},mapFilter={kind:'all',source:'all',limit:30},page=0,historyAll=false
+function openDB(){return new Promise((ok,no)=>{const r=indexedDB.open('lh2gpx-web-v1',3)
+ r.onupgradeneeded=()=>{
+  ['routes','prefs','photos','pending','bridge','journal','gps','stats','geometry','gallery','queued'].forEach(n=>{if(!r.result.objectStoreNames.contains(n))r.result.createObjectStore(n)})
+  const routes=r.transaction.objectStore('routes')
+  for(const name of ['day','source','kind','start'])if(!routes.indexNames.contains(name))routes.createIndex(name,name)
+ }
  r.onblocked=()=>say('Bitte ältere LH2GPX-Tabs schließen und neu laden.');r.onsuccess=()=>{db=r.result;db.onversionchange=()=>db.close();ok()};r.onerror=()=>no(r.error)})}
 function tx(names,write,fn){return new Promise((ok,no)=>{const t=db.transaction(names,write?'readwrite':'readonly')
  t.onabort=()=>no(t.error||Error('Speichern abgebrochen.'));let out;try{out=fn(n=>t.objectStore(n))}catch(e){t.abort();no(e);return}t.oncomplete=()=>ok(out?.result)})}
 const get=(k,s='prefs')=>tx(s,false,o=>o(s).get(k)),put=(k,v,s='prefs')=>tx(s,true,o=>o(s).put(v,k)),readAll=s=>tx(s,false,o=>o(s).getAll()),save=()=>put('settings',cfg)
-const num=(n,d=1)=>n.toLocaleString('de-DE',{maximumFractionDigits:d}),dist=m=>num(m/(cfg.unit==='mi'?1609.344:1000),2)+' '+cfg.unit, date=s=>/^\d{4}-/.test(s)?new Date(s+'T12:00Z').toLocaleDateString('de-DE',{day:'numeric',month:'short',year:'numeric'}):s,clock=t=>t?new Date(t).toISOString().slice(11,16)+' UTC':'Ohne Zeit',sum=(list,key)=>list.reduce((v,r)=>v+r[key],0)
+const num=(n,d=1)=>n.toLocaleString('de-DE',{maximumFractionDigits:d}),dist=m=>num(m/(cfg.unit==='mi'?1609.344:1000),2)+' '+cfg.unit, date=s=>/^\d{4}-/.test(s)?new Date(s+'T12:00Z').toLocaleDateString('de-DE',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):s,clock=t=>t!=null?cfg.timezone==='local'?new Date(t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit',timeZoneName:'short'}):new Date(t).toISOString().slice(11,16)+' UTC':'Ohne Zeit',sum=(list,key)=>list.reduce((v,r)=>v+r[key],0)
 const demo=[]
 function makeDemo(){
  const path=[[.32,.16],[.27,.23],[.25,.31],[.29,.36],[.23,.4],[.27,.51],[.31,.57],[.28,.6],[.34,.66],[.44,.68],[.48,.75],[.56,.74],[.62,.81],[.71,.78],[.72,.72],[.78,.66],[.7,.58],[.72,.51],[.63,.47],[.65,.39],[.57,.35],[.54,.27],[.46,.26],[.41,.2],[.32,.16]]
@@ -43,25 +47,25 @@ osm.on('tileerror',()=>{if(!tileFail){tileFail=true;say('Kartenkacheln nicht err
 let heat=false,bounds,active=[],timer=0,marker,percent=0,rate=1,playing=false,series=[],shown,visits=[],visibleCount=30
 function latlon(p){return [p[0],p[1]]}
 function chosen(){
- let items=scope?days.filter(d=>d.day===scope):days.slice(0,30)
- return items.flatMap(d=>d.items.slice().sort((a,b)=>a.start-b.start))
+ let items=scope?days.filter(d=>d.day===scope):days.slice(0,mapFilter.limit)
+ return items.flatMap(d=>d.items.slice().sort((a,b)=>a.start-b.start)).filter(r=>(mapFilter.kind==='all'||r.kind===mapFilter.kind)&&(mapFilter.source==='all'||r.source===mapFilter.source))
 }
 const grouped=L.layerGroup().addTo(map)
-function fitBounds(){if(bounds?.isValid())map.fitBounds(bounds,{paddingTopLeft:[46,80],paddingBottomRight:[50,$('#player').hidden?60:164],maxZoom:16,animate:false});else map.setView([51,10],5)}
-$('#fit').onclick=fitBounds
+function fitBounds(animated=false){if(bounds?.isValid())map[animated&&cfg.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'flyToBounds':'fitBounds'](bounds,{paddingTopLeft:[46,80],paddingBottomRight:[50,$('#player').hidden?60:164],maxZoom:16,animate:!!animated,duration:.85});else map.setView([51,10],5)}
+$('#fit').onclick=()=>fitBounds(true)
 $('#heat').onclick=e=>{heat=!heat;e.currentTarget.setAttribute('aria-pressed',heat);drawMap(false)}
-function pick(r){scope=r.day;selected=r;visibleCount=30;if(location.hash!=='#karte')location.hash='karte';else drawMap();window.scrollTo(0,0)}
+function pick(r){if(!r)return;mapFilter.kind=mapFilter.source='all';scope=r.day;selected=days.flatMap(d=>d.items).find(x=>x.id===r.id)||days.flatMap(d=>d.items).find(x=>x.originalId===r.id)||r;scope=selected.day;visibleCount=30;if(location.hash!=='#karte')location.hash='karte';else drawMap();window.scrollTo(0,0)}
 function item(r){return '<button class="item '+(r===selected?'selected':'')+'" data-key="'+r.id+'">'+icon(r.kind==='visit'?'target':'route')+'<span class="grow"><b>'+esc(r.name)+'</b><small>'+esc(r.mode||r.source)+' · '+clock(r.start)+'</small></span><span class="end">'+(r.kind==='visit'?'Ort':dist(r.m))+'</span></button>'}
-function wire(el){el.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>detail(current().find(r=>r.id===b.dataset.key)))}
+function wire(el){el.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>detail(days.flatMap(d=>d.items).find(r=>r.id===b.dataset.key)||current().find(r=>r.id===b.dataset.key)))}
 function numbers(ds){return '<div class="numbers">'+[[dist(sum(ds,'m')),'Strecke'],[num(sum(ds,'up'),0)+' m','Aufstieg'],[ds.length,ds.length===1?'Tag':'Tage'],[sum(ds,'visits'),'Aufenthalte']].map(([n,k])=>'<div><strong>'+n+'</strong><small>'+k+'</small></div>').join('')+'</div>'}
 function side(){
- const ds=scope?days.filter(d=>d.day===scope):days.slice(0,30)
+ const ds=scope?days.filter(d=>d.day===scope):days.slice(0,mapFilter.limit)
  $('#side').innerHTML=(!records.length?'<div class="hero"><span class="tag">Beispieldaten</span><h2>Deine Wege.</h2><button class="primary" data-action="import">Daten importieren</button></div>':'<div class="tag">Lokale Sammlung</div><h2>'+(scope?date(scope):'Meine Wege')+'</h2><p>'+(scope?'Ausgewählter Tag':'Letzte '+ds.length+' erfasste Tage')+'</p>')+
  (scope?'<button id="unscope" class="full">Alle Tage auf der Karte</button>':'')+numbers(ds)+
  (records.length&&!cfg.online?'<button class="full" id="tiles">Hintergrundkarte wählen</button>':'')+
- '<div class="row spread"><h3>Wege & Orte</h3><button class="mini" id="exportMap">GPX-Export</button></div><div class="list">'+active.slice(0,visibleCount).map(item).join('')+'</div>'+(active.length>visibleCount?'<button id="loadMore">Mehr anzeigen</button>':'')+
- '<div class="row wrap gap"><a href="#tage">Tage öffnen</a><a href="entdecken.html">Entdecken</a></div>'
- wire($('#side'));$('#exportMap').onclick=()=>exportDialog(active)
+ '<div class="row spread"><h3>Wege & Orte</h3><button class="mini" id="mapFilters">Filter</button><button class="mini" id="exportMap">GPX</button></div><div class="list">'+active.slice(0,visibleCount).map(item).join('')+'</div>'+(active.length>visibleCount?'<button id="loadMore">Mehr anzeigen</button>':'')+
+ '<div class="row wrap gap"><a href="#tage">Tage öffnen</a><a href="tour.html">3D-Streckenlabor</a></div>'
+ wire($('#side'));$('#mapFilters').onclick=mapFilterDialog;$('#exportMap').onclick=()=>exportDialog(active)
  if($('#unscope'))$('#unscope').onclick=()=>{scope=null;selected=null;drawMap()}
  if($('#tiles'))$('#tiles').onclick=styles
  if($('#loadMore'))$('#loadMore').onclick=()=>{visibleCount+=50;side()}
@@ -73,7 +77,7 @@ function detail(r){
  $('#focus').onclick=()=>{close();pick(r)}
  $('#single').onclick=()=>exportDialog([r])
  if($('#zone'))$('#zone').onclick=()=>zoneForm(p)
- if($('#remove'))$('#remove').onclick=async()=>{if(confirm('Diesen Eintrag lokal löschen?')){await tx(['routes','geometry'],true,o=>{o('routes').delete(r.id);o('geometry').delete(r.id)});close();await reload()}}
+ if($('#remove'))$('#remove').onclick=async()=>{if(confirm(r.originalId?'Gesamten ursprünglichen Track einschließlich anderer Tage löschen?':'Diesen Eintrag lokal löschen?')){await tx(['routes','geometry'],true,o=>{o('routes').delete(r.originalId||r.id);o('geometry').delete(r.originalId||r.id)});close();await reload()}}
 }
 function download(blob,name){let link=document.createElement('a');link.download=name;link.href=URL.createObjectURL(blob);link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)}
 function exportDialog(items){
@@ -137,7 +141,7 @@ async function displayDay(d){
  releaseImages()
  const el=$('#dayDetail')
  if(!d){el.textContent='Kein passender Tag.';return}
- el.innerHTML='<span class="tag">'+(records.length?'Tagesübersicht · UTC':'Beispieldaten')+'</span><h2>'+date(d.day)+'</h2>'+numbers([d])+'<div class="row wrap"><button class="primary" id="dayMap">Auf Karte</button><button id="dayFile">GPX</button><button id="weather">Wetter</button></div><div class="list">'+d.items.slice().sort((a,b)=>a.start-b.start).map(item).join('')+'</div><div id="photo"></div>'
+ el.innerHTML='<span class="tag">'+(records.length?'Tagesübersicht · '+(cfg.timezone==='local'?'Gerätezeit':'UTC'):'Beispieldaten')+'</span><h2>'+date(d.day)+'</h2>'+numbers([d])+'<div class="row wrap"><button class="primary" id="dayMap">Auf Karte</button><button id="dayFile">GPX</button><button id="weather">Wetter</button></div><div class="list">'+d.items.slice().sort((a,b)=>a.start-b.start).map(item).join('')+'</div><div id="photo"></div>'
  wire(el);$('#dayMap').onclick=()=>pick(d.items.find(r=>r.kind==='track')||d.items[0]);$('#dayFile').onclick=()=>exportDialog(d.items);$('#weather').onclick=()=>weather(d)
  await dayExtras(d,el)
 }
@@ -160,9 +164,9 @@ function zoneForm(p){
 function selectField(k,label,values){return '<label>'+label+'<select data-config="'+k+'">'+values.map(v=>'<option value="'+esc(v)+'" '+(cfg[k]===v?'selected':'')+'>'+esc(v)+(k==='radius'||k==='gap'?' m':'')+'</option>').join('')+'</select></label>'}
 function check(k,label){return '<label class="row"><input type="checkbox" data-config="'+k+'" '+(cfg[k]?'checked':'')+'>'+label+'</label>'}
 function more(){
- $('#mehr').innerHTML='<h1>Mehr</h1><div class="grid"><section class="card"><h2>Meine Daten</h2><p>'+records.length+' lokale Einträge. Datum und Uhrzeit in UTC. Bei mehrtägigen Tracks zählt der Starttag.</p><div class="stack"><button class="primary" data-action="import">Import & Vorschau</button><button id="allGPX">Zeitraum als GPX</button><button id="persist">Dauerhaften Speicher anfragen</button><button class="danger" id="clear">Sammlung löschen</button></div><p id="quota"></p><h3>Importverlauf</h3>'+log.slice(0,8).map(x=>'<div class="line">'+new Date(x.when).toLocaleString('de-DE')+'<br><small>'+x.files+' Dateien · '+x.count+' Einträge · '+(x.points!=null?num(x.points)+' Punkte · '+x.duplicates+' Duplikate · '+x.flags+' Auffälligkeiten · '+x.ignored+' unbekannt · '+elapsed(x.ms)+' · ':'')+(x.mode==='merge'?'Zusammengeführt':'Ersetzt')+'</small></div>').join('')+'</section><section class="card"><h2>Darstellung & GPS</h2><div class="stack gap">'+selectField('unit','Einheiten',['km','mi'])+selectField('mode','Unterwegs mit',['Zu Fuß','Wandern','Fahrrad','Auto','Bahn','Sonstiges'])+selectField('gap','Punktabstand',[5,10,25])+check('autoPause','Auto-Pause bei Stillstand')+check('motion','Kartenanimationen')+check('haptic','Vibration, wenn verfügbar')+'</div><p>Die Aufnahme benötigt Standortfreigabe. Halte den Tab im Vordergrund. Bei gesperrtem Bildschirm kann der Browser die Aufnahme unterbrechen.</p><a class="pill" href="#karte">Karte öffnen</a></section><section class="card"><h2>Privatsphäre</h2><p>Die Daten bleiben in diesem Browserprofil. Privatzonen wirken beim Export.</p>'+selectField('radius','Endpunktschutz',[0,100,200,500,1000])+cfg.zones.map((z,i)=>'<div class="line spread">'+esc(z.name)+' · '+z.radius+' m<button class="mini" data-zone="'+i+'">Entfernen</button></div>').join('')+'<div class="stack gap"><button id="newZone">Privatzone hinzufügen</button><button id="pin">'+(cfg.pin?'PIN ändern oder entfernen':'Sichtschutz-PIN setzen')+'</button>'+check('autoLock','Beim Tabwechsel ausblenden')+'</div><small>Der Sichtschutz ist keine Verschlüsselung. Beim Löschen der Browserdaten gehen auch deine gespeicherten Wege verloren.</small></section></div><section class="card"><h2>LH2GPX Web</h2><p>Lokale Browseranwendung. Kein Konto, keine Synchronisierung. Die Straßenkarte und Wetterabfragen sind optional. Für Wetter werden gerundete Ortsdaten an Open-Meteo gesendet, für Karten und Gelände die angeforderten Kacheln an OpenStreetMap, OpenTopoMap, EOX oder AWS. Der Hoster verarbeitet die technischen Aufrufe der Seite.</p><div class="row wrap"><a href="entdecken.html">App entdecken</a><a href="entdecken.html#tour">3D-Touren</a><a href="LEAFLET-LICENSE.txt">Leaflet-Lizenz</a><a href="OFL.txt">DM Sans</a></div></section>'
- all('[data-config]').forEach(el=>el.onchange=async()=>{let k=el.dataset.config;cfg[k]=el.type==='checkbox'?el.checked:typeof cfg[k]==='number'?+el.value:el.value;document.documentElement.classList.toggle('still',!cfg.motion);await save()})
- $('#allGPX').onclick=()=>exportDialog(current())
+ $('#mehr').innerHTML='<h1>Mehr</h1><div class="grid"><section class="card"><h2>Meine Daten</h2><p>'+records.length+' lokale Einträge. Tage nach gewählter Zeitzone. Mehrtägige Tracks werden für die Tagesansicht geteilt; Besuche und Aktivitätsmeldungen zählen zum Starttag.</p><div class="stack"><button class="primary" data-action="import">Import & Vorschau</button><button id="allGPX">Zeitraum als GPX</button><button id="persist">Dauerhaften Speicher anfragen</button><button class="danger" id="clear">Sammlung löschen</button></div><p id="quota"></p><h3>Importverlauf</h3>'+log.slice(0,8).map(x=>'<div class="line">'+new Date(x.when).toLocaleString('de-DE')+'<br><small>'+x.files+' Dateien · '+x.count+' Einträge · '+(x.points!=null?num(x.points)+' Punkte · '+x.duplicates+' Duplikate · '+x.flags+' Auffälligkeiten · '+x.ignored+' unbekannt · '+elapsed(x.ms)+' · ':'')+(x.mode==='merge'?'Zusammengeführt':'Ersetzt')+'</small></div>').join('')+'</section><section class="card"><h2>Darstellung & GPS</h2><div class="stack gap">'+selectField('theme','Design',['system','light','dark'])+selectField('timezone','Tagesgrenzen',['UTC','local'])+selectField('unit','Einheiten',['km','mi'])+selectField('mode','Unterwegs mit',['Zu Fuß','Wandern','Fahrrad','Auto','Bahn','Sonstiges'])+selectField('gap','Punktabstand',[5,10,25])+check('autoPause','Auto-Pause bei Stillstand')+check('motion','Kartenanimationen')+check('haptic','Vibration, wenn verfügbar')+'</div><p>Die Aufnahme benötigt Standortfreigabe. Halte den Tab im Vordergrund. Bei gesperrtem Bildschirm kann der Browser die Aufnahme unterbrechen.</p><a class="pill" href="#karte">Karte öffnen</a></section><section class="card"><h2>Privatsphäre</h2><p>Die Daten bleiben in diesem Browserprofil. Privatzonen wirken beim Export.</p>'+selectField('radius','Endpunktschutz',[0,100,200,500,1000])+cfg.zones.map((z,i)=>'<div class="line spread">'+esc(z.name)+' · '+z.radius+' m<button class="mini" data-zone="'+i+'">Entfernen</button></div>').join('')+'<div class="stack gap"><button id="newZone">Privatzone hinzufügen</button><button id="pin">'+(cfg.pin?'PIN ändern oder entfernen':'Sichtschutz-PIN setzen')+'</button>'+check('autoLock','Beim Tabwechsel ausblenden')+'</div><small>Der Sichtschutz ist keine Verschlüsselung. Beim Löschen der Browserdaten gehen auch deine gespeicherten Wege verloren.</small></section></div><section class="card"><h2>LH2GPX Web</h2><p>Lokale Browseranwendung. Kein Konto, keine Synchronisierung. Die Straßenkarte und Wetterabfragen sind optional. Für Wetter werden gerundete Ortsdaten an Open-Meteo gesendet, für Karten und Gelände die angeforderten Kacheln an OpenStreetMap, OpenTopoMap, EOX oder AWS. Der Hoster verarbeitet die technischen Aufrufe der Seite.</p><div class="row wrap"><a href="tour.html">3D-Streckenlabor</a><a href="tour.html#tour">3D-Touren</a><a href="LEAFLET-LICENSE.txt">Leaflet-Lizenz</a><a href="OFL.txt">DM Sans</a></div></section>'
+ all('[data-config]').forEach(el=>el.onchange=async()=>{let k=el.dataset.config;cfg[k]=el.type==='checkbox'?el.checked:typeof cfg[k]==='number'?+el.value:el.value;document.documentElement.classList.toggle('still',!cfg.motion);applyTheme();await save();if(k==='timezone'){await recompute();render()}})
+ $('#allGPX').onclick=()=>exportDialog(days.flatMap(d=>d.items));extraSettings()
  $('#newZone').onclick=()=>zoneForm(records.length?(selected||records[0]).pts[0]:[0,0])
  all('[data-zone]').forEach(b=>b.onclick=async()=>{cfg.zones.splice(+b.dataset.zone,1);await save();more()})
  $('#persist').onclick=async()=>say(await navigator.storage?.persist?.()?'Dauerhafter Speicher bestätigt.':'Der Browser hat keine dauerhafte Speicherung zugesagt.')
@@ -192,17 +196,19 @@ const gpsOpts={enableHighAccuracy:true,maximumAge:2000,timeout:20000}
 function gpsError(e){say(e.code===1?'Standortfreigabe fehlt. Prüfe die Browser-Einstellungen.':'Kein GPS-Signal verfügbar.')}
 function locate(p){if(loc)map.removeLayer(loc);loc=L.circleMarker(p,{radius:8,color:'white',fillColor:'#246ee3',fillOpacity:1,weight:3}).addTo(map);map.setView(p,16,{animate:cfg.motion})}
 $('#locate').onclick=()=>{if(!navigator.geolocation)return say('Kein Standortzugriff.');navigator.geolocation.getCurrentPosition(p=>locate([p.coords.latitude,p.coords.longitude]),gpsError,gpsOpts)}
+function applyTheme(){document.documentElement.dataset.theme=cfg.theme||'system'}
 function render(){
  releaseImages();revisionMap++
  stop();let name=location.hash.slice(1);if(!['tage','statistik','mehr'].includes(name))name='karte'
  all('main').forEach(el=>el.hidden=el.id!==name)
- all('nav a').forEach(a=>a.classList.toggle('active',a.hash==='#'+name))
+ all('nav a').forEach(a=>{const active=a.hash==='#'+name;a.classList.toggle('active',active);if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})
+ if(cfg.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches)$('#'+name).animate([{opacity:.78,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:280,easing:'ease-out'})
  ;({karte:drawMap,tage:dayView,statistik:stats,mehr:more})[name]()
 }
 document.addEventListener('click',e=>{if(e.target.closest('[data-action="import"]'))importDialog();if(cfg.haptic&&e.target.closest('button'))navigator.vibrate?.(10)})
 window.onhashchange=()=>{scrollTo(0,0);render()}
 async function init(){
- try{await openDB();Object.assign(cfg,await get('settings'));draft=await restoreGPS();document.documentElement.classList.toggle('still',!cfg.motion)
+ try{await openDB();Object.assign(cfg,await get('settings'));applyTheme();draft=await restoreGPS();document.documentElement.classList.toggle('still',!cfg.motion)
  if(cfg.pin)lock()
  await reload();session()
  if(await get('pendingInfo')||await get('job','journal'))say('Eine Importvorschau wartet unter „Importieren“.')

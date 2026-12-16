@@ -104,6 +104,20 @@ function summary(list){
  }
  return [...days.values()].sort((a,b)=>b.day.localeCompare(a.day))
 }
+// Conservative great-circle segment/circle intersection. A near-antipodal
+// segment has no unique stable shortest arc: suppress it for protected exports.
+function crossesZone(a,b,z){
+ const center=[z.lat,z.lon],da=meters(a,center),db=meters(b,center),length=meters(a,b)
+ if(da<=z.radius||db<=z.radius)return true
+ if(!length||Math.min(da,db)>z.radius+length/2)return false
+ if(length>Math.PI*6371000-1)return true
+ const rad=Math.PI/180,R=6371000
+ const bearing=(p,q)=>Math.atan2(Math.sin((q[1]-p[1])*rad)*Math.cos(q[0]*rad),Math.cos(p[0]*rad)*Math.sin(q[0]*rad)-Math.sin(p[0]*rad)*Math.cos(q[0]*rad)*Math.cos((q[1]-p[1])*rad))
+ const angle=bearing(a,center)-bearing(a,b),d=da/R
+ const cross=Math.asin(Math.max(-1,Math.min(1,Math.sin(d)*Math.sin(angle))))
+ const along=Math.atan2(Math.sin(d)*Math.cos(angle),Math.cos(d))
+ return along>=0&&along<=length/R&&Math.abs(cross)*R<=z.radius+0.01
+}
 function exportXML(list,zones=[],radius=0){
  const protect=!!(zones.length||radius),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replace(/[\x00-\x08\x0b-\x1f]/g,'')
  let visits=[],tracks=[],count=0,dropped=0
@@ -115,6 +129,7 @@ function exportXML(list,zones=[],radius=0){
   let prev
   for(const p of r.pts){
    if(prev&&prev[2]!=null&&p[2]!=null&&(p[2]-prev[2]>300000||p[2]<prev[2]||p[2]===prev[2]&&(p[0]!==prev[0]||p[1]!==prev[1])))flush()
+   if(prev&&(zones.some(z=>crossesZone(prev,p,z))||radius&&[r.pts[0],r.pts.at(-1)].some(v=>crossesZone(prev,p,{lat:v[0],lon:v[1],radius}))))flush()
    prev=p
    if((protect&&r.kind==='visit')||zones.some(z=>meters(p,[z.lat,z.lon])<=z.radius)||(radius&&Math.min(meters(p,r.pts[0]),meters(p,r.pts.at(-1)))<=radius)){dropped++;flush();continue}
    let tag=r.kind==='visit'?'wpt':'trkpt'
@@ -125,6 +140,6 @@ function exportXML(list,zones=[],radius=0){
  }
  return {count,dropped,protect,xml:'<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="LH2GPX Web" xmlns="http://www.topografix.com/GPX/1/1">'+visits.join('')+tracks.join('')+'</gpx>'}
 }
-return {record,point,google,gpx,hash,meters,summary,exportXML,valid,day,time}
+return {record,point,google,gpx,hash,meters,summary,exportXML,valid,day,time,crossesZone}
 })()
 if(typeof module!=='undefined')module.exports=Core

@@ -53,29 +53,73 @@ const Engine=(()=>{
   }
   return {...r,m:r.kind==='track'?m:r.m,up,down,gaps,anomalies,moving,top,lo,hi,count:pts.length}
  }
+ // Ratio of a record's time interval not covered by higher-priority
+ // sources. Union overlaps first; duration allocation is an approximation.
+ function uncovered(r,others){
+  if(!(r.end>r.start&&r.start!=null))return 1
+  const intervals=others.filter(o=>o!==r&&o.start!=null&&o.end>o.start).map(o=>[Math.max(r.start,o.start),Math.min(r.end,o.end)]).filter(a=>a[1]>a[0]).sort((a,b)=>a[0]-b[0])
+  let end=r.start,covered=0
+  for(const [a,b] of intervals){covered+=Math.max(0,b-Math.max(a,end));end=Math.max(end,b)}
+  return Math.max(0,1-covered/(r.end-r.start))
+ }
  function summarize(rs){
   let total=0,time=0,up=0,down=0,visits=0,gaps=0,suspects=0,untimed=0,modes={},moving=0
   const acceptable=r=>!(r.end!=null&&r.start!=null&&(r.end<r.start||r.end>r.start&&r.m*3600/(r.end-r.start)>1200))
-  const detailed=rs.some(r=>r.kind==='track'&&r.source==='Google'&&r.name!=='Standortverlauf'&&r.m>0&&acceptable(r))
-  const activity=rs.some(r=>r.kind==='activity'&&r.m>0&&acceptable(r))
+  const detailed=rs.filter(r=>r.kind==='track'&&r.source==='Google'&&r.name!=='Standortverlauf'&&r.m>0&&acceptable(r))
+  const activity=rs.filter(r=>r.kind==='activity'&&r.source==='Google'&&r.m>0&&acceptable(r))
   for(let r of rs){
    if(r.kind==='visit'){visits++;continue}
    gaps+=r.gaps||0;suspects+=r.anomalies||0
    if(!acceptable(r)){suspects++;continue}
    if(r.start==null||r.end==null)untimed++
-   if(detailed&&r.source==='Google'&&r.name==='Standortverlauf')continue
-   up+=r.up;down+=r.down||0;moving+=r.moving||0
-   if(activity&&r.kind==='track'&&r.source==='Google')continue
-   const secs=r.start!=null&&r.end>r.start?(r.end-r.start)/1000:0
-   time+=secs;total+=r.m
-   let key='m:'+(r.mode||r.source),v=modes[key]??={m:0,n:0,seconds:0};v.m+=r.m;v.n++;v.seconds+=secs
+   const raw=r.kind==='track'&&r.source==='Google'&&r.name==='Standortverlauf'
+   const geomRatio=raw?uncovered(r,detailed):1
+   const ratio=r.kind==='track'&&r.source==='Google'?uncovered(r,raw?[...detailed,...activity]:activity):1
+   up+=r.up*geomRatio;down+=(r.down||0)*geomRatio;moving+=(r.moving||0)*geomRatio
+   if(!ratio)continue
+   const secs=r.start!=null&&r.end>r.start?(r.end-r.start)/1000*ratio:0
+   time+=secs;total+=r.m*ratio
+   let key='m:'+(r.mode||r.source),v=modes[key]??={m:0,n:0,seconds:0};v.m+=r.m*ratio;v.n++;v.seconds+=secs
   }
   return {day:rs[0].day,m:total,seconds:time,visits,up,down,moving,gaps,rejected:suspects,untimed,modes}
+ }
+ const formats=new Map()
+ function calendarDay(t,zone='UTC'){
+  if(t==null)return 'Undatiert'
+  if(zone==='UTC')return c.day(t)
+  if(!formats.has(zone))formats.set(zone,new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}))
+  const parts=Object.fromEntries(formats.get(zone).formatToParts(new Date(t)).map(p=>[p.type,p.value]))
+  return parts.year+'-'+parts.month+'-'+parts.day
+ }
+ function midnight(a,b,zone){
+  const day=calendarDay(a,zone)
+  let lo=a,hi=b
+  while(hi-lo>1){let m=Math.floor((lo+hi)/2);if(calendarDay(m,zone)===day)lo=m;else hi=m}
+  return hi
+ }
+ function splitTrack(r,zone='UTC'){
+  if(r.kind!=='track'||!r.pts.length)return [{...r,day:calendarDay(r.start,zone)}]
+  const groups=[];let pts=[r.pts[0]],day=calendarDay(r.pts[0][2],zone)
+  function flush(){if(pts.length){const v=metrics(c.record(pts.length===1?'visit':'track',pts,r.name,r.source,null,null,0,r.mode));v.day=day;groups.push(v)}}
+  for(let i=1;i<r.pts.length;i++){
+   const a=r.pts[i-1],b=r.pts[i],next=calendarDay(b[2],zone)
+   if(next!==day){
+    if(a[2]!=null&&b[2]>a[2]&&!gap(a,b)){
+     const t=midnight(a[2],b[2],zone),f=(t-a[2])/(b[2]-a[2])
+     const p=[a[0]+(b[0]-a[0])*f,wrap(a[1]+wrap(b[1]-a[1])*f),t,a[3]!=null&&b[3]!=null?a[3]+(b[3]-a[3])*f:null]
+     pts.push(p);flush();pts=[p];if(t!==b[2])pts.push(b)
+    }else{flush();pts=[b]}
+    day=next
+   }else pts.push(b)
+  }
+  flush()
+  // Keep singleton track slices as tracks, not synthetic visits.
+  return groups.map((v,i)=>({...v,kind:r.kind,id:r.id+'-day-'+i,originalId:r.id,packed:false}))
  }
  function adapt(memory,threads,pressure=false){
   if(pressure||memory<=4||threads<=4)return {points:6000,entries:96,delay:35,budget:20000}
   return {points:25000,entries:320,delay:4,budget:75000}
  }
- return {wrap,spans,gap,timeline,quality,metrics,summarize,adapt}
+ return {wrap,spans,gap,timeline,quality,metrics,summarize,adapt,uncovered,calendarDay,splitTrack}
 })()
 if(typeof module!=='undefined')module.exports=Engine

@@ -33,44 +33,69 @@ async function unpack(file,which){
   ctrl.enqueue(chunk)
  },flush(){if(sum!==a.out||((crc^-1)>>>0)!==a.crc)throw Error('ZIP-Prüfsumme falsch.')}}))}
 }
-// Extract complete array entries across chunk boundaries, with quoted strings and nesting.
+// Validate the full JSON grammar incrementally, not just extracted objects.
+// Keep only one recognized array object in memory; no whole-file JSON.parse.
 async function scan(stream,size,emit,checkpoint){
  const reader=stream.pipeThrough(new TextDecoderStream('utf-8',{fatal:true})).getReader()
- let depth=0,quote=false,escape=false,key='',target=-1,found=false,token='',read=0,prev='',entry=false,outer='',doneRoot=false
- for(;;){
-  const chunk=await reader.read();if(chunk.done)break
-  let s=chunk.value;read+=s.length
-  for(let i=0;i<s.length;i++){
-   let c=s[i]
-   if(entry){token+=c;if(token.length>33554432)throw Error('Einzeleintrag größer als 32 MB.')}
-   if(quote){
-    if(escape)escape=false
-    else if(c==='\\')escape=true
-    else if(c==='"')quote=false
-    else if(!entry&&depth>=1&&key.length<100)key+=c
-    continue
-   }
-   if(/\s/.test(c))continue
-   if(doneRoot)throw Error('Daten nach JSON-Ende.')
-   if(c==='"'){quote=true;key='';continue}
-   if(!outer){outer=c;if(c!=='['&&c!=='{')throw Error('Unbekanntes JSON-Format.')}
-   if(c==='['||c==='{'){
-    if(c==='['&&(depth===0||depth>=1&&target===-1&&prev===':'&&['semanticSegments','timelineObjects','locations','locationHistory','timelinePaths','rawSignals','visits','activities'].includes(key))){found=true;target=depth+1}
-    if(depth===target&&c==='{'){entry=true;token='{'}
-    depth++
-   }else if(c===']'||c==='}'){
-    if(depth===target)target=-1
-    depth--
-    if(entry&&depth===target){emit(JSON.parse(token));entry=false;token=''}
-    if(depth===0)doneRoot=true
-   }else if(target===depth&&c!==',')throw Error('Unerwarteter Zeitachseneintrag.')
-   prev=c
+ const known=new Set(['semanticSegments','timelineObjects','locations','locationHistory','timelinePaths','rawSignals','visits','activities'])
+ const stack=[];let root=0,found=false,cap=null,capDepth=0,capSize=0,read=0,lex='',buf='',escaped=false
+ const error=()=>{throw Error('Ungültige JSON-Struktur oder unvollständige Datei.')}
+ function token(t,kind){
+  const parent=stack.at(-1)
+  if(kind==='{'&&parent?.type==='array'&&parent.target&&!cap){cap=[];capDepth=stack.length+1;capSize=0}
+  if(cap){capSize+=t.length;if(capSize>33554432)throw Error('Einzeleintrag größer als 32 MB.');cap.push(t)}
+  if(kind==='}'||kind===']'){
+   if(!parent||parent.type!==(kind==='}'?'object':'array')||!['first','end'].includes(parent.state))error()
+   const depth=stack.length;stack.pop()
+   if(cap&&depth===capDepth){emit(JSON.parse(cap.join('')));cap=null}
+   return
   }
-  await checkpoint(Math.min(.99,read/size))
+  if(kind===','){if(!parent||parent.state!=='end')error();parent.state=parent.type==='object'?'key':'value';return}
+  if(kind===':'){if(parent?.type!=='object'||parent.state!=='colon')error();parent.state='value';return}
+  if(parent?.type==='object'&&['first','key'].includes(parent.state)){
+   if(kind!=='string')error();parent.key=JSON.parse(t);parent.state='colon';return
+  }
+  if(parent){if(parent.state!=='value'&&!(parent.type==='array'&&parent.state==='first'))error();if(parent.target&&kind!=='{')error();parent.state='end'}
+  else{if(root||!['{','['].includes(kind))error();root=1}
+  if(kind==='{'||kind==='['){
+   const target=kind==='['&&!cap&&(!parent||parent.type==='object'&&known.has(parent.key))
+   if(target)found=true
+   if(stack.length>=256)throw Error('JSON-Verschachtelung zu tief.')
+   stack.push({type:kind==='{'?'object':'array',state:'first',target,key:''})
+  }else if(kind==='primitive'){JSON.parse(t)}
+  else if(kind!=='string')error()
  }
- if(depth||quote||entry||!doneRoot)throw Error('Zeitachse fehlt oder Datei unvollständig.')
- return found
+ function flush(){if(lex==='primitive'){token(buf,'primitive');buf='';lex=''}}
+ try{
+  for(;;){
+   const chunk=await reader.read();if(chunk.done)break
+   read+=chunk.value.length
+   for(const c of chunk.value){
+    if(lex==='string'){
+     buf+=c
+     if(buf.length>33554432)throw Error('JSON-String zu groß.')
+     if(escaped)escaped=false
+     else if(c==='\\')escaped=true
+     else if(c==='"'){JSON.parse(buf);token(buf,'string');buf='';lex=''}
+     continue
+    }
+    if(lex==='primitive'){
+     if(!/[\s,}\]:\[{"]/.test(c)){buf+=c;if(buf.length>1024)error();continue}
+     flush()
+    }
+    if(/[\x20\t\r\n]/.test(c))continue
+    if('{}[],:'.includes(c)){token(c,c);continue}
+    if(c==='"'){lex='string';buf=c;continue}
+    if(/[-0-9tfn]/.test(c)){lex='primitive';buf=c;continue}
+    error()
+   }
+   await checkpoint(Math.min(.99,read/size))
+  }
+  flush();if(lex||stack.length||!root||cap)error()
+  return found
+ }finally{reader.releaseLock()}
 }
+
 let ack
 onmessage=async({data})=>{
  if(data.ack){ack?.(data.profile);return}

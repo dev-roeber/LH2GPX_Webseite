@@ -1,5 +1,5 @@
-const name='lh2gpx-web-20261216-5'
-const app=['./','index.html','web.js','geo.js','storage.js','insights.js','engine.js','terrain.js','gps.js','web.css','core.js','import-worker.js','web.webmanifest','icon.png','leaflet.min.js','leaflet.css','sample.webp','DMSans_400Regular.woff','DMSans_700Bold.woff','alpen.webp','entdecken.html','app.js','style.css','tour.js','terrain.webp']
+const name='lh2gpx-web-20261216-8'
+const app=['./','index.html','web.js','geo.js','storage.js','insights.js','engine.js','terrain.js','gps.js','extras.js','atlas.js','web.css','core.js','import-worker.js','web.webmanifest','icon.png','leaflet.min.js','leaflet.css','sample.webp','DMSans_400Regular.woff','DMSans_700Bold.woff','alpen.webp','entdecken.html','redirect.js','tour.html','tour-ui.js','style.css','tour.js']
 self.addEventListener('install',e=>e.waitUntil(caches.open(name).then(c=>c.addAll(app)).then(()=>self.skipWaiting())))
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('lh2gpx-web-')&&k!==name).map(k=>caches.delete(k)))).then(()=>self.clients.claim())))
 const allowed=new Set(app.map(p=>new URL(p,self.registration.scope).href))

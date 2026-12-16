@@ -66,3 +66,40 @@ test('Semantischer Pfad und Rohdaten werden nicht doppelt gezählt',()=>{
  const rows=[r,{...r,name:'Standortverlauf'}].map(E.metrics)
  assert.equal(E.summarize(rows).m,rows[0].m)
 })
+test('Privatzone schneidet eine Linie auch ohne innenliegenden Punkt',()=>{
+ const t=C.record('track',[[0,-.002,1000,null],[0,.002,2000,null]],'Test','GPX')
+ assert.equal(C.exportXML([t],[{lat:0,lon:0,radius:100}]).count,0)
+ assert.equal(C.crossesZone(t.pts[0],t.pts[1],{lat:1,lon:0,radius:100}),false)
+ assert.equal(C.crossesZone([0,179.9],[0,-179.9],{lat:0,lon:180,radius:100}),true)
+})
+test('Zeitintervalle: getrennte Aktivitäten und Tracks bleiben erhalten',()=>{
+ const t=E.metrics(C.record('track',[[0,0,1000,null],[0,.001,101000,null]],'Track','Google'))
+ const a=C.record('activity',[[0,0,201000,null]],'Fahrt','Google',201000,301000,1000)
+ assert.ok(Math.abs(E.summarize([t,a]).m-(t.m+1000))<.01)
+ assert.equal(E.uncovered(t,[{start:51000,end:101000},{start:61000,end:101000}]),.5)
+})
+test('Strikter Streaming-Parser: Fehler und gültige Escape-Sequenzen',async()=>{
+ const vm=require('node:vm'),fs=require('node:fs'),source=fs.readFileSync(__dirname+'/dist/import-worker.js','utf8')
+ const row={latitudeE7:530000000,longitudeE7:80000000,timestampMs:'1000',label:'a"b\\c'}
+ async function run(value){return new Promise(ok=>{
+  const env={Core:C,Engine:E,TextDecoderStream,performance,importScripts(){},onmessage:null,postMessage(d){
+   if(d.batch)queueMicrotask(()=>env.onmessage({data:{ack:true,profile:E.adapt(4,4)}}))
+   else if(d.error||d.complete)ok(d)
+  }}
+  vm.runInNewContext(source,env)
+  env.onmessage({data:{file:new File([value],'test.json'),profile:E.adapt(4,4)}})
+ })}
+ const raw=JSON.stringify(row)
+ assert.equal((await run('['+raw+' '+raw+']')).complete,undefined)
+ assert.equal((await run('['+raw+',]')).complete,undefined)
+ assert.equal((await run('{"locations":['+raw+'],"bad":01}')).complete,undefined)
+ assert.equal((await run('{"locations":['+raw+'],"meta":{"str":"x"}}')).complete,true)
+})
+test('Tagesgrenzen: UTC und Sommerzeit, Distanz bleibt erhalten',()=>{
+ const t=C.record('track',[[53,8,Date.parse('2026-07-01T21:59Z'),null],[53,8.01,Date.parse('2026-07-01T22:01Z'),null]],'Test','GPX')
+ t.id='test'
+ const days=E.splitTrack(t,'Europe/Berlin')
+ assert.deepEqual(days.map(d=>d.day),['2026-07-01','2026-07-02'])
+ assert.ok(Math.abs(days.reduce((n,r)=>n+r.m,0)-t.m)<.1)
+ assert.equal(E.calendarDay(t.end,'UTC'),'2026-07-01')
+})

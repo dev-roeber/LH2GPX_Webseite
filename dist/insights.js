@@ -51,7 +51,7 @@ function stats(){
   $('#month').innerHTML='<h3>'+labels[i]+' '+year+'</h3>'+numbers(sub)+details(sub)+sub.map(d=>'<button class="item" data-jump="'+d.day+'">'+date(d.day)+'<b class="end">'+dist(d.m)+'</b></button>').join('')
   all('[data-jump]').forEach(b=>b.onclick=()=>{selectedDay=b.dataset.jump;filter={s:selectedDay,u:selectedDay};page=0;location.hash='tage'})
  }
- all('[data-month]').forEach(b=>b.onclick=()=>monthView(+b.dataset.month));monthView(months.indexOf(month))
+ all('[data-month]').forEach(b=>b.onclick=()=>monthView(+b.dataset.month));monthView(months.indexOf(month));visualStats(ds)
 }
 async function weather(d,onMap=false){
  const r=onMap?selected:d.items.find(r=>r.kind==='track')||d.items[0]
@@ -133,7 +133,7 @@ async function gallery(d,root,epoch){
  async function view(i){
   const photo=await read(i)
   if(!photo||epoch!==dayEpoch)return
-  const r=d.items.find(r=>r.id===photo.match?.id)
+  const r=d.items.find(r=>r.id===photo.match?.id||r.originalId===photo.match?.id)
   show('Foto '+(i+1)+' / '+ids.length,'<img class="bigPhoto" alt="Tagesfoto" src="'+imageURL(photo.file)+'"><p>'+esc(photo.file.name)+(r?' · '+esc(r.name)+' · '+photo.match.dist+' m Abstand':' · manuell')+'</p><div class="row wrap"><button id="left">←</button><button id="right">→</button>'+(r?'<button id="way">Zum Weg</button>':'')+'<button id="delPhoto" class="danger">Entfernen</button></div>')
   $('#left').onclick=()=>view((i+ids.length-1)%ids.length);$('#right').onclick=()=>view((i+1)%ids.length)
   if(r)$('#way').onclick=()=>{close();pick(r)}
@@ -174,12 +174,12 @@ async function dayExtras(d,el){
  panel.insertAdjacentHTML('beforebegin','<section>'+details([d])+'</section>')
  const rows=d.items.filter(r=>r.kind==='track'&&r.pts.length>1)
  if(rows.length){
-  panel.insertAdjacentHTML('beforebegin','<h3>Höhenprofil & Wiedergabe</h3><select id="pathChoice" aria-label="Strecke">'+rows.map((r,i)=>'<option value="'+i+'">'+esc(r.name)+' · '+clock(r.start)+'</option>').join('')+'</select><canvas id="dayProfile"></canvas><input id="daySeek" type="range" min="0" max="1000" value="0" aria-label="Zeitpunkt"><p id="sample"></p><button id="replayDay">Auf Karte wiedergeben</button>')
+  panel.insertAdjacentHTML('beforebegin','<h3>Höhenprofil & Wiedergabe</h3><select id="pathChoice" aria-label="Strecke">'+rows.map((r,i)=>'<option value="'+i+'">'+esc(r.name)+' · '+clock(r.start)+'</option>').join('')+'</select><canvas id="dayProfile"></canvas><h3>Geschwindigkeitsprofil</h3><canvas id="speedChart" role="img" aria-label="Geschwindigkeit nach Punktfolge"></canvas><input id="daySeek" type="range" min="0" max="1000" value="0" aria-label="Zeitpunkt"><p id="sample"></p><button id="replayDay">Auf Karte wiedergeben</button>')
   const select=$('#pathChoice')
   select.onchange=async()=>{
    let row=rows[select.value],r=await loadRoute(row)
    if(epoch!==dayEpoch||row!==rows[select.value])return
-   let line=Engine.timeline(r.pts);profile($('#dayProfile'),r.pts,line)
+   let line=Engine.timeline(r.pts);profile($('#dayProfile'),r.pts,line);speedChart($('#speedChart'),r.pts)
    const slider=$('#daySeek');slider.value=0
    slider.oninput=()=>{let {p,m}=line.at(slider.value/1000);$('#sample').textContent=dist(m)+' · '+(p?clock(p[2])+' · '+(p[3]!=null?num(p[3])+' m':'Ohne Höhe'):'GPS-Lücke')}
    slider.oninput()
