@@ -1,5 +1,9 @@
 # Änderungen
 
+## P10 in Entwicklung
+
+Kopplung, widerrufbare Gerätesitzungen, Live-Empfang und SSE.
+
 ## P9 in Entwicklung
 
 Foto- und Export-API, Offline-Höhenmodell, getrennte Schätzwerte.

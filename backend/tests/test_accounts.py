@@ -142,3 +142,31 @@ def test_import(client, monkeypatch):
     assert client.post(path,json={}).json()["days"] == {}
     assert client.get("/api/v1/stats/2020").json()["wrapped"]["active_days"]==0
     assert client.get("/api/v1/exports/"+job_id).status_code==404
+
+
+@pytest.mark.skipif(not os.getenv("WEB1_TEST_DB"), reason="requires disposable PostGIS")
+def test_pair(client,monkeypatch):
+    async def verify(token,since):
+        return "password","tracker",os.urandom(32)
+    monkeypatch.setattr(accounts,"identity",verify)
+    client.headers.update({"Origin":accounts.ORIGIN,"X-Web1":"1"})
+    client.post("/api/v1/auth/challenge")
+    assert client.post("/api/v1/auth/link",json={"confirm":True}).status_code==200
+    pair = client.post("/api/v1/devices/pairings").json()
+    data = {"code":pair["code"],"name":"phone"}
+    claim = client.post("/api/v1/devices/claim",json=data).json()
+    assert claim["token"] not in pair["url"]
+    assert client.post("/api/v1/devices/claim",json=data).status_code==409
+    assert client.get("/api/v1/devices").json()["pending"][0][1]=="phone"
+    assert client.post("/api/v1/devices/pairings/"+pair["id"]+"/confirm").json()["enabled"] is False
+    def send():
+        return client.post("/api/v1/live/ingest",headers={"Authorization":"Bearer "+claim["token"]},
+            json={"consent":True,"batch":"12345678-0000-0000-0000-000000000001",
+                  "points":[{"lat":1,"lon":2,"time":"2026-01-01T00:00:00Z"}]})
+    assert send().status_code==401
+    assert client.post("/api/v1/devices/1/tracking?enabled=true").status_code==200
+    assert not send().json()["duplicate"]
+    assert send().json()["duplicate"]
+    assert client.get("/api/v1/devices").json()["devices"][0][3]==1
+    assert client.delete("/api/v1/devices/1").status_code==200
+    assert send().status_code==401
