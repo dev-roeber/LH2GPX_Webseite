@@ -24,6 +24,8 @@ def test_consent(client):
     assert client.post("/api/v1/auth/link", json={"confirm":True}).status_code == 401
     assert client.post("/api/v1/guest/session").json()["ttl"] == 1800
     assert client.post("/api/v1/guest/session").status_code == 429
+    data = b'[{"lat":1,"lon":1,"time":"2026-01-01T00:00:00Z"}]'
+    assert client.post("/api/v1/guest/preview",content=data).json()=={"points":1}
     assert client.delete("/api/v1/guest/session").status_code == 200
     assert not client.app.state.guests.sessions
 
@@ -43,3 +45,39 @@ def test_session(client, monkeypatch):
     assert client.delete("/api/v1/devices/1").status_code == 200
     assert client.post("/api/v1/auth/logout").status_code == 200
     assert client.get("/api/v1/auth/me").status_code == 401
+
+
+@pytest.mark.skipif(not os.getenv("WEB1_TEST_DB"), reason="requires disposable PostGIS")
+def test_import(client, monkeypatch):
+    from pathlib import Path
+    import psycopg
+    from app.worker import process
+    async def verify(token, since):
+        return "password", "import", os.urandom(32)
+    monkeypatch.setattr(accounts, "identity", verify)
+    client.headers.update({"Origin": accounts.ORIGIN, "X-Web1":"1","Tus-Resumable":"1.0.0"})
+    client.post("/api/v1/auth/challenge")
+    assert client.post("/api/v1/auth/link", json={"confirm":True}).status_code == 200
+    point = b'{"lat":1,"lon":2,"timestamp":"2020-01-01T10:00:00Z"}'
+    data = b'['+point+b','+b' '*65536+point+b']'
+    res = client.post("/api/v1/uploads", headers={"Upload-Length":str(len(data))})
+    assert res.status_code == 201
+    url = res.headers["location"]
+    job = "/api/v1/imports/"+res.json()["id"]
+    headers = {"Content-Type":"application/offset+octet-stream","Upload-Offset":"0"}
+    assert client.patch(url,content=data[:65536],headers=headers).status_code==204
+    assert client.patch(url,content=data[:65536],headers=headers).status_code==409
+    headers["Upload-Offset"] = client.head(url).headers["upload-offset"]
+    assert client.patch(url,content=data[65536:],headers=headers).status_code==204
+    with psycopg.connect(host=os.environ["WEB1_HOST"],dbname="web1",user="web1_api",
+                          password=Path(os.environ["WEB1_PASSWORD"]).read_text().strip(),autocommit=True) as db:
+        claim = db.execute("SELECT * FROM web1.claim()").fetchone()
+        assert claim
+        with db.transaction():
+            db.execute("SELECT set_config('web1.user_id',%s,true)",(str(claim[0]),))
+            db.execute("UPDATE web1.imports SET lease=now()-interval '1 second' WHERE id=%s",(claim[1],))
+        assert process(db)
+        assert not process(db)
+    assert client.get(job+"/status").json()["points"] == 1
+    assert client.post(job+"/commit").status_code==200
+    assert client.post(job+"/commit").status_code==409

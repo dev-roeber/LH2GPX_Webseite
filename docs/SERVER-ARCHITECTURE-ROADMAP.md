@@ -308,7 +308,7 @@ Aktueller Stand siehe WEB1.md; keine Teilfunktion des Ziel-Backends gilt durch d
 | 1 | Backend-Grundarchitektur | FastAPI, Container, Entwicklungsumgebung, API-Versionierung, Healthchecks | In Entwicklung, siehe WEB1.md |
 | 2 | Datenbank und Geodaten | PostgreSQL, PostGIS, Schema, Indizes, Migrationen | Intern produktiv |
 | 3 | Konten und Gastmodus | Benutzertrennung, Sitzungen, Speicherlimits, Gastlöschung, Berechtigungen, Geräte-Kopplung und Auth-Grundlage | In Entwicklung |
-| 4 | Upload- und Importengine | Streaming, Wiederaufnahme, Warteschlange, Parser, Vorschau, Deduplizierung | Geplant |
+| 4 | Upload- und Importengine | Streaming, Wiederaufnahme, Warteschlange, Parser, Vorschau, Deduplizierung | In Entwicklung |
 | 5 | Datenverarbeitung | Segmentierung, Aufenthalte, Tagesgrenzen, Qualitätsprüfung | Geplant |
 | 6 | Serverseitige Kartenengine | Vector Tiles, Zoomstufen, Heatmaps, Trackgeometrien, 2D-Fallback | Geplant |
 | 7 | 3D, Gelände und Wetter | Höhenprofile, Terrain, Wetter, Datenaufbereitung | Geplant |

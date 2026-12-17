@@ -23,6 +23,10 @@ click==8.5.1
     # via
     #   -c requirements.txt
     #   uvicorn
+defusedxml==0.7.1
+    # via
+    #   -c requirements.txt
+    #   -r requirements.in
 fastapi==0.168.1
     # via
     #   -c requirements.txt
@@ -45,6 +49,10 @@ idna==3.22
     #   -c requirements.txt
     #   anyio
     #   httpx
+ijson==3.6.0
+    # via
+    #   -c requirements.txt
+    #   -r requirements.in
 iniconfig==2.3.1
     # via pytest
 opentelemetry-api==1.46.1

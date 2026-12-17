@@ -15,6 +15,7 @@ class Session:
     expires: float
     source: bytes
     deadline: float = 0
+    process: object = None
 
 
 class Guests:
@@ -38,7 +39,9 @@ class Guests:
         return token
 
     def close(self, token):
-        self.sessions.pop(sha256(token.encode()).digest(), None)
+        s = self.sessions.pop(sha256(token.encode()).digest(), None)
+        if s and s.process and s.process.returncode is None:
+            s.process.kill()
 
     def start(self, token, *, upload_bytes, expanded_bytes, points):
         self.purge()

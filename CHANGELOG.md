@@ -1,5 +1,9 @@
 # Änderungen
 
+## P4 in Entwicklung
+
+Uploadjournal, Vorschau, Import-Worker und Gastanalyse. Keine öffentliche Bereitstellung.
+
 ## P3 intern produktiv
 
 Explizite Login-Verknüpfung, Sitzungen, Gastlimits, Kontingent, Geräte-Grundlage. P2 intern produktiv ab 3a8540a.

@@ -1,0 +1,29 @@
+[Unit]
+Description=LH2GPX Web 1 import worker
+After=lh2gpx-web1-db.service
+Requires=lh2gpx-web1-db.service
+
+[Container]
+Image=localhost/lh2gpx-web1-api:VERSION
+Pull=never
+Network=none
+Volume=web1-socket:/run/postgresql:ro
+Secret=web1-password,uid=10001,mode=0400
+Environment=WEB1_HOST=/run/postgresql
+Environment=WEB1_PASSWORD=/run/secrets/web1-password
+Exec=python -m app.worker
+PodmanArgs=--no-healthcheck
+Tmpfs=/tmp:rw,noexec,nosuid,size=1200m
+ReadOnly=true
+DropCapability=all
+NoNewPrivileges=true
+
+[Service]
+Restart=always
+RestartSec=10
+MemoryMax=2G
+CPUQuota=100%
+TasksMax=48
+
+[Install]
+WantedBy=default.target
