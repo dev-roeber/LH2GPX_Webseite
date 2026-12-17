@@ -63,7 +63,7 @@ const MyData=(()=>{
    row('mdHistory','time','Importverlauf',log.length?num(log.length)+' gespeicherte Vorgänge':'Noch keine Importe')+
    row('openAtlas','pin','3D-Globus','Deine Wege weltweit ansehen')+'</div>'+
    '</div></div><div class="md-head md-space-title"><h2>Speicher</h2><button class="mini" id="mdRefreshSpace">Aktualisieren</button></div>'+
-   '<div class="md-space"><section class="card md-box"><h3>Im Webkonto</h3><p class="md-explain">Online gespeichert. Bleibt erhalten, auch wenn du den Browser wechselst oder leerst.</p><div id="mdRemote" role="status"></div><div class="md-actions"><button id="mdCloud">Import im Webkonto speichern</button><button id="mdDevices">Geräte verwalten</button></div></section></div>'+
+   '<div class="md-space"><section class="card md-box"><h3>Im Webkonto</h3><p class="md-explain">Online gespeichert. Bleibt erhalten, auch wenn du den Browser wechselst oder leerst.</p><div id="mdRemote" role="status"></div><div class="md-actions"><button id="mdCloud">Import im Webkonto speichern</button><button id="mdManage">Daten herunterladen oder löschen</button><a href="datenschutz.html">Datenschutz</a><button id="mdDevices">Geräte verwalten</button></div></section></div>'+
    '<details class="card md-box"><summary>Sammlung verwalten</summary><p>Wege, Tagesfotos, Vorschauen und Importverlauf auf diesem Gerät löschen. Einstellungen bleiben erhalten.</p><button class="danger" id="clear">Sammlung löschen</button></details></section>'
  }
  function history(){
@@ -278,7 +278,49 @@ const MyData=(()=>{
   $('#mdRefreshSpace').onclick=refreshSpace
   $('#mdDevices').onclick=()=>tracker()
   $('#mdCloud').onclick=cloud
+  $('#mdManage').onclick=manage
   refreshSpace()
+ }
+ async function manage(){
+  show('Daten im Webkonto','<div class="stack"><p id="mdInfo" role="status">Deine Importe werden geladen …</p><div id="mdList" class="stack"></div><button hidden id="mdMore">Weitere Importe</button><section hidden id="mdRights"><h3>Kopie herunterladen</h3><p>Die Datei enthält auch genaue Standorte in privaten Bereichen. Bewahre sie sicher auf.</p><a href="/api/v1/account/export" download>Kontodaten herunterladen (JSON)</a><h3>Webkonto löschen</h3><p>Alle Strecken, Fotos und Gerätekopplungen im Webkonto gehen verloren. Deine Anmeldung und die Daten im Browser bleiben erhalten.</p><button id="mdErase" class="danger">Webkonto löschen</button></section></div>')
+  const info=$('#mdInfo'),list=$('#mdList'),more=$('#mdMore'),rights=$('#mdRights')
+  const call=async(path,method='GET',headers={})=>{
+   const res=await fetch('/api/v1/'+path,{method,headers:{'X-Web1':'1',...headers},cache:'no-store',redirect:'error'})
+   if(!res.ok)throw Error(res.status===401?'Bitte melde dich zuerst im Webkonto an.':'Das hat nicht geklappt. Aktualisiere die Liste und versuche es erneut.')
+   return res
+  }
+  async function load(after=''){
+   more.hidden=true
+   try{
+    const rows=await (await call('imports'+(after?'?after='+encodeURIComponent(after):''))).json()
+    rights.hidden=false
+    info.textContent=rows.length||list.children.length?'Deine Importe im Webkonto':'Noch keine Importe im Webkonto.'
+    for(const [id,date,state,count,size] of rows){
+     const item=document.createElement('section'),button=document.createElement('button')
+     const done=state==='done'
+     item.className='card md-box'
+     item.textContent=new Date(date).toLocaleString('de-DE')+' · '+capacity(size)+' · '+num(count)+' Punkte · '+({done:'Gespeichert',failed:'Fehlgeschlagen',preview:'Vorschau',upload:'Unvollständig'}[state]||'Wird geprüft')
+     button.textContent=done?'Strecke löschen':'Import verwerfen'
+     button.className='danger'
+     button.onclick=async()=>{
+      if(!confirm(item.textContent.slice(0,-button.textContent.length)+'\nDiesen Import endgültig aus dem Webkonto löschen?'))return
+      button.disabled=true
+      try{
+       await call((done?'imports/':'uploads/')+encodeURIComponent(id),'DELETE',done?{'X-Confirm-Delete':id}:{'Tus-Resumable':'1.0.0'})
+       item.remove();info.textContent='Import entfernt.';refreshSpace()
+      }catch(e){button.disabled=false;info.textContent=e.message}
+     }
+     item.append(button);list.append(item)
+    }
+    more.hidden=rows.length<100
+    more.onclick=()=>load(rows.at(-1)[0])
+   }catch(e){info.textContent=e.message}
+  }
+  $('#mdErase').onclick=async()=>{
+   if(prompt('Zum endgültigen Löschen des Webkontos und aller Daten darin bitte LÖSCHEN eingeben.')!=='LÖSCHEN')return
+   try{await call('account','DELETE',{'X-Confirm-Delete':'account'});location.reload()}catch(e){info.textContent=e.message}
+  }
+  await load()
  }
  async function cloud(){
   const api=(path,method='GET',body,headers={})=>fetch('/api/v1/'+path,{method,body,cache:'no-store',redirect:'error',headers:{'X-Web1':'1',...headers},signal:AbortSignal.timeout(60000)})
@@ -293,42 +335,47 @@ const MyData=(()=>{
   state.textContent=''
   box.insertAdjacentHTML('beforeend','<p><b>So funktioniert es:</b> Du wählst eine Datei aus (Google-Zeitachse, GPX oder ZIP). Sie wird an den LH2GPX-Server geschickt und geprüft. Danach siehst du, wie viele Punkte gefunden wurden, und entscheidest, ob sie gespeichert werden.</p>'+
    '<p class="md-warn"><b>Gut zu wissen:</b> Standortdaten verraten viel über dich, zum Beispiel wo du wohnst und arbeitest. Gesendet wird nur die Datei, die du hier auswählst. Nicht bestätigte Uploads löscht der Server nach 7 Tagen. Deine Daten auf diesem Gerät bleiben unverändert.</p>'+
-   '<input type="file" id="mdCloudFile" accept=".gpx,.json,.zip" aria-label="Datei auswählen"><label><input type="checkbox" id="mdCloudOk"> Ich möchte diese Datei in meinem Webkonto speichern.</label>'+
+   '<input type="file" id="mdCloudFile" accept=".gpx,.json,.zip" aria-label="Datei auswählen"><label><input type="checkbox" id="mdCloudOk"> Ich möchte diese Datei zur Prüfung hochladen.</label>'+
    '<progress id="mdCloudBar" max="1" value="0" hidden></progress><button id="mdCloudGo" disabled>Hochladen und prüfen</button><button id="mdCloudStop" hidden>Abbrechen</button>')
   const file=$('#mdCloudFile'),ok=$('#mdCloudOk'),go=$('#mdCloudGo'),stop=$('#mdCloudStop'),bar=$('#mdCloudBar')
-  let job=null
+  let job=null,stopped=false
   const ready=()=>go.disabled=!(file.files.length&&ok.checked)
   file.onchange=ok.onchange=ready
   const fail=res=>{throw Error(({401:'Bitte erneut anmelden.',409:'Der Stand hat sich geändert. Bitte erneut versuchen.',413:'Die Datei ist zu groß oder dein Speicher ist voll.',429:'Zu viele Versuche. Bitte später erneut versuchen.'})[res.status]||'Der Server konnte die Datei nicht annehmen.')}
   const call=async(...a)=>{const res=await api(...a);if(!res.ok)fail(res);return res}
-  stop.onclick=async()=>{if(job)try{await call('uploads/'+job,'DELETE',null,{'Tus-Resumable':'1.0.0'})}catch{};job=null;stop.hidden=bar.hidden=true;state.textContent='Abgebrochen. Auf dem Server wurde nichts gespeichert.';go.textContent='Hochladen und prüfen';go.onclick=upload;ready()}
+  stop.onclick=async()=>{stopped=true;go.disabled=stop.disabled=true;try{await call('uploads/'+job,'DELETE',null,{'Tus-Resumable':'1.0.0'});state.textContent='Import verworfen.'}catch{state.textContent='Bitte prüfe deine Importe im Webkonto.'}stop.hidden=bar.hidden=true;refreshSpace()}
   async function upload(){
    const data=file.files[0]
-   go.disabled=file.disabled=ok.disabled=true;stop.hidden=bar.hidden=false
+   go.disabled=file.disabled=ok.disabled=true;bar.hidden=false
    try{
     job=(await (await call('uploads','POST',null,{'Tus-Resumable':'1.0.0','Upload-Length':String(data.size)})).json()).id
+    stop.hidden=false
     let offset=0
     bar.max=data.size||1
     while(offset<data.size){
+     if(stopped||!box.isConnected)return
      const res=await call('uploads/'+job,'PATCH',data.slice(offset,offset+4194304),{'Tus-Resumable':'1.0.0','Content-Type':'application/offset+octet-stream','Upload-Offset':String(offset)})
+     if(stopped)return
      const end=Number(res.headers.get('Upload-Offset'))
      if(!(end>offset))throw Error('Upload unterbrochen. Bitte erneut versuchen.')
      bar.value=offset=end;state.textContent='Wird hochgeladen … '+capacity(offset)+' von '+capacity(data.size)
     }
     for(;;){
+     if(stopped||!box.isConnected)return
      const info=await (await call('imports/'+job+'/status')).json()
+     if(stopped)return
      if(info.state==='failed')throw Error('Die Datei konnte nicht gelesen werden. Prüfe, ob es eine Google-Zeitachse, GPX- oder ZIP-Datei ist.')
      if(info.state==='preview'||info.state==='done'){
       if(info.state==='done')break
       state.textContent='Geprüft: '+num(info.points||0)+' GPS-Punkte gefunden. Jetzt speichern?'
       go.textContent='Im Webkonto speichern';go.disabled=false
-      go.onclick=async()=>{go.disabled=true;try{await call('imports/'+job+'/commit','POST');job=null;stop.hidden=true;state.textContent='✓ Gespeichert. Die Daten liegen jetzt in deinem Webkonto.';refreshSpace()}catch(e){state.textContent=e.message;go.disabled=false}}
+      go.onclick=async()=>{stop.hidden=go.disabled=true;try{await call('imports/'+job+'/commit','POST');job=null;stop.hidden=true;state.textContent='✓ Gespeichert. Die Daten liegen jetzt in deinem Webkonto.';refreshSpace()}catch(e){state.textContent=e.message;go.disabled=false}}
       return
      }
-     state.textContent='Datei wird geprüft …';await sleep(2500)
+     state.textContent='Datei wird geprüft …';await new Promise(resolve=>setTimeout(resolve,2500))
     }
     job=null;stop.hidden=true;state.textContent='✓ Gespeichert.';refreshSpace()
-   }catch(e){state.textContent=e.message;file.disabled=ok.disabled=false;ready()}
+   }catch(e){if(!stopped)state.textContent=e.message}
   }
   go.onclick=upload
  }
@@ -349,20 +396,9 @@ const MyData=(()=>{
   const orient=e=>{if(!el.isConnected)return removeEventListener('deviceorientation',orient);if(e.gamma!=null)tilt(Math.max(-.5,Math.min(.5,e.gamma/60)),Math.max(-.5,Math.min(.5,(e.beta-45)/60)))}
   addEventListener('deviceorientation',orient)
  }
- async function cloudStock(){
-  try{
-   const res=await fetch('/api/v1/tracks',{headers:{'X-Web1':'1'},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)})
-   if(!res.ok)return
-   const list=await res.json(),items=Array.isArray(list)?list:list?.items
-   if(!Array.isArray(items)||!items.length||!$('#mdWhere'))return
-   $('#mdWhere').innerHTML=glyph('disk')+' Im Webkonto'
-   $('#mdCount').textContent=num(items.length)+(items.length>=100?'+':'')
-   $('#mdCount').nextElementSibling.textContent='Strecken'
-  }catch{}
- }
  function bind(){
   cover()
-  cloudStock()
+
   $('#mdSearch').onclick=()=>archive()
   all('[data-md-kind]').forEach(b=>b.onclick=()=>archive(b.dataset.mdKind))
   $('#mdTracker').onclick=()=>tracker()

@@ -1,0 +1,149 @@
+import asyncio
+import math
+import time
+from collections import OrderedDict
+from io import BytesIO
+from uuid import UUID
+
+import httpx
+from fastapi import APIRouter, HTTPException, Request
+from PIL import Image
+from pydantic import BaseModel, Field, StrictBool
+
+
+class Weather(BaseModel):
+    consent: StrictBool
+    lat: float = Field(ge=-90,le=90)
+    lon: float = Field(ge=-180,le=180)
+
+
+class Tile(BaseModel):
+    consent: StrictBool
+    z: int = Field(ge=0,le=14)
+    x: int = Field(ge=0)
+    y: int = Field(ge=0)
+
+
+def terrain(data, tile):
+    with Image.open(BytesIO(data),formats=["PNG"]) as img:
+        if img.size!=(256,256):
+            raise ValueError
+        rgb = img.convert("RGB")
+    grid = []
+    for y in range(0,256,8):
+        row = []
+        for x in range(0,256,8):
+            r,g,b = rgb.getpixel((x,y))
+            row.append(r*256+g+b/256-32768)
+        grid.append(row)
+
+    def coordinates(x,y):
+        n = 2**tile.z
+        return [360*(tile.x+(8*x+.5)/256)/n-180,
+                math.degrees(math.atan(math.sinh(math.pi*(1-2*(tile.y+(8*y+.5)/256)/n))))]
+
+    lines = []
+    for y in range(31):
+        for x in range(31):
+            pts = [(x,y),(x+1,y),(x+1,y+1),(x,y+1)]
+            heights = [grid[j][i] for i,j in pts]
+            for level in range(math.ceil(min(heights)/100)*100,math.ceil(max(heights)/100)*100,100):
+                crossings = []
+                for i in range(4):
+                    a,b = heights[i-1],heights[i]
+                    if (a<=level<b) or (b<=level<a):
+                        f = (level-a)/(b-a)
+                        crossings.append(coordinates(*(v+f*(w-v) for v,w in zip(pts[i-1],pts[i]))))
+                for i in range(0,len(crossings),2):
+                    lines.append([level,*crossings[i:i+2]])
+                    if len(lines)>6000:
+                        raise ValueError
+    return dict(metres=grid,corners=[coordinates(0,0),coordinates(31,31)],contours=lines)
+
+
+def terrain_routes(connect, account, guard):
+    router = APIRouter(prefix="/api/v1")
+    cache = OrderedDict()
+    lock = asyncio.Semaphore(1)
+
+    async def external(request, query, weather):
+        guard(request)
+        if not query.consent:
+            raise HTTPException(403)
+        async with await connect() as db:
+            uid, _ = await account(request,db)
+        if weather:
+            params = dict(latitude=round(query.lat,1),longitude=round(query.lon,1),
+                          current="temperature_2m,weather_code,wind_speed_10m")
+            url = "https://api.open-meteo.com/v1/forecast"
+        else:
+            if max(query.x,query.y)>=2**query.z:
+                raise HTTPException(422)
+            params = {}
+            url = f"https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{query.z}/{query.x}/{query.y}.png"
+        key = (uid,url,tuple(params.items()))
+        cached = cache.get(key)
+        if cached and cached[0]>time.monotonic():
+            return cached[1]
+        try:
+            async with lock, httpx.AsyncClient(timeout=6,trust_env=False) as client:
+                async with client.stream("GET",url,params=params) as response:
+                    response.raise_for_status()
+                    data = bytearray()
+                    async for chunk in response.aiter_bytes():
+                        data.extend(chunk)
+                        if len(data)>1024**2:
+                            raise ValueError
+                if weather:
+                    import json
+                    result = {"current":json.loads(data)["current"],"source":"Open-Meteo"}
+                else:
+                    result = await asyncio.to_thread(terrain,data,query)
+        except (httpx.HTTPError,ValueError,KeyError,OSError):
+            raise HTTPException(502) from None
+        cache[key] = (time.monotonic()+900,result)
+        if len(cache)>12:
+            cache.popitem(last=False)
+        return result
+
+    @router.post("/weather")
+    async def weather(request:Request, query:Weather):
+        return await external(request,query,True)
+
+    @router.post("/terrain")
+    async def dem(request:Request, query:Tile):
+        return await external(request,query,False)
+
+    @router.get("/tracks/{track}/profile")
+    async def profile(request:Request, track:UUID):
+        async with await connect() as db:
+            await account(request,db)
+            rows = await (await db.execute("SELECT l.metres,l.height,l.reason,p.dem_source FROM web1.legs(%s) l JOIN web1.points p ON p.track_id=%s AND p.segment_no=l.n AND p.seq=l.seqno ORDER BY l.n,l.seqno LIMIT 50001",(track,track))).fetchall()
+        if len(rows)>50000:
+            raise HTTPException(413)
+        offset = 0
+        result = []
+        for d,h,reason,source in rows:
+            offset += d
+            result.append([offset,h,bool(reason),source])
+        return result
+
+    @router.post("/elevation")
+    async def heights(request:Request):
+        guard(request)
+        if request.headers.get("x-elevation-consent") != "1":
+            raise HTTPException(403)
+        import json
+        from .elevation import batch
+        data = bytearray()
+        async for part in request.stream():
+            if len(data)+len(part)>128*1024:
+                raise HTTPException(413)
+            data.extend(part)
+        try:
+            async with lock:
+                return await asyncio.to_thread(batch,json.loads(data))
+        except (ValueError,TypeError,RecursionError):
+            raise HTTPException(422) from None
+
+    return router

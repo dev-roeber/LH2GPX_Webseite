@@ -1,0 +1,24 @@
+[Unit]
+Description=LH2GPX Web 1 PostGIS
+
+[Container]
+Image=docker.io/postgis/postgis@sha256:894f570c0cf0664ed5576a8fd5d5bfb8fb1b19d592885b686c3a88c8bd90c41f
+Pull=never
+Network=none
+Volume=web1-socket:/run/postgresql
+Volume=%h/.config/lh2gpx-web1/web1-hba.conf:/web1-hba.conf:ro
+Volume=web1-db-data:/var/lib/postgresql/data
+Secret=web1-db-admin
+Environment=POSTGRES_PASSWORD_FILE=/run/secrets/web1-db-admin
+Environment=POSTGRES_DB=web1
+Exec=postgres -c hba_file=/web1-hba.conf -c unix_socket_directories=/run/postgresql -c listen_addresses= -c log_min_error_statement=panic -c log_parameter_max_length_on_error=0 -c log_error_verbosity=terse -c log_min_messages=panic -c shared_buffers=512MB -c max_connections=30
+HealthCmd=pg_isready -U postgres -d web1
+
+[Service]
+Restart=on-failure
+MemoryMax=4G
+CPUQuota=150%
+TasksMax=128
+
+[Install]
+WantedBy=default.target
