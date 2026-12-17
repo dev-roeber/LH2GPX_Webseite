@@ -219,6 +219,35 @@ https://lh2gpx.devroeber.de {
             header_down Cache-Control no-store
         }
     }
+    @share_public {
+        path_regexp share_public ^/api/v1/public/shares/[A-Za-z0-9_-]{32}$
+        method GET
+    }
+    handle @share_public {
+        request_body {
+            max_size 1KiB
+        }
+        reverse_proxy 127.0.0.1:18761 {
+            header_up -Cookie
+            header_up -Authorization
+            header_down Cache-Control no-store
+            header_down X-Robots-Tag noindex
+        }
+    }
+    @share_own {
+        path_regexp share_own ^/api/v1/shares(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})?$
+        method GET POST DELETE
+        header X-Web1 1
+    }
+    handle @share_own {
+        request_body {
+            max_size 4KiB
+        }
+        reverse_proxy 127.0.0.1:18761 {
+            header_up -Authorization
+            header_down Cache-Control no-store
+        }
+    }
     @lh2gpx_elevation {
         path /api/v1/elevation
         method POST

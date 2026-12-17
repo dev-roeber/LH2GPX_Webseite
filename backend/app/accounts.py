@@ -196,6 +196,8 @@ def routes(app):
     app.include_router(tracker_routes(connect, account, guard))
     from .library import routes as library_routes
     app.include_router(library_routes(connect, account))
+    from .shares import routes as share_routes
+    app.include_router(share_routes(connect, account, guard, key))
 
 
 async def cleanup(app):

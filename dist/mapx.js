@@ -24,7 +24,8 @@ Object.assign(paths,{
  building:'M4 21V7l8-4v18M12 21V9l8 3v9M2 21h20M7 10v.01M7 14v.01M16 14v.01M16 17v.01',
  palette:'M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h2a4 4 0 0 0 4-4c0-4.4-4-8-9-8ZM7.5 11h.01M10 7h.01M15 7h.01',
  gear:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 10h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.6 1Z',
- flag:'M5 21V4m0 0h11l-2 4 2 4H5'
+ flag:'M5 21V4m0 0h11l-2 4 2 4H5',
+ minus:'M5 12h14'
 })
 const MX=(()=>{
  const OFM='https://tiles.openfreemap.org/',OFM_ATTR='<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> · Daten © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
@@ -159,6 +160,7 @@ const MX=(()=>{
  }
 
  /* Wiedergabe: Fortschritt, Marker mit Richtung, Start/Ziel, farbige Abschnitte */
+ let syncMini=null
  const cache={r:null,c:[],i:[],seg:false,lo:0,hi:0,unit:''}
  const mk=(cls,html)=>{const el=document.createElement('div');el.className=cls;el.innerHTML=html;return el}
  const runner=new maplibregl.Marker({element:mk('mx-runner','<span class="mx-cone"></span><span class="mx-dot"></span>'),rotationAlignment:'map',pitchAlignment:'map'})
@@ -212,7 +214,7 @@ const MX=(()=>{
   wxFollow(a)
  }
  const _seek=seek;seek=function(f){_seek(f);onSeek(f)}
- const _setup=setupReplay;setupReplay=function(r){cache.r=null;_setup(r);if(cache.r!==replay)build()}
+ const _setup=setupReplay;setupReplay=function(r){cache.r=null;_setup(r);syncMini?.();if(cache.r!==replay)build()}
  const _draw=drawMap;drawMap=async function(...a){hideDeco();const out=await _draw.apply(this,a);applyHeat();if(heat&&opt('heatMode')==='3d')hexUpdate(true);return out}
  let heatFeats=[]
  const _heatData=heatData;heatData=function(){heatFeats=_heatData();return heatFeats}
@@ -262,14 +264,19 @@ const MX=(()=>{
 
  /* ---------- Legende ---------- */
  const lg=document.createElement('div');lg.id='mapLegend';lg.className='mx-legend';lg.hidden=true;$('#geo').append(lg)
- function place(){const g=$('#geo').getBoundingClientRect(),pl=$('#player');lg.style.bottom=(!pl.hidden&&pl.offsetHeight?g.bottom-pl.getBoundingClientRect().top+10:(innerWidth<=840?36:16))+'px'}
+ const legendMini=()=>cfg.legendMini??innerWidth<=840
+ function place(){const g=$('#geo').getBoundingClientRect(),pl=$('#player'),mini=$('#geo').classList.contains('time-mini'),a=mini?chip:pl,lowest=parseFloat(getComputedStyle(chip).bottom)||16
+  lg.style.bottom=(!pl.hidden&&a.offsetHeight?g.bottom-a.getBoundingClientRect().top+10:lowest)+'px'}
+ const chip=document.createElement('button');chip.id='timeChip';chip.className='mx-chip';chip.innerHTML=icon('clock')+'<span>Zeitachse</span>';chip.title=chip.ariaLabel='Zeitachse einblenden';$('#geo').append(chip)
  new ResizeObserver(place).observe($('#player'))
  function legend(){
   let html=''
   if(heat){const p=PAL[opt('heatPalette')]||PAL.glut;html='<b>'+(opt('heatMode')==='3d'?'3D-Säulen':'Heatmap')+' · '+esc(cfg.density||'Punkten')+'</b><i style="background:'+grad(p[1].slice(1))+'"></i><span><small>selten</small><small>häufig</small></span>'}
   else if(cache.seg){const m=opt('trackMode'),u=m==='speed'?' km/h':m==='ele'?' m':'',f=v=>m==='time'?'':num(v,0)+u
    html='<b>'+({speed:'Tempo',ele:'Höhe',time:'Zeitverlauf'}[m])+'</b><i style="background:'+grad(RAMP[m])+'"></i><span><small>'+(m==='time'?'Start':f(cache.lo))+'</small><small>'+(m==='time'?'Ziel':f(cache.hi))+'</small></span>'}
-  lg.hidden=!html;place();if(html){lg.innerHTML=html+'<button class="icon mx-lg-set" aria-label="Darstellung anpassen" title="Darstellung anpassen">'+icon('gear')+'</button>';lg.querySelector('button').onclick=()=>styles(heat?'heat':'wege')}
+  lg.hidden=!html;place();if(html){lg.innerHTML=html+'<button class="icon mx-lg-set" aria-label="Darstellung anpassen" title="Darstellung anpassen">'+icon('gear')+'</button>';lg.querySelector('button').onclick=()=>styles(heat?'heat':'wege')
+   const head=lg.querySelector('b');head.tabIndex=0;head.setAttribute('role','button');lg.classList.toggle('compact',legendMini());head.setAttribute('aria-expanded',String(!legendMini()));head.title=legendMini()?'Legende ausklappen':'Legende einklappen'
+   head.onclick=async()=>{cfg.legendMini=!legendMini();legend();await save()};head.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();head.onclick()}}}
  }
 
  /* ---------- 3D ---------- */
@@ -498,6 +505,11 @@ const MX=(()=>{
  $('#style').onclick=()=>styles()
 
  /* Zeitachse: eingeklappt starten, Kopf zeigt Kurzinfo */
+ const pl=$('#player'),geo=$('#geo')
+ pl.querySelector('.row.spread').insertAdjacentHTML('beforeend','<button id="miniTime" class="icon mx-min" aria-label="Zeitachse minimieren" title="Zeitachse minimieren">'+icon('minus')+'</button>')
+ const setMini=async(on,store=true)=>{geo.classList.toggle('time-mini',on);place();if(store){cfg.timeMini=on;await save()}}
+ $('#miniTime').onclick=()=>setMini(true);chip.onclick=()=>setMini(false)
+ syncMini=()=>setMini(!!cfg.timeMini,false)
  const ft=$('#foldTime');ft.setAttribute('aria-expanded','false');ft.setAttribute('aria-label','Zeitachse ausklappen');$('#timeBody').hidden=true
 
  return {mapBase,paintTracks,styles,weather,apply3D,setTilt}
