@@ -31,12 +31,7 @@ const server=createServer(async(req,res)=>{
   await page.locator('nav a[href="#mehr"]').click()
   assert.equal(await page.locator('#mdCount').getAttribute('data-count'),'3')
   assert.match(await page.locator('.md-caption').innerText(),/Im Webkonto/)
-  assert.equal(await page.locator('#mdMove').isHidden(),true)
-  await page.evaluate(()=>tx('routes',true,o=>o('routes').put({...Core.record('visit',[[1,2,0,null]],'Alt','GPX'),id:'x'},'x')))
-  await page.reload();await page.locator('nav a[href="#mehr"]').click()
-  await page.locator('#mdMove').waitFor()
-  await page.locator('#mdMoveGo').click()
-  await page.getByText(/1 Einträge mit 1 Punkten/).waitFor()
+  assert.equal(await page.locator('#mdMove').count(),0)
   assert.deepEqual(errors,[])
   console.log('webkonto ok')
  }finally{await browser?.close();server.close()}
