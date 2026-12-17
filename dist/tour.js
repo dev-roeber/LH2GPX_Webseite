@@ -78,7 +78,7 @@ function parseGPX(xml){
 
 /* ---------- Zustand ---------- */
 let sel=0,scene=null,local=null,pct=0,playing=false,rate=1,follow=false,orbit=!still(),light=0,iso=false,profile=[],totalKm=0,stopsAt=[],playRaf=0,then=0
-const stage=$('.lab-stage'),legendDemo='Beispielrouten auf fiktivem Gelände. Für eigene Strecken lädt das Labor echte Höhendaten.'
+const stage=$('.lab-stage'),legendDemo='Die Beispiele zeigen erfundene Landschaften. Für deine Wege laden wir echte Geländehöhen.'
 function freshCanvas(){const old=$('#relief'),c=old.cloneNode();old.replaceWith(c);return c}
 function applyState(){if(!scene)return;scene.setOrbit(orbit);scene.setLight(light);scene.setContours(iso);scene.setFollow(follow);scene.setProgress(pct)}
 // Höhenprofil (300 Werte über die Distanz)
@@ -94,7 +94,7 @@ function select(n){
  $('#dem').hidden=true
  if(n===3){
   const d=local
-  $('#kind').textContent='Eigene Strecke';$('#legend').textContent=d.missing?'Ohne Höhenwerte in der Datei: Profil und Aufstieg kommen aus dem Gelände, sobald es geladen ist.':'Höhenprofil aus der Datei.'
+  $('#kind').textContent='Eigene Strecke';$('#legend').textContent=d.missing?'Fehlen Höhen in der Datei, berechnen wir das Höhenprofil und den Aufstieg aus dem Gelände.':'Höhenprofil aus der Datei.'
   totalKm=d.km;profile=resampleBy(d.dist,d.pts.map(p=>p[3]))
   stopsAt=[0,.25,.75,1];setInfo(d.name||'Meine Tour',d.km,d.up,['Start','25 %','75 %','Ziel'])
   scene=Scene3D.mount(c,d.pts,{...opts,stops:stopsAt,dem:allowDEM,key:d.pts})

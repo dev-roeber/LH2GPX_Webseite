@@ -1,5 +1,9 @@
 # Änderungen
 
+## Einfachere Sprache
+
+Die Geräteübersicht zeigt, ob das Konto Standorte empfangen darf. Eine eigene Rückfrage erklärt die Speicherung. Kürzere Hilfen zu Anmeldung, Speicher, Karte, Aufnahme, Import und Export.
+
 ## Tracker-Zugang · 17.12.2026
 
 Erneute Anmeldung mit ausdrücklicher Webkonto-Verknüpfung, Rückkehr zur Kopplung, Abmeldung und Widerruf. Browser-Test mit simulierten Antworten. Caddy-Freischaltung und echter Gerätetest separat.

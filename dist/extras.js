@@ -56,7 +56,7 @@ async function restoreBackup(file,password){
  return navigator.locks.request('lh2gpx-import',{ifAvailable:true},async lock=>{
   if(!lock||working||await get('job','journal'))throw Error('Bitte laufenden Import zuerst abschließen.')
   const {routes,photos}=await decodeBackup(file,password)
-  if(!confirm(routes.length+' Einträge und '+photos.length+' Fotos zur Sammlung hinzufügen? Bestehende Tracks bleiben erhalten.'))return
+  if(!confirm(routes.length+' Einträge und '+photos.length+' Fotos hinzufügen? Deine Wege bleiben erhalten.'))return
   await tx(['routes','geometry','gallery'],true,o=>{
    for(const r of routes){const req=o('routes').getKey(r.id);req.onsuccess=()=>{if(req.result==null){const row=summaryRow(r);o('routes').put(row,r.id);if(row.packed)o('geometry').put(r.pts,r.id)}}}
    for(const p of photos){const req=o('gallery').getKey(p.key);req.onsuccess=()=>{if(req.result==null)o('gallery').put({data:p.data,type:p.type,name:p.name,match:p.match},p.key)}}
@@ -98,7 +98,7 @@ async function geoExport(kind){
 function extraSettings(){
  $('#backup').onclick=backupDialog;$('#openAtlas').onclick=atlasDialog
  $('#mdExport').onclick=()=>{
-  show('Daten exportieren','<div class="stack"><label>Zeitraum für GPX und CSV<select id="mdPeriod"><option value="all">Gesamte Sammlung</option><option value="map">Karte · '+esc(periodTitle())+'</option></select></label><p>GeoJSON und KML enthalten die gesamte Sammlung mit genauen Standorten.</p><button id="allGPX">Zeitraum als GPX</button><button id="csvExport">Tagesstatistik als CSV</button><button id="geoExport">Sammlung als GeoJSON</button><button id="kmlExport">Sammlung als KML</button></div>')
+  show('Daten exportieren','<div class="stack"><label>Zeitraum für GPX und CSV<select id="mdPeriod"><option value="all">Gesamte Sammlung</option><option value="map">Karte · '+esc(periodTitle())+'</option></select></label><p>Bei GeoJSON und KML speicherst du alle Wege mit genauen Standorten.</p><button id="allGPX">Zeitraum als GPX</button><button id="csvExport">Tagesstatistik als CSV</button><button id="geoExport">Sammlung als GeoJSON</button><button id="kmlExport">Sammlung als KML</button></div>')
   const selection=()=>$('#mdPeriod').value==='map'?period():days
   $('#allGPX').onclick=()=>exportDialog(selection().flatMap(d=>d.items))
   $('#csvExport').onclick=()=>statsCSV(selection())
