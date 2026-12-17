@@ -199,24 +199,29 @@ const Scene3D=(()=>{
   if(!gl)return fallback(canvas,info)
   let tp,rp,pp,qp,dp,wp
   try{tp=program(gl,VS_T,FS_T);rp=program(gl,VS_R,FS_R);pp=program(gl,VS_P,FS_P);qp=program(gl,VS_Q,FS_Q);dp=program(gl,VS_D,FS_D);wp=program(gl,VS_W,FS_W)}catch(e){console.warn(e);return fallback(canvas,info)}
-  const G=geometry(info,opts),{N,H}=G
-  const vT=vao(gl,[[0,G.pos,3],[1,G.nor,3],[2,G.wv,1]],G.idx),nT=G.idx.length
-  const P=info.path,len=[0];for(let i=1;i<P.length;i++)len.push(len[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]))
-  const total=len.at(-1)||1,breaks=opts.breaks||new Set()
-  const groundAt=(x,z)=>sample(H,N,x,z)
+  let G,N,H,vT,nT,P,len,total,core,halo,y0,y1,vE,at,vStops,bS,bE,reliefU=opts.heights?(opts.relief??.75):info.relief
+  const breaks=opts.breaks||new Set(),stops=(opts.stops||[]).slice(1,-1),groundAt=(x,z)=>sample(H,N,x,z)
+  function build(o){
+   for(const v of [vT,core?.vao,halo?.vao,vE,vStops,bS,bE])if(v)gl.deleteVertexArray(v)
+  G=geometry(info,o);N=G.N;H=G.H
+  vT=vao(gl,[[0,G.pos,3],[1,G.nor,3],[2,G.wv,1]],G.idx),nT=G.idx.length
+  P=info.path;len=[0];for(let i=1;i<P.length;i++)len.push(len[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]))
+  total=len.at(-1)||1
   // Spur als Band (mit Lücken an Segmentgrenzen) und Lichthof über dem Gelände
   function ribbon(W,lift){const v=[],t=[],s=[]
    P.forEach((p,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1,nx=-dz/l*W,nz=dx/l*W,y=groundAt(p[0],p[1])+lift
     if(breaks.has(i)&&v.length){const q=v.slice(-3);v.push(...q,p[0]+nx,y,p[1]+nz);t.push(t.at(-1),len[i]/total);s.push(s.at(-1),1)}
     v.push(p[0]+nx,y,p[1]+nz,p[0]-nx,y,p[1]-nz);t.push(len[i]/total,len[i]/total);s.push(1,-1)})
    return {vao:vao(gl,[[0,new Float32Array(v),3],[1,new Float32Array(t),1],[2,new Float32Array(s),1]]),n:v.length/3}}
-  const core=ribbon(opts.interactive?.009:.013,.014),halo=ribbon(opts.interactive?.04:.055,.012)
-  const y0=groundAt(P[0][0],P[0][1]),y1=groundAt(P.at(-1)[0],P.at(-1)[1])
-  const vE=vao(gl,[[0,new Float32Array([P[0][0],y0+.02,P[0][1],P.at(-1)[0],y1+.02,P.at(-1)[1]]),3]])
-  const at=f=>{let i=len.findIndex(v=>v/total>=f);if(i<0)i=P.length-1;const p=P[i];return [p[0],groundAt(p[0],p[1])+.03,p[1]]}
-  const stops=(opts.stops||[]).slice(1,-1),vStops=stops.length?vao(gl,[[0,new Float32Array(stops.flatMap(at)),3]]):null
+  core=ribbon(opts.interactive?.009:.013,.014),halo=ribbon(opts.interactive?.04:.055,.012)
+  y0=groundAt(P[0][0],P[0][1]),y1=groundAt(P.at(-1)[0],P.at(-1)[1])
+  vE=vao(gl,[[0,new Float32Array([P[0][0],y0+.02,P[0][1],P.at(-1)[0],y1+.02,P.at(-1)[1]]),3]])
+  at=f=>{let i=len.findIndex(v=>v/total>=f);if(i<0)i=P.length-1;const p=P[i];return [p[0],groundAt(p[0],p[1])+.03,p[1]]}
+  vStops=stops.length?vao(gl,[[0,new Float32Array(stops.flatMap(at)),3]]):null
   function beam(x,y,z,hgt,w){const v=[],u=[];for(const [ax,az] of [[w,0],[0,w]]){v.push(x-ax,y,z-az,x+ax,y,z+az,x-ax,y+hgt,z-az,x-ax,y+hgt,z-az,x+ax,y,z+az,x+ax,y+hgt,z+az);u.push(0,0,1,0,0,1,0,1,1,0,1,1)}return vao(gl,[[0,new Float32Array(v),3],[1,new Float32Array(u),2]])}
-  const bS=beam(P[0][0],y0,P[0][1],.42,.035),bE=beam(P.at(-1)[0],y1,P.at(-1)[1],.6,.04)
+  bS=beam(P[0][0],y0,P[0][1],.42,.035),bE=beam(P.at(-1)[0],y1,P.at(-1)[1],.6,.04)
+  }
+  build(opts)
   const S=1.75,vS=vao(gl,[[0,new Float32Array([-S,BASE-.06,-S,S,BASE-.06,-S,-S,BASE-.06,S,-S,BASE-.06,S,S,BASE-.06,-S,S,BASE-.06,S]),3],[1,new Float32Array([0,0,1,0,0,1,0,1,1,0,1,1]),2]])
   const seeds=new Float32Array(160*4);for(let i=0;i<160;i++)seeds.set([Math.random()*2.2-1.1,Math.random(),Math.random()*2.2-1.1,Math.random()],i*4)
   const vD=vao(gl,[[0,seeds,4]]),vH=gl.createVertexArray(),bH=gl.createBuffer()
@@ -230,7 +235,7 @@ const Scene3D=(()=>{
   let orbit=opts.orbit!==false,orbitT=0,lastNow=start,light=opts.light|0,iso=0,follow=false,ext=null,introDone=false
   const tgt=[0,-.02,0],ptr=new Map()
   let wx=null
-  const water=opts.water!=null?opts.water:-1
+  let water=opts.water!=null?opts.water:-1
   const io=new IntersectionObserver(e=>{visible=e[0].isIntersecting;if(visible&&!raf)loop()});io.observe(canvas)
   const host=canvas.closest('.relief-card,.hero,.recap,.viewport')||canvas.parentElement
   const pinch=()=>{const [a,b]=[...ptr.values()];return Math.hypot(a.x-b.x,a.y-b.y)}
@@ -271,7 +276,7 @@ const Scene3D=(()=>{
    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
    gl.disable(gl.DEPTH_TEST);gl.useProgram(qp);gl.uniformMatrix4fv(U.qp('m'),false,mat);gl.uniform1f(U.qp('kind'),1);gl.bindVertexArray(vS);gl.drawArrays(gl.TRIANGLES,0,6)
    gl.enable(gl.DEPTH_TEST);gl.depthMask(true)
-   gl.useProgram(tp);gl.uniformMatrix4fv(U.tp('m'),false,mat);gl.uniform3fv(U.tp('eye'),eye);gl.uniform1f(U.tp('relief'),opts.heights?(opts.relief??.75):info.relief);gl.uniform1f(U.tp('time'),t)
+   gl.useProgram(tp);gl.uniformMatrix4fv(U.tp('m'),false,mat);gl.uniform3fv(U.tp('eye'),eye);gl.uniform1f(U.tp('relief'),reliefU);gl.uniform1f(U.tp('time'),t)
    gl.uniform3fv(U.tp('fogc'),fogc);gl.uniform1f(U.tp('fogd'),k==='fog'?dist*.7:dist);gl.uniform3fv(U.tp('L0'),Lp.L);gl.uniform3fv(U.tp('sunc'),sunc);gl.uniform1f(U.tp('fogk'),fogK);gl.uniform1f(U.tp('snowc'),k==='snow'?.75:0);gl.uniform1f(U.tp('flash'),flash);gl.uniform3fv(U.tp('skyc'),Lp.sky);gl.uniform1f(U.tp('water'),water);gl.uniform1f(U.tp('iso'),iso)
    gl.bindVertexArray(vT);gl.drawElements(gl.TRIANGLES,nT,gl.UNSIGNED_INT,0)
    gl.depthMask(false)
@@ -309,6 +314,8 @@ const Scene3D=(()=>{
    setOrbit(on){orbit=!!on;kick()},setWeather(w){wx=w||null;host.dataset.weather=wx?.kind||'';kick()},setLight(i){light=((i|0)%3+3)%3;kick()},setContours(on){iso=on?1:0;kick()},setFollow(on){follow=!!on;kick()},
    zoom(f){zoomF=Math.min(3.5,Math.max(.55,zoomF*f));kick()},reset(){zoomF=1;yaw=0;pitch=0;orbitT=0;follow=false;kick()},
    dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(raf);io.disconnect();document.removeEventListener('visibilitychange',vis);evTarget.removeEventListener('pointermove',move);evTarget.removeEventListener('pointerdown',down);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);canvas.removeEventListener('wheel',wheel);canvas.removeEventListener('keydown',key);live.delete(ctl);if(!lost)gl.getExtension('WEBGL_lose_context')?.loseContext()},
+   // Echtes Gelände im selben WebGL-Kontext einsetzen (kein zweiter Kontext, wichtig für Safari-Limits)
+   setTerrain(d){if(disposed)return;const o={...opts,heights:d.heights,hn:d.hn,relief:d.relief,water:d.water};build(o);reliefU=d.relief??.75;water=d.water!=null?d.water:-1;kick()},
    redraw:kick}
   live.add(ctl);host.classList.add('relief-on');loop()
   return ctl
@@ -345,14 +352,9 @@ const Scene3D=(()=>{
   if(!ok||typeof DEM==='undefined'||cur.kind!=='webgl'||!cur.geo)return proxy
   const key=(opts.key||pts||opts.path)
   demFor(key,cur.geo).then(d=>{
-   if(!canvas.isConnected||!live.has(cur)&&cur.kind==='webgl'&&!canvas.isConnected)return
-   const old=cur,c=canvas.cloneNode();c.className=canvas.className
-   old.dispose();canvas.replaceWith(c);proxy.canvas=c
-   cur=mount(c,pts,{...opts,heights:d.heights,hn:d.hn,relief:d.relief,water:d.water,noIntro:true,key:d.heights,geo:old.geo})
-   if(!cur){cur=old;return}
-   swapped=true
-   if(state.progress!=null)cur.setProgress(state.progress);if(state.orbit!=null)cur.setOrbit(state.orbit);if(state.light!=null)cur.setLight(state.light);if(state.contours!=null)cur.setContours(state.contours);if(state.follow!=null)cur.setFollow(state.follow);if(state.weather)cur.setWeather(state.weather)
-   c.closest('.relief-card,.hero,.recap,.viewport')?.classList.add('relief-real')
+   if(!live.has(cur)||!cur.canvas.isConnected)return
+   cur.setTerrain(d);swapped=true
+   cur.canvas.closest('.relief-card,.hero,.recap,.viewport')?.classList.add('relief-real')
    proxy.onReal?.(d)
   }).catch(()=>{})
   return proxy
