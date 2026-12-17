@@ -6,10 +6,10 @@ Die Übersicht zählt lokale Einträge, GPS-Punkte, aktive Tage und Quellen. Tip
 
 GPX und CSV verwenden wahlweise die gesamte Sammlung oder den Kartenzeitraum. Für die Wiederherstellung dient die verschlüsselte Sicherung. Der angezeigte Browserspeicher ist eine Schätzung für diese Website. Speicherschutz ersetzt kein Backup.
 
-Tracker koppeln ruft erst beim Öffnen die Geräteübersicht ab. Die Kopplung ist seit 17.12.2026 freigeschaltet. Erneut anmelden, das angezeigte Konto ausdrücklich verknüpfen und im Tracker ab TestFlight 2.0 (354) den Code scannen oder eingeben. Danach Geräte aktualisieren und nur das eigene Gerät bestätigen. „Gerät entfernen“ widerruft den Schlüssel. Bei verfügbarer Webkonto-Sitzung verwenden wir einen einmaligen QR- oder Textcode für höchstens zwei Minuten. Das Gerät muss im Browser bestätigt werden. Tracking bleibt aus. Keine automatische Übertragung lokaler Daten.
+Tracker koppeln ruft erst beim Öffnen die Geräteübersicht ab. Die Kopplung ist seit 17.12.2026 freigeschaltet. Erneut anmelden, das angezeigte Konto ausdrücklich verknüpfen und im Tracker ab TestFlight 2.0 (354) den Code scannen oder eingeben. Danach Geräte aktualisieren und nur das eigene Gerät bestätigen. „Gerät entfernen“ widerruft den Schlüssel. Bei verfügbarer Webkonto-Sitzung verwenden wir einen einmaligen QR- oder Textcode für höchstens zwei Minuten. Das Gerät muss im Browser bestätigt werden. Das Verbinden startet keine Aufnahme. Keine automatische Übertragung lokaler Daten.
 
 [Plan für fehlende Standort-Höhen](docs/ELEVATION.md)
-Eigenständige statische Browser-App für Standortverläufe. Keine KI, keine Upload-API. Anmeldung optional: Sie schaltet nur Funktionen frei, Standortdaten bleiben im Browser. LH2GPX Web ist ein eigenständiges Produkt. Navigation: Karte, Tage, Statistik, 3D (3D-Streckenlabor, `tour.html`) und Mehr.
+Eigenständige statische Browser-App für Standortverläufe. Dateien aus dem Browser bleiben auf dem Gerät. Mit einem Konto kannst du den Empfang von Standorten erlauben. Die App sendet erst nach deiner Bestätigung. LH2GPX Web ist ein eigenständiges Produkt. Navigation: Karte, Tage, Statistik, 3D (3D-Streckenlabor, `tour.html`) und Mehr.
 
 ## Lokal starten
 

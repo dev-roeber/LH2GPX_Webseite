@@ -31,7 +31,7 @@ const Live=(()=>{
  }
 
  /* ---------- Quellen ---------- */
- register('tracker',{name:'LH2GPX Tracker',note:'Letzte freigegebene Position deiner gekoppelten Geräte. Startet keine Aufnahme.',start(){
+ register('tracker',{name:'LH2GPX Tracker',note:'Zeigt den letzten Standort, den eines deiner Geräte gesendet hat.',start(){
   let active=true,stream,timer
   const controller=new AbortController()
   function message(text){
@@ -47,14 +47,14 @@ const Live=(()=>{
     const {devices}=await response.json()
     if(!active)return
     if(!devices.length)return message('Noch kein Gerät gekoppelt.')
-    if(!devices.some(d=>d[2]))return message(devices.map(d=>d[1]).join(', ')+' · Empfang aus. Gib dein Gerät unter „Tracker verwalten“ frei.')
+    if(!devices.some(d=>d[2]))return message(devices.map(d=>d[1]).join(', ')+' · Empfang aus. Öffne „Geräte verwalten“ und tippe auf „Empfang erlauben“.')
     message('Verbinde mit LH2GPX Web …')
     stream=new EventSource('/api/v1/live/stream')
     stream.onmessage=event=>{
      if(!active||event.target!==stream)return
      try{
       const data=JSON.parse(event.data)
-      if(data===null)return message('Noch keine Position verfügbar. Aktiviere den Live-Versand in deiner Tracker-App.')
+      if(data===null)return message('Noch kein Standort da. Tippe in der App auf „Aufnahme starten“ und dann auf „Live senden“.')
       if(!Array.isArray(data)||!Number.isFinite(data[1])||!Number.isFinite(data[2])||!Number.isFinite(Date.parse(data[0])))throw Error()
       const point=norm({time:data[0],lat:data[1],lon:data[2]})
       if(!point)throw Error()
@@ -68,7 +68,7 @@ const Live=(()=>{
     stream.onerror=event=>{
      if(!active||event.target!==stream)return
      stream.close();stream=null
-     message('Live-Verbindung unterbrochen. Neuer Versuch in 10 Sekunden.')
+     message('Die Verbindung ist unterbrochen. Wir versuchen es in 10 Sekunden erneut.')
      timer=setTimeout(connect,10000)
     }
    }catch{message('Geräte nicht erreichbar. Bitte erneut öffnen.')}
@@ -144,9 +144,9 @@ const Live=(()=>{
   $('#liveBody').innerHTML=(p?'<div class="live-facts"><span><small>Stand</small><b id="liveAgo">'+ago(p.time)+'</b></span><span><small>Tempo</small><b>'+(p.speed!=null&&p.speed>=0?num(p.speed*3.6,1)+' km/h':'–')+'</b></span><span><small>Genauigkeit</small><b>'+(p.acc!=null?'± '+num(p.acc,0)+' m':'–')+'</b></span><span><small>Punkte</small><b>'+st.pts.length+'</b></span></div>':'<p class="live-wait">'+(st.err?esc(st.err):'Warte auf erste Position …')+'</p>')+
    (p&&st.err?'<small class="error">'+esc(st.err)+'</small>':'')
   if(st.id==='tracker'){
-   if(p)$('#liveBody').innerHTML='<div class="live-facts live-account"><span><small>Letzter Fix</small><b id="liveAgo">'+ago(p.time)+'</b></span><span><small>Ortszeit</small><b>'+new Date(p.time).toLocaleTimeString('de-DE')+'</b></span><span><small>'+(p.estimated?'Gelände':'Höhe')+'</small><b>'+(p.height==null?'–':num(p.height,0)+' m')+'</b></span></div>'
+   if(p)$('#liveBody').innerHTML='<div class="live-facts live-account"><span><small>Letzter Punkt</small><b id="liveAgo">'+ago(p.time)+'</b></span><span><small>Ortszeit</small><b>'+new Date(p.time).toLocaleTimeString('de-DE')+'</b></span><span><small>'+(p.estimated?'Gelände':'Höhe')+'</small><b>'+(p.height==null?'–':num(p.height,0)+' m')+'</b></span></div>'
    const manage=document.createElement('button')
-   manage.className='mini';manage.textContent='Tracker verwalten'
+   manage.className='mini';manage.textContent='Geräte verwalten'
    manage.onclick=()=>{end();location.hash='mehr';MyData.tracker()}
    $('#liveBody').append(manage)
    if(p){
