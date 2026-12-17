@@ -51,7 +51,7 @@ const MyData=(()=>{
   const quick=(id,k,title)=>'<button '+(id?'id="'+id+'"':'data-action="import"')+' '+(id==='mdExport'&&empty?'disabled':'')+'>'+glyph(k)+title+'</button>'
   const breakdown=Object.entries(kind).map(([key,title],i)=>'<button data-md-kind="'+key+'" class="md-type md-t'+i+'" '+(!totals[key]?'disabled':'')+'><i></i>'+title+'<b>'+num(totals[key])+'</b>'+glyph('next')+'</button>').join('')
   return '<section class="md" aria-labelledby="mdHeading"><div class="md-title"><h1 id="mdHeading">Meine Daten</h1><button id="guide" aria-label="Kurzanleitung">'+glyph('help')+'</button></div>'+
-   '<div class="md-grid"><div class="md-main"><div class="md-cover">'+landscape()+'<div class="md-caption"><span id="mdWhere">'+glyph('disk')+' Auf diesem Gerät</span><strong id="mdCount" data-count="'+records.length+'">'+num(records.length)+'</strong><span>Einträge</span><small>'+range+'</small>'+spark+'</div>'+
+   '<div class="md-grid"><div class="md-main"><div class="md-cover">'+landscape()+'<div class="md-caption"><span id="mdWhere">'+glyph('disk')+' Im Webkonto</span><strong id="mdCount" data-count="'+records.length+'">'+num(records.length)+'</strong><span>Einträge</span><small>'+range+'</small>'+spark+'</div>'+
    '<div class="md-facts">'+[[points,'GPS-Punkte'],[empty?0:days.filter(d=>/^\d{4}-/.test(d.day)).length,'Aktive Tage'],[sources.size,'Quellen']].map(([n,t])=>'<span><b data-count="'+n+'">'+num(n)+'</b>'+t+'</span>').join('')+'</div></div>'+
    '<div class="md-quick">'+quick('','import','Importieren')+quick('mdExport','export','Exportieren')+quick('backup','shield','Sicherung')+'</div>'+
    row('mdTracker','qr','Tracker koppeln','QR-Code scannen oder Code eingeben')+
@@ -64,7 +64,7 @@ const MyData=(()=>{
    row('openAtlas','pin','3D-Globus','Deine Wege weltweit ansehen')+'</div>'+
    '</div></div><div class="md-head md-space-title"><h2>Speicher</h2><button class="mini" id="mdRefreshSpace">Aktualisieren</button></div>'+
    '<div class="md-space"><section class="card md-box"><h3>Im Webkonto</h3><p class="md-explain">Online gespeichert. Bleibt erhalten, auch wenn du den Browser wechselst oder leerst.</p><div id="mdRemote" role="status"></div><div class="md-actions"><button id="mdCloud">Import im Webkonto speichern</button><button id="mdManage">Daten herunterladen oder löschen</button><a href="datenschutz.html">Datenschutz</a><button id="mdDevices">Geräte verwalten</button></div></section></div>'+
-   '<details class="card md-box"><summary>Sammlung verwalten</summary><p>Wege, Tagesfotos, Vorschauen und Importverlauf auf diesem Gerät löschen. Einstellungen bleiben erhalten.</p><button class="danger" id="clear">Sammlung löschen</button></details></section>'
+   '<section class="card md-box" id="mdMove" hidden><h2>Alte Browser-Sammlung</h2><p>In diesem Browser liegt noch eine ältere lokale Sammlung. Die Seite zeigt nur noch Daten aus dem Webkonto. Übertrage sie, damit nichts fehlt.</p><button class="primary" id="mdMoveGo">Lokale Sammlung ins Webkonto hochladen</button><details><summary>Browser-Kopie löschen</summary><p>Erst löschen, wenn die Übertragung fertig ist und Karte und Statistik stimmen.</p><button class="danger" id="clear">Browser-Kopie löschen</button></details></section></section>'
  }
  function history(){
   show('Importverlauf','<div id="mdLogs"></div><button id="mdOlder">Weitere anzeigen</button>')
@@ -295,11 +295,11 @@ const MyData=(()=>{
     const rows=await (await call('imports'+(after?'?after='+encodeURIComponent(after):''))).json()
     rights.hidden=false
     info.textContent=rows.length||list.children.length?'Deine Importe im Webkonto':'Noch keine Importe im Webkonto.'
-    for(const [id,date,state,count,size] of rows){
+    for(const [id,date,state,count,size,events,error] of rows){
      const item=document.createElement('section'),button=document.createElement('button')
      const done=state==='done'
      item.className='card md-box'
-     item.textContent=new Date(date).toLocaleString('de-DE')+' · '+capacity(size)+' · '+num(count)+' Punkte · '+({done:'Gespeichert',failed:'Fehlgeschlagen',preview:'Vorschau',upload:'Unvollständig'}[state]||'Wird geprüft')
+     item.textContent=new Date(date).toLocaleString('de-DE')+' · '+capacity(size)+' · '+num(count)+' Punkte'+(events?' · '+num(events)+' Aufenthalte/Aktivitäten':'')+' · '+({done:'Gespeichert',failed:'Fehlgeschlagen: '+reason(error),preview:'Vorschau',upload:'Unvollständig'}[state]||'Wird geprüft')
      button.textContent=done?'Strecke löschen':'Import verwerfen'
      button.className='danger'
      button.onclick=async()=>{
@@ -307,7 +307,7 @@ const MyData=(()=>{
       button.disabled=true
       try{
        await call((done?'imports/':'uploads/')+encodeURIComponent(id),'DELETE',done?{'X-Confirm-Delete':id}:{'Tus-Resumable':'1.0.0'})
-       item.remove();info.textContent='Import entfernt.';refreshSpace()
+       item.remove();info.textContent='Import entfernt.';refreshSpace();Cloud.clear();reload()
       }catch(e){button.disabled=false;info.textContent=e.message}
      }
      item.append(button);list.append(item)
@@ -364,12 +364,12 @@ const MyData=(()=>{
      if(stopped||!box.isConnected)return
      const info=await (await call('imports/'+job+'/status')).json()
      if(stopped)return
-     if(info.state==='failed')throw Error('Die Datei konnte nicht gelesen werden. Prüfe, ob es eine Google-Zeitachse, GPX- oder ZIP-Datei ist.')
+     if(info.state==='failed')throw Error('Import fehlgeschlagen: '+reason(info.error))
      if(info.state==='preview'||info.state==='done'){
       if(info.state==='done')break
-      state.textContent='Geprüft: '+num(info.points||0)+' GPS-Punkte gefunden. Jetzt speichern?'
+      state.textContent='Geprüft: '+found(info)+'. Jetzt speichern?'
       go.textContent='Im Webkonto speichern';go.disabled=false
-      go.onclick=async()=>{stop.hidden=go.disabled=true;try{await call('imports/'+job+'/commit','POST');job=null;stop.hidden=true;state.textContent='✓ Gespeichert. Die Daten liegen jetzt in deinem Webkonto.';refreshSpace()}catch(e){state.textContent=e.message;go.disabled=false}}
+      go.onclick=async()=>{stop.hidden=go.disabled=true;try{await call('imports/'+job+'/commit','POST');job=null;stop.hidden=true;state.textContent='✓ Gespeichert. Die Daten liegen jetzt in deinem Webkonto.';refreshSpace();Cloud.clear();reload()}catch(e){state.textContent=e.message;go.disabled=false}}
       return
      }
      state.textContent='Datei wird geprüft …';await new Promise(resolve=>setTimeout(resolve,2500))
@@ -407,7 +407,86 @@ const MyData=(()=>{
    tracker(true)
   }
   $('#mdHistory').onclick=history
+  $('#mdMoveGo').onclick=migrate
+  keys('routes').then(k=>{if(k.length&&$('#mdMove'))$('#mdMove').hidden=false}).catch(()=>{})
   storage()
+ }
+ function reason(code){
+  return ({format:'Dateiformat nicht erkannt. Möglich sind Google-Zeitachse (JSON), GPX oder ZIP.',corrupt:'Die Datei ist beschädigt oder unvollständig.',
+   zip:'Das ZIP-Archiv ist beschädigt, verschlüsselt, zu groß oder enthält zu viele Dateien.',empty:'In der Datei wurden keine Wege, Orte oder Zeitstempel gefunden.',
+   too_many:'Zu viele Punkte in einer Datei (höchstens 4 Mio.). Bitte aufteilen.',attempts:'Die Verarbeitung ist mehrfach abgebrochen. Bitte später erneut versuchen.'})[code]||'Unerwarteter Fehler beim Verarbeiten. Bitte später erneut versuchen.'
+ }
+ const found=i=>num(i.points||0)+' GPS-Punkte, '+num(i.events||0)+' Aufenthalte und Aktivitäten'+(i.skipped?' ('+num(i.skipped)+' ungültige übersprungen)':'')
+ // Uploads one file with tus, waits for the server check and saves it. Returns the status.
+ async function send(blob,progress=()=>{}){
+  const api=async(path,method='GET',body,headers={})=>{
+   const res=await fetch('/api/v1/'+path,{method,body,cache:'no-store',redirect:'error',headers:{'X-Web1':'1','Tus-Resumable':'1.0.0',...headers},signal:AbortSignal.timeout(120000)})
+   if(!res.ok)throw Error(({401:'Bitte erneut anmelden.',413:'Dein Speicher im Webkonto ist voll.',429:'Zu viele Uploads gleichzeitig. Bitte später erneut versuchen.'})[res.status]||'Server-Fehler '+res.status+'.')
+   return res
+  }
+  const job=(await (await api('uploads','POST',null,{'Upload-Length':String(blob.size)})).json()).id
+  let offset=0
+  while(offset<blob.size){
+   const res=await api('uploads/'+job,'PATCH',blob.slice(offset,offset+4194304),{'Content-Type':'application/offset+octet-stream','Upload-Offset':String(offset)})
+   const end=Number(res.headers.get('Upload-Offset'));if(!(end>offset))throw Error('Upload unterbrochen.')
+   progress('upload',offset=end,blob.size)
+  }
+  for(;;){
+   const info=await (await api('imports/'+job+'/status')).json()
+   if(info.state==='failed')throw Error(reason(info.error))
+   if(info.state==='preview'){await api('imports/'+job+'/commit','POST');return info}
+   progress('check');await new Promise(r=>setTimeout(r,2500))
+  }
+ }
+ // One-time move of the old IndexedDB collection into the Webkonto, year by year.
+ async function migrate(){
+  show('Lokale Sammlung übertragen','<div class="stack md-move"><p id="mvState" role="status">Lokale Sammlung wird gezählt …</p></div>')
+  const box=$('.md-move'),state=$('#mvState')
+  const local=(await readAll('routes').catch(()=>[])).filter(r=>r.kind)
+  if(!local.length){state.textContent='In diesem Browser liegt keine lokale Sammlung.';return}
+  let me
+  try{me=await fetch('/api/v1/auth/me',{headers:{'X-Web1':'1'},cache:'no-store',redirect:'error'})}catch{}
+  if(!me?.ok){state.textContent='Bitte melde dich zuerst im Webkonto an.';return}
+  const {used=0,quota=0}=await me.json()
+  const done=new Set(await get('migrated')||[]),size=r=>r.kind==='track'?(r.count??r.pts.length):1
+  const groups=new Map()
+  for(const r of local.sort((a,b)=>(a.start??0)-(b.start??0))){
+   const year=/^\d{4}/.test(r.day)?r.day.slice(0,4):'ohne Datum'
+   let list=groups.get(year);if(!list)groups.set(year,list=[[]])
+   const batch=list.at(-1);batch.points=(batch.points||0)+size(r);batch.push(r)
+   if(batch.points>1e6)list.push([])
+  }
+  const batches=[...groups].flatMap(([year,list])=>list.filter(b=>b.length).map((b,i)=>({key:year+'/'+i,year,list:b,points:b.points})))
+  const open=batches.filter(b=>!done.has(b.key)),points=open.reduce((n,b)=>n+b.points,0),need=points*256,free=quota-used
+  state.textContent=num(local.length)+' Einträge mit '+num(points)+' Punkten'+(done.size?' (noch offen)':'')+'. Benötigt etwa '+capacity(need)+' im Webkonto, frei sind '+capacity(free)+'.'
+  if(!open.length){state.textContent='✓ Die lokale Sammlung ist bereits vollständig übertragen.';return}
+  if(need>free){box.insertAdjacentHTML('beforeend','<p class="md-warn">Der Speicher im Webkonto reicht dafür nicht. Es wurde nichts übertragen.</p>');return}
+  box.insertAdjacentHTML('beforeend','<p>Die Übertragung läuft jahresweise ('+num(open.length)+' Pakete). Bereits übertragene Jahre werden beim nächsten Versuch übersprungen. Lass diese Seite geöffnet. Die Browser-Kopie bleibt erhalten.</p><label><input type="checkbox" id="mvOk"> Ich möchte meine lokale Sammlung ins Webkonto hochladen.</label><progress id="mvBar" max="1" value="0"></progress><button id="mvGo" class="primary" disabled>Übertragen</button>')
+  const ok=$('#mvOk'),go=$('#mvGo'),bar=$('#mvBar')
+  ok.onchange=()=>go.disabled=!ok.checked
+  go.onclick=async()=>{
+   go.disabled=ok.disabled=true;bar.max=open.length
+   const iso=t=>t==null?null:new Date(t).toISOString(),at=p=>p[0]+','+p[1]
+   try{
+    for(const [i,b] of open.entries()){
+     state.textContent='Paket '+(i+1)+' von '+open.length+' ('+b.year+') wird vorbereitet …'
+     const locations=[],segments=[]
+     for(const row of b.list){
+      const r=await loadRoute(row)
+      if(r.kind==='track'){for(const p of r.pts)if(p[2]!=null)locations.push(JSON.stringify({lat:p[0],lon:p[1],time:iso(p[2]),altitude:p[3]??undefined}))}
+      else if(r.kind==='visit')segments.push(JSON.stringify({startTime:iso(r.start),endTime:iso(r.end),visit:{topCandidate:{placeLocation:{latLng:at(r.pts[0]),name:r.name}}}}))
+      else segments.push(JSON.stringify({startTime:iso(r.start),endTime:iso(r.end),activity:{start:{latLng:at(r.pts[0])},end:{latLng:at(r.pts.at(-1))},distanceMeters:r.m,topCandidate:{type:r.mode}}}))
+     }
+     const blob=new Blob(['{"locations":[',locations.join(','),'],"semanticSegments":[',segments.join(','),']}'],{type:'application/json'})
+     try{
+      await send(blob,(phase,a,z)=>state.textContent='Paket '+(i+1)+' von '+open.length+' ('+b.year+'): '+(phase==='upload'?'Upload '+capacity(a)+' von '+capacity(z):'wird geprüft …'))
+     }catch(e){if(!/keine Wege/.test(e.message))throw e}
+     done.add(b.key);await put('migrated',[...done]);bar.value=i+1
+    }
+    state.textContent='✓ Fertig. Deine Sammlung liegt jetzt im Webkonto. Prüfe Karte und Statistik, bevor du die Browser-Kopie löschst.'
+    Cloud.clear();refreshSpace();reload()
+   }catch(e){state.textContent='Übertragung angehalten: '+e.message+' Bereits übertragene Jahre bleiben gespeichert. Du kannst es später fortsetzen.';go.disabled=ok.disabled=false}
+  }
  }
  async function cloudReady(){
   try{
