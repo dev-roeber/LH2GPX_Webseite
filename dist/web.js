@@ -277,7 +277,7 @@ function more(){
  MyData.bind();extraSettings()
  $('#newZone').onclick=()=>zoneForm(records.length?(selected||records[0]).pts[0]:[0,0])
  all('[data-zone]').forEach(b=>b.onclick=async()=>{cfg.zones.splice(+b.dataset.zone,1);await save();more()})
- $('#clear').onclick=async()=>{if(working||draft)return say('Import oder Aufnahme zuerst beenden.');if(!confirm('Alle lokalen Wege, Tagesfotos, Importvorschauen und den Importverlauf löschen? Einstellungen bleiben erhalten.'))return
+ if($('#clear'))$('#clear').onclick=async()=>{if(working||draft)return say('Import oder Aufnahme zuerst beenden.');if(!confirm('Alle lokalen Wege, Tagesfotos, Importvorschauen und den Importverlauf löschen? Einstellungen bleiben erhalten.'))return
  await tx(['routes','photos','pending','bridge','prefs','geometry','queued','stats','journal','gallery'],true,o=>{for(let k of ['routes','photos','pending','bridge','geometry','queued','stats','journal','gallery'])o(k).clear();for(let k of ['history','pendingInfo'])o('prefs').delete(k)})
  await reload()}
  $('#pin').onclick=()=>{show('Sichtschutz','<form id="pinForm" class="stack">'+(cfg.pin?'<label>Alte PIN<input type="password" id="old" required></label>':'')+'<label>Neue PIN · mindestens vier Ziffern<input inputmode="numeric" pattern="[0-9]{4,}" type="password" id="new"></label><p>Lass das Feld leer, um die PIN zu entfernen. Eine vergessene PIN kannst du nicht zurücksetzen.</p><button class="primary">Speichern</button></form>')
