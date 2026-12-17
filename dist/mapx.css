@@ -159,3 +159,19 @@ html[data-theme=dark] .mx-hero{background:linear-gradient(180deg,#0c1a24,#24413a
 @keyframes mx-draw{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
 @keyframes mx-grow{from{transform:scaleY(0)}}
 @media(prefers-reduced-motion:reduce){#geo *,.mx-wx *,.mx-hero *{animation:none!important;transition:none!important}}
+
+/* ---------- Zeitachse minimieren, Legende einklappen ---------- */
+#player .mx-min{width:36px;height:36px;min-height:0;padding:0;flex:none;border:0;background:color-mix(in srgb,var(--chrome-ink) 8%,transparent);border-radius:12px}
+#player .mx-min svg{width:18px;height:18px}
+#geo.time-mini #player{display:none}
+.mx-chip{display:none;position:absolute;z-index:600;left:16px;bottom:16px;align-items:center;gap:8px;min-height:44px;padding:0 16px 0 12px;border:0;border-radius:22px;font-weight:700;color:var(--chrome-ink);background:var(--glass-bg);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);box-shadow:var(--glow);animation:mx-rise .3s var(--ease) both}
+.mx-chip svg{width:19px;height:19px;color:var(--accent)}
+#geo.time-mini:has(#player:not([hidden])) .mx-chip{display:flex}
+.mx-legend b[role=button]{cursor:pointer;display:flex;align-items:center;gap:6px;user-select:none}
+.mx-legend b[role=button]::after{content:"";width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-top:-3px;opacity:.6;transition:transform var(--t-mid) var(--ease)}
+.mx-legend.compact{width:auto;min-width:0;padding:8px 12px}
+.mx-legend.compact b{margin-bottom:5px;padding-right:0}
+.mx-legend.compact b::after{transform:rotate(-135deg);margin-top:3px}
+.mx-legend.compact i{width:110px;height:6px}
+.mx-legend.compact span,.mx-legend.compact .mx-lg-set{display:none}
+@media(max-width:840px){.mx-chip{left:10px;bottom:calc(var(--nav-h) + 32px)}}
