@@ -1,5 +1,9 @@
 # Änderungen
 
+## Tracker-Zugang · 17.12.2026
+
+Erneute Anmeldung mit ausdrücklicher Webkonto-Verknüpfung, Rückkehr zur Kopplung, Abmeldung und Widerruf. Browser-Test mit simulierten Antworten. Caddy-Freischaltung und echter Gerätetest separat.
+
 ## Meine Daten · 17.12.2026
 
 Neue Sammlungsübersicht mit Filtern, Importverlauf, Speicherstatus, Exportauswahl und separatem Löschbereich. Kopplungsdialog inkl. Einmalcode und Ablaufanzeige implementiert. Geräte-API öffentlich noch gesperrt. Browser-Test mit simuliertem Code, keine native Abnahme.

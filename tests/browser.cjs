@@ -45,6 +45,42 @@ const server=createServer(async(req,res)=>{
   assert.equal(await page.locator('#mdPair img').count(),0)
   await page.evaluate(()=>window.restoreFetch())
   await page.locator('#close').click()
+  // Real navigation with synthetic verifier and Web-1 responses, no account writes.
+  const pair=await ctx.newPage()
+  await pair.addInitScript(()=>{
+   const real=window.fetch
+   window.fetch=async(path,opts={})=>{
+    if(path==='auth/providers')return Response.json({password:true,providers:[]})
+    if(path==='auth/me'||path==='/auth/me')return Response.json({user:'Test',features:[]})
+    if(path==='auth/login')return Response.json({next:JSON.parse(opts.body).next})
+    if(typeof path!=='string'||!path.startsWith('/api/v1/'))return real(path,opts)
+    if(opts.headers['X-Web1']!=='1')throw Error('Missing header')
+    if(path.endsWith('/challenge')&&opts.method==='POST')return Response.json({reauthenticate:true})
+    if(path.endsWith('/link')&&JSON.parse(opts.body).confirm===true){
+     window.linked=true
+     return Response.json({linked:true})
+    }
+    if(!window.linked)return new Response(null,{status:401})
+    if(path.endsWith('/pairings/abc/confirm'))window.confirmed=true
+    if(path.endsWith('/devices/1')&&opts.method==='DELETE')window.revoked=true
+    return Response.json({devices:window.confirmed&&!window.revoked?[[1,'Testgerät',false,0]]:[],pending:window.confirmed?[]:[['abc','Testgerät']]})
+   }
+  })
+  pair.on('dialog',d=>d.accept())
+  await pair.goto(url+'/#mehr')
+  await pair.locator('#mdTracker').click()
+  await pair.getByText('Erneut anmelden',{exact:true}).click()
+  await pair.locator('#user').fill('test@example.org')
+  await pair.locator('#password').fill('synthetic-only')
+  await pair.locator('#submit').click()
+  await pair.getByText('Webkonto verknüpfen',{exact:true}).waitFor()
+  assert.equal(await pair.evaluate(()=>!!window.linked),false)
+  await pair.getByText('Webkonto verknüpfen',{exact:true}).click()
+  await pair.getByText('Testgerät bestätigen').click()
+  await pair.getByText('Testgerät · Tracking aus').waitFor()
+  await pair.getByText('Gerät entfernen').click()
+  await pair.getByText('0 von 3 Geräten gekoppelt').waitFor()
+  await pair.close()
   await page.locator('[data-config="theme"]').selectOption('dark')
   assert.equal(await page.locator('html').getAttribute('data-theme'),'dark')
   await page.locator('header [data-action="import"]').click()

@@ -6,7 +6,7 @@ Die Übersicht zählt lokale Einträge, GPS-Punkte, aktive Tage und Quellen. Tip
 
 GPX und CSV verwenden wahlweise die gesamte Sammlung oder den Kartenzeitraum. Für die Wiederherstellung dient die verschlüsselte Sicherung. Der angezeigte Browserspeicher ist eine Schätzung für diese Website. Speicherschutz ersetzt kein Backup.
 
-Tracker koppeln ruft erst beim Öffnen die Geräteübersicht ab. Die öffentliche Geräte-API und die native Kopplung sind noch nicht freigegeben. Bei verfügbarer Webkonto-Sitzung verwenden wir einen einmaligen QR- oder Textcode für höchstens zwei Minuten. Das Gerät muss im Browser bestätigt werden. Tracking bleibt aus. Keine automatische Übertragung lokaler Daten.
+Tracker koppeln ruft erst beim Öffnen die Geräteübersicht ab. Die Geräte-API benötigt die separate Caddy-Freischaltung. Erneut anmelden, das angezeigte Konto ausdrücklich verknüpfen und im Tracker ab TestFlight 2.0 (354) den Code scannen oder eingeben. Danach Geräte aktualisieren und nur das eigene Gerät bestätigen. „Gerät entfernen“ widerruft den Schlüssel. Bei verfügbarer Webkonto-Sitzung verwenden wir einen einmaligen QR- oder Textcode für höchstens zwei Minuten. Das Gerät muss im Browser bestätigt werden. Tracking bleibt aus. Keine automatische Übertragung lokaler Daten.
 
 [Plan für fehlende Standort-Höhen](docs/ELEVATION.md)
 Eigenständige statische Browser-App für Standortverläufe. Keine KI, keine Upload-API. Anmeldung optional: Sie schaltet nur Funktionen frei, Standortdaten bleiben im Browser. LH2GPX Web ist ein eigenständiges Produkt. Navigation: Karte, Tage, Statistik, 3D (3D-Streckenlabor, `tour.html`) und Mehr.
