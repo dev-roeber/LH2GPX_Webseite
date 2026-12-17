@@ -4,6 +4,8 @@ Description=LH2GPX Web 1 API
 [Container]
 Image=localhost/lh2gpx-web1-api:VERSION
 Pull=never
+Network=pasta:--map-guest-addr,169.254.1.3
+AddHost=lh2gpx.devroeber.de:169.254.1.3
 Environment=LH2GPX_ENV=production
 Volume=web1-socket:/run/postgresql:ro
 Secret=web1-password,uid=10001,mode=0400

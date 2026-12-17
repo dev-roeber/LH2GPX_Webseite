@@ -1,6 +1,6 @@
 # Änderungen
 
-## P3 in Entwicklung
+## P3 intern produktiv
 
 Explizite Login-Verknüpfung, Sitzungen, Gastlimits, Kontingent, Geräte-Grundlage. P2 intern produktiv ab 3a8540a.
 
