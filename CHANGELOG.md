@@ -1,5 +1,9 @@
 # Änderungen
 
+## Karten-Zeitachse · in Entwicklung
+
+Einklappbare Steuerung, Marker verfolgen, Distanzbalken bei fehlenden Höhen und korrigierter Fortschritt. Automatische Höhenergänzung ist geplant.
+
 ## 0.6.0-beta.5 (seit 17.12.2026 live)
 - 3D-Streckenlabor neu im Gelände-Design und in die Seite integriert: eigener „3D“-Tab in der Navigation, gleicher Kopf wie die App, Seitenkarte mit Kennzahlen und Stopps, Player mit Höhenprofil, Vollbild.
 - Eine gemeinsame 3D-Engine für alle 3D-Ansichten (Liste, Player, Labor), interaktiv per Ziehen, Pinch, Mausrad und Tastatur.

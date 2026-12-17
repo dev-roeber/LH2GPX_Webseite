@@ -1,5 +1,6 @@
 # LH2GPX_Webseite
 
+[Plan für fehlende Standort-Höhen](docs/ELEVATION.md)
 Eigenständige statische Browser-App für Standortverläufe. Keine KI, keine Upload-API. Anmeldung optional: Sie schaltet nur Funktionen frei, Standortdaten bleiben im Browser. LH2GPX Web ist ein eigenständiges Produkt. Navigation: Karte, Tage, Statistik, 3D (3D-Streckenlabor, `tour.html`) und Mehr.
 
 ## Lokal starten

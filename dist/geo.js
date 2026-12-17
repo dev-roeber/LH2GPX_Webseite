@@ -150,7 +150,25 @@ function profile(cv,pts,line){
  const g=cv.getContext('2d');cv.width=W;cv.height=H
  let lo=Infinity,hi=-Infinity
  for(let p of pts)if(p[3]!=null){lo=Math.min(lo,p[3]);hi=Math.max(hi,p[3])}
- if(lo===Infinity){g.font='600 '+Math.round(12*dpr)+'px DM,system-ui,sans-serif';g.fillStyle='#7f9a8b';g.textBaseline='middle';g.fillText('Keine Höhendaten',10*dpr,H/2-8*dpr);return}
+ if(lo===Infinity){
+  // Each bar represents distance travelled in that time bin. Gaps stay empty.
+  const bins=new Float64Array(Math.max(1,Math.floor(W/(4*dpr))))
+  let peak=0
+  for(let i=1;i<pts.length;i++){
+   if(Engine.gap(pts[i-1],pts[i]))continue
+   const x=line.timed?(pts[i][2]-pts[0][2])/line.duration:i/(pts.length-1)
+   const bin=Math.max(0,Math.min(bins.length-1,Math.floor(x*bins.length)))
+   bins[bin]+=line.d[i]-line.d[i-1];peak=Math.max(peak,bins[bin])
+  }
+  g.fillStyle=getComputedStyle(cv).getPropertyValue('--accent').trim()||'#379960'
+  bins.forEach((v,i)=>{
+   const h=v?Math.max(3*dpr,H*.8*Math.sqrt(v/(peak||1))):dpr
+   g.fillRect(i*W/bins.length,(H-h)/2,2*dpr,h)
+  })
+  cv.title='Distanz je Zeitabschnitt'
+  return
+ }
+ cv.title='Höhenprofil'
  let split=true,last=-2
  g.beginPath()
  pts.forEach((p,i)=>{
@@ -162,7 +180,32 @@ function profile(cv,pts,line){
  })
  g.strokeStyle='#379960';g.lineWidth=2*dpr;g.lineJoin='round';g.stroke()
 }
+const followTime=$('#followTime'),foldTime=$('#foldTime')
+function followPosition(p){
+ if(!p||followTime.getAttribute('aria-pressed')!=='true')return
+ const pad=overlayPadding()
+ map.easeTo({center:ll(nearMap(p)),offset:[(pad.left-pad.right)/2,(pad.top-pad.bottom)/2],duration:0})
+}
+followTime.onclick=()=>{
+ const enabled=followTime.getAttribute('aria-pressed')!=='true'
+ followTime.setAttribute('aria-pressed',String(enabled))
+ if(enabled)followPosition(series.at(percent).p)
+ else fitBounds(true)
+}
+map.on('dragstart',()=>followTime.setAttribute('aria-pressed','false'))
+foldTime.onclick=()=>{
+ const collapsed=!$('#timeBody').hidden
+ $('#timeBody').hidden=collapsed
+ foldTime.setAttribute('aria-expanded',String(!collapsed))
+ foldTime.setAttribute('aria-label',collapsed?'Zeitachse ausklappen':'Zeitachse einklappen')
+ if(collapsed)stop()
+}
+new ResizeObserver(()=>{
+ if(replay&&!$('#player').hidden&&!$('#timeBody').hidden)profile($('#elevation'),replay.pts,series)
+}).observe($('#elevation'))
 function setupReplay(r){
+ if($('#timeBody').hidden)foldTime.click()
+ followTime.setAttribute('aria-pressed','false')
  replay=r;series=Engine.timeline(r.pts)
  $('#player').hidden=false;$('#track').textContent=label(r)+(r.start!=null?' · '+span(r).replace(/ \S+$/,''):'')
  rate=series.timed?Math.max(1,Math.min(4096,2**Math.round(Math.log2(series.duration/35000)))):1
@@ -173,10 +216,11 @@ function setupReplay(r){
 }
 function seek(f){
  percent=f;const {p,hole,time,m}=series.at(f)
- if(p)setMarker(nearMap(p));else clearMarker()
- $('#seek').value=Math.round(f*1000);$('#seek').parentNode.style.setProperty('--p',(f*100).toFixed(2)+'%')
+ if(p){setMarker(nearMap(p));followPosition(p)}else clearMarker()
+ $('#seek').value=Math.round(f*1000);$('#seek').parentNode.style.setProperty('--p',String(f))
  $('#elapsed').textContent=dist(m)+' / '+dist(series.d.at(-1))
  $('#alt').textContent=(hole?'GPS-Lücke · ':p?.[3]!=null?num(p[3],0)+' m · ':'')+(series.timed?new Date(time??p[2]).toLocaleTimeString('de-DE',{timeZoneName:'short'}):'Simulation')
+ $('#seek').setAttribute('aria-valuetext',$('#alt').textContent+' · '+$('#elapsed').textContent)
 }
 $('#seek').oninput=e=>{stop();seek(e.target.value/1000)}
 $('#speed').onclick=e=>{rate=rate>=4096?1:rate*2;e.currentTarget.textContent=num(rate)+'×'}

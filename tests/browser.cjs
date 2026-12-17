@@ -132,6 +132,20 @@ const server=createServer(async(req,res)=>{
   await page.waitForFunction(()=>document.querySelector('#result').textContent.includes('Punkte eingelesen'))
   await page.goto(url+'/entdecken.html#tour');await page.waitForURL('**/tour.html#tour')
   await page.goto(url+'/entdecken.html#faq');await page.waitForURL('**/#mehr')
+  await page.goto(url);await page.locator('#side').waitFor()
+  await page.evaluate(()=>{
+   const t=Date.UTC(2026,1,1,6)
+   setupReplay(Engine.metrics(Core.record('track',Array.from({length:121},(_,i)=>[53+i*.001,8+i*.0001,t+i*60000,null]),'Zeitachse','GPX')))
+  })
+  await page.waitForTimeout(700)
+  await page.locator('#seek').fill('500')
+  await page.locator('#followTime').click()
+  assert.equal(await page.locator('#followTime').getAttribute('aria-pressed'),'true')
+  assert.equal(await page.locator('#seek').evaluate(el=>el.parentElement.style.getPropertyValue('--p')),'0.5')
+  await page.locator('#foldTime').click()
+  assert(await page.locator('#timeBody').isHidden())
+  await page.locator('#foldTime').click()
+
   assert.deepEqual(errors,[])
   console.log('PASS: mobile layout, globe (Chromium only), calendar, PNG, dark theme, JSON import, large merge, contention, atomic rollback, duplicate merge, encrypted backup + restore, persistence, terrain lab, redirects')
  }finally{await browser?.close();server.close()}
