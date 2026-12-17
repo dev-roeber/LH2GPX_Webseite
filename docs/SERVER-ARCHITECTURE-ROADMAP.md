@@ -1,6 +1,6 @@
 # LH2GPX Web 1.0 – Serverzentrierte Architektur und Roadmap
 
-**Stand: 17.12.2026 · Status: P1 intern produktiv, P2 intern produktiv, P3 intern produktiv, weitere Pakete geplant.**  
+**17.12.2026 · Interner Betrieb, Abnahmestand siehe WEB1.md.**
 **Quelle:** Produktentscheidungen und vollständiger Planungsentwurf von Sebastian im LH2GPX-Projektgespräch vom 17.12.2026. Die Webanwendung bleibt eigenständig; die native LH2GPX-Tracker-App kann später als optionaler GPS-Datenlieferant gekoppelt werden. Kanonischer Wissensstand: Obsidian Vault auf devroeber; diese Roadmap dokumentiert den abgestimmten Planungsumfang, nicht freigegebene technische Detailentscheidungen.
 
 ## 1. Bestätigte Anforderungen und Zielbild
@@ -305,18 +305,18 @@ Aktueller Stand siehe WEB1.md; keine Teilfunktion des Ziel-Backends gilt durch d
 
 | Nr. | Paket | Geplanter Umfang | Status |
 |---|---|---|---|
-| 1 | Backend-Grundarchitektur | FastAPI, Container, Entwicklungsumgebung, API-Versionierung, Healthchecks | In Entwicklung, siehe WEB1.md |
-| 2 | Datenbank und Geodaten | PostgreSQL, PostGIS, Schema, Indizes, Migrationen | Intern produktiv |
-| 3 | Konten und Gastmodus | Benutzertrennung, Sitzungen, Speicherlimits, Gastlöschung, Berechtigungen, Geräte-Kopplung und Auth-Grundlage | In Entwicklung |
-| 4 | Upload- und Importengine | Streaming, Wiederaufnahme, Warteschlange, Parser, Vorschau, Deduplizierung | In Entwicklung |
-| 5 | Datenverarbeitung | Segmentierung, Aufenthalte, Tagesgrenzen, Qualitätsprüfung | In Entwicklung |
-| 6 | Serverseitige Kartenengine | Vector Tiles, Zoomstufen, Heatmaps, Trackgeometrien, 2D-Fallback | In Entwicklung |
-| 7 | 3D, Gelände und Wetter | Höhenprofile, Terrain, Wetter, Datenaufbereitung | In Entwicklung |
-| 8 | Statistik und Auswertung | Tages-/Monats-/Jahresberichte, Filter, Wrapped | In Entwicklung |
-| 9 | Medien und Exporte | EXIF, Fotogalerien, GPX, CSV, KML, GeoJSON, PDF, Video und Bild | In Entwicklung |
-| 10 | Live-Tracking | Eigene GPS-Empfangs-API, Geräteverwaltung inkl. QR/Universal Link, Live-Streams | In Entwicklung |
+| 1 | Backend-Grundarchitektur | FastAPI, Container, Entwicklungsumgebung, API-Versionierung, Healthchecks | Interner Teilstand |
+| 2 | Datenbank und Geodaten | PostgreSQL, PostGIS, Schema, Indizes, Migrationen | Interner Teilstand |
+| 3 | Konten und Gastmodus | Benutzertrennung, Sitzungen, Speicherlimits, Gastlöschung, Berechtigungen, Geräte-Kopplung und Auth-Grundlage | Interner Teilstand |
+| 4 | Upload- und Importengine | Streaming, Wiederaufnahme, Warteschlange, Parser, Vorschau, Deduplizierung | Interner Teilstand |
+| 5 | Datenverarbeitung | Segmentierung, Aufenthalte, Tagesgrenzen, Qualitätsprüfung | Interner Teilstand |
+| 6 | Serverseitige Kartenengine | Vector Tiles, Zoomstufen, Heatmaps, Trackgeometrien, 2D-Fallback | Interner Teilstand |
+| 7 | 3D, Gelände und Wetter | Höhenprofile, Terrain, Wetter, Datenaufbereitung | Interner Teilstand |
+| 8 | Statistik und Auswertung | Tages-/Monats-/Jahresberichte, Filter, Wrapped | Interner Teilstand |
+| 9 | Medien und Exporte | EXIF, Fotogalerien, GPX, CSV, KML, GeoJSON, PDF, Video und Bild | Interner Teilstand |
+| 10 | Live-Tracking | Eigene GPS-Empfangs-API, Geräteverwaltung inkl. QR/Universal Link, Live-Streams | Interner Teilstand |
 | 11 | Frontend-Migration | Gelände-Design erhalten, lokale fachliche Logik durch API-Aufrufe ersetzen | In Entwicklung |
-| 12 | Produktionsreife | Datenmigration, Lasttests, Backups, Sicherheitsprüfungen, Deployment, Rollback | Geplant |
+| 12 | Produktionsreife | Datenmigration, Lasttests, Backups, Sicherheitsprüfungen, Deployment, Rollback | In Entwicklung |
 
 Erste empfohlene Ausbaustufe: Pakete 1–4 (Backend, eigene PostgreSQL/PostGIS-Datenbank, Nutzerkonten, begrenzter Gastmodus und robuste Importengine); anschließend Datenverarbeitung, Karten, Statistiken usw. schrittweise migrieren.
 

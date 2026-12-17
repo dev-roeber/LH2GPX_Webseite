@@ -1,5 +1,9 @@
 # Änderungen
 
+## P12 in Entwicklung
+
+Staging, verschlüsselter Dump, isolierter Wiederherstellungstest und Readiness-Messung.
+
 ## P11 in Entwicklung
 
 Karten-Zeitachse, Konto, Geräte, Webstrecken und Serverimport über Mehr.

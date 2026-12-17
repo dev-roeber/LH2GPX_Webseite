@@ -1,0 +1,8 @@
+[Unit]
+Description=Nightly LH2GPX Web 1 backup
+[Timer]
+OnCalendar=*-*-* 03:40:00
+RandomizedDelaySec=900
+Persistent=true
+[Install]
+WantedBy=timers.target
