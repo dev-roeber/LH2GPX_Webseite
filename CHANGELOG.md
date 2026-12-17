@@ -1,6 +1,10 @@
 # Änderungen
 
-## 0.6.0-beta.2 (Entwurf, nicht live)
+## 0.6.0-beta.3 (Entwurf, nicht live)
+- Live-Modus: „Live“-Knopf auf der Karte zeigt die neuesten Standort-Updates mit pulsierendem Punkt, Spur der letzten 600 Positionen und Anzeige (Stand, Tempo, Genauigkeit, Punkte), Folgen ein/aus.
+- Austauschbare Quellen über `Live.register`: dieses Gerät (Browser-Standort), Server-Feed (nur gleiche Herkunft, Standard `live/latest.json`, alle 15 s; vorbereitet für GPS-Tracker-App oder Dawarich-Proxy), Simulation.
+
+## 0.6.0-beta.2 (seit 17.12.2026 live)
 - 3D-Relief auf iPhone repariert: Shader ohne undefiniertes GLSL-Verhalten (schwarze Fläche auf Apple-GPUs), eigene Vertex-Arrays, Aufräumen entfernter Szenen, Kontextverlust abgefangen, höchstens vier aktive WebGL-Kontexte.
 - Neues Diorama: schwebender Geländeblock mit Erdschichten, Bodenschatten, Höhenlinien und Raster, leuchtende Spur mit Lichthof, Lichtsäulen an Start und Ziel, Schwebeteilchen, Kamera-Einflug, per Ziehen drehbar.
 - Zeitraum-Auswahl für Karte und Liste: 7/30/90 Tage, 1 Jahr, Alle, eigener Zeitraum mit Von/Bis und Jahresauswahl; Auswahl bleibt gespeichert.

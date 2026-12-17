@@ -96,6 +96,12 @@ const server=createServer(async(req,res)=>{
   await page.locator('#side [data-range="all"]').click()
   await page.waitForFunction(()=>cfg.range==='all'&&document.querySelector('#side [data-range="all"]')?.getAttribute('aria-pressed')==='true')
   await page.locator('#rangeCustom').click();await page.locator('#rgFrom').waitFor();await page.locator('#rgAll').click()
+  // Live-Modus mit Simulation: HUD, Punkt, Beenden
+  await page.locator('#live').click();await page.locator('[data-src="demo"]').click()
+  await page.waitForFunction(()=>Live.state.pts.length>=2&&!document.querySelector('#liveHud').hidden)
+  assert.equal(await page.locator('.live-dot').count(),1)
+  assert.deepEqual(await page.evaluate(()=>Live.parse({type:'FeatureCollection',features:[{type:'Feature',geometry:{type:'Point',coordinates:[8.2,53.1]},properties:{time:1760000000}}]}).map(p=>[p.lat,p.lon,p.time])),[[53.1,8.2,1760000000000]])
+  await page.locator('#liveStop').click();await page.waitForFunction(()=>!Live.state.on&&document.querySelector('#liveHud').hidden)
   // Manual photo (without GPS match) must open cleanly without TypeError.
   await page.locator('nav a[href="#tage"]').click()
   const png1x1=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64')

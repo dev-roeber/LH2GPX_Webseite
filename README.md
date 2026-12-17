@@ -91,3 +91,11 @@ Technische Nacharbeiten:
 - Das Repository ist öffentlich, hat aber keine Lizenzdatei. `main` hat keinen Branch-Schutz, deshalb geht jeder Push mit erfolgreicher CI automatisch live.
 - `dist/guest-expiry.js` ist bislang nicht in die App eingebunden (nur per Unit-Test geprüft).
 - Die bereits gemergten Branches `codex/web-six-packages-20261216` und `codex/web-import-deployment-20261216` sind noch vorhanden.
+
+## Live-Modus
+
+Der Knopf „Live“ auf der Karte zeigt die neuesten Standort-Updates. Quellen sind austauschbar (`Live.register(id,{name,note,start})`, `start` liefert eine Stopp-Funktion):
+
+- **Dieses Gerät**: Browser-Standort, bleibt lokal.
+- **Server-Feed**: fragt alle 15 s eine JSON-Datei derselben Herkunft ab (Standard `live/latest.json`, unter „Feed-Adresse“ änderbar). Format: `{"points":[{"lat":53.1,"lon":8.2,"time":"2026-12-17T08:00:00Z","acc":12,"speed":1.4,"device":"iPhone"}]}` oder GeoJSON mit Point-Features. Gedacht für die künftige GPS-Tracker-App oder einen Proxy vor Dawarich; der Server-Endpunkt ist noch nicht eingerichtet (404 → Hinweis „Noch kein Feed eingerichtet“). Fremde Herkünfte sind gesperrt, damit Standortdaten nicht an Dritte gehen.
+- **Simulation**: bewegter Punkt entlang der Beispielroute.
