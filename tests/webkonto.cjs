@@ -29,7 +29,7 @@ const server=createServer(async(req,res)=>{
   await page.locator('#side .tag',{hasText:'Webkonto'}).waitFor()
   await page.locator('nav a[href="#statistik"]').click()
   await page.locator('nav a[href="#mehr"]').click()
-  assert.equal(await page.locator('#mdCount').innerText(),'3')
+  assert.equal(await page.locator('#mdCount').getAttribute('data-count'),'3')
   assert.match(await page.locator('.md-caption').innerText(),/Im Webkonto/)
   assert.equal(await page.locator('#mdMove').isHidden(),true)
   await page.evaluate(()=>tx('routes',true,o=>o('routes').put({...Core.record('visit',[[1,2,0,null]],'Alt','GPX'),id:'x'},'x')))
