@@ -8,6 +8,7 @@ async function backupKey(password,salt){
  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},key,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
 }
 async function packBackup(password){
+ if(records.some(r=>r.cloud))throw Error('Deine Daten liegen im Webkonto. Nutze dort „Daten herunterladen oder löschen“ für eine vollständige Kopie.')
  const routes=[]
  for(const row of records){const r=await loadRoute(row);routes.push({kind:r.kind,pts:r.pts,name:r.name,source:r.source,start:r.start,end:r.end,m:r.m,mode:r.mode})}
  const photos=[]
@@ -109,7 +110,7 @@ function extraSettings(){
    '<h3>Kurz erklärt</h3><dl class="glossary">'+[
     ['Google-Zeitachse','Der Standortverlauf, den Google auf deinem Handy aufzeichnet. Du exportierst ihn in der Google-Maps-App oder über Google Takeout.'],
     ['GPX','Ein übliches Dateiformat für Wege. Fast jede Wander-, Rad- oder Sportuhr-App kann es lesen und schreiben.'],
-    ['Auf diesem Gerät','Importe liegen nur in diesem Browser. Niemand sonst sieht sie. Löschst du die Websitedaten, sind sie weg.'],
+    ['Im Webkonto','Importe liegen in deinem Webkonto auf dem LH2GPX-Server. Nur du siehst sie, auf jedem Gerät, nachdem du dich angemeldet hast.'],
     ['Webkonto','Dein Online-Speicher bei LH2GPX. Nur was du ausdrücklich hochlädst, liegt dort. Dafür ist es auf allen Geräten da.'],
     ['Sicherung','Eine verschlüsselte Datei mit deiner ganzen Sammlung. Bewahre sie gut auf, damit du alles wiederherstellen kannst.'],
     ['Privatzone','Ein Kreis um einen privaten Ort. Wege darin werden beim Teilen und Exportieren ausgeblendet.'],

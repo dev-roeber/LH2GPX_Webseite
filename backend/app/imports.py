@@ -97,7 +97,10 @@ def upload_routes(connect, account, guard):
         async with await connect() as db:
             await account(request, db)
             size, received, state, total = await lookup(db,job)
-        return dict(size=size,received=received,state=state,points=total)
+            events, skipped, error, source = await (await db.execute(
+                "SELECT events,skipped,error,source FROM web1.imports WHERE id=%s",(job,))).fetchone()
+        return dict(size=size,received=received,state=state,points=total,events=events,
+                    skipped=skipped,error=error,source=source)
 
     @router.post("/imports/{job}/commit")
     async def commit(job: UUID, request: Request):
@@ -107,7 +110,8 @@ def upload_routes(connect, account, guard):
             size, _, state, total = await lookup(db,job,True)
             if state != "preview":
                 raise HTTPException(409)
-            delta = total*256-size
+            events = (await (await db.execute("SELECT events FROM web1.imports WHERE id=%s",(job,))).fetchone())[0]
+            delta = (total+events)*256-size
             if delta>0 and not (await (await db.execute("SELECT web1.reserve(%s)",(delta,))).fetchone())[0]:
                 raise HTTPException(413)
             await db.execute("SET LOCAL statement_timeout='120s'")
@@ -115,7 +119,10 @@ def upload_routes(connect, account, guard):
             await db.execute("INSERT INTO web1.segments SELECT DISTINCT user_id,id,segment FROM web1.preview WHERE id=%s", (job,))
             await db.execute("""INSERT INTO web1.points
                 SELECT user_id,id,segment,seq,recorded_at,position,altitude,estimate,dem_source FROM web1.preview WHERE id=%s""",(job,))
+            await db.execute("""INSERT INTO web1.events(user_id,track_id,seq,kind,started,ended,position,finish,name,mode,metres)
+                SELECT user_id,id,seq,kind,started,ended,position,finish,name,mode,metres FROM web1.preview_events WHERE id=%s""",(job,))
             await db.execute("DELETE FROM web1.preview WHERE id=%s",(job,))
+            await db.execute("DELETE FROM web1.preview_events WHERE id=%s",(job,))
             await db.execute("SELECT web1.settle_import(%s)",(job,))
         return {"track":job}
     return router

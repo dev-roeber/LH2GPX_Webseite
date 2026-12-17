@@ -55,7 +55,7 @@ function atlasDialog(){
  $('#atlasSpin').onclick=e=>{spin=!spin;e.currentTarget.setAttribute('aria-pressed',String(spin));if(spin&&!raf){last=0;raf=requestAnimationFrame(tick)}}
  $('#atlasIn').onclick=()=>change(0,0,1.2);$('#atlasOut').onclick=()=>change(0,0,.83)
  $('#atlasReset').onclick=()=>{x=-focus[1]*rad;y=focus[0]*rad;zoom=1;draw()}
- info.textContent=(records.length?'Lokale Sammlung':'Beispieldaten')+' · '+num(points,0)+' Liniensegmente · '+num(dots.length/3,0)+' Aufenthalte · vereinfachte Geometrie'
+ info.textContent=(records.length?'Webkonto':'Beispieldaten')+' · '+num(points,0)+' Liniensegmente · '+num(dots.length/3,0)+' Aufenthalte · vereinfachte Geometrie'
  draw()
 }
 

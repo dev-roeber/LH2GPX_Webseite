@@ -251,6 +251,63 @@ def test_gpx_controls(client, monkeypatch):
 
 
 @pytest.mark.skipif(not os.getenv("WEB1_TEST_DB"), reason="requires disposable PostGIS")
+def test_import_events_and_reasons(client, monkeypatch):
+    from pathlib import Path
+    import psycopg
+    from app.worker import process
+    async def verify(token, since):
+        return "password", "events", os.urandom(32)
+    monkeypatch.setattr(accounts, "identity", verify)
+    client.headers.update({"Origin": accounts.ORIGIN, "X-Web1":"1","Tus-Resumable":"1.0.0"})
+    client.post("/api/v1/auth/challenge")
+    assert client.post("/api/v1/auth/link", json={"confirm":True}).status_code == 200
+    def run(data):
+        job = client.post("/api/v1/uploads", headers={"Upload-Length":str(len(data))}).json()["id"]
+        assert client.patch("/api/v1/uploads/"+job, content=data, headers={
+            "Content-Type":"application/offset+octet-stream","Upload-Offset":"0"}).status_code == 204
+        with psycopg.connect(host=os.environ["WEB1_HOST"],dbname="web1",user="web1_api",
+                             password=Path(os.environ["WEB1_PASSWORD"]).read_text().strip(),autocommit=True) as db:
+            assert process(db)
+        return job, client.get("/api/v1/imports/"+job+"/status").json()
+    _, info = run(b"not a location file")
+    assert info["state"] == "failed" and info["error"] == "format"
+    data = b'''{"semanticSegments":[
+      {"startTime":"2021-05-01T08:00:00Z","endTime":"2021-05-01T09:00:00Z",
+       "visit":{"topCandidate":{"semanticType":"HOME","placeLocation":{"latLng":"53.1\xc2\xb0, 8.2\xc2\xb0"}}}},
+      {"startTime":"2021-05-01T09:00:00Z","endTime":"2021-05-01T09:20:00Z",
+       "activity":{"start":{"latLng":"53.1\xc2\xb0, 8.2\xc2\xb0"},"end":{"latLng":"53.11\xc2\xb0, 8.21\xc2\xb0"},
+       "distanceMeters":1400,"topCandidate":{"type":"WALKING"}}},
+      {"startTime":"2021-05-01T09:00:00Z","endTime":"2021-05-01T09:20:00Z","timelinePath":[
+       {"point":"53.1\xc2\xb0, 8.2\xc2\xb0","time":"2021-05-01T09:00:00Z"},
+       {"point":"53.105\xc2\xb0, 8.205\xc2\xb0","time":"2021-05-01T09:01:00Z"},
+       {"point":"53.11\xc2\xb0, 8.21\xc2\xb0","time":"2021-05-01T09:02:00Z"},
+       {"point":"91\xc2\xb0, 8.21\xc2\xb0","time":"2021-05-01T09:03:00Z"}]}]}''' + b" "*70000
+    job, info = run(data)
+    assert (info["state"], info["points"], info["events"], info["skipped"], info["source"]) == ("preview", 3, 2, 1, "google")
+    assert client.post("/api/v1/imports/"+job+"/commit").status_code == 200
+    assert client.get("/api/v1/records").json() == [[2021, 3, 2]]
+    year = client.get("/api/v1/records/2021").json()
+    (track,) = year["tracks"]
+    assert track[0] == job and track[2:4] == [0, 2] and track[8] == 3 and track[9] == "google"
+    assert 1000 < track[6] < 2000 and len(track[10]) == 3
+    assert [e[2] for e in year["events"]] == ["visit", "activity"] and year["events"][1][10] == "WALKING"
+    full = client.get(f"/api/v1/tracks/{job}/points?segment=0&first=0&last=2").json()
+    assert len(full) == 3 and full[0][:2] == [53.1, 8.2]
+    assert client.get("/api/v1/tracks").json()[0][2] == 3
+    rows = client.get("/api/v1/imports").json()
+    assert any(r[0] == job and r[5] == 2 for r in rows) and any(r[6] == "format" for r in rows)
+    zone = client.post("/api/v1/privacy", json={"lat":53.1,"lon":8.2,"radius":100}).json()["id"]
+    year = client.get("/api/v1/records/2021").json()
+    assert year["events"] == [] and track[8] > year["tracks"][0][8]
+    assert client.delete("/api/v1/privacy/"+zone).status_code == 200
+    used = client.get("/api/v1/auth/me").json()["used"]
+    assert used == 5*256+19  # the failed upload keeps its reservation until removed
+    assert client.delete("/api/v1/imports/"+job, headers={"X-Confirm-Delete":job}).status_code == 204
+    assert client.get("/api/v1/auth/me").json()["used"] == 19
+    assert client.get("/api/v1/records").json() == []
+
+
+@pytest.mark.skipif(not os.getenv("WEB1_TEST_DB"), reason="requires disposable PostGIS")
 def test_shares(client, monkeypatch):
     from pathlib import Path
     import psycopg

@@ -38,7 +38,7 @@ function makeDemo(){
 makeDemo()
 const current=()=>records.length?records:demo
 async function recompute(){days=await cachedDays(current());if(!days.some(d=>d.day===selectedDay))selectedDay=days[0]?.day}
-async function reload(keepHeight=false){if(keepHeight!==true)heightView.clear();records=(await readAll('routes')).map(r=>heightView.get(r.id)||r);log=await get('history')||[];selected=null;scope=null;page=0;await recompute();render()}
+async function reload(keepHeight=false){if(keepHeight!==true)heightView.clear();records=(await Cloud.records().catch(e=>{say(e.message);return []})).map(r=>heightView.get(r.id)||r);log=await get('history')||[];selected=null;scope=null;page=0;await recompute();render()}
 const ll=p=>[p[1],p[0]],emptyFC={type:'FeatureCollection',features:[]},trackIndex=new Map()
 let viewSet=false,popup=null,liveParts=[],tileFail=false
 maplibregl.setWorkerUrl(new URL('maplibre-gl-csp-worker.js',location.href).href)
@@ -170,7 +170,7 @@ function wire(el){el.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>det
 function numbers(ds){return '<div class="numbers">'+[[dist(sum(ds,'m')),'Strecke'],[ds.some(d=>d.ele!==false)?num(sum(ds,'up'),0)+' m':'–','Aufstieg'],[ds.length,ds.length===1?'Tag':'Tage'],[sum(ds,'visits'),'Aufenthalte']].map(([n,k])=>'<div><strong>'+n+'</strong><small>'+k+'</small></div>').join('')+'</div>'}
 function side(){
  const ds=scope?days.filter(d=>d.day===scope):period(),shownItems=active.filter(r=>!tiny(r)),hidden=active.length-shownItems.length
- $('#side').innerHTML=(!records.length?'<div class="hero"><div class="relief"><canvas data-scene="side" aria-hidden="true"></canvas></div><span class="tag">Beispieldaten</span><h2>Deine Wege.<br>In 3D.</h2><p>Lade deine Google-Zeitachse oder eine GPX-Datei. Sie bleibt im Browser.</p><button class="primary" data-action="import">Daten importieren</button></div>':'<div class="tag">Lokale Sammlung</div><h2>'+(scope?date(scope):'Meine Wege')+'</h2>'+(scope?'':periodBar())+'<p>'+(scope?'Ausgewählter Tag':periodNote(ds))+'</p><div class="relief-card"><div class="relief"><canvas data-scene="side" aria-hidden="true"></canvas></div><div class="caption"><b data-scene-name></b><span>'+icon('cube')+'3D · ziehen</span></div></div>')+
+ $('#side').innerHTML=(!records.length?'<div class="hero"><div class="relief"><canvas data-scene="side" aria-hidden="true"></canvas></div><span class="tag">Beispieldaten</span><h2>Deine Wege.<br>In 3D.</h2><p>Melde dich an und lade deine Google-Zeitachse oder GPX-Datei in dein Webkonto.</p><button class="primary" data-action="import">Daten importieren</button></div>':'<div class="tag">Webkonto</div><h2>'+(scope?date(scope):'Meine Wege')+'</h2>'+(scope?'':periodBar())+'<p>'+(scope?'Ausgewählter Tag':periodNote(ds))+'</p><div class="relief-card"><div class="relief"><canvas data-scene="side" aria-hidden="true"></canvas></div><div class="caption"><b data-scene-name></b><span>'+icon('cube')+'3D · ziehen</span></div></div>')+
  (scope?'<button id="unscope" class="full">Alle Tage auf der Karte</button>':'')+numbers(ds)+
  (records.length&&!cfg.online?'<button class="full" id="tiles">Hintergrundkarte wählen</button>':'')+
  '<div class="row spread"><h3>Wege & Orte</h3><button class="mini" id="mapFilters">Filter</button><button class="mini" id="exportMap">GPX</button></div><div class="list">'+(shownItems.length?list(shownItems.slice(0,visibleCount)):'<p class="empty">Keine Einträge in diesem Zeitraum.</p>')+'</div>'+(shownItems.length>visibleCount?'<button id="loadMore" class="full">Weitere '+Math.min(50,shownItems.length-visibleCount)+' anzeigen'+(shownItems.length-visibleCount>50?' · noch '+(shownItems.length-visibleCount):'')+'</button>':'')+(hidden?'<small class="hint">'+hidden+' Zeitachsenpfade unter 20 m ausgeblendet (auf der Karte sichtbar).</small>':'')+
@@ -188,6 +188,7 @@ function detail(r){
  const p=r.pts[0]
  show('Details','<div class="tag">'+date(r.day)+' · '+esc(r.source)+'</div><h2>'+esc(label(r))+'</h2><p>'+clock(r.start)+' – '+clock(r.end)+'</p><p>'+dist(r.m)+' · '+num(r.count||r.pts.length)+' Punkte · '+num(r.up,0)+' m Aufstieg</p><p>'+p[0].toFixed(5)+', '+p[1].toFixed(5)+'</p>'+(r.kind==='activity'?'<p>Gestrichelte Verbindung aus Aktivitätsdaten. Kein GPS-Track.</p>':'')+'<div class="row wrap"><button id="focus" class="primary">Auf Karte</button><button id="single">GPX prüfen</button>'+(records.length?'<button id="zone">Privatzone hier</button><button id="remove" class="danger">Entfernen</button>':'')+'</div>')
  $('#focus').onclick=()=>{close();pick(r)}
+ if(r.cloud)$('#remove')?.remove()
  $('#single').onclick=()=>exportDialog([r])
  if($('#zone'))$('#zone').onclick=()=>zoneForm(p)
  if($('#remove'))$('#remove').onclick=async()=>{if(confirm(r.originalId?'Den ganzen Weg löschen? Das betrifft auch Abschnitte an anderen Tagen.':'Diesen Eintrag lokal löschen?')){await tx(['routes','geometry'],true,o=>{o('routes').delete(r.originalId||r.id);o('geometry').delete(r.originalId||r.id)});close();await reload()}}
