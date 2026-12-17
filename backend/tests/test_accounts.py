@@ -91,3 +91,18 @@ def test_import(client, monkeypatch):
     assert client.get("/api/v1/imports/"+new+"/status").status_code == 404
     assert client.get(job+"/status").json()["state"] == "done"
     assert client.get("/api/v1/auth/me").json()["used"] == used
+    path = "/api/v1/tracks/"+res.json()["id"]+"/analysis"
+    circle = {"lat":1,"lon":2,"radius":100}
+    assert client.post(path,json={"area":circle}).json()["segments"] == 1
+    zone = client.post("/api/v1/privacy",json=circle).json()["id"]
+    assert client.post(path,json={}).json()["segments"] == 0
+    assert client.delete("/api/v1/privacy/"+zone).status_code==200
+    with psycopg.connect(host=os.environ["WEB1_HOST"],dbname="web1",user="web1_api",
+                          password=Path(os.environ["WEB1_PASSWORD"]).read_text().strip()) as db:
+        db.execute("SELECT set_config('web1.user_id',%s,true)",(str(claim[0]),))
+        db.execute("""INSERT INTO web1.points
+            SELECT user_id,track_id,segment_no,100,recorded_at+interval '60 seconds',
+            ST_Point(2.01,1,4326),NULL FROM web1.points""")
+    assert client.post(path,json={}).json()["days"]["2020-01-01"]["metres"] > 1000
+    client.post("/api/v1/privacy",json={**circle,"lon":2.005})
+    assert client.post(path,json={}).json()["days"] == {}

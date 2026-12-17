@@ -309,7 +309,7 @@ Aktueller Stand siehe WEB1.md; keine Teilfunktion des Ziel-Backends gilt durch d
 | 2 | Datenbank und Geodaten | PostgreSQL, PostGIS, Schema, Indizes, Migrationen | Intern produktiv |
 | 3 | Konten und Gastmodus | Benutzertrennung, Sitzungen, Speicherlimits, Gastlöschung, Berechtigungen, Geräte-Kopplung und Auth-Grundlage | In Entwicklung |
 | 4 | Upload- und Importengine | Streaming, Wiederaufnahme, Warteschlange, Parser, Vorschau, Deduplizierung | In Entwicklung |
-| 5 | Datenverarbeitung | Segmentierung, Aufenthalte, Tagesgrenzen, Qualitätsprüfung | Geplant |
+| 5 | Datenverarbeitung | Segmentierung, Aufenthalte, Tagesgrenzen, Qualitätsprüfung | In Entwicklung |
 | 6 | Serverseitige Kartenengine | Vector Tiles, Zoomstufen, Heatmaps, Trackgeometrien, 2D-Fallback | Geplant |
 | 7 | 3D, Gelände und Wetter | Höhenprofile, Terrain, Wetter, Datenaufbereitung | Geplant |
 | 8 | Statistik und Auswertung | Tages-/Monats-/Jahresberichte, Filter, Wrapped | Geplant |

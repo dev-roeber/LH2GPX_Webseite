@@ -1,5 +1,9 @@
 # Änderungen
 
+## P5 in Entwicklung
+
+GPS-Auswertung und Privatzonen. Details in docs/WEB1.md.
+
 ## P4 intern produktiver Teilstand
 
 Uploadjournal, Vorschau, Import-Worker und Gastanalyse. Keine öffentliche Bereitstellung.

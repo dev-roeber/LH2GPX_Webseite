@@ -166,6 +166,8 @@ def routes(app):
     app.include_router(router)
     from .imports import upload_routes
     app.include_router(upload_routes(connect, account, guard))
+    from .geo import geo_routes
+    app.include_router(geo_routes(connect, account, guard))
 
 
 async def cleanup(app):
