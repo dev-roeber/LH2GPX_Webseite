@@ -81,3 +81,13 @@ def test_import(client, monkeypatch):
     assert client.get(job+"/status").json()["points"] == 1
     assert client.post(job+"/commit").status_code==200
     assert client.post(job+"/commit").status_code==409
+    used = client.get("/api/v1/auth/me").json()["used"]
+    new = client.post("/api/v1/uploads", headers={"Upload-Length":"1024"}).json()["id"]
+    with psycopg.connect(host=os.environ["WEB1_HOST"],dbname="web1",user="web1_api",
+                          password=Path(os.environ["WEB1_PASSWORD"]).read_text().strip()) as db:
+        db.execute("SELECT set_config('web1.user_id',%s,true)",(str(claim[0]),))
+        db.execute("UPDATE web1.imports SET touched=now()-interval '8 days'")
+        db.execute("SELECT web1.expire_uploads()")
+    assert client.get("/api/v1/imports/"+new+"/status").status_code == 404
+    assert client.get(job+"/status").json()["state"] == "done"
+    assert client.get("/api/v1/auth/me").json()["used"] == used

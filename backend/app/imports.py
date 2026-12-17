@@ -76,7 +76,7 @@ def upload_routes(connect, account, guard):
             if (await lookup(db, job, True))[1:3] != (offset,"upload"):
                 raise HTTPException(409)
             await db.execute("INSERT INTO web1.chunks VALUES(%s,%s,%s,%s)", (uid,job,offset,content))
-            await db.execute("UPDATE web1.imports SET received=%s,state=%s WHERE id=%s",
+            await db.execute("UPDATE web1.imports SET touched=now(),received=%s,state=%s WHERE id=%s",
                              (end,"queued" if end==size else "upload",job))
         return Response(status_code=204, headers={"Upload-Offset":str(end),"Tus-Resumable":TUS})
 
@@ -107,9 +107,9 @@ def upload_routes(connect, account, guard):
             if delta>0 and not (await (await db.execute("SELECT web1.reserve(%s)",(delta,))).fetchone())[0]:
                 raise HTTPException(413)
             await db.execute("INSERT INTO web1.tracks VALUES(%s,%s)", (uid,job))
-            await db.execute("INSERT INTO web1.segments VALUES(%s,%s,0)", (uid,job))
+            await db.execute("INSERT INTO web1.segments SELECT DISTINCT user_id,id,segment FROM web1.preview WHERE id=%s", (job,))
             await db.execute("""INSERT INTO web1.points
-                SELECT user_id,id,0,seq,recorded_at,position,NULL FROM web1.preview WHERE id=%s""",(job,))
+                SELECT user_id,id,segment,seq,recorded_at,position,altitude FROM web1.preview WHERE id=%s""",(job,))
             await db.execute("DELETE FROM web1.preview WHERE id=%s",(job,))
             await db.execute("UPDATE web1.imports SET state='done' WHERE id=%s",(job,))
         return {"track":job}

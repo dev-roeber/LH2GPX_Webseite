@@ -1,6 +1,6 @@
 # Änderungen
 
-## P4 in Entwicklung
+## P4 intern produktiver Teilstand
 
 Uploadjournal, Vorschau, Import-Worker und Gastanalyse. Keine öffentliche Bereitstellung.
 
