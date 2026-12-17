@@ -104,7 +104,7 @@
     if(!map.getSource('dem3dh'))map.addSource('dem3dh',{...demSource,attribution:undefined})
     if(!map.getLayer('hill3d'))map.addLayer({id:'hill3d',type:'hillshade',source:'dem3dh',paint:{'hillshade-exaggeration':.45,'hillshade-shadow-color':'#0b2014','hillshade-highlight-color':'#fff8e8','hillshade-accent-color':'#2f5a3b'}},'trk-halo')
     try{map.setTerrain({source:'dem3d',exaggeration:1.35})}catch(e){console.warn(e)}
-   }else say('3D-Neigung aktiv. Für echtes Gelände eine Online-Karte wählen (lädt Höhenkacheln von Amazon S3).')
+   }else say('Die Karte ist geneigt. Für echtes Gelände wähle eine Online-Karte. Sie lädt Höhen von Amazon S3.')
    try{map.setSky({'sky-color':dark()?'#0c1a24':'#9cc8e8','horizon-color':dark()?'#24413a':'#e8efe6','fog-color':dark()?'#0f1611':'#f6f1e6','sky-horizon-blend':.6,'horizon-fog-blend':.6,'fog-ground-blend':.4})}catch{}
    map.easeTo({pitch:62,bearing:map.getBearing()||-18,duration:anim?1600:0,easing:t=>1-Math.pow(1-t,3)})
   }else{
@@ -132,7 +132,7 @@
  const featureNames={member:'Mitglied',pro:'Pro',admin:'Verwaltung'}
  function accountDialog(){
   const u=LH2GPX.user
-  show('Dein Konto','<div class="stack"><div class="row"><span class="avatar" aria-hidden="true">'+esc((u.user||'?')[0].toUpperCase())+'</span><span class="grow"><b>'+esc(u.user)+'</b><small class="muted" style="display:block">Angemeldet über '+esc({password:'E-Mail und Passwort',google:'Google',apple:'Apple'}[u.via]||u.via)+'</small></span></div><h3>Freigeschaltet</h3><div class="row wrap">'+(u.features.length?u.features.map(f=>'<span class="chip">'+esc(featureNames[f]||f)+'</span>').join(''):'<small>Keine zusätzlichen Funktionen.</small>')+'</div><p>Deine Standortdaten bleiben in diesem Browser. Das Konto schaltet nur Funktionen frei.</p><button id="logout" class="danger">Abmelden</button></div>')
+  show('Dein Konto','<div class="stack"><div class="row"><span class="avatar" aria-hidden="true">'+esc((u.user||'?')[0].toUpperCase())+'</span><span class="grow"><b>'+esc(u.user)+'</b><small class="muted" style="display:block">Angemeldet über '+esc({password:'E-Mail und Passwort',google:'Google',apple:'Apple'}[u.via]||u.via)+'</small></span></div><h3>Freigeschaltet</h3><div class="row wrap">'+(u.features.length?u.features.map(f=>'<span class="chip">'+esc(featureNames[f]||f)+'</span>').join(''):'<small>Keine zusätzlichen Funktionen.</small>')+'</div><p>Deine bisherigen Wege bleiben im Browser. Standorte aus der App werden nur mit deiner Freigabe im Konto gespeichert.</p><button id="logout" class="danger">Abmelden</button></div>')
   $('#logout').onclick=async()=>{try{
    await MyData.logout().catch(e=>{if(e!==404)throw e})
    if(!(await fetch('auth/logout',{method:'POST',credentials:'same-origin'})).ok)throw Error()

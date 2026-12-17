@@ -27,7 +27,7 @@ const server=createServer(async(req,res)=>{
   const png=page.waitForEvent('download');await page.locator('#storyImage').click();assert.match((await png).suggestedFilename(),/\.png$/)
   await page.locator('nav a[href="#mehr"]').click()
   assert.equal(await page.locator('#mdCount').innerText(),'0')
-  await page.getByText(/Serverbelegung derzeit nicht abrufbar/).waitFor()
+  await page.getByText(/Wir können deinen Speicher/).waitFor()
   await page.evaluate(()=>{
    const real=window.fetch
    window.fetch=(url,opts)=>url==='/api/v1/auth/me'&&opts.cache==='no-store'?Promise.resolve(Response.json({plan:'free',devices:[1],device_limit:3,quota:1073741824,used:268435456})):real(url,opts)
@@ -88,7 +88,11 @@ const server=createServer(async(req,res)=>{
   assert.equal(await pair.evaluate(()=>!!window.linked),false)
   await pair.getByText('Webkonto verknüpfen',{exact:true}).click()
   await pair.getByText('Testgerät bestätigen').click()
-  await pair.getByText('Testgerät · Tracking aus').waitFor()
+  await pair.getByText('Testgerät · Empfang aus').waitFor()
+  await pair.getByText('Noch kein Standort angekommen.').waitFor()
+  await pair.getByText('Empfang erlauben',{exact:true}).click()
+  await pair.getByText('Ja, Empfang erlauben').waitFor()
+  await pair.locator('#mdPair').getByText('Abbrechen').click()
   await pair.getByText('Gerät entfernen').click()
   await pair.getByText('0 von 3 Geräten gekoppelt').waitFor()
   await pair.close()
@@ -121,7 +125,7 @@ const server=createServer(async(req,res)=>{
   if(await page.evaluate(()=>!!navigator.locks)){
    await page.evaluate(()=>{window.releaseTestLock=null;return new Promise(ok=>navigator.locks.request('lh2gpx-import',()=>new Promise(release=>{window.releaseTestLock=release;ok()})))})
    await page.locator('#merge').click()
-   await page.waitForFunction(()=>document.querySelector('.commit-status').textContent.includes('anderer Tab'))
+   await page.waitForFunction(()=>document.querySelector('.commit-status').textContent.includes('anderen Tab'))
    assert.equal(await page.evaluate(async()=>!!await get('job','journal')),true)
    await page.evaluate(()=>window.releaseTestLock())
   }
@@ -176,7 +180,7 @@ const server=createServer(async(req,res)=>{
   await page.locator('#live').click();await page.locator('[data-src="tracker"]').click()
   await page.waitForFunction(()=>window.stream?.url==='/api/v1/live/stream')
   await page.evaluate(()=>window.stream.send(null))
-  await page.getByText(/Noch keine Position verfügbar/).waitFor()
+  await page.getByText(/Noch kein Standort da/).waitFor()
   await page.evaluate(()=>{
    window.stream.send([new Date().toISOString(),51,9,null,null])
    window.stream.send([new Date().toISOString(),52,10,null,null])
@@ -221,7 +225,7 @@ const server=createServer(async(req,res)=>{
   await page.locator('#backup').click();await page.locator('#backupPass').fill('browser-test-passphrase')
   await page.locator('#backupFile').setInputFiles(path);await page.locator('#backupRestore').click();await page.waitForFunction(()=>!document.querySelector('#modal').open)
   assert.equal(await page.evaluate(async()=>(await keys('gallery')).length),1)
-  await page.reload();await page.waitForFunction(()=>records.length===1);if(page.url().endsWith('#mehr'))await page.getByText(/Serverbelegung derzeit nicht abrufbar/).waitFor();assert.equal(await page.locator('html').getAttribute('data-theme'),'dark')
+  await page.reload();await page.waitForFunction(()=>records.length===1);if(page.url().endsWith('#mehr'))await page.getByText(/Wir können deinen Speicher/).waitFor();assert.equal(await page.locator('html').getAttribute('data-theme'),'dark')
   await page.goto(url+'/tour.html#tour');await page.locator('#trailname').waitFor()
   await page.waitForFunction(()=>document.querySelector('#trailname').textContent.length>0)
   if(!isWebKit)await page.waitForFunction(()=>document.querySelector('.viewport').dataset.renderer==='webgl')
@@ -230,7 +234,7 @@ const server=createServer(async(req,res)=>{
   await page.locator('#gpx').setInputFiles({name:'route.gpx',mimeType:'application/gpx+xml',buffer:Buffer.from(xml)})
   await page.waitForFunction(()=>document.querySelector('#result').textContent.includes('Punkte eingelesen'))
   await page.goto(url+'/entdecken.html#tour');await page.waitForURL('**/tour.html#tour')
-  await page.goto(url+'/entdecken.html#faq');await page.waitForURL('**/#mehr');await page.getByText(/Serverbelegung derzeit nicht abrufbar/).waitFor()
+  await page.goto(url+'/entdecken.html#faq');await page.waitForURL('**/#mehr');await page.getByText(/Wir können deinen Speicher/).waitFor()
   await page.goto(url);await page.locator('#side').waitFor()
   await page.evaluate(()=>{
    const t=Date.UTC(2026,1,1,6)

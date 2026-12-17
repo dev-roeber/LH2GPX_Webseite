@@ -56,7 +56,7 @@ function session(increment){
   else{gpsLon+=Engine.wrap(p[1]-gpsLon);gpsLine.push([gpsLon,p[0]])}
  }
  drawLive();b.innerHTML='<button id="signal">'+(watch==null?'Pausiert':document.hidden?'Unterbrochen':auto?'Auto-Pause':'GPS')+' · '+draft.n+'</button><button id="pause">'+(watch==null?'Fortsetzen':'Pause')+'</button><button id="finish">Sichern</button><button id="dropGPS" aria-label="Aufnahme verwerfen">×</button>'
- $('#signal').onclick=()=>show('GPS-Journal',facts([['Punkte',draft.n],['Abschnitte',draft.segs.length],['Verworfen',draft.skips],['Tabwechsel',draft.breaks],['Genauigkeit',draft.accuracy!=null?'± '+num(draft.accuracy)+' m':'–'],['Display aktiv',wake&&!wake.released?'Ja':'Nicht zugesichert']])+'<p>'+esc(draft.status||'Warte auf GPS')+'</p><p>Ab 80 m Ungenauigkeit, bei veralteten Messungen oder Sprüngen wird gefiltert. Unterbrechungen erzeugen einen neuen Abschnitt. Bildschirm an und App sichtbar lassen.</p>')
+ $('#signal').onclick=()=>show('GPS-Journal',facts([['Punkte',draft.n],['Abschnitte',draft.segs.length],['Verworfen',draft.skips],['Tabwechsel',draft.breaks],['Genauigkeit',draft.accuracy!=null?'± '+num(draft.accuracy)+' m':'–'],['Display aktiv',wake&&!wake.released?'Ja':'Nicht zugesichert']])+'<p>'+esc(draft.status||'Warte auf GPS')+'</p><p>Lass die Seite geöffnet und den Bildschirm an. Wir überspringen alte Messungen, große Sprünge und Punkte mit mindestens 80 m Ungenauigkeit. Nach einer Pause beginnt ein neuer Abschnitt.</p>')
  $('#pause').onclick=()=>watch==null?startWatch():pauseGPS()
  $('#finish').onclick=()=>finishGPS(false)
  $('#dropGPS').onclick=()=>{if(confirm('Aufnahme verwerfen?'))finishGPS(true)}
