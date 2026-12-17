@@ -120,3 +120,6 @@ Der Knopf „Live“ auf der Karte zeigt die neuesten Standort-Updates. Quellen 
 - **Simulation**: bewegter Punkt entlang der Beispielroute.
 
 Unter **Meine Daten → Speicher** stehen persönliche Serverbelegung, Restkontingent, Tarif und Geräteplätze aus GET /api/v1/auth/me. Browserdaten sind Schätzungen pro Website. Die Aufschlüsselung hängt vom Browser ab. Das Löschen der lokalen Sammlung betrifft keine Serverdaten.
+
+## Webkonto
+Unter Meine Daten kannst du Dateien einzeln hochladen, prüfen und speichern. Dort kannst du auch Kontodaten herunterladen oder löschen. Siehe [Betrieb und Tests](docs/WEB1.md).

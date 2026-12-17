@@ -1,0 +1,10 @@
+[Unit]
+Description=Encrypted LH2GPX Web 1 backup
+After=lh2gpx-web1-db.service
+[Service]
+Type=oneshot
+ExecStart=/bin/bash %h/.config/lh2gpx-web1/backup.sh
+Nice=15
+UMask=0077
+MemoryMax=512M
+CPUQuota=50%
