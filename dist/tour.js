@@ -1,309 +1,208 @@
+'use strict'
+/* LH2GPX · 3D-Streckenlabor. Nutzt dieselbe Engine (Scene3D) wie alle 3D-Ansichten der Seite.
+   Eigene Strecken: aus der Karte („3D“ im Player) oder als GPX-Datei; Gelände aus echten Höhenkacheln,
+   wenn erlaubt (Einstellung „Echtes Gelände in 3D-Ansichten“). Beispieltouren: fiktives Alpengelände. */
 ;(()=>{
-const canvas=$('#relief'),ctx=canvas.getContext('2d'),view=$('.viewport'),cache=document.createElement('canvas'),base=cache.getContext('2d'),graph=$('#profile'),gc=graph.getContext('2d')
-const {sin,cos,hypot,floor,max,min,exp,abs,round,PI}=Math, clamp=(n,a,b)=>max(a,min(n,b)),fmt=n=>n.toFixed(1).replace('.',',')
-let seed=9753,meshRevision=0,gpu=null
-try{gpu=createTerrainGPU()}catch{}
+const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)]
+const P={map:'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17',calendar:'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M8 15h2m4 0h2',chart:'M3 21v-8h4v8zM10 21V8h4v13zM17 21V3h4v18Z',more:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM7 12h.6m4 0h.6m4 0h.6',cube:'M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5M12 12v10',globe:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',sun:'M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',moon:'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z',auto:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 3v18',dusk:'M3 18h18M6 14a6 6 0 0 1 12 0M12 4v3M4.2 8.2l2 2M19.8 8.2l-2 2',layers:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',fit:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',plus:'M4 12h16M12 4v16',minus:'M5 12h14',reset:'M4 4v6h6M4 10a8 8 0 1 1 1 7',mountain:'M2 20 9 7l4 6 3-4 6 11ZM7.5 11l1.5 1.5L11 10',play:'M6 3v18l15-9Z',pause:'M7 4v16m10-16v16',target:'M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM12 1v5m0 12h0v5M1 12h5m12 0h5',close:'M5 5l14 14M5 19 19 5',cloud:'M7 18h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 7 18Z'}
+const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+P[k]+'"/></svg>'
+all('[data-icon]').forEach(b=>b.insertAdjacentHTML('afterbegin',icon(b.dataset.icon)))
+const {sin,cos,hypot,floor,max,min,abs,round,PI}=Math,clamp=(n,a,b)=>max(a,min(n,b))
+const fmt=(n,d=1)=>n.toLocaleString('de-DE',{maximumFractionDigits:d,minimumFractionDigits:d?1:0})
+const root=document.documentElement,still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/* ---------- Design wie die Hauptseite ---------- */
+const themes=['system','light','dark'],tIcons={system:'auto',light:'sun',dark:'moon'}
+let theme=localStorage.getItem('lh2gpx-theme')||'system'
+function paintTheme(){root.dataset.theme=theme;$('#themeToggle').innerHTML=icon(tIcons[theme]);$('#themeToggle').title='Design: '+{system:'System',light:'Hell',dark:'Dunkel'}[theme]+' · wechseln'}
+$('#themeToggle').onclick=()=>{theme=themes[(themes.indexOf(theme)+1)%3];try{localStorage.setItem('lh2gpx-theme',theme)}catch{}paintTheme()}
+paintTheme()
+const nav=$('nav'),ink=$('.nav-ink')
+function moveInk(){const a=$('nav a.active');if(!a)return;const n=nav.getBoundingClientRect(),b=a.getBoundingClientRect();ink.style.width=b.width+'px';ink.style.transform='translateX('+(b.left-n.left)+'px)'}
+new ResizeObserver(moveInk).observe(nav)
+addEventListener('scroll',()=>root.classList.toggle('scrolled',scrollY>4),{passive:true})
+const allowDEM=()=>{try{return localStorage.getItem('lh2gpx-real-terrain')!=='0'&&navigator.onLine}catch{return false}}
+
+/* ---------- Fiktives Alpengelände für Beispieltouren ---------- */
+let seed=9753
 const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
-const N=384,H=new Float32Array(N*N),noise=Float32Array.from({length:65536},rand),colors=[0,1,2].map(()=>new Uint32Array(N*N))
-function sample(x,z){
- let i=floor(x),j=floor(z),a=x-i,b=z-j;a*=a*(3-2*a);b*=b*(3-2*b)
- const n=(p,q)=>noise[(p&255)+(q&255)*256]
- return (1-b)*((1-a)*n(i,j)+a*n(i+1,j))+b*((1-a)*n(i,j+1)+a*n(i+1,j+1))
-}
-const index=(x,z)=>clamp(round((x+1)*(N-1)/2),0,N-1)+N*clamp(round((z+1)*(N-1)/2),0,N-1)
-const pack=(r,g,b)=>0xff000000|clamp(r,0,255)|clamp(g,0,255)<<8|clamp(b,0,255)<<16
-function build(){
+const DN=256,noiseT=Float32Array.from({length:65536},rand)
+function smooth(x,z){let i=floor(x),j=floor(z),a=x-i,b=z-j;a*=a*(3-2*a);b*=b*(3-2*b);const n=(p,q)=>noiseT[(p&255)+(q&255)*256];return (1-b)*((1-a)*n(i,j)+a*n(i+1,j))+b*((1-a)*n(i,j+1)+a*n(i+1,j+1))}
+let demo=null
+function demoTerrain(){
+ if(demo)return demo
+ const H=new Float32Array(DN*DN);let hi=0
  for(let k=0;k<H.length;k++){
-  const x=k%N*2/(N-1)-1,z=floor(k/N)*2/(N-1)-1
-  const peak=(px,pz,size)=>max(0,1-hypot(x-px,z-pz)/size)
-  let ridge=max(.92*peak(.23,-.68,.78),.7*peak(-.52,-.72,.69),.65*peak(.8,-.35,.67),.45*peak(-.85,.04,.48),.32*peak(.82,.5,.5),.23*peak(-.64,.8,.44))
-  let m=0
-  for(let f=3;f<250;f*=2)m+=(.6-abs(sample(x*f+43,z*f+15)-.5)*2)*(.29/(f**.8))
-  let lake=hypot((x+.22+.05*sin(10*z))/.33,(z-.14)/.42)
-  H[k]=max(0,.082+ridge*(.8+1.3*m)+m*(.51+ridge)-.24*max(0,1-lake*.72))
+  const x=k%DN*2/(DN-1)-1,z=floor(k/DN)*2/(DN-1)-1,peak=(px,pz,s)=>max(0,1-hypot(x-px,z-pz)/s)
+  const ridge=max(.92*peak(.23,-.68,.78),.7*peak(-.52,-.72,.69),.65*peak(.8,-.35,.67),.45*peak(-.85,.04,.48),.32*peak(.82,.5,.5),.23*peak(-.64,.8,.44))
+  let m=0;for(let f=3;f<250;f*=2)m+=(.6-abs(smooth(x*f+43,z*f+15)-.5)*2)*(.29/(f**.8))
+  const lake=hypot((x+.22+.05*sin(10*z))/.33,(z-.14)/.42)
+  H[k]=max(0,.082+ridge*(.8+1.3*m)+m*(.51+ridge)-.24*max(0,1-lake*.72));hi=max(hi,H[k])
  }
- shade()
-}
-function shade(){
- meshRevision++
- for(let k=0;k<H.length;k++){
-  let h=H[k],dx=(H[k+1]||0)-(H[k-1]||0),dz=(H[k+N]||0)-(H[k-N]||0),g=hypot(dx,dz)*N/4,shine=(1-dx*133+dz*96)/hypot(1,g*1.6)
-  let v=clamp(.77+shine*.31+rand()*.12,.39,1.35),snow=h+rand()*.09-g*.04
-  let [r,b,c]=snow>.53?[232,241,233]:snow>.395||g>1.8?[158,154,136]:h>.24?[153,173,100]:h>.115?[60,121,82]:[99,155,94]
-  if(!h){v=.93+rand()*.09;r=31;b=165;c=171}
-  else if(h<.013){r=192;b=197;c=149}
-  r*=v;b*=v;c*=v
-  colors[0][k]=pack(r,b,c)
-  colors[1][k]=pack(r*1.16+24,b*.69+7,c*.49+28)
-  colors[2][k]=pack(r*.32+3,b*.47+6,c*.63+26)
- }
+ for(let k=0;k<H.length;k++)H[k]/=hi
+ demo={H,at:(x,z)=>H[clamp(round((x+1)*(DN-1)/2),0,DN-1)+DN*clamp(round((z+1)*(DN-1)/2),0,DN-1)]}
+ return demo
 }
 const tours=[
- ['Grünsee-Runde',12.4,642,[[-.24,.64],[-.48,.57],[-.63,.19],[-.57,-.19],[-.38,-.34],[-.05,-.27],[.22,-.12],[.37,.13],[.28,.39],[.03,.59],[-.24,.64]],['Start','Seeufer','Passhöhe','Ziel']],
- ['Am Gipfelgrat',8.6,935,[[-.68,.61],[-.61,.39],[-.72,.12],[-.57,-.21],[-.38,-.44],[-.22,-.48],[-.06,-.62],[.03,-.53],[.22,-.68]],['Hütte','Wald','Grat','Gipfel']],
- ['Durch das Tal',6.2,218,[[-.76,.7],[-.35,.73],[.05,.64],[.36,.41],[.58,.2],[.4,.03],[.56,-.1],[.71,-.25]],['Brücke','Wiese','Bach','Alm']]
+ ['Grünsee-Runde',12.4,642,[[-.24,.64],[-.48,.57],[-.63,.19],[-.57,-.19],[-.38,-.34],[-.05,-.27],[.22,-.12],[.37,.13],[.28,.39],[.03,.59],[-.24,.64]],['Start','Seeufer','Passhöhe','Ziel'],[0,.28,.61,1]],
+ ['Am Gipfelgrat',8.6,935,[[-.68,.61],[-.61,.39],[-.72,.12],[-.57,-.21],[-.38,-.44],[-.22,-.48],[-.06,-.62],[.03,-.53],[.22,-.68]],['Hütte','Wald','Grat','Gipfel'],[0,.3,.7,1]],
+ ['Durch das Tal',6.2,218,[[-.76,.7],[-.35,.73],[.05,.64],[.36,.41],[.58,.2],[.4,.03],[.56,-.1],[.71,-.25]],['Brücke','Wiese','Bach','Alm'],[0,.3,.65,1]]
 ]
-let points=[],distance=0,stops=[],pct=0,selected=0,sky=0,contours=false,angle=-.36,tilt=.56,zoom=1,spin=false,playing=false,rate=1,visible=false,raf=0,then=0,lastPaint=0,dirty=true,ready=false,w,h,scale,cx,cy
-const height=(x,z)=>H[index(x,z)]
-let local=null, follow=false,introStart=0
-const legend=$('#legend').textContent
+function demoPath(knots){const out=[]
+ for(let i=0;i<=500;i++){const q=i/500*(knots.length-1),k=min(knots.length-2,floor(q)),f=q-k
+  const [x,z]=[0,1].map(j=>knots[k][j]*(1-f)+knots[k+1][j]*f+.019*sin(i*.27+j*7)*sin(PI*f));out.push([x,z,null])}
+ return out}
+
+/* ---------- GPX ---------- */
 function parseGPX(xml){
  if(/<!DOCTYPE|<!ENTITY/i.test(xml))throw Error('Diese Datei enthält nicht unterstützte XML-Deklarationen.')
  const doc=new DOMParser().parseFromString(xml,'application/xml')
  if(doc.documentElement.localName!=='gpx'||doc.getElementsByTagName('parsererror').length)throw Error('Die Datei ist kein lesbares GPX-Dokument.')
- const segments=[...doc.getElementsByTagNameNS('*','trkseg')]
- if(!segments.length)segments.push(...doc.getElementsByTagNameNS('*','rte'))
- const raw=[];let total=0,ascent=0,lat0,lon0,x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity,lo=Infinity,hi=-Infinity
- const rad=PI/180,delta=a=>(a+540)%360-180
- for(const segment of segments){
-  let last=null
-  for(const p of segment.children){
+ const segs=[...doc.getElementsByTagNameNS('*','trkseg')];if(!segs.length)segs.push(...doc.getElementsByTagNameNS('*','rte'))
+ const pts=[],dist=[];let total=0,up=0,last=null,missing=false
+ const rad=PI/180
+ for(const seg of segs){let prev=null
+  for(const p of seg.children){
    if(!['rtept','trkpt'].includes(p.localName))continue
    const lat=Number(p.getAttribute('lat')?.trim()||NaN),lon=Number(p.getAttribute('lon')?.trim()||NaN)
    if(!(abs(lat)<=90&&abs(lon)<=180))throw Error('Mindestens ein Wegpunkt hat ungültige Koordinaten.')
-   let ele=Number([...p.children].find(c=>c.localName==='ele')?.textContent.trim()||NaN)
-   if(!Number.isFinite(ele)||abs(ele)>20000)ele=null
-   if(!raw.length){lat0=lat;lon0=lon}
-   let x=delta(lon-lon0)*cos(lat0*rad)*111195,z=(lat0-lat)*111195
-   if(last){
-    let a=sin((lat-last.lat)*rad/2)**2+cos(lat*rad)*cos(last.lat*rad)*sin(delta(lon-last.lon)*rad/2)**2
-    total+=12742000*Math.asin(min(1,Math.sqrt(a)))
-    if(ele!==null&&last.ele!==null)ascent+=max(0,ele-last.ele)
-   }
-   if(ele!==null){lo=min(lo,ele);hi=max(hi,ele)}
-   x0=min(x0,x);x1=max(x1,x);z0=min(z0,z);z1=max(z1,z)
-   last={lat,lon,x,z,ele,d:total,start:!last};raw.push(last)
-  }
- }
- if(!total||raw.length<2)throw Error('Keine Strecke gefunden. Wähle eine GPX-Datei mit Track oder Route.')
- if(max(x1-x0,z1-z0)>800000)throw Error('Für diese lokale Ansicht bitte einen kürzeren Abschnitt bis 800 km Ausdehnung wählen.')
- const span=max(x1-x0,z1-z0,1)/1.7,vertical=.55/max(hi-lo,1),p=[],heights=[],breaks=new Set()
- let k=0
- for(let j=0;j<=500;j++){
-  const d=total*j/500
-  while(k<raw.length-2&&raw[k+1].d<d){k++;if(raw[k].start)breaks.add(j)}
-  const a=raw[k],b=raw[k+1],f=b.start?0:clamp((d-a.d)/(b.d-a.d||1),0,1),lerp=(x,y)=>x+(y-x)*f
-  const ele=a.ele===null||b.ele===null?null:lerp(a.ele,b.ele)
-  p.push([(lerp(a.x,b.x)-(x0+x1)/2)/span,(lerp(a.z,b.z)-(z0+z1)/2)/span,ele===null?.06:.06+(ele-lo)*vertical])
-  heights.push(ele)
- }
- return {geo:(x,z)=>[lat0-(z*span+(z0+z1)/2)/111195,lon0+(x*span+(x0+x1)/2)/(cos(lat0*rad)*111195)],p,heights,breaks,km:total/1000,up:lo===Infinity?null:round(ascent),count:raw.length,missing:raw.some(q=>q.ele===null)}
+   let ele=Number([...p.children].find(c=>c.localName==='ele')?.textContent.trim()||NaN);if(!Number.isFinite(ele)||abs(ele)>20000){ele=null;missing=true}
+   const t=Date.parse([...p.children].find(c=>c.localName==='time')?.textContent.trim()||'')
+   if(last){const a=sin((lat-last[0])*rad/2)**2+cos(lat*rad)*cos(last[0]*rad)*sin((lon-last[1])*rad/2)**2;if(prev)total+=12742000*Math.asin(min(1,Math.sqrt(a)))}
+   if(prev&&ele!=null&&prev[3]!=null)up+=max(0,ele-prev[3])
+   const q=[lat,lon,isFinite(t)?t:null,ele];pts.push(q);dist.push(total);prev=last=q
+  }}
+ if(pts.length<2||!total)throw Error('Keine Strecke gefunden. Wähle eine GPX-Datei mit Track oder Route.')
+ return {pts,dist,km:total/1000,up:missing&&!pts.some(p=>p[3]!=null)?null:round(up),count:pts.length,missing}
 }
+
+/* ---------- Zustand ---------- */
+let sel=0,scene=null,local=null,pct=0,playing=false,rate=1,follow=false,orbit=!still(),light=0,iso=false,profile=[],totalKm=0,stopsAt=[],playRaf=0,then=0
+const stage=$('.lab-stage'),legendDemo='Beispielrouten auf fiktivem Gelände. Für eigene Strecken lädt das Labor echte Höhendaten.'
+function freshCanvas(){const old=$('#relief'),c=old.cloneNode();old.replaceWith(c);return c}
+function applyState(){if(!scene)return;scene.setOrbit(orbit);scene.setLight(light);scene.setContours(iso);scene.setFollow(follow);scene.setProgress(pct)}
+// Höhenprofil (300 Werte über die Distanz)
+function resampleBy(dist,vals,n=300){const out=[],T=dist.at(-1)||1;let k=0
+ for(let i=0;i<n;i++){const d=T*i/(n-1);while(k<dist.length-2&&dist[k+1]<d)k++;const a=vals[k],b=vals[k+1],f=clamp((d-dist[k])/((dist[k+1]-dist[k])||1),0,1);out.push(a==null||b==null?(a??b):a+(b-a)*f)}
+ return out}
+function select(n){
+ if(n===3&&!local)return
+ stopPlay();sel=n;pct=0
+ all('.trackList button').forEach((b,i)=>b.setAttribute('aria-pressed',i===n))
+ scene?.dispose()
+ const c=freshCanvas(),opts={interactive:true,detail:150,orbit,light}
+ $('#dem').hidden=true
+ if(n===3){
+  const d=local
+  $('#kind').textContent='Eigene Strecke';$('#legend').textContent=d.missing?'Ohne Höhenwerte in der Datei: Profil und Aufstieg kommen aus dem Gelände, sobald es geladen ist.':'Höhenprofil aus der Datei.'
+  totalKm=d.km;profile=resampleBy(d.dist,d.pts.map(p=>p[3]))
+  stopsAt=[0,.25,.75,1];setInfo(d.name||'Meine Tour',d.km,d.up,['Start','25 %','75 %','Ziel'])
+  scene=Scene3D.mount(c,d.pts,{...opts,stops:stopsAt,dem:allowDEM,key:d.pts})
+  $('#terrainNote').innerHTML=allowDEM()?icon('mountain')+'Gelände wird geladen …':'Stilisiertes Gelände'
+  if(!allowDEM()){$('#dem').hidden=false}
+  if(scene)scene.onReal=g=>{$('#terrainNote').innerHTML=icon('mountain')+'Echtes Gelände';$('#legend').innerHTML='Gelände: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen Terrain</a> (AWS), überhöht dargestellt. '+(d.missing?'Profil aus dem Gelände.':'Profil aus der Datei.')
+   if(d.missing){const prep=Scene3D.prepare(d.pts),path=prep.path,dist=[0];for(let i=1;i<path.length;i++)dist.push(dist[i-1]+hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]))
+    const vals=path.map(([x,z])=>{const i=clamp(round((x+1)/2*96),0,96),j=clamp(round((z+1)/2*96),0,96);return g.lo+g.heights[j*97+i]*(g.hi-g.lo)})
+    profile=resampleBy(dist,vals);let up=0;for(let i=1;i<profile.length;i++)up+=max(0,profile[i]-profile[i-1]);setInfo(d.name||'Meine Tour',d.km,round(up),['Start','25 %','75 %','Ziel']);paint()}}
+ }else{
+  const [name,km,up,knots,names,stops]=tours[n],T=demoTerrain(),path=demoPath(knots)
+  $('#kind').textContent='Beispieltour';$('#legend').textContent=legendDemo
+  const dist=[0];for(let i=1;i<path.length;i++)dist.push(dist[i-1]+hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]))
+  profile=resampleBy(dist,path.map(([x,z])=>1040+T.at(x,z)*1250));totalKm=km;stopsAt=stops
+  setInfo(name,km,up,names)
+  scene=Scene3D.mount(c,null,{...opts,path,heights:T.H,hn:DN,relief:.95,water:.0175,stops,key:'demo'+n,dem:false})
+  $('#terrainNote').innerHTML=icon('mountain')+'Fiktives Gelände'
+ }
+ stage.dataset.renderer=scene?.kind||'none'
+ wxKey='';applyState();paint();weather()
+}
+function setInfo(name,km,up,names){
+ $('#trailname').textContent=$('#trailname2').textContent=name
+ $('#numbers').innerHTML='<div><strong>'+fmt(km)+' km</strong><small>Strecke</small></div><div><strong>'+(up==null?'–':fmt(up,0)+' m')+'</strong><small>Aufstieg</small></div>'
+ $('.stops').replaceChildren(...stopsAt.map((v,j)=>{const b=document.createElement('button');b.className='stop';b.innerHTML='<i></i><b>'+names[j]+'</b><span>'+fmt(v*km)+' km</span>';b.onclick=()=>seek(v);return b}))
+}
+
+/* ---------- Höhenprofil + Wiedergabe ---------- */
+const graph=$('#profile'),gc=graph.getContext('2d')
+function paint(){
+ const r=graph.getBoundingClientRect(),d=min(2,devicePixelRatio||1),W=graph.width=max(1,round(r.width*d)),H=graph.height=max(1,round(r.height*d))
+ const vals=profile.filter(v=>v!=null),lo=min(...vals),hi=max(...vals),css=getComputedStyle(root)
+ const acc=css.getPropertyValue('--accent').trim()||'#6fd08f'
+ gc.clearRect(0,0,W,H)
+ if(vals.length>1&&hi-lo>.5){
+  const y=v=>H-6*d-(v-lo)/(hi-lo)*(H-16*d)
+  const fill=gc.createLinearGradient(0,0,0,H);fill.addColorStop(0,acc+'66');fill.addColorStop(1,acc+'00')
+  gc.beginPath();profile.forEach((v,i)=>gc.lineTo(W*i/(profile.length-1),y(v??lo)));gc.lineTo(W,H);gc.lineTo(0,H);gc.fillStyle=fill;gc.fill()
+  gc.beginPath();profile.forEach((v,i)=>gc.lineTo(W*i/(profile.length-1),y(v??lo)));gc.lineWidth=2*d;gc.strokeStyle=acc;gc.stroke()
+ }else{gc.fillStyle=css.getPropertyValue('--ink-2');gc.font=13*d+'px DM,system-ui';gc.fillText('Keine Höhendaten',10*d,H/2+4*d)}
+ $('.lab-player .profile').style.setProperty('--p',pct)
+ $('#position').value=round(pct*1000)
+ const alt=profile[round(pct*(profile.length-1))]
+ $('#kilometers').textContent=fmt(pct*totalKm)+' / '+fmt(totalKm)+' km'
+ $('#altitude').textContent=alt!=null&&isFinite(alt)?fmt(alt,0)+' m Höhe':'– Höhe'
+ for(const [i,b] of $('.stops').children.length?[...$('.stops').children].entries():[])b.classList.toggle('passed',pct>=stopsAt[i]-.001)
+}
+function seek(v){pct=clamp(v,0,1);scene?.setProgress(pct);paint();weather()}
+// Wetter zur Zeit und zum Ort der aktuellen Position (nur eigene Strecken mit Zeitstempeln)
+const wxAllowed=()=>typeof Wx!=='undefined'&&Wx.allowed()
+let wxKey=''
+function weather(){
+ const note=$('#wxNote')
+ if(sel!==3||!local||!wxAllowed()){note.hidden=true;scene?.setWeather(null);wxKey='';return}
+ const T=local.dist.at(-1)*pct;let i=local.dist.findIndex(d=>d>=T);if(i<0)i=local.pts.length-1
+ let p=local.pts[i];if(p[2]==null)p=local.pts.find(q=>q[2]!=null)
+ if(!p||p[2]==null){note.hidden=true;return}
+ const key=p[0].toFixed(1)+','+p[1].toFixed(1)+','+Math.floor(p[2]/36e5);if(key===wxKey)return;wxKey=key
+ Wx.at(p[0],p[1],p[2]).then(w=>{if(key!==wxKey)return;scene?.setWeather(w);note.hidden=false;note.innerHTML=icon(w.kind==='clear'?'sun':'cloud')+Wx.chip(w)+' · '+new Date(w.time).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}).catch(()=>{note.hidden=true})
+}
+function stopPlay(){playing=false;cancelAnimationFrame(playRaf);$('#go').innerHTML=icon('play');$('#go').setAttribute('aria-label','Tour abspielen')}
+function play(){if(pct>=1)pct=0;playing=true;then=performance.now();$('#go').innerHTML=icon('pause');$('#go').setAttribute('aria-label','Pause')
+ const step=now=>{if(!playing)return;pct=min(1,pct+(now-then)/1000*rate/40);then=now;scene?.setProgress(pct);paint();weather();if(pct>=1)return stopPlay();playRaf=requestAnimationFrame(step)};playRaf=requestAnimationFrame(step)}
+$('#go').onclick=()=>playing?stopPlay():play()
+$('#rate').onclick=()=>{rate=rate>=8?1:rate*2;$('#rate').textContent=rate+'×'}
+$('#position').oninput=e=>{stopPlay();seek(e.target.value/1000)}
+$('#follow').onclick=()=>{follow=!follow;$('#follow').setAttribute('aria-pressed',follow);scene?.setFollow(follow)}
+$('#orbit').onclick=()=>{orbit=!orbit;$('#orbit').setAttribute('aria-pressed',orbit);scene?.setOrbit(orbit)}
+const lightNames=['Tag','Abend','Nacht'],lightIcons=['sun','dusk','moon']
+$('#light').onclick=()=>{light=(light+1)%3;stage.dataset.light=light;$('#light').innerHTML=icon(lightIcons[light])+lightNames[light];scene?.setLight(light)}
+$('#iso').onclick=()=>{iso=!iso;$('#iso').setAttribute('aria-pressed',iso);scene?.setContours(iso)}
+$('#zin').onclick=()=>scene?.zoom(1.25);$('#zout').onclick=()=>scene?.zoom(.8);$('#zreset').onclick=()=>{scene?.reset();follow=false;$('#follow').setAttribute('aria-pressed',false)}
+function wide(on){document.body.classList.toggle('lab-wide',on);$('#wide').setAttribute('aria-pressed',on);$('#wide').setAttribute('aria-label',on?'Großansicht schließen':'Großansicht');if(!on)stage.scrollIntoView({block:'center'})}
+$('#wide').onclick=()=>wide(!document.body.classList.contains('lab-wide'))
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('lab-wide'))wide(false)})
+$('#dem').onclick=()=>{try{localStorage.setItem('lh2gpx-real-terrain','1')}catch{}select(sel)}
+all('.trackList button').forEach((b,i)=>b.onclick=()=>select(i))
+new ResizeObserver(paint).observe(graph)
+
+/* ---------- Eigene Strecke ---------- */
 let revision=0
-async function openFile(file){
+async function openFile(file,name){
  if(!file)return
  const id=++revision
  try{
   if(file.size>8*1024*1024)throw Error('Die Datei ist größer als 8 MB. Bitte wähle einen kürzeren Track.')
   if(!/\.gpx$/i.test(file.name))throw Error('Bitte wähle eine Datei mit der Endung .gpx.')
-  const xml=await file.text()
-  if(id!==revision)return
-  const data=parseGPX(xml)
-  local=data
+  const xml=await file.text();if(id!==revision)return
+  local={...parseGPX(xml),name:name||'Meine Tour'}
   $('#mine').hidden=$('#forget').hidden=false
-  $('#result').textContent=data.count.toLocaleString('de-DE')+' Punkte eingelesen. Die Datei bleibt auf deinem Gerät.'
-  select(3);view.scrollIntoView({block:'center'})
+  $('#result').textContent=local.count.toLocaleString('de-DE')+' Punkte eingelesen. Die Datei bleibt auf deinem Gerät.'
+  select(3);stage.scrollIntoView({block:'center',behavior:still()?'auto':'smooth'})
  }catch(e){$('#result').textContent=e.message}
 }
 $('#pick').onclick=()=>$('#gpx').click()
 $('#gpx').onchange=e=>{openFile(e.target.files[0]);e.target.value=''}
-$('#forget').onclick=()=>{revision++;if(selected===3)select(0);local=null;$('#mine').hidden=$('#forget').hidden=true;$('#result').textContent='Die eigene Tour wurde aus der Vorschau entfernt.'}
+function bridge(fn){try{const r=indexedDB.open('lh2gpx-web-v1');r.onupgradeneeded=()=>r.transaction.abort();r.onsuccess=()=>{const db=r.result;db.onversionchange=()=>db.close();if(!db.objectStoreNames.contains('bridge'))return db.close();fn(db)}}catch{}}
+$('#forget').onclick=()=>{bridge(db=>{const t=db.transaction('bridge','readwrite');t.objectStore('bridge').delete('track');t.oncomplete=t.onabort=()=>db.close()});revision++;local=null;$('#mine').hidden=$('#forget').hidden=true;$('#result').textContent='Die eigene Tour wurde entfernt.';select(0)}
 const upload=$('#upload')
 upload.ondragover=e=>{e.preventDefault();upload.classList.add('drag')}
 upload.ondragleave=()=>upload.classList.remove('drag')
 upload.ondrop=e=>{e.preventDefault();upload.classList.remove('drag');openFile(e.dataTransfer.files[0])}
-function trackCamera(on){follow=on;$('#follow').setAttribute('aria-pressed',on);refresh()}
-$('#follow').onclick=()=>trackCamera(!follow)
-function large(on){
- document.body.classList.toggle('big',on);$('#wide').setAttribute('aria-pressed',on)
- $('#wide').setAttribute('aria-label',on?'Großansicht schließen':'Großansicht')
- for(const el of document.body.children)if(el!==$('#tour')&&!['SCRIPT','DIALOG'].includes(el.tagName))el.inert=on
- if(!on)view.scrollIntoView({block:'center'})
- refresh()
-}
-$('#wide').onclick=()=>large(!document.body.classList.contains('big'))
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('big'))large(false)})
-function wireframe(){
- base.strokeStyle='#c2f6d541';base.lineWidth=1
- for(let a=-10;a<=10;a++){
-  base.beginPath();base.moveTo(...place(a/10,-1,0));base.lineTo(...place(a/10,1,0));base.moveTo(...place(-1,a/10,0));base.lineTo(...place(1,a/10,0));base.stroke()
- }
- base.strokeStyle='#071d1980';base.lineWidth=3;base.beginPath()
- points.forEach(([x,z],i)=>{if(!i||local.breaks.has(i))base.moveTo(...place(x,z,0));else base.lineTo(...place(x,z,0))});base.stroke()
- base.strokeStyle='#b9ffcf66';base.lineWidth=1;base.beginPath()
- points.forEach(([x,z,y],i)=>{if(i%4===0){base.moveTo(...place(x,z,0));base.lineTo(...place(x,z,y))}});base.stroke()
-}
 
-const reliefButton=document.createElement('button')
-reliefButton.hidden=true;reliefButton.textContent='Gelände laden · Mapzen / AWS'
-$('#legend').after(reliefButton)
-reliefButton.onclick=async()=>{
- if(!confirm('Für das Gelände werden Kartenausschnitt und IP an Amazon S3 übermittelt. Laden?'))return
- let current=local;reliefButton.disabled=true
- try{
-  const grid=await DEM.surface(current.geo,N)
-  if(current!==local)return
-  let low=Infinity,high=-Infinity
-  for(let h of grid){low=min(low,h);high=max(high,h)}
-  current.dem=grid.map(h=>.03+.55*(h-low)/max(10,high-low))
-  current.heights=current.p.map(([x,z])=>grid[index(x,z)])
-  current.up=round(current.heights.reduce((s,h,i,a)=>s+(i&&!current.breaks.has(i)?max(0,h-a[i-1]):0),0))
-  current.p.forEach(q=>q[2]=current.dem[index(...q)]+.009)
-  if(selected===3)select(3)
- }catch(e){$('#legend').textContent='Gelände konnte nicht geladen werden: '+e.message}
- finally{reliefButton.disabled=false}
-}
-let usingDEM=false
-function select(n){
- introStart=0;if(!ready){build();ready=true}
- if(n===3&&!local)return
- reliefButton.hidden=n!==3||!!local?.dem
- if(n===3&&local.dem){H.set(local.dem);shade();usingDEM=true}
- else if(usingDEM){build();usingDEM=false}
- $('#iso').hidden=n===3&&!local.dem
- $('#kind').textContent=n===3?'LOKALE GPX-DATEI':'BEISPIELTOUR'
- $('#legend').textContent=n===3?'Höhen zur besseren Sichtbarkeit überhöht. Aufstieg aus ungeglätteten Höhenwerten. '+(local.missing?'Fehlende Höhen werden flach dargestellt.':''):legend
-
- if(n===3&&local.dem)$('#legend').innerHTML='Geländehöhen und Aufstieg aus <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen Terrain</a> · vertikal überhöht · Farben stilisiert'
- selected=n;mark('.trackList button',n);let [name,km,up,knots,names]=n===3?["Meine Tour",local.km,local.up,[],["Start","25 %","75 %","Ziel"]]:tours[n];distance=km
- $('#trailname').textContent=name
- $('#numbers').innerHTML='<span>Strecke<strong>'+fmt(km)+' km</strong></span><span>Aufstieg<strong>'+(up===null?'–':up+' m')+'</strong></span>'
- points=n===3?local.p:[]
- if(n!==3)for(let i=0;i<=500;i++){
-  const q=i/500*(knots.length-1),k=min(knots.length-2,floor(q)),f=q-k
-  const [x,z]=[0,1].map(j=>knots[k][j]*(1-f)+knots[k+1][j]*f+.019*sin(i*.27+j*7)*sin(PI*f))
-  points.push([x,z,height(x,z)])
- }
- stops=n===3?[0,.25,.75,1]:[0,.28,.61,1]
- if(!n){let hi=points.reduce((a,p,i)=>p[2]>points[a][2]?i:a,0);stops[2]=clamp(hi/500,.36,.88)}
- $('.stops').replaceChildren()
- stops.forEach((v,j)=>{let b=document.createElement('button');b.innerHTML=names[j]+'<span>'+fmt(v*km)+' km</span>';b.onclick=()=>seek(v);$('.stops').append(b)})
- seek(0);dirty=true;requestDraw()
-}
-function place(x,z,y){
- let a=x*cos(angle)-z*sin(angle),b=x*sin(angle)+z*cos(angle)
- return [cx+a*scale,cy+scale*(b*sin(tilt)-y*cos(tilt))]
-}
-// Orthographic height field. Traverse each screen column from front to back.
-function terrain(){
- const quality=spin||follow||introStart||pointers.size?1:Math.min(1.75,devicePixelRatio)
- w=round(view.clientWidth*quality);h=round(view.clientHeight*quality)
- if(canvas.width!==w||canvas.height!==h){canvas.width=cache.width=w;canvas.height=cache.height=h}else if(selected===3)base.clearRect(0,0,w,h)
- if(!w||!h)return
- cx=w/2;cy=h*.582;scale=min(w*.35,h*.418)*zoom*(follow?1.55:1)
- if(follow){
-  const [x,z,y]=points[round(pct*500)], [a,b]=place(x,z,y)
-  cx+=w*.5-a;cy+=h*.54-b
- }
- if(selected===3&&!local.dem){wireframe();dirty=false;view.dataset.renderer='wireframe';return}
- if(gpu){
-  try{const mesh=gpu.draw({w,h,cx,cy,scale,angle,tilt,contours,heights:H,palette:colors[sky],n:N,revision:meshRevision*3+sky})
-   if(mesh){base.clearRect(0,0,w,h);base.drawImage(mesh,0,0);dirty=false;view.dataset.renderer='webgl';return}
-  }catch{gpu=null}
- }
- view.dataset.renderer='canvas'
- const pixels=base.createImageData(w,h),data=new Uint32Array(pixels.data.buffer)
- const c=cos(angle),s=sin(angle),st=sin(tilt),ct=cos(tilt),palette=colors[sky],step=1/scale
- const edge1=pack(72,91,76),edge2=pack(40,65,56),edge3=pack(26,47,45),isoColor=pack(201,215,168)
- for(let u=max(0,floor(cx-scale*1.42));u<min(w,cx+scale*1.42);u++){
-  const a=(u-cx)/scale
-  let bottom=h,prev=-1,lastBand=-1
-  for(let b=1.42;b>=-1.42;b-=step){
-   let x=a*c+b*s,z=b*c-a*s
-   if(abs(x)>1||abs(z)>1){if(prev>=0)break;continue}
-   let k=index(x,z),y=H[k],row=max(0,round(cy+scale*(b*st-y*ct)))
-   if(prev<0){
-    bottom=min(h,round(cy+scale*(b*st+.145*ct)))
-    let ground=round(cy+scale*b*st)
-    for(let v=max(0,row);v<bottom;v++){let d=(v-ground)/scale;data[u+v*w]=d<.018?edge1:d<.075?edge2:edge3}
-    bottom=row
-   }
-   if(row<bottom){
-    let band=floor(y*22),color=contours&&band!==lastBand&&y>0?isoColor:palette[k]
-    for(let v=min(h,bottom)-1;v>=row;v--)data[u+v*w]=color
-    bottom=row;lastBand=band
-   }
-   prev=k
-  }
- }
- base.putImageData(pixels,0,0)
- dirty=false
-}
-function draw(){
- if(dirty||follow)terrain()
- if(!w)return
- const d=w/view.clientWidth
- ctx.clearRect(0,0,w,h);ctx.drawImage(cache,0,0)
- const i=round(pct*500),path=points.map(([x,z,y])=>place(x,z,y+.013))
- ctx.lineJoin=ctx.lineCap='round'
- function route(last,color,size){
-  ctx.beginPath();for(let j=0;j<=last;j++){if(selected===3&&local.breaks.has(j))ctx.moveTo(...path[j]);else ctx.lineTo(...path[j])}
-  ctx.lineWidth=size*d;ctx.strokeStyle=color;ctx.stroke()
- }
- route(500,'#13372dd0',6);route(500,'#fff9da',3.3);route(i,'#ffb040',4)
- function dot(x,y,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r*d,0,PI*2);ctx.fill()}
- stops.forEach(p=>{let [x,y]=path[round(p*500)];dot(x,y,5,'#fff');dot(x,y,3,'#16382d')})
- const [x,y]=path[i]
- dot(x,y,12,'#fff7');dot(x,y,6,'#153e34');dot(x,y,4,'#ffba47')
- ctx.strokeStyle='#fff';ctx.lineWidth=1.5*d;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-26*d);ctx.stroke();dot(x,y-30*d,8,'white');dot(x,y-30*d,5,'#e98729')
- $('.compass').style.transform='rotate('+Math.atan2(sin(angle),cos(angle)*sin(tilt))+'rad)'
-}
-function profile(){
- const r=graph.getBoundingClientRect(),width=graph.width=round(r.width*2),hh=graph.height=round(r.height*2)
- let arr=points.map(p=>p[2]),low=min(...arr),high=max(...arr),pos=round(pct*500)
- const y=i=>hh-18-(arr[i]-low)/(high-low||1)*(hh-36)
- const fill=gc.createLinearGradient(0,0,0,hh);fill.addColorStop(0,'#c9f49c99');fill.addColorStop(1,'#c9f49c09')
- gc.beginPath();for(let i=0;i<=500;i++)gc.lineTo(width*i/500,y(i))
- gc.lineWidth=3;gc.strokeStyle='#b9daaa';gc.stroke();gc.lineTo(width,hh);gc.lineTo(0,hh);gc.fillStyle=fill;gc.fill()
- gc.fillStyle='#cdf49027';gc.fillRect(0,0,width*pct,hh)
- gc.fillStyle='#ffc164';gc.fillRect(width*pct-1,0,3,hh);gc.beginPath();gc.arc(width*pct,y(pos),8,0,PI*2);gc.fill()
- let km=fmt(distance*pct)+' km',alt=selected===3?(local.heights[pos]===null?'–':round(local.heights[pos])+' m'):round(1040+arr[pos]*1150)+' m'
- $('#kilometers').textContent=km;$('#altitude').textContent=alt+' Höhe'
- $('#position').value=round(pct*1000);$('#position').setAttribute('aria-valuetext',km+', '+alt)
- mark('.stops button',stops.reduce((a,p,j)=>p<=pct+.0001?j:a,0))
-}
-function run(on){playing=on;if(!on&&points.length)profile();$('#go').innerHTML='<i>'+icon(on?'pause':'play')+'</i>';$('#go').setAttribute('aria-label',on?'3D-Tour pausieren':'3D-Tour abspielen');requestDraw()}
-function seek(v){run(false);pct=v;profile();requestDraw()}
-function requestDraw(){if(visible&&!raf)raf=requestAnimationFrame(loop)}
-function loop(now){
- raf=0;if(!visible)return
- let dt=then?min(.06,(now-then)/1000):0;then=now
- if(introStart){const f=clamp((now-introStart)/1400,0,1);angle=-.36-.46*(1-f)**3;tilt=.56+.57*(1-f)**3;dirty=true;if(f===1)introStart=0}
- if(spin){angle+=dt*.32;dirty=true}
- if(playing){pct=min(1,pct+dt*rate/30);if(pct===1)run(false)}
- if(now-lastPaint>=30||!(spin||playing)){lastPaint=now;draw();if(playing||pct===1)profile()}
- if(playing||spin||introStart)requestDraw();else then=0
-}
-function refresh(){dirty=true;requestDraw()}
-function orbit(on){introStart=0;spin=on;$('#orbit').setAttribute('aria-pressed',on);refresh()}
-function camera(dx=0,dy=0,factor=1){orbit(false);angle+=dx;tilt=clamp(tilt+dy,.25,1.46);zoom=clamp(zoom*factor,.65,2.4);refresh()}
-const pointers=new Map()
-function gap(){let [a,b]=pointers.values();return hypot(a.x-b.x,a.y-b.y)}
-canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e);orbit(false)}
-canvas.onpointermove=e=>{let a=pointers.get(e.pointerId);if(!a)return;let old=pointers.size===2?gap():0;pointers.set(e.pointerId,e);if(old)camera(0,0,gap()/old);else camera((e.x-a.x)*.009,(a.y-e.y)*.006)}
-canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>{pointers.delete(e.pointerId);refresh()}
-canvas.onkeydown=e=>{let m={ArrowRight:[.15],ArrowLeft:[-.15],ArrowUp:[0,.1],ArrowDown:[0,-.1],'+':[0,0,1.12],'-':[0,0,.89]}[e.key];if(m){e.preventDefault();camera(...m)}}
-all('.zoom button:not(#wide)').forEach((b,j)=>b.onclick=()=>{if(j===2){trackCamera(false);angle=-.36;tilt=.56;zoom=1}camera(0,0,[1.15,1/1.15,1][j])})
-$('#go').onclick=()=>{if(pct===1)pct=0;run(!playing)}
-$('#rate').onclick=e=>{rate=rate===4?.5:rate*2;e.currentTarget.textContent=String(rate).replace('.',',')+'×'}
-$('#orbit').onclick=()=>orbit(!spin)
-$('#iso').onclick=e=>{contours=!contours;e.currentTarget.setAttribute('aria-pressed',contours);refresh()}
-$('#light').onclick=e=>{sky=(sky+1)%3;view.dataset.sky=sky;e.currentTarget.innerHTML='<i>'+icon('sun')+'</i>'+['Tag','Abend','Nacht'][sky];refresh()}
-$('#position').oninput=e=>seek(e.target.value/1000)
-all('.trackList button').forEach((b,i)=>b.onclick=()=>select(i))
-new ResizeObserver(()=>{refresh();if(points.length)profile()}).observe(view)
-new IntersectionObserver(es=>{visible=es[0].isIntersecting;if(visible){if(!ready){select(0);if(!reduce.matches){introStart=performance.now()}}requestDraw()}else then=0},{rootMargin:'180px'}).observe($('#tour'))
-if(new URLSearchParams(location.search).get('track')==='local'){
- const req=indexedDB.open('lh2gpx-web-v1')
- req.onupgradeneeded=()=>req.transaction.abort()
- req.onsuccess=()=>{
-  const db=req.result
-  db.onversionchange=()=>db.close()
-  if(!db.objectStoreNames.contains('bridge')){db.close();return}
-  const t=db.transaction('bridge','readwrite'),box=t.objectStore('bridge'),q=box.get('track')
-  t.oncomplete=t.onabort=()=>db.close()
-  q.onsuccess=()=>{if(q.result){box.delete('track');if(Date.now()-q.result.time<60000)openFile(new File([q.result.xml],'Tour.gpx'))}}
- }
-}
-
+select(0)
+// Aus der Karte übergebene Strecke: bleibt erhalten, bis eine neue kommt oder „Tour entfernen“.
+if(new URLSearchParams(location.search).get('track')==='local')bridge(db=>{
+ const t=db.transaction('bridge','readonly'),q=t.objectStore('bridge').get('track')
+ t.oncomplete=t.onabort=()=>db.close()
+ q.onsuccess=()=>{if(q.result?.xml)openFile(new File([q.result.xml],'Tour.gpx'),q.result.name)}
+})
 })()

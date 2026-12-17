@@ -1,26 +1,19 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#153e30"><title>LH2GPX Web · 3D-Streckenlabor</title><meta name="description" content="Interaktive räumliche Visualisierung eigener GPS-Strecken und Geländedaten im Browser."><link rel="icon" href="icon.png"><link rel="stylesheet" href="style.css"><script defer src="tour-ui.js"></script><script defer src="terrain.js"></script><script defer src="terrain-gpu.js"></script><script defer src="tour.js"></script></head><body class="tour-page"><header class="wrap"><a class="brand" href="./">LH2GPX Web</a><a class="button" href="./#karte">Zur Karte</a></header><section id="tour" aria-label="Interaktive 3D-Tour">
-<div class="wrap">
-<div class="intro"><div><div class="eyebrow"><i data-i="mount"></i> 3D-STRECKENLABOR</div><h2>Deine Tour in 3D.</h2></div>
-<div class="trackList" role="group" aria-label="Beispieltour wählen"><button>Grünsee</button><button>Gipfelgrat</button><button>Talweg</button><button id="mine" hidden>Meine Tour</button></div></div>
-<div class="studio">
-<div class="viewport">
-<canvas id="relief" tabindex="0" aria-label="3D-Gelände. Ziehen oder Pfeiltasten zum Drehen und Neigen. Plus und Minus zum Zoomen."></canvas>
-<div class="tools"><button id="orbit" aria-pressed="false" title="Kamera kreisen lassen"><i data-i="orbit"></i>Rundflug</button><button id="light" title="Tageszeit wechseln"><i data-i="sun"></i>Tag</button><button id="iso" aria-pressed="false" aria-label="Höhenlinien" title="Höhenlinien"><i data-i="layers"></i></button></div>
-<div class="zoom"><button id="wide" title="Großansicht" aria-label="Großansicht" aria-pressed="false"><i data-i="expand"></i></button><button aria-label="Vergrößern">+</button><button aria-label="Verkleinern">−</button><button aria-label="Ansicht zurücksetzen" title="Ansicht zurücksetzen"><i data-i="reset"></i></button></div>
-<div class="compass"><b>N</b><div></div></div>
-<small>Ziehen zum Drehen · Zwei Finger zum Zoomen</small>
+<!doctype html><html lang="de" data-theme="system"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f6f1e6" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0f1611" media="(prefers-color-scheme: dark)"><title>LH2GPX · 3D-Streckenlabor</title><meta name="description" content="Deine Strecken als 3D-Gelände mit echten Höhendaten, direkt im Browser."><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="web.webmanifest"><link rel="stylesheet" href="web.css"><script defer src="terrain.js"></script><script defer src="weather3d.js"></script><script defer src="scene3d.js"></script><script defer src="tour.js"></script></head>
+<body class="lab-page"><header><a href="./#karte" class="brand" aria-label="LH2GPX Startseite"><svg viewBox="0 0 42 46" aria-hidden="true"><path class="mark-bg" d="M21 45C14 37 2 28 2 20a19 19 0 1 1 38 0c0 8-12 18-19 25Z"/><path class="mark-fg" d="m6 26 12-19 7 11 4-5 8 13-9-8-4 6-6-10Z"/><path class="mark-fg" d="M22 37Q8 31 22 28Q29 26 21 24Q34 26 23 30Q15 32 22 37"/></svg>LH2GPX</a>
+<nav aria-label="Hauptbereiche"><span class="nav-ink" aria-hidden="true"></span><a href="./#karte" data-icon="map">Karte</a><a href="./#tage" data-icon="calendar">Tage</a><a href="./#statistik" data-icon="chart">Statistik</a><a href="tour.html" data-icon="cube" class="active" aria-current="page">3D</a><a href="./#mehr" data-icon="more">Mehr</a></nav>
+<div class="row"><button id="themeToggle" class="icon" aria-label="Design wechseln" title="Design wechseln"></button><a class="pill primary" href="./#karte" data-icon="map">Zur Karte</a></div></header>
+<main id="tour" class="lab">
+<div class="lab-head"><div><span class="tag">3D-Streckenlabor</span><h1>Deine Tour in 3D.</h1></div>
+<div class="period trackList" role="group" aria-label="Tour wählen"><button class="seg">Grünsee</button><button class="seg">Gipfelgrat</button><button class="seg">Talweg</button><button class="seg" id="mine" hidden>Meine Tour</button></div></div>
+<div class="lab-grid">
+<section class="lab-stage viewport" aria-label="Interaktives 3D-Gelände">
+<div class="relief"><canvas id="relief" tabindex="0" aria-label="3D-Gelände. Ziehen zum Drehen und Neigen, Pinch oder Mausrad zum Zoomen, Pfeiltasten und Plus/Minus."></canvas></div>
+<div class="lab-tools"><button id="orbit" aria-pressed="true" title="Kamera kreisen lassen" data-icon="globe">Rundflug</button><button id="light" title="Lichtstimmung wechseln" data-icon="sun">Tag</button><button id="iso" class="icon" aria-pressed="false" aria-label="Höhenlinien betonen" title="Höhenlinien betonen" data-icon="layers"></button></div>
+<div class="lab-zoom"><button id="wide" class="icon" title="Großansicht" aria-label="Großansicht" aria-pressed="false" data-icon="fit"></button><button id="zin" class="icon" aria-label="Vergrößern" data-icon="plus"></button><button id="zout" class="icon" aria-label="Verkleinern" data-icon="minus"></button><button id="zreset" class="icon" aria-label="Ansicht zurücksetzen" title="Ansicht zurücksetzen" data-icon="reset"></button></div>
+<div class="caption"><b id="trailname"></b><span class="chips"><span id="wxNote" hidden></span><span id="terrainNote"></span></span></div>
+</section>
+<aside class="card lab-side"><span class="tag" id="kind">Beispieltour</span><h2 id="trailname2"></h2><div class="numbers" id="numbers"></div><h3>Wegpunkte</h3><div class="stops" aria-label="Wegpunkte"></div><p class="note" id="legend"></p><button id="dem" class="full" hidden data-icon="mountain">Echtes Gelände laden</button></aside>
 </div>
-<aside>
-<div class="eyebrow" id="kind">BEISPIELTOUR</div><h3 id="trailname"></h3>
-<div id="numbers"></div>
-<div class="stops" aria-label="Wegpunkte"></div>
-</aside>
-</div>
-<div class="replay">
-<div class="transport"><button id="go" aria-label="3D-Tour abspielen"><i data-i="play"></i></button><button id="rate" title="Tempo wechseln" aria-label="Wiedergabetempo ändern">1×</button><button id="follow" aria-label="Position verfolgen" title="Kamera folgt der Tour" aria-pressed="false"><i data-i="target"></i></button></div>
-<div class="graph" title="Im Profil zur gewünschten Stelle springen"><canvas id="profile"></canvas><input id="position" type="range" min="0" max="1000" value="0" aria-label="Position im Höhenprofil"></div>
-<div class="telemetry"><strong id="kilometers"></strong><span id="altitude"></span></div>
-</div><div class="note" id="legend">Beispielrouten und fiktives Gelände. Für eigene GPX-Strecken kannst du reale Höhendaten laden.</div>
-<div class="upload" id="upload"><div><h3>Deine eigene GPX-Tour</h3><p>Öffne eine GPX-Datei oder ziehe sie hierher. Die GPX-Datei bleibt im Browser. Optional lädt die 3D-Ansicht nach Freigabe Geländekacheln von AWS. Bis 8 MB.</p><div id="result" role="status"></div></div><div class="fileActions"><input type="file" id="gpx" accept=".gpx,application/gpx+xml" hidden><button id="pick"><i data-i="folder"></i> GPX öffnen</button><button hidden id="forget">Tour entfernen</button></div></div>
-</div></section>
-<footer><div class="wrap"><a href="./#karte">Karte</a><a href="./#statistik">Statistik</a><a href="./#mehr">Einstellungen &amp; Hilfe</a></div></footer></body></html>
+<section class="card lab-player" aria-label="Wiedergabe"><div class="row"><button id="go" class="primary icon" aria-label="Tour abspielen" data-icon="play"></button><div class="profile"><canvas id="profile" aria-hidden="true"></canvas><input id="position" type="range" min="0" max="1000" value="0" aria-label="Position im Höhenprofil"></div><button id="rate" title="Tempo wechseln" aria-label="Wiedergabetempo ändern">1×</button><button id="follow" class="icon" aria-label="Kamera folgt der Tour" title="Kamera folgt der Tour" aria-pressed="false" data-icon="target"></button></div><div class="row spread meta"><strong id="kilometers"></strong><span id="altitude"></span></div></section>
+<section class="card drop lab-upload" id="upload"><h3>Deine eigene GPX-Tour</h3><p>Öffne eine GPX-Datei oder ziehe sie hierher. Die Datei bleibt im Browser. Bis 8 MB. Aus der Karte kommst du über „3D“ im Player hierher.</p><div id="result" role="status"></div><div class="row wrap"><input type="file" id="gpx" accept=".gpx,application/gpx+xml" hidden><button id="pick" class="primary" data-icon="plus">GPX öffnen</button><button hidden id="forget">Tour entfernen</button></div></section>
+</main></body></html>
