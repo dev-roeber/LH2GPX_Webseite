@@ -81,7 +81,7 @@ function statsCSV(ds){
  download(new Blob(['\ufeff'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}),'LH2GPX-Statistik.csv')
 }
 async function geoExport(kind){
- if(cfg.radius||cfg.zones.length)throw Error('Für geschützte Exporte bitte GPX nutzen; GeoJSON und KML würden genaue Standorte enthalten.')
+ if(cfg.radius||cfg.zones.length)throw Error('Wenn deine Privatzonen ausgeblendet bleiben sollen, nimm GPX. GeoJSON und KML enthalten immer die genauen Orte.')
  if(!confirm('Exakte Koordinaten ohne Privatzonenschutz exportieren?'))return
  const features=[]
  for(const row of records){
@@ -98,14 +98,23 @@ async function geoExport(kind){
 function extraSettings(){
  $('#backup').onclick=backupDialog;$('#openAtlas').onclick=atlasDialog
  $('#mdExport').onclick=()=>{
-  show('Daten exportieren','<div class="stack"><label>Zeitraum für GPX und CSV<select id="mdPeriod"><option value="all">Gesamte Sammlung</option><option value="map">Karte · '+esc(periodTitle())+'</option></select></label><p>GeoJSON und KML enthalten die gesamte Sammlung mit genauen Standorten.</p><button id="allGPX">Zeitraum als GPX</button><button id="csvExport">Tagesstatistik als CSV</button><button id="geoExport">Sammlung als GeoJSON</button><button id="kmlExport">Sammlung als KML</button></div>')
+  show('Daten exportieren','<div class="stack"><label>Zeitraum für GPX und CSV<select id="mdPeriod"><option value="all">Gesamte Sammlung</option><option value="map">Karte · '+esc(periodTitle())+'</option></select></label><p>GeoJSON und KML sind Formate für Kartenprogramme wie Google Earth. Sie enthalten alle Wege mit genauen Orten, auch innerhalb deiner Privatzonen.</p><button id="allGPX">Zeitraum als GPX</button><button id="csvExport">Tagesstatistik als CSV</button><button id="geoExport">Sammlung als GeoJSON</button><button id="kmlExport">Sammlung als KML</button></div>')
   const selection=()=>$('#mdPeriod').value==='map'?period():days
   $('#allGPX').onclick=()=>exportDialog(selection().flatMap(d=>d.items))
   $('#csvExport').onclick=()=>statsCSV(selection())
   $('#geoExport').onclick=()=>geoExport('geojson')
   $('#kmlExport').onclick=()=>geoExport('kml')
  }
- $('#guide').onclick=()=>show('Erste Schritte','<div class="stack"><p><b>1. Importieren:</b> Google Timeline, ZIP oder GPX auswählen und Vorschau prüfen.</p><p><b>2. Entdecken:</b> Karte, Höhenprofil, 3D-Globus und Statistik öffnen.</p><p><b>3. Sichern:</b> Privatzonen prüfen und GPX oder verschlüsselte Sicherung erstellen.</p></div>')
+ $('#guide').onclick=()=>show('Hilfe · einfach erklärt','<div class="stack"><p><b>1. Importieren:</b> Datei auswählen, kurz prüfen, übernehmen. Fertig.</p><p><b>2. Entdecken:</b> Deine Wege auf der Karte, als Höhenprofil, auf dem 3D-Globus und in der Statistik ansehen.</p><p><b>3. Sichern:</b> Privatzonen festlegen und eine Sicherung erstellen.</p>'+
+   '<h3>Kurz erklärt</h3><dl class="glossary">'+[
+    ['Google-Zeitachse','Der Standortverlauf, den Google auf deinem Handy aufzeichnet. Du exportierst ihn in der Google-Maps-App oder über Google Takeout.'],
+    ['GPX','Ein übliches Dateiformat für Wege. Fast jede Wander-, Rad- oder Sportuhr-App kann es lesen und schreiben.'],
+    ['Auf diesem Gerät','Importe liegen nur in diesem Browser. Niemand sonst sieht sie. Löschst du die Websitedaten, sind sie weg.'],
+    ['Webkonto','Dein Online-Speicher bei LH2GPX. Nur was du ausdrücklich hochlädst, liegt dort. Dafür ist es auf allen Geräten da.'],
+    ['Sicherung','Eine verschlüsselte Datei mit deiner ganzen Sammlung. Bewahre sie gut auf, damit du alles wiederherstellen kannst.'],
+    ['Privatzone','Ein Kreis um einen privaten Ort. Wege darin werden beim Teilen und Exportieren ausgeblendet.'],
+    ['Tracker','Die LH2GPX-App auf deinem iPhone. Einmal gekoppelt, schickt sie deine Position live in dein Webkonto.']
+   ].map(([t,d])=>'<dt>'+t+'</dt><dd>'+d+'</dd>').join('')+'</dl></div>')
 }
 function visualStats(ds){
  const root=$('#statistik');if(!root||!ds.length)return
