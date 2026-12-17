@@ -13,7 +13,7 @@ const Wx=(()=>{
   if(cache.has(key))return cache.get(key)
   const archive=Date.parse(d)<Date.now()-6*864e5
   if(Date.parse(d)>Date.now()+14*864e5)return Promise.reject(Error('Zu weit in der Zukunft.'))
-  const q=new URLSearchParams({latitude:la,longitude:lo,start_date:d,end_date:d,timezone:'GMT',hourly:'temperature_2m,precipitation,wind_speed_10m,wind_direction_10m,cloud_cover,weather_code'})
+  const q=new URLSearchParams({latitude:la,longitude:lo,start_date:d,end_date:d,timezone:'GMT',hourly:'temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,wind_speed_10m,wind_direction_10m,cloud_cover,weather_code'})
   const job=fetch('https://'+(archive?'archive-api.open-meteo.com/v1/archive':'api.open-meteo.com/v1/forecast')+'?'+q,{signal:AbortSignal.timeout?.(15000)})
    .then(r=>{if(!r.ok)throw Error('Wetter nicht verfügbar.');return r.json()}).then(j=>{const h=j.hourly;if(!h?.time?.length)throw Error('Keine Wetterdaten.');return {...h,t:h.time.map(s=>Date.parse(s+'Z'))}})
   job.catch(()=>cache.delete(key))

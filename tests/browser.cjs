@@ -156,8 +156,8 @@ const server=createServer(async(req,res)=>{
   await page.waitForFunction(()=>records.length===1)
   // Offline contour guard: lines checkbox must not load S3 contours while offline.
   await page.locator('#style').click()
-  assert.equal(await page.locator('[data-config="lines"]').isDisabled(),true)
-  assert.equal(await page.locator('[data-config="lines"]').isChecked(),false)
+  assert.equal(await page.locator('[data-mx="lines"]').isDisabled(),true)
+  assert.equal(await page.locator('[data-mx="lines"]').isChecked(),false)
   assert.equal(await page.locator('.style-card[aria-checked=true]').getAttribute('data-base'),'local')
   assert.equal(await page.evaluate(()=>Boolean(cfg.lines)||Boolean(map.getSource('base-lines'))),false)
   await page.locator('#close').click()
@@ -241,13 +241,14 @@ const server=createServer(async(req,res)=>{
    setupReplay(Engine.metrics(Core.record('track',Array.from({length:121},(_,i)=>[53+i*.001,8+i*.0001,t+i*60000,null]),'Zeitachse','GPX')))
   })
   await page.waitForTimeout(700)
+  assert(await page.locator('#timeBody').isHidden())
+  await page.locator('#foldTime').click()
   await page.locator('#seek').fill('500')
   await page.locator('#followTime').click()
   assert.equal(await page.locator('#followTime').getAttribute('aria-pressed'),'true')
   assert.equal(await page.locator('#seek').evaluate(el=>el.parentElement.style.getPropertyValue('--p')),'0.5')
   await page.locator('#foldTime').click()
   assert(await page.locator('#timeBody').isHidden())
-  await page.locator('#foldTime').click()
 
   const heights=await page.evaluate(async()=>{
    const old=window.fetch,requests=[]
