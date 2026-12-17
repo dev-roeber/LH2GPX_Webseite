@@ -236,6 +236,19 @@ def main():
         if a != b or len(a) < 10: raise SystemExit("Passwörter verschieden oder kürzer als 10 Zeichen.")
         print(hash_password(a)); return
     if cmd == "secret": print(b64u(os.urandom(48))); return
+    if cmd == "adduser":
+        # python3 lh2gpx_auth.py adduser name@example.com [funktion …]  → fragt Passwort ab, schreibt Konfiguration
+        if len(sys.argv) < 3 or "@" not in sys.argv[2]: raise SystemExit("Aufruf: adduser E-Mail [Funktion …]")
+        path = os.environ.get("LH2GPX_AUTH_CONFIG", os.path.expanduser("~/.config/lh2gpx-auth/config.json"))
+        with open(path, encoding="utf-8") as f: c = json.load(f)
+        a, b = getpass.getpass("Passwort: "), getpass.getpass("Wiederholen: ")
+        if a != b or len(a) < 10: raise SystemExit("Passwörter verschieden oder kürzer als 10 Zeichen.")
+        feats = sys.argv[3:] or c.get("default_features", ["member"])
+        c.setdefault("users", {})[sys.argv[2].lower()] = {"hash": hash_password(a), "features": feats}
+        tmp = path + ".tmp"
+        with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f: json.dump(c, f, indent=2)
+        os.replace(tmp, path)
+        print(f"Konto {sys.argv[2].lower()} gespeichert ({', '.join(feats)}). Dienst neu starten: systemctl --user restart lh2gpx-auth"); return
     cfg = Config(os.environ.get("LH2GPX_AUTH_CONFIG", os.path.expanduser("~/.config/lh2gpx-auth/config.json")))
     srv = http.server.ThreadingHTTPServer((cfg.bind, cfg.port), Handler)
     srv.cfg, srv.throttle = cfg, Throttle()

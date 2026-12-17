@@ -26,8 +26,8 @@ Designsystem „Gelände“ aus LH2GPX 2.0: Tokens in `dist/web.css` (Hell, Dunk
 `dist/login.html` ist die Login-Seite (E-Mail und Passwort, Google und Apple, sobald eingerichtet). `deploy/auth/lh2gpx_auth.py` ist ein eigenständiger Python-Dienst (nur Standardbibliothek; Apple benötigt zusätzlich `cryptography`) auf 127.0.0.1:8622. Er speichert keine Standortdaten, prüft scrypt-Passworthashes, bremst Fehlversuche, setzt ein signiertes HttpOnly-Cookie (30 Tage) und liefert unter `/auth/me` die freigeschalteten Funktionen des Kontos. In der App blendet `data-feature="…"` Elemente nur bei passender Freischaltung ein; aktuell ist keine Funktion gesperrt. Ohne laufenden Dienst bleibt die App unverändert nutzbar und zeigt keinen Konto-Knopf.
 
 Einrichtung auf devroeber (einmalig, erst nach Freigabe):
-1. `install -D -m 0755 deploy/auth/lh2gpx_auth.py /usr/local/libexec/lh2gpx-web/lh2gpx_auth.py` (root).
-2. `~/.config/lh2gpx-auth/config.json` nach `deploy/auth/config.example.json` anlegen, Modus 0600. Werte mit `python3 lh2gpx_auth.py secret` und `python3 lh2gpx_auth.py hash` erzeugen.
+1. `deploy/auth/lh2gpx_auth.py` nach `~/.local/lib/lh2gpx-auth/` kopieren (als sebastian, kein root).
+2. `~/.config/lh2gpx-auth/config.json` nach `deploy/auth/config.example.json` anlegen, Modus 0600. Geheimnis mit `python3 lh2gpx_auth.py secret` erzeugen, Konten mit `python3 lh2gpx_auth.py adduser E-Mail [Funktion …]` anlegen (fragt das Passwort ab).
 3. `deploy/auth/lh2gpx-auth.service` nach `~/.config/systemd/user/` kopieren, `systemctl --user enable --now lh2gpx-auth`.
 4. `sudo bash deploy/auth/apply-caddy-auth.sh` leitet `/auth/*` an den Dienst (Backup, Validierung, Smoke-Test, Rückfall).
 
