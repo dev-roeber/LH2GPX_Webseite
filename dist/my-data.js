@@ -310,6 +310,11 @@ const MyData=(()=>{
        item.remove();info.textContent='Import entfernt.';refreshSpace();Cloud.clear();reload()
       }catch(e){button.disabled=false;info.textContent=e.message}
      }
+     if(state==='preview'){
+      const keep=document.createElement('button');keep.textContent='Speichern';keep.className='primary'
+      keep.onclick=async()=>{keep.disabled=button.disabled=true;try{await call('imports/'+encodeURIComponent(id)+'/commit','POST');keep.remove();button.remove();info.textContent='Import gespeichert. Zum Löschen die Liste neu öffnen.';refreshSpace();Cloud.clear();reload()}catch(e){keep.disabled=button.disabled=false;info.textContent=e.message}}
+      item.append(keep)
+     }
      item.append(button);list.append(item)
     }
     more.hidden=rows.length<100
@@ -333,10 +338,10 @@ const MyData=(()=>{
    if(!probe.ok||!me.ok){state.textContent='Kommt bald: Das Speichern von Importen im Webkonto ist auf dem Server noch nicht freigeschaltet. Bis dahin bleiben Importe nur auf diesem Gerät. Erstelle am besten eine Sicherung.';return}
   }catch{state.textContent='Server gerade nicht erreichbar. Bitte später erneut versuchen.';return}
   state.textContent=''
-  box.insertAdjacentHTML('beforeend','<p><b>So funktioniert es:</b> Du wählst eine Datei aus (Google-Zeitachse, GPX oder ZIP). Sie wird an den LH2GPX-Server geschickt und geprüft. Danach siehst du, wie viele Punkte gefunden wurden, und entscheidest, ob sie gespeichert werden.</p>'+
+  box.insertAdjacentHTML('beforeend','<p><b>So funktioniert es:</b> Du wählst eine Datei aus (Google-Zeitachse, GPX oder ZIP). Sie wird an den LH2GPX-Server geschickt und geprüft. Nach der Prüfung wird sie direkt in deinem Webkonto gespeichert.</p>'+
    '<p class="md-warn"><b>Gut zu wissen:</b> Standortdaten verraten viel über dich, zum Beispiel wo du wohnst und arbeitest. Gesendet wird nur die Datei, die du hier auswählst. Nicht bestätigte Uploads löscht der Server nach 7 Tagen. Deine Daten auf diesem Gerät bleiben unverändert.</p>'+
-   '<input type="file" id="mdCloudFile" accept=".gpx,.json,.zip" aria-label="Datei auswählen"><label><input type="checkbox" id="mdCloudOk"> Ich möchte diese Datei zur Prüfung hochladen.</label>'+
-   '<progress id="mdCloudBar" max="1" value="0" hidden></progress><button id="mdCloudGo" disabled>Hochladen und prüfen</button><button id="mdCloudStop" hidden>Abbrechen</button>')
+   '<input type="file" id="mdCloudFile" accept=".gpx,.json,.zip" aria-label="Datei auswählen"><label><input type="checkbox" id="mdCloudOk"> Ich möchte diese Datei hochladen und in meinem Webkonto speichern.</label>'+
+   '<progress id="mdCloudBar" max="1" value="0" hidden></progress><button id="mdCloudGo" disabled>Hochladen und speichern</button><button id="mdCloudStop" hidden>Abbrechen</button>')
   const file=$('#mdCloudFile'),ok=$('#mdCloudOk'),go=$('#mdCloudGo'),stop=$('#mdCloudStop'),bar=$('#mdCloudBar')
   let job=null,stopped=false
   const ready=()=>go.disabled=!(file.files.length&&ok.checked)
@@ -367,9 +372,10 @@ const MyData=(()=>{
      if(info.state==='failed')throw Error('Import fehlgeschlagen: '+reason(info.error))
      if(info.state==='preview'||info.state==='done'){
       if(info.state==='done')break
-      state.textContent='Geprüft: '+found(info)+'. Jetzt speichern?'
-      go.textContent='Im Webkonto speichern';go.disabled=false
-      go.onclick=async()=>{stop.hidden=go.disabled=true;try{await call('imports/'+job+'/commit','POST');job=null;stop.hidden=true;state.textContent='✓ Gespeichert. Die Daten liegen jetzt in deinem Webkonto.';refreshSpace();Cloud.clear();reload()}catch(e){state.textContent=e.message;go.disabled=false}}
+      // Direct upload: save right after the server check, no extra confirmation.
+      state.textContent='Geprüft: '+found(info)+'. Wird gespeichert …'
+      const save=async()=>{stop.hidden=go.disabled=true;try{await call('imports/'+job+'/commit','POST');job=null;stop.hidden=true;state.textContent='✓ Gespeichert: '+found(info)+'. Die Daten liegen jetzt in deinem Webkonto.';refreshSpace();Cloud.clear();reload()}catch(e){state.textContent=e.message;go.textContent='Erneut speichern';go.disabled=false;go.onclick=save}}
+      await save()
       return
      }
      state.textContent='Datei wird geprüft …';await new Promise(resolve=>setTimeout(resolve,2500))
