@@ -30,6 +30,14 @@ LH2GPX_ENV erlaubt development (Standard, GET /api/v1/openapi.json), staging und
 
 Rootless Podman 5.7 auf Ubuntu 26.04, i7-6700 4C/8T, 62,57 GiB, etwa 163 GiB frei, 16 Container, Netdata aktiv. Vorschlag 10 GiB Gesamtbudget. P1 Quadlet 512 MiB und ein CPU-Kern. Weitere Worker erst mit Speicherwächter, Konto-Priorität, Backpressure und Crash-Tests. Bestehender Backup-Timer aktiv, Verschlüsselung, Abdeckung und Restore für neue DB offen.
 
-Freigegebenen SHA separat mit podman build -t localhost/lh2gpx-web1-api:SHA backend bauen, isoliert prüfen, VERSION in Quadlet durch SHA ersetzen, unter ~/.config/containers/systemd installieren, systemctl --user daemon-reload und start lh2gpx-web1-api.service. Beide Checks prüfen. Rollback durch Stoppen und Entfernen des neuen Quadlets oder vorigen SHA wieder einsetzen und neu laden. Bestehendes publish.sh veröffentlicht nur dist aus main. Kein Caddy-Wechsel.
+Freigegebenen SHA separat mit podman build --format docker -t localhost/lh2gpx-web1-api:SHA backend bauen, isoliert prüfen, VERSION in Quadlet durch SHA ersetzen, unter ~/.config/containers/systemd installieren, systemctl --user daemon-reload und start lh2gpx-web1-api.service. Beide Checks prüfen. Rollback durch Stoppen und Entfernen des neuen Quadlets oder vorigen SHA wieder einsetzen und neu laden. Bestehendes publish.sh veröffentlicht nur dist aus main. Kein Caddy-Wechsel.
 
 Cloud lokal 6 pytest bestanden (TestClient httpx Deprecation), Docker-Smoke bestanden, Syntax und 30 Node-Tests grün, 28 Benchmark-Tests mit POINTS=2000000 in 25,65 s. Keine Aussage über Serverkapazität. GitHub CI und Browser-Abnahme separat prüfen.
+
+## Nachtrag P1 und P2
+
+P1 edfb124 PR #14 intern produktiv, Backend-CI 49967920058 bestanden. OCI ignorierte HEALTHCHECK, daher Docker-Format. Alle 40 Live-Dateien bytegleich. P2 entwickelt auf feat/web1-postgis.
+
+In backend/db mit sh check.sh isoliert testen. PostgreSQL 17/PostGIS 3.5. Nur leere eigene Instanz einsetzen. Eigenes Podman-Secret web1-db-admin zufällig erzeugen, Volume web1-db-data und Quadlet ohne Netzwerk. Unix-Socket nur innerhalb des Containers. Einmalig 001.sql mit psql -X -v ON_ERROR_STOP=1 als Administrator in web1 ausführen. Fehler rollen die Transaktion zurück. Bei Rücknahme Dienst stoppen, Volume erhalten. Kein automatischer Downgrade. Kein Nutzdatenbetrieb vor verifiziertem verschlüsseltem Restore.
+
+users → tracks → segments → points über zusammengesetzte Schlüssel mit Löschkaskade. WGS84 Länge/Breite, Zeit mit Zone, optionale Höhe in Metern, GiST und Nutzer/Zeit-Index. Keine doppelten Koordinatenspalten. web1_runtime ohne Login, keine Kontenerstellung. Nur vertrauenswürdiger Server darf nach Autorisierung set_config('web1.user_id', gebundene_uuid, true) innerhalb einer Transaktion setzen. RLS schützt nicht vor beliebigem SQL mit frei wählbarem Kontext. Keine API-Verbindung bis P3. Fachmodelle für Konten, Jobs, Statistiken und Geräte folgen in den jeweiligen Paketen. Keine Freigabe für Bestandsdaten.

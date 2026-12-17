@@ -1,6 +1,6 @@
 # LH2GPX_Webseite
 
-Web 1.0 in Entwicklung · [Bestand, API, Tests und Betrieb](docs/WEB1.md)
+Web 1.0 in Entwicklung · [Bestand, PostGIS, API, Tests und Betrieb](docs/WEB1.md)
 Eigenständige statische Browser-App für Standortverläufe. Keine KI, keine Upload-API. Anmeldung optional: Sie schaltet nur Funktionen frei, Standortdaten bleiben im Browser. LH2GPX Web ist ein eigenständiges Produkt. Navigation: Karte, Tage, Statistik, 3D (3D-Streckenlabor, `tour.html`) und Mehr.
 
 ## Geplante nächste Schritte – LH2GPX Web 1.0

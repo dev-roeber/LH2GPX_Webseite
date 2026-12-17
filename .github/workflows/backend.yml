@@ -17,3 +17,8 @@ jobs:
       - run: python -m pytest -q
       - run: docker build -t web1 .
       - run: sh smoke.sh
+  postgis:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cd backend/db && sh check.sh

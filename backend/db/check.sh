@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+runtime=${RUNTIME:-docker}
+id=$("$runtime" run -d --network none -e POSTGRES_HOST_AUTH_METHOD=trust docker.io/postgis/postgis@sha256:894f570c0cf0664ed5576a8fd5d5bfb8fb1b19d592885b686c3a88c8bd90c41f)
+trap '"$runtime" rm -f "$id" >/dev/null' EXIT
+for i in $(seq 1 60); do
+    "$runtime" exec "$id" pg_isready -h 127.0.0.1 -U postgres >/dev/null && break
+    sleep 1
+done
+"$runtime" exec "$id" createdb -U postgres web1
+for f in 001.sql test.sql; do
+    "$runtime" exec -i "$id" psql -X -U postgres -d web1 -v ON_ERROR_STOP=1 < "$f"
+done

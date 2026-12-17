@@ -1,5 +1,9 @@
 # Änderungen
 
+## P2 in Entwicklung
+
+Eigenständiges PostGIS-Schema und Isolationstests. P1 intern produktiv ab edfb124.
+
 ## In Entwicklung – Web 1.0
 
 P1 ergänzt eine isolierte FastAPI mit Betriebsprüfungen, Container, Quadlet und eigener CI. dist bleibt unverändert.
