@@ -127,13 +127,11 @@ async function finishGPS(discard){
   if(!draft){releaseGPS();session();return say('Keine offene GPS-Aufnahme.')}
   const routes=discard?[]:draft.segs.filter(s=>s.length).map(s=>Engine.metrics(C.record(s.length>1?'track':'visit',s,draft.mode,'GPS',null,null,0,draft.mode)))
   if(!discard&&!routes.length)return say('Noch keine GPS-Punkte.')
-  for(let r of routes)r.id=await C.hash(r)
-  await tx(['prefs','routes','geometry','gps'],true,o=>{
-   for(let r of routes){let row=summaryRow(r);o('routes').put(row,r.id);if(row.packed)o('geometry').put(r.pts,r.id)}
-   o('prefs').delete('draft');o('gps').clear()
-  })
-  draft=null;releaseGPS();session();await reload()
-  if(routes.length)pick(records.find(r=>r.id===routes[0].id))
+  // Recordings go straight into the Webkonto; the local draft is only removed after a successful upload.
+  if(routes.length){say('GPS-Aufnahme wird im Webkonto gespeichert …');await MyData.send(new Blob([C.exportXML(routes).xml],{type:'application/gpx+xml'}))}
+  await tx(['prefs','gps'],true,o=>{o('prefs').delete('draft');o('gps').clear()})
+  draft=null;releaseGPS();session();Cloud.clear();await reload()
+  if(routes.length)say('GPS-Aufnahme im Webkonto gespeichert.')
  }finally{gpsBusy=false}
 }
 init()

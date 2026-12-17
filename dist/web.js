@@ -37,6 +37,7 @@ function makeDemo(){
 }
 makeDemo()
 const current=()=>records.length?records:demo
+Cloud.onupdate=()=>reload(true)
 async function recompute(){days=await cachedDays(current());if(!days.some(d=>d.day===selectedDay))selectedDay=days[0]?.day}
 async function reload(keepHeight=false){if(keepHeight!==true)heightView.clear();records=(await Cloud.records().catch(e=>{say(e.message);return []})).map(r=>heightView.get(r.id)||r);log=await get('history')||[];selected=null;scope=null;page=0;await recompute();render()}
 const ll=p=>[p[1],p[0]],emptyFC={type:'FeatureCollection',features:[]},trackIndex=new Map()
