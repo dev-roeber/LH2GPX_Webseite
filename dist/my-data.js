@@ -56,8 +56,8 @@ const MyData=(()=>{
    row('mdHistory','time','Importverlauf',log.length?num(log.length)+' gespeicherte Vorgänge':'Noch keine Importe')+
    row('openAtlas','pin','3D-Globus','Deine Wege weltweit ansehen')+'</div>'+
    '</div></div><div class="md-head md-space-title"><h2>Speicher</h2><button class="mini" id="mdRefreshSpace">Aktualisieren</button></div>'+
-   '<div class="md-space"><section class="card md-box"><h3>Webkonto · Server</h3><div id="mdRemote" role="status"></div><button id="mdDevices">Geräte verwalten</button></section>'+
-   '<section class="card md-box"><h3>Dieses Gerät · Browser</h3><div id="quota"></div><p id="mdStored" role="status"></p><button id="persist">Speicherschutz anfragen</button><small>Speicherschutz ersetzt keine Sicherungsdatei.</small></section></div>'+
+   '<div class="md-space"><section class="card md-box"><h3>Im Webkonto</h3><p class="md-explain">Online gespeichert. Bleibt erhalten, auch wenn du den Browser wechselst oder leerst.</p><div id="mdRemote" role="status"></div><div class="md-actions"><button id="mdCloud">Import im Webkonto speichern</button><button id="mdDevices">Geräte verwalten</button></div></section>'+
+   '<section class="card md-box"><h3>Auf diesem Gerät</h3><p class="md-explain">Nur in diesem Browser. Ohne Sicherung ist alles weg, wenn der Browser aufräumt oder du die Websitedaten löschst.</p><div id="quota"></div><p id="mdStored" role="status"></p><div class="md-actions"><button id="persist">Vor dem Löschen schützen</button><button id="mdBackup">Sicherung erstellen</button></div></section></div>'+
    '<details class="card md-box"><summary>Sammlung verwalten</summary><p>Wege, Tagesfotos, Vorschauen und Importverlauf auf diesem Gerät löschen. Einstellungen bleiben erhalten.</p><button class="danger" id="clear">Sammlung löschen</button></details></section>'
  }
  function history(){
@@ -241,7 +241,7 @@ const MyData=(()=>{
    const res=await fetch('/api/v1/auth/me',{headers:{'X-Web1':'1'},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)})
    if(!el.isConnected)return
    if(res.status===401){
-    el.innerHTML='<p>Melde dich für dein persönliches Speicherkontingent an.</p><button>Webkonto verbinden</button>'
+    el.innerHTML='<p>Noch nicht angemeldet. Mit einem kostenlosen Webkonto bekommst du 1 GiB Online-Speicher.</p><button>Webkonto verbinden</button>'
     el.querySelector('button').onclick=()=>tracker()
     return
    }
@@ -249,8 +249,7 @@ const MyData=(()=>{
    const {used,quota,devices,device_limit,plan}=await res.json()
    if(![used,quota,device_limit].every(Number.isSafeInteger)||used<0||quota<=0||!Array.isArray(devices))throw Error()
    el.innerHTML=meter(used,quota,'Belegter Serverspeicher')+
-    '<dl><dt>Tarif</dt><dd>'+(plan==='free'?'Kostenlos':'Webkonto')+'</dd><dt>Geräteplätze</dt><dd>'+devices.length+' von '+device_limit+'</dd><dt>Stand</dt><dd>'+new Date().toLocaleTimeString('de-DE')+'</dd></dl>'+
-    '<small>Dein Kontingent bei LH2GPX. Lokale Importe und Browser-Backups zählen hier nicht mit.</small>'
+    '<dl><dt>Tarif</dt><dd>'+(plan==='free'?'Kostenlos':'Webkonto')+'</dd><dt>Gekoppelte Geräte</dt><dd>'+devices.length+' von '+device_limit+'</dd></dl>'
   }catch{el.textContent='Serverbelegung derzeit nicht abrufbar. Bitte später aktualisieren.'}
  }
  async function refreshSpace(){
@@ -259,14 +258,9 @@ const MyData=(()=>{
   remote.textContent='Kontingent wird geprüft …'
   const server=serverSpace(remote)
   try{
-   const {usage,quota,usageDetails}=await navigator.storage.estimate()
+   const {usage}=await navigator.storage.estimate()
    if(!Number.isFinite(usage)||usage<0)throw Error()
-   local.innerHTML=Number.isFinite(quota)&&quota>0?meter(usage,quota,'Belegter Browserspeicher'):capacity(usage)+' belegt · Limit unbekannt'
-   const rows=[]
-   for(const [key,name] of [['indexedDB','Lokale Datenbank'],['caches','Cache-Speicher'],['serviceWorkerRegistrations','Service Worker']]){
-    if(Number.isFinite(usageDetails?.[key]))rows.push('<dt>'+name+'</dt><dd>'+capacity(usageDetails[key])+'</dd>')
-   }
-   local.insertAdjacentHTML('beforeend','<dl>'+rows.join('')+'<dt>Lokale Einträge</dt><dd>'+num(records.length)+'</dd><dt>Importvorgänge</dt><dd>'+num(log.length)+'</dd></dl><small>Schätzung für diese Website. Das Browserlimit kann sich ändern. Der freie Platz auf dem Gerät kann geringer sein.</small>')
+   local.innerHTML='<div class="md-volume"><strong>'+capacity(usage)+'</strong><span>'+num(records.length)+' Einträge</span></div>'
   }catch{local.textContent='Der Browser meldet keine Speicherbelegung.'}
   await server
   button.disabled=false
@@ -275,18 +269,73 @@ const MyData=(()=>{
   const status=$('#mdStored'),btn=$('#persist')
   $('#mdRefreshSpace').onclick=refreshSpace
   $('#mdDevices').onclick=()=>tracker()
+  $('#mdBackup').onclick=()=>$('#backup').click()
+  $('#mdCloud').onclick=cloud
   refreshSpace()
   function stored(ok){
-   status.textContent=ok?'Dauerhafter Speicher bestätigt.':'Der Browser kann Daten bei Platzmangel entfernen.'
+   status.className=ok?'md-ok':'md-warn'
+   status.textContent=ok?'✓ Geschützt: Der Browser löscht deine Daten nicht von selbst. Eine Sicherung ist trotzdem sinnvoll.':'! Nicht geschützt: Wird der Speicher knapp, darf der Browser deine Daten löschen.'
    btn.hidden=ok||!navigator.storage?.persist
   }
   btn.onclick=async()=>{
    btn.disabled=true
-   try{if(await navigator.storage.persist())stored(true);else status.textContent='Speicherschutz nicht gewährt. Erstelle eine Sicherung.'}
-   catch{status.textContent='Speicherschutz konnte nicht aktiviert werden.'}
+   try{if(await navigator.storage.persist())stored(true);else status.textContent='! Der Browser hat den Schutz abgelehnt. Erstelle am besten eine Sicherung.'}
+   catch{status.textContent='! Schutz nicht möglich. Erstelle am besten eine Sicherung.'}
    finally{btn.disabled=false}
   }
-  try{stored(await navigator.storage.persisted())}catch{stored(false);status.textContent='Speicherschutz unbekannt.'}
+  try{stored(await navigator.storage.persisted())}catch{stored(false)}
+ }
+ async function cloud(){
+  const api=(path,method='GET',body,headers={})=>fetch('/api/v1/'+path,{method,body,cache:'no-store',redirect:'error',headers:{'X-Web1':'1',...headers},signal:AbortSignal.timeout(60000)})
+  show('Import im Webkonto speichern','<div class="stack md-cloud"><p id="mdCloudState" role="status">Verbindung wird geprüft …</p></div>')
+  const box=$('.md-cloud'),state=$('#mdCloudState')
+  try{
+   const me=await api('auth/me')
+   if(me.status===401){state.textContent='Dafür brauchst du ein Webkonto. Deine Daten auf diesem Gerät bleiben unverändert.';return tracker()}
+   const probe=await api('uploads','OPTIONS',null,{'Tus-Resumable':'1.0.0'})
+   if(!probe.ok||!me.ok){state.textContent='Kommt bald: Das Speichern von Importen im Webkonto ist auf dem Server noch nicht freigeschaltet. Bis dahin bleiben Importe nur auf diesem Gerät. Erstelle am besten eine Sicherung.';return}
+  }catch{state.textContent='Server gerade nicht erreichbar. Bitte später erneut versuchen.';return}
+  state.textContent=''
+  box.insertAdjacentHTML('beforeend','<p><b>So funktioniert es:</b> Du wählst eine Datei aus (Google-Zeitachse, GPX oder ZIP). Sie wird an den LH2GPX-Server geschickt und geprüft. Danach siehst du, wie viele Punkte gefunden wurden, und entscheidest, ob sie gespeichert werden.</p>'+
+   '<p class="md-warn"><b>Gut zu wissen:</b> Standortdaten verraten viel über dich, zum Beispiel wo du wohnst und arbeitest. Gesendet wird nur die Datei, die du hier auswählst. Nicht bestätigte Uploads löscht der Server nach 7 Tagen. Deine Daten auf diesem Gerät bleiben unverändert.</p>'+
+   '<input type="file" id="mdCloudFile" accept=".gpx,.json,.zip" aria-label="Datei auswählen"><label><input type="checkbox" id="mdCloudOk"> Ich möchte diese Datei in meinem Webkonto speichern.</label>'+
+   '<progress id="mdCloudBar" max="1" value="0" hidden></progress><button id="mdCloudGo" disabled>Hochladen und prüfen</button><button id="mdCloudStop" hidden>Abbrechen</button>')
+  const file=$('#mdCloudFile'),ok=$('#mdCloudOk'),go=$('#mdCloudGo'),stop=$('#mdCloudStop'),bar=$('#mdCloudBar')
+  let job=null
+  const ready=()=>go.disabled=!(file.files.length&&ok.checked)
+  file.onchange=ok.onchange=ready
+  const fail=res=>{throw Error(({401:'Bitte erneut anmelden.',409:'Der Stand hat sich geändert. Bitte erneut versuchen.',413:'Die Datei ist zu groß oder dein Speicher ist voll.',429:'Zu viele Versuche. Bitte später erneut versuchen.'})[res.status]||'Der Server konnte die Datei nicht annehmen.')}
+  const call=async(...a)=>{const res=await api(...a);if(!res.ok)fail(res);return res}
+  stop.onclick=async()=>{if(job)try{await call('uploads/'+job,'DELETE',null,{'Tus-Resumable':'1.0.0'})}catch{};job=null;stop.hidden=bar.hidden=true;state.textContent='Abgebrochen. Auf dem Server wurde nichts gespeichert.';go.textContent='Hochladen und prüfen';go.onclick=upload;ready()}
+  async function upload(){
+   const data=file.files[0]
+   go.disabled=file.disabled=ok.disabled=true;stop.hidden=bar.hidden=false
+   try{
+    job=(await (await call('uploads','POST',null,{'Tus-Resumable':'1.0.0','Upload-Length':String(data.size)})).json()).id
+    let offset=0
+    bar.max=data.size||1
+    while(offset<data.size){
+     const res=await call('uploads/'+job,'PATCH',data.slice(offset,offset+4194304),{'Tus-Resumable':'1.0.0','Content-Type':'application/offset+octet-stream','Upload-Offset':String(offset)})
+     const end=Number(res.headers.get('Upload-Offset'))
+     if(!(end>offset))throw Error('Upload unterbrochen. Bitte erneut versuchen.')
+     bar.value=offset=end;state.textContent='Wird hochgeladen … '+capacity(offset)+' von '+capacity(data.size)
+    }
+    for(;;){
+     const info=await (await call('imports/'+job+'/status')).json()
+     if(info.state==='failed')throw Error('Die Datei konnte nicht gelesen werden. Prüfe, ob es eine Google-Zeitachse, GPX- oder ZIP-Datei ist.')
+     if(info.state==='preview'||info.state==='done'){
+      if(info.state==='done')break
+      state.textContent='Geprüft: '+num(info.points||0)+' GPS-Punkte gefunden. Jetzt speichern?'
+      go.textContent='Im Webkonto speichern';go.disabled=false
+      go.onclick=async()=>{go.disabled=true;try{await call('imports/'+job+'/commit','POST');job=null;stop.hidden=true;state.textContent='✓ Gespeichert. Die Daten liegen jetzt in deinem Webkonto.';refreshSpace()}catch(e){state.textContent=e.message;go.disabled=false}}
+      return
+     }
+     state.textContent='Datei wird geprüft …';await sleep(2500)
+    }
+    job=null;stop.hidden=true;state.textContent='✓ Gespeichert.';refreshSpace()
+   }catch(e){state.textContent=e.message;file.disabled=ok.disabled=false;ready()}
+  }
+  go.onclick=upload
  }
  function bind(){
   $('#mdSearch').onclick=()=>archive()

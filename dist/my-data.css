@@ -35,7 +35,7 @@
 .md-type i,.md-bar i{background:var(--kind)}
 .md-type i{width:10px;height:10px;border-radius:50%}
 .md-box progress,.md-box #persist,.md-box #clear{width:100%;accent-color:var(--accent)}
-.md-box #persist{margin-bottom:6px}
+
 .md-settings{margin:30px 0 15px}
 .md-result{display:block;overflow-wrap:anywhere}
 #mdPair{background:var(--surface-2);padding:16px;border-radius:16px;overflow-wrap:anywhere;text-align:center}
@@ -69,3 +69,12 @@
 .md-device button:last-child{background:transparent;color:var(--danger);font-size:14px}
 #liveBody .live-account{grid-template-columns:repeat(3,minmax(0,1fr))}
 #liveBody button{margin:9px 5px 0 0}
+.md-explain{margin:-8px 0 14px;color:var(--ink-2);font-size:14px;line-height:1.45}
+.md-actions{display:grid;gap:8px;margin-top:14px}
+.md-ok,.md-warn{font-size:14px;line-height:1.45;padding:10px 12px;border-radius:12px;background:var(--surface-2)}
+.md-ok{color:var(--accent)}
+.md-cloud label{display:flex;gap:8px;align-items:flex-start}
+.md-cloud progress{width:100%}
+.md-cloud label input{flex:none;width:22px;height:22px;margin:2px 0 0}
+.md-cloud label{font-size:15px;font-weight:normal}
+#mdCloudState:empty{display:none}
