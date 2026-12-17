@@ -79,3 +79,28 @@
 .md-cloud label{font-size:15px;font-weight:normal}
 #mdCloudState:empty{display:none}
 .glossary{display:grid;gap:4px;margin:0}.glossary dt{font-weight:bold;margin-top:8px}.glossary dd{margin:0;color:var(--ink-2)}
+.md-cover{--tx:0;--ty:0;transform:perspective(900px) rotateX(calc(var(--ty)*-5deg)) rotateY(calc(var(--tx)*6deg));transition:transform .25s ease-out;transform-style:preserve-3d}
+.md-cover::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at calc(50% + var(--tx)*120%) calc(30% + var(--ty)*120%),#ffffff1f,transparent 55%)}
+.md-art g{transition:transform .3s ease-out}
+.md-l0{transform:translate(calc(var(--tx)*-4px),calc(var(--ty)*-3px))}
+.md-l1{transform:translate(calc(var(--tx)*-8px),calc(var(--ty)*-4px))}
+.md-l2{transform:translate(calc(var(--tx)*-13px),calc(var(--ty)*-6px))}
+.md-l3{transform:translate(calc(var(--tx)*-20px),calc(var(--ty)*-8px))}
+.md-trail{stroke-dasharray:3 5}
+.md-live .md-trail{stroke-dasharray:100;stroke-dashoffset:100;animation:md-draw 1.8s .3s cubic-bezier(.6,0,.3,1) forwards}
+.md-live .md-pin{transform-origin:261px 88px;animation:md-pop .5s 1.9s both,md-pulse 2.6s 2.4s ease-in-out infinite}
+.md-live .md-glow{transform-origin:264px 50px;animation:md-glow 5s ease-in-out infinite}
+.md-live .md-cloud1{animation:md-drift 18s linear infinite}
+.md-live .md-years i{animation:md-grow .7s calc(.4s + var(--i)*45ms) cubic-bezier(.2,.9,.3,1.2) both}
+.md-years{display:flex;align-items:flex-end;gap:3px;height:34px;margin-top:12px;max-width:56%}
+.md-years i{flex:1;position:relative;height:calc(6% + var(--h)*94%);border-radius:3px 3px 1px 1px;background:linear-gradient(#ffdb9a,#a5d7b4);opacity:.9;transform-origin:bottom}
+.md-years b{position:absolute;top:100%;left:0;font-size:10px;font-weight:600;font-style:normal;line-height:1.6;color:#c3f4d0;white-space:nowrap}
+.md-years i:last-child b{left:auto;right:0}
+.md-caption:has(.md-years){padding-bottom:30px}
+@keyframes md-draw{to{stroke-dashoffset:0}}
+@keyframes md-pop{from{transform:scale(0)}60%{transform:scale(1.6)}to{transform:scale(1)}}
+@keyframes md-pulse{50%{transform:scale(1.35)}}
+@keyframes md-glow{50%{transform:scale(1.18);opacity:.7}}
+@keyframes md-drift{from{transform:translateX(-60px)}to{transform:translateX(160px)}}
+@keyframes md-grow{from{transform:scaleY(0)}}
+@media(prefers-reduced-motion:reduce){.md-cover,.md-art g{transform:none!important;transition:none}}
