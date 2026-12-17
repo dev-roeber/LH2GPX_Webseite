@@ -1,0 +1,20 @@
+[Unit]
+Description=LH2GPX Web 1 API
+
+[Container]
+Image=localhost/lh2gpx-web1-api:VERSION
+Pull=never
+Environment=LH2GPX_ENV=production
+PublishPort=127.0.0.1:18761:8000
+ReadOnly=true
+DropCapability=all
+NoNewPrivileges=true
+
+[Service]
+Restart=on-failure
+MemoryMax=512M
+CPUQuota=100%
+TasksMax=96
+
+[Install]
+WantedBy=default.target

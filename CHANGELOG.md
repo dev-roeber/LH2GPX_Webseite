@@ -1,5 +1,9 @@
 # Änderungen
 
+## In Entwicklung – Web 1.0
+
+P1 ergänzt eine isolierte FastAPI mit Betriebsprüfungen, Container, Quadlet und eigener CI. dist bleibt unverändert.
+
 ## Geplant – LH2GPX Web 1.0 (17.12.2026)
 
 - Dokumentierter Architekturwechsel: komplette fachliche Datenverarbeitung auf devroeber; dauerhafte Datenhaltung ausschließlich mit Benutzerkonto, streng begrenzte automatisch gelöschte Gastdaten; spätere Speicher-/Pro-Pakete.

@@ -305,7 +305,7 @@ Alle Pakete sind **geplant**; keine Teilfunktion des Ziel-Backends gilt durch di
 
 | Nr. | Paket | Geplanter Umfang | Status |
 |---|---|---|---|
-| 1 | Backend-Grundarchitektur | FastAPI, Container, Entwicklungsumgebung, API-Versionierung, Healthchecks | Geplant |
+| 1 | Backend-Grundarchitektur | FastAPI, Container, Entwicklungsumgebung, API-Versionierung, Healthchecks | In Entwicklung, siehe WEB1.md |
 | 2 | Datenbank und Geodaten | PostgreSQL, PostGIS, Schema, Indizes, Migrationen | Geplant |
 | 3 | Konten und Gastmodus | Benutzertrennung, Sitzungen, Speicherlimits, Gastlöschung, Berechtigungen, Geräte-Kopplung und Auth-Grundlage | Geplant |
 | 4 | Upload- und Importengine | Streaming, Wiederaufnahme, Warteschlange, Parser, Vorschau, Deduplizierung | Geplant |

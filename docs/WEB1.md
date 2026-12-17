@@ -1,0 +1,35 @@
+# Web 1.0 · Stand 17.12.2026
+Basis main 891cc5c, offener Plan #13 9b6ee09. Tracker #53 71f47d6 gegen d5b80cc, optional, keine App-Änderung. GitHub-Suche meldete trotz offener PRs keine Treffer. Web ohne AGENTS.md. Live-HTML bytegleich dist/index.html. Keine vollständige Geräteabnahme.
+
+## Funktionsmatrix
+
+|Status|Bestand und Übernahme|
+|---|---|
+|Vorhanden und funktionsfähig|Core/Engine, GPX, Timeline/Records, Deduplizierung, Lücken und Privatzonen laut Node-Tests. Als Referenzfälle bewahren.|
+|Vorhanden, aber unvollständig|deploy/auth mit scrypt, Signaturen, Throttle, Provider-Anbindung. Keine Autorisierung für neue Kontodaten. Gast-TTL lokal 1 h ist keine serverseitige Löschgarantie.|
+|Zu migrieren|web.js IndexedDB lh2gpx-web-v1 v3 mit routes, prefs, photos, pending, bridge, journal, gps, stats, geometry, gallery, queued. storage/import-worker ZIP, JSON, GPX und Journal, gps, insights, extras inklusive Medien und Exporte. Nur explizit gewählte Daten übertragen.|
+|Zu überprüfen|MapLibre/CSP, geo, atlas, scene3d, terrain und GPU-Fallback, tour, Open-Meteo in weather3d, Live-Polling, Service Worker. Design, UI und Renderer erhalten. Private API vom Offline-Cache ausschließen.|
+|Neu zu entwickeln|P1 Betriebs-API implementiert und lokal getestet. P2–12 geplant.|
+|Veraltet|Annahme, dass lokale Gastlöschung und Login-Freischaltung für serverseitige Daten genügen. Keine Beta-Funktion entfernt.|
+
+Reihenfolge gemäß Roadmap. P2 eigene PostGIS-Instanz mit RLS, GiST und transaktionalen Migrationen vor P3 Konten, Sitzungen, Quoten und Gastbereinigung. P4 tus, Streaming, XML-/ZIP-Limits und PostgreSQL-Jobs mit Leases vor P5 GPS-Regeln. Danach P6 Tiles, P7 DEM/Wetter, P8 Aggregate, P9 Exporte, P10 widerrufbare Geräte mit einmaliger Kopplung, P11 UI und P12 Opt-in-Migration, Last, Restore und Abnahme. Keine Fremdprojektanbindung. Preise und Limits offen.
+
+## Entwicklung, API und Betrieb
+
+In backend mit Python 3.12 ausführen
+
+    python -m venv .venv
+    . .venv/bin/activate
+    pip install -r test.txt
+    python -m pytest -q
+    docker build -t web1 .
+    sh smoke.sh
+    docker run --rm -p 127.0.0.1:18761:8000 web1
+
+LH2GPX_ENV erlaubt development (Standard, GET /api/v1/openapi.json), staging und production. GET /api/v1/health liefert 200 ok, /api/v1/ready 200 ready innerhalb der Lebensdauer, sonst 503. Noch keine Datenbank oder GPS-Endpunkte. JSON-Fehler mit error, X-Request-ID, no-store. Logs nur Ereignis, Umgebung, Zufalls-ID, Status und Dauer. Vor öffentlicher Anbindung Caddy-Logs, TLS, Auth und Rate-Limits prüfen.
+
+Rootless Podman 5.7 auf Ubuntu 26.04, i7-6700 4C/8T, 62,57 GiB, etwa 163 GiB frei, 16 Container, Netdata aktiv. Vorschlag 10 GiB Gesamtbudget. P1 Quadlet 512 MiB und ein CPU-Kern. Weitere Worker erst mit Speicherwächter, Konto-Priorität, Backpressure und Crash-Tests. Bestehender Backup-Timer aktiv, Verschlüsselung, Abdeckung und Restore für neue DB offen.
+
+Freigegebenen SHA separat mit podman build -t localhost/lh2gpx-web1-api:SHA backend bauen, isoliert prüfen, VERSION in Quadlet durch SHA ersetzen, unter ~/.config/containers/systemd installieren, systemctl --user daemon-reload und start lh2gpx-web1-api.service. Beide Checks prüfen. Rollback durch Stoppen und Entfernen des neuen Quadlets oder vorigen SHA wieder einsetzen und neu laden. Bestehendes publish.sh veröffentlicht nur dist aus main. Kein Caddy-Wechsel.
+
+Cloud lokal 6 pytest bestanden (TestClient httpx Deprecation), Docker-Smoke bestanden, Syntax und 30 Node-Tests grün, 28 Benchmark-Tests mit POINTS=2000000 in 25,65 s. Keine Aussage über Serverkapazität. GitHub CI und Browser-Abnahme separat prüfen.
