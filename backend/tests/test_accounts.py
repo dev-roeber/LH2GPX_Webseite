@@ -43,6 +43,21 @@ def test_session(client, monkeypatch):
     assert client.get("/api/v1/auth/me").json()["quota"] == 2**30
     assert client.post("/api/v1/devices/pair").json()["ttl"] == 120
     assert client.delete("/api/v1/devices/1").status_code == 200
+    import httpx
+    seen = []
+    def fake(*args, **kwargs):
+        def fetch(req):
+            seen.append(req.url.params["latitude"])
+            return httpx.Response(200,json={"current":{"temperature_2m":10}})
+        return original(transport=httpx.MockTransport(fetch))
+    original = httpx.AsyncClient
+    monkeypatch.setattr(httpx,"AsyncClient",fake)
+    data = dict(lat=1.234,lon=2.345,consent=False)
+    assert client.post("/api/v1/weather",json=data).status_code==403
+    assert not seen
+    for i in range(2):
+        assert client.post("/api/v1/weather",json={**data,"consent":True}).status_code==200
+    assert seen==["1.2"]
     assert client.post("/api/v1/auth/logout").status_code == 200
     assert client.get("/api/v1/auth/me").status_code == 401
 

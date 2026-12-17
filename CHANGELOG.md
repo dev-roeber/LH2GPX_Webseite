@@ -1,5 +1,9 @@
 # Änderungen
 
+## P7 in Entwicklung
+
+Gelände, Höhenprofil und Wetter. Details in docs/WEB1.md.
+
 ## P6 in Entwicklung
 
 PostGIS Vector Tiles und Heatmap. Details in docs/WEB1.md.

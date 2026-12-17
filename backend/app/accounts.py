@@ -170,6 +170,8 @@ def routes(app):
     app.include_router(geo_routes(connect, account, guard))
     from .tiles import tile_routes
     app.include_router(tile_routes(connect, account))
+    from .terrain import terrain_routes
+    app.include_router(terrain_routes(connect, account, guard))
 
 
 async def cleanup(app):

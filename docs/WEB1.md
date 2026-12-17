@@ -69,3 +69,7 @@ Migration 005. POST /api/v1/tracks/{id}/analysis mit zone (IANA) und optional ar
 ## P6 · PostGIS Vector Tiles und Heatmap
 
 Migration 006. GET /api/v1/map/tiles/{z}/{x}/{y} mit optional start und end (ISO mit Zone). MVT-Layer heat mit weight, 128 Rasterzellen pro Achse, Zoom 0–22. RLS und Privatzonen, nutzergebundener Cache mit Versionswechsel bei Punkt- und Zonenänderungen. Keine externen Kartenaufrufe. 18 lokale Tests. db/bench.sql nur in Wegwerfinstanz mit 001–006 ausführen. Noch keine Browserintegration oder garantierte Kapazität.
+
+## P7 · Gelände, Höhenprofil und Wetter
+
+GET /api/v1/tracks/{id}/profile. POST /api/v1/weather mit lat, lon und consent=true je Aufruf, Open-Meteo aktuell auf 0,1° gerundet. POST /api/v1/terrain mit z,x,y und separatem consent=true übermittelt Kacheln an AWS Terrarium. 32×32 Messwerte und 100-m-Konturen. Cache je Nutzer 15 min. 19 lokale Tests mit simulierten Anbietern. Keine echte Ortsübertragung getestet. P6 ab ab4019d intern aktiv. Benchmark mit 2 Mio. synthetischen Punkten, 2 CPU und 4 GiB, Insert 88,51 s, SQL-Weltkachel 10,24 s und Zoom 14 2,65 s. Vor öffentlichem Start Voraggregation erforderlich.
