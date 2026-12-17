@@ -1,4 +1,21 @@
-# LH2GPX_Webseite
+# LH2GPX Web
+
+[Website](https://lh2gpx.devroeber.de/) · [Datenschutz](https://lh2gpx.devroeber.de/datenschutz.html) · [Betrieb und Rollback](deploy/WEB1.md) · [Roadmap](docs/SERVER-ARCHITECTURE-ROADMAP.md)
+
+LH2GPX zeigt deine Wege auf einer Karte. Du kannst Dateien lokal im Browser öffnen oder einzelne Dateien bewusst in dein Webkonto hochladen. Deine bestehende Sammlung wird bei der Anmeldung nicht übertragen.
+
+## Wo die Daten liegen
+
+- **Browser** — Die normale Importfunktion, die lokale Sammlung in IndexedDB, Kartenansicht, Zeitachse und viele Auswertungen laufen weiterhin auf deinem Gerät. Die Karte nutzt unter anderem MapLibre und OpenFreeMap. Kartenanbieter können die IP-Adresse und angeforderte Kartenbereiche sehen.
+- **Webkonto** — Melde dich erneut an und verknüpfe dein Konto. Wähle unter „Meine Daten“ eine Datei für das Webkonto. Der Server prüft sie nach deiner Zustimmung. Erst nach der Vorschau entscheidest du, ob die Strecke gespeichert wird. Unbestätigte Importe verfallen nach sieben Tagen ohne Aktivität. Das kostenlose Konto umfasst 1 GiB und drei Geräte.
+- **Tracker** — Verbinde dein Gerät per QR- oder Einmalcode und bestätige es im Browser. Erlaube im Konto den Empfang und aktiviere das Senden in der App. Die Live-Karte zeigt den letzten freigegebenen Standort über Server-Sent Events.
+- **Datenschutz** — Unter „Meine Daten“ kannst du deine Kontodaten einschließlich genauer Standorte als JSON herunterladen, einzelne Importe entfernen oder dein Webkonto löschen. Die separate Anmeldung und die lokale Sammlung bleiben erhalten. Sicherungskopien sind getrennt zu behandeln.
+
+## Architektur und Betrieb
+
+Caddy liefert `dist/` aus und leitet die Anmeldung an den separaten Anmeldedienst sowie ausgewählte Aufrufe unter `/api/v1/` an FastAPI weiter. PostgreSQL mit PostGIS speichert die Kontodaten und Aufträge. Die Datenbank ist nur über einen privaten Unix-Socket erreichbar. API, Import- und Exportdienst verwenden dasselbe Python-Image. Die API enthält auch die Tile-Funktionen. Es gibt keinen eigenen Tile-Container und keine öffentliche Freigabe sämtlicher Backend-Funktionen.
+
+Der Deploy-Timer veröffentlicht den statischen Teil aus `main` nach bestandener Web-CI. Die fünf Web1-Container werden getrennt aus einem geprüften Commit gebaut und mit Quadlet gestartet. Caddy-Änderungen brauchen einen eigenen, geprüften Schritt. Die vollständige Umstellung der lokalen Verarbeitung auf den Server, öffentliche Server-Tiles und die Abnahme großer Datenbestände sind offen.
 
 ## Mehr → Meine Daten
 
@@ -9,13 +26,12 @@ GPX und CSV verwenden wahlweise die gesamte Sammlung oder den Kartenzeitraum. F�
 Tracker koppeln ruft erst beim Öffnen die Geräteübersicht ab. Die Kopplung ist seit 17.12.2026 freigeschaltet. Erneut anmelden, das angezeigte Konto ausdrücklich verknüpfen und im Tracker ab TestFlight 2.0 (354) den Code scannen oder eingeben. Danach Geräte aktualisieren und nur das eigene Gerät bestätigen. „Gerät entfernen“ widerruft den Schlüssel. Bei verfügbarer Webkonto-Sitzung verwenden wir einen einmaligen QR- oder Textcode für höchstens zwei Minuten. Das Gerät muss im Browser bestätigt werden. Das Verbinden startet keine Aufnahme. Keine automatische Übertragung lokaler Daten.
 
 [Plan für fehlende Standort-Höhen](docs/ELEVATION.md)
-Eigenständige statische Browser-App für Standortverläufe. Dateien aus dem Browser bleiben auf dem Gerät. Mit einem Konto kannst du den Empfang von Standorten erlauben. Die App sendet erst nach deiner Bestätigung. LH2GPX Web ist ein eigenständiges Produkt. Navigation: Karte, Tage, Statistik, 3D (3D-Streckenlabor, `tour.html`) und Mehr.
 
 ## Lokal starten
 
 Mit Python 3 im Projektordner `python3 -m http.server 8080 --bind 127.0.0.1 --directory dist` starten und http://localhost:8080/ öffnen. Auf anderen Geräten HTTPS verwenden. Der Browser muss IndexedDB, Web Crypto und Worker unterstützen. Für ZIP sind DecompressionStream und deflate-raw erforderlich. Für die automatisierten Kerntests mit Node 22 oder neuer `node --test check.cjs` ausführen.
 
-## Funktionsplan und Stand der Web-Beta
+## Funktionen der lokalen Sammlung
 
 1. **Import und Wiederaufnahme.** JSON- und ZIP-Dateien werden im Worker gelesen, GPX per DOMParser im Tab. Der Browser speichert Originaldateien vor der Prüfung in IndexedDB als 4-MiB-Binärblöcke; damit entfällt das direkte Speichern von File-Objekten (WebKit-Blockade). JSON/ZIP liest der Worker diese Blöcke bedarfsgerecht; GPX bis 32 MiB wird weiterhin vollständig im Tab gelesen. Wird das Sichern vor Abschluss abgebrochen, muss die unvollständige Vorschau verworfen und die Datei erneut gewählt werden. Bereits vollständig gesicherte Dateien können wie bisher fortgesetzt werden. Ein Prüfpunkt umfasst Vorschau, Geometrie und Datensatzzähler in einer Transaktion. Bei Abbruch unter „Importieren“ fortsetzen. Die angefangene Datei wird erneut gelesen und bestätigte Datensätze werden übersprungen. Erst Zusammenführen oder Ersetzen übernimmt die Daten. Dabei werden Datensätze mit sichtbarem Fortschritt in einer atomaren IndexedDB-Transaktion gebündelt übernommen; bei einem Transaktionsfehler bleiben Sammlung und Vorschau erhalten. Verwerfen entfernt Quelldateien und Vorschau. Die Sammlung wird durch Ersetzen einschließlich Fotos gelöscht. Exakte gleiche Datensätze erkennt SHA-256 anhand von Typ, Zeit und Punkten sowie ggf. Besuchsname oder Aktivitätsdistanz. Ähnliche Treffer bleiben erhalten.
 2. **Karte.** MapLibre GL JS zeigt standardmäßig 30 erfasste Tage oder einen gewählten Tag. Kartenfilter für Zeitraum, Typ und Quelle sowie Trackfarben sind verfügbar. Zeitraum-Auswahl (7/30/90 Tage, 1 Jahr, Alle, eigener Zeitraum) gilt für Karte und Liste und bleibt gespeichert. Lokale Ansicht, OpenStreetMap, Sentinel-2 2016, Hybrid oder OpenTopoMap im Kartenstil-Sheet wählen (Vorschaukarten). Optionale Höhenlinien aus Terrarium-Rasterdaten ab Zoom 7 (offline gesperrt). Eigene Tracks aus dem Player im 3D-Streckenlabor öffnen; die Strecke bleibt dort bis „Vergessen“ erhalten. Die Beispieltouren im Labor sind fiktiv. Die Heatmap schätzt Punktzahl, Dauer oder Wege pro Zelle aus einer geräteabhängigen Stichprobe. Die Wiedergabe in der Hauptkarte folgt aufsteigenden Zeitstempeln und markiert Lücken. Ohne durchgängige Zeitstempel wird die Punktfolge simuliert. Die separate 3D-Tour folgt der Strecke.
@@ -40,7 +56,7 @@ Designsystem „Gelände“ aus LH2GPX 2.0: Tokens in `dist/web.css` (Hell, Dunk
 
 `dist/login.html` ist die Login-Seite. `deploy/auth/lh2gpx_auth.py` ist ein eigenständiger Python-Dienst (nur Standardbibliothek; Apple benötigt zusätzlich `cryptography`) auf 127.0.0.1:8622. Er speichert keine Standortdaten, prüft scrypt-Passworthashes, bremst Fehlversuche, setzt ein signiertes HttpOnly-Cookie (30 Tage) und liefert unter `/auth/me` die freigeschalteten Funktionen des Kontos. In der App blendet `data-feature="…"` Elemente nur bei passender Freischaltung ein; aktuell ist keine Funktion gesperrt. Ohne laufenden Dienst bleibt die App unverändert nutzbar und zeigt keinen Konto-Knopf.
 
-Stand 17.12.2026 (am Server geprüft): Der Dienst läuft auf devroeber, Caddy leitet `/auth/*` weiter. Aktiv ist nur E-Mail/Passwort mit einem Konto (`/auth/providers` meldet `{"password": true, "providers": []}`). Google und Apple sind im Code vorbereitet, aber nicht eingerichtet.
+Stand 17.12.2026 (am Server geprüft): Der Dienst läuft auf devroeber, Caddy leitet `/auth/*` weiter. Aktiv ist nur E-Mail/Passwort (`/auth/providers` meldet `{"password": true, "providers": []}`). Google und Apple sind im Code vorbereitet, aber nicht eingerichtet.
 
 Einrichtung auf devroeber (einmalig, bereits erfolgt):
 1. `deploy/auth/lh2gpx_auth.py` nach `~/.local/lib/lh2gpx-auth/` kopieren (als sebastian, kein root).
@@ -70,22 +86,7 @@ npm ci; npm run check; npm test; npm run benchmark; npx playwright install chrom
 
 ## Eigener Server
 
-Bevorzugt eine eigene HTTPS-Subdomain für getrennten Browserspeicher verwenden. Produktiv: https://lh2gpx.devroeber.de/. Bei Hosting.de einen A-Eintrag für lh2gpx auf die öffentliche IPv4 des Servers setzen. Die beim Erstellen ermittelte Adresse steht in deploy/subdomain.caddy. Kein zusätzlicher Tailscale-Zugang und kein separater App-Port sind erforderlich.
-
-Nur den Inhalt von dist in einen neuen, für den Dienst lesbaren Release-Ordner unter /var/www/lh2gpx legen. Den Link current atomar auf den geprüften Release setzen. Vorherigen Release für Rollback behalten. deploy/subdomain.caddy als zusätzlichen Site-Block in die maßgebliche Konfiguration integrieren. Die bestehende Konfiguration samt anderen Diensten erhalten. Live-Stand mit der versionierten Serverkonfiguration abgleichen, Sicherung erstellen und die zusammengeführte Konfiguration mit der installierten Caddy-Version validieren. Die laufende Instanz verwendet admin off. Aktivierung nach den Betriebsregeln des Servers durchführen. DNS, TLS-Zertifikat, HTTP-Weiterleitung und anonymen Abruf von /, /web.js und /sw.js prüfen. Bei Fehlern vorherigen Release und Konfiguration wiederherstellen. Der alternative Pfad /lh2gpx/ in deploy/path.caddy teilt den Ursprung mit anderen Diensten und ist daher zweite Wahl. Die Beispiele führen keine Änderungen am Server aus.
-
-### Automatisiertes Deployment
-
-Der dedizierte Server-Publisher `deploy/publish.sh` prüft GitHub main, den aktuellen öffentlichen Release und den `lh2gpx.devroeber.de`-Block in `/etc/devroeber-caddy/Caddyfile` (unabhängig von fremden Repositories oder Diensten). Er übernimmt nur einen erfolgreich getesteten Push-Commit (GitHub Actions), oder einen ausdrücklich lokal verifizierten SHA per manuellem Aufruf. Neue Releases werden atomar aktiviert, per HTTPS auf vollständige Dateiintegrität sowie aktive Sicherheits-Header (`Content-Security-Policy`, `X-Content-Type-Options`) geprüft und bei Fehlern auf den vorigen Symlink zurückgestellt. Der bestehende öffentliche Caddy wird dabei nicht neu gestartet. Es werden ausschließlich öffentliche statische Dateien unter /var/www/lh2gpx veröffentlicht; keine selbst gehosteten GitHub-Runner und keine Ausführung von Pull-Request-Code auf dem Server. Der Timer prüft alle zehn Minuten. Die einmalige Einrichtung benötigt Administratorrechte für die beiden dedizierten Verzeichnisse; `deploy/setup-local.sh` richtet die stabile Publisher-Kopie und User-systemd-Einheiten ein. Bei blockierten CI-Jobs erfolgt kein automatischer Release. Die Einrichtung erfolgt einmalig als sebastian über `bash deploy/setup-local.sh`; für eine ausdrücklich lokal geprüfte aktuelle main-Version gilt optional `/usr/local/libexec/lh2gpx-web/publish.sh --approved-sha <vollständiger SHA>`. Der Timer startet bei aktivem User-systemd/Linger auch nach Abmeldung. Die alte Sites-Domain und der Browserspeicher werden nicht migriert.
-
-### Geprüfter Betriebsstand (17.12.2026, 03:00 MEZ)
-
-Live am Server, an GitHub und per HTTPS geprüft:
-
-- Produktiv ist https://lh2gpx.devroeber.de/ mit Version 0.6.0-beta.5 (main `9b6d161`, Merge von PR #11). Stichproben (`scene3d.js`, `live.js`, `sw.js`) sind SHA-256-identisch mit `dist/` dieses Commits; `/var/www/lh2gpx/current` zeigt auf `releases/9b6d161…`.
-- Deploy-Timer `lh2gpx-web-deploy.timer` und Auth-Dienst `lh2gpx-auth` sind aktiv. Ein Release wird nur nach grüner CI des Push-Commits übernommen; ein manueller Lauf ist `systemctl --user start lh2gpx-web-deploy`.
-- HTTP leitet mit 308 auf HTTPS weiter. CSP, Permissions-Policy, Referrer-Policy und nosniff sind aktiv. README, Repository-Dateien und `/.git/` werden nicht ausgeliefert.
-- Die frühere Adresse https://lh2gpx.artfulfir32768.chatgpt.site/ (ChatGPT Sites) wurde zuletzt am 16.12.2026 geprüft: alter Stand `4f64103`, keine Weiterleitung, keine Übernahme von Browserdaten.
+Die [Betriebsanleitung](deploy/WEB1.md) beschreibt Voraussetzungen, Veröffentlichung, Tests und Rückkehr zum vorherigen Stand. Für eine lokale Vorschau ohne Konto reicht ein statischer Webserver. Der produktive Betrieb benötigt zusätzlich die API, Datenbank, Hintergrunddienste und den Anmeldedienst.
 
 ## Offene Punkte (am Code von main und am Server geprüft, 17.12.2026)
 
@@ -101,7 +102,6 @@ Bekannte Grenzen im Code:
 - ZIP64 wird nicht unterstützt. Der Leser erkennt nur das normale ZIP-Verzeichnisende.
 - Der Globus zeigt ein schematisches Gradnetz ohne Kartentextur und ist optisch noch nicht an die neuen 3D-Dioramen angeglichen. Gelände gibt es nur abschnittsweise über Terrarium-Kacheln (AWS), kein weltweites texturiertes Terrain.
 - Google- und Apple-Login sind nicht eingerichtet (OAuth-Clients fehlen). Bezahlte Freischaltungen: kein Zahlungsanbieter angebunden.
-- LH2GPX Tracker benötigt die separate Caddy-Freigabe für Empfang, Live-Stream und Geräteberechtigung.
 - GPS zeichnet nur im sichtbaren Tab auf. Hintergrund und gesperrter Bildschirm sind im Browser nicht zuverlässig möglich.
 - KI-Funktionen sind bewusst zurückgestellt. Die Web-App enthält keinen KI-Code.
 

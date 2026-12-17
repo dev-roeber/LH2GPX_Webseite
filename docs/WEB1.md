@@ -1,4 +1,8 @@
 # Web 1.0 · Stand 17.12.2026
+
+Aktueller Betrieb und Freigaben siehe [Release-Anleitung](../deploy/WEB1.md). Der folgende Projektverlauf beschreibt die jeweiligen Zwischenstände. Die Oberfläche aus Paket 11 wurde durch „Meine Daten“ ersetzt.
+
+## Historischer Ausgangspunkt
 Basis main 891cc5c, offener Plan #13 9b6ee09. Tracker #53 71f47d6 gegen d5b80cc, optional, keine App-Änderung. GitHub-Suche meldete trotz offener PRs keine Treffer. Web ohne AGENTS.md. Live-HTML bytegleich dist/index.html. Keine vollständige Geräteabnahme.
 
 ## Funktionsmatrix

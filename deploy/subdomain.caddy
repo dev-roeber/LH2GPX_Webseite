@@ -11,10 +11,231 @@ https://lh2gpx.devroeber.de {
         X-Content-Type-Options nosniff
         Referrer-Policy strict-origin-when-cross-origin
         Permissions-Policy "geolocation=(self), microphone=(), camera=()"
-        Content-Security-Policy "default-src 'self'; img-src 'self' data: blob: https://tiles.openfreemap.org https://tile.openstreetmap.org https://tiles.maps.eox.at https://tile.opentopomap.org https://s3.amazonaws.com; style-src 'self' 'unsafe-inline'; connect-src 'self' data: https://tiles.openfreemap.org https://api.open-meteo.com https://archive-api.open-meteo.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://tile.opentopomap.org; font-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+        Content-Security-Policy "default-src 'self'; img-src 'self' https://tiles.openfreemap.org data: blob: https://tile.openstreetmap.org https://tiles.maps.eox.at https://tile.opentopomap.org https://s3.amazonaws.com; style-src 'self' 'unsafe-inline'; connect-src 'self' https://tiles.openfreemap.org data: https://api.open-meteo.com https://archive-api.open-meteo.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://tile.opentopomap.org; font-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
         Cache-Control "no-cache"
     }
-    # Anmeldedienst (deploy/auth). Basis der App bleibt öffentlich; /auth/* liefert Sitzung und Freischaltungen.
+    @tracker_read {
+        path /api/v1/devices
+        method GET
+        header X-Web1 1
+    }
+    @tracker_write {
+        path_regexp pairing ^/api/v1/(auth/(challenge|link|logout)|devices/(claim|pairings|pairings/[a-f0-9-]+/confirm))$
+        method POST
+        header Origin https://lh2gpx.devroeber.de
+        header X-Web1 1
+    }
+    @tracker_revoke {
+        path_regexp revoke ^/api/v1/devices/[1-3]$
+        method DELETE
+        header Origin https://lh2gpx.devroeber.de
+        header X-Web1 1
+    }
+    handle @tracker_read {
+        request_body {
+            max_size 4KiB
+        }
+        reverse_proxy 127.0.0.1:18761 {
+            header_up -Authorization
+            header_down Cache-Control "no-store"
+        }
+    }
+    handle @tracker_write {
+        request_body {
+            max_size 4KiB
+        }
+        reverse_proxy 127.0.0.1:18761 {
+            header_up -Authorization
+            header_down Cache-Control "no-store"
+        }
+    }
+    handle @tracker_revoke {
+        request_body {
+            max_size 4KiB
+        }
+        reverse_proxy 127.0.0.1:18761 {
+            header_up -Authorization
+            header_down Cache-Control "no-store"
+        }
+    }
+    @web_space {
+        path /api/v1/auth/me
+        method GET
+        header X-Web1 1
+    }
+    @web_stream {
+        path /api/v1/live/stream
+        method GET
+        header Accept *text/event-stream*
+    }
+    @web_device_tracking {
+        path_regexp tracking ^/api/v1/devices/[1-3]/tracking$
+        method POST
+        header Origin https://lh2gpx.devroeber.de
+        header X-Web1 1
+    }
+    @web_ingest {
+        path /api/v1/live/ingest
+        method POST
+        header Origin https://lh2gpx.devroeber.de
+        header X-Web1 1
+        header Content-Type application/json
+    }
+    handle @web_space {
+        request_body {
+            max_size 4KiB
+        }
+        reverse_proxy 127.0.0.1:18761 {
+            header_up -Authorization
+            header_down Cache-Control "no-store"
+        }
+    }
+    handle @web_stream {
+        request_body {
+            max_size 4KiB
+        }
+        reverse_proxy 127.0.0.1:18761 {
+            header_up -Authorization
+            header_down Cache-Control "no-store"
+            flush_interval -1
+        }
+    }
+    handle @web_device_tracking {
+        request_body {
+            max_size 4KiB
+        }
+        reverse_proxy 127.0.0.1:18761 {
+            header_up -Authorization
+            header_down Cache-Control "no-store"
+        }
+    }
+    handle @web_ingest {
+        request_body {
+            max_size 64KiB
+        }
+        reverse_proxy 127.0.0.1:18761 {
+            header_up -Cookie
+            header_down Cache-Control "no-store"
+        }
+    }
+    log_skip /api/v1/*
+    @imp_options {
+        path_regexp imp_options ^/api/v1/uploads(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})?$
+        method OPTIONS
+    }
+    handle @imp_options {
+        request_body {
+            max_size 4KiB
+        }
+        reverse_proxy 127.0.0.1:18761 {
+            header_up -Authorization
+            header_down Cache-Control no-store
+        }
+    }
+    @imp_create {
+        path_regexp imp_create ^/api/v1/(uploads|imports/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/commit)$
+        method POST
+        header Origin https://lh2gpx.devroeber.de
+        header X-Web1 1
+    }
+    handle @imp_create {
+        request_body {
+            max_size 4KiB
+        }
+        reverse_proxy 127.0.0.1:18761 {
+            header_up -Authorization
+            header_down Cache-Control no-store
+        }
+    }
+    @imp_head {
+        path_regexp imp_head ^/api/v1/uploads/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$
+        method HEAD
+        header X-Web1 1
+    }
+    handle @imp_head {
+        request_body {
+            max_size 4KiB
+        }
+        reverse_proxy 127.0.0.1:18761 {
+            header_up -Authorization
+            header_down Cache-Control no-store
+        }
+    }
+    @imp_append {
+        path_regexp imp_append ^/api/v1/uploads/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$
+        method PATCH
+        header Origin https://lh2gpx.devroeber.de
+        header X-Web1 1
+        header Content-Type application/offset+octet-stream
+    }
+    handle @imp_append {
+        request_body {
+            max_size 4MiB
+        }
+        reverse_proxy 127.0.0.1:18761 {
+            header_up -Authorization
+            header_down Cache-Control no-store
+        }
+    }
+    @imp_delete {
+        path_regexp imp_delete ^/api/v1/(uploads/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|imports/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|account)$
+        method DELETE
+        header Origin https://lh2gpx.devroeber.de
+        header X-Web1 1
+    }
+    handle @imp_delete {
+        request_body {
+            max_size 4KiB
+        }
+        reverse_proxy 127.0.0.1:18761 {
+            header_up -Authorization
+            header_down Cache-Control no-store
+        }
+    }
+    @imp_read {
+        path_regexp imp_read ^/api/v1/(tracks|imports|imports/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/status)$
+        method GET
+        header X-Web1 1
+    }
+    handle @imp_read {
+        request_body {
+            max_size 4KiB
+        }
+        reverse_proxy 127.0.0.1:18761 {
+            header_up -Authorization
+            header_down Cache-Control no-store
+        }
+    }
+    @imp_export {
+        path_regexp imp_export ^/api/v1/account/export$
+        method GET
+    }
+    handle @imp_export {
+        request_body {
+            max_size 4KiB
+        }
+        reverse_proxy 127.0.0.1:18761 {
+            header_up -Authorization
+            header_down Cache-Control no-store
+        }
+    }
+    @lh2gpx_elevation {
+        path /api/v1/elevation
+        method POST
+        header Origin https://lh2gpx.devroeber.de
+        header X-Web1 1
+        header X-Elevation-Consent 1
+        header Content-Type application/json
+    }
+    handle @lh2gpx_elevation {
+        request_body {
+            max_size 128KiB
+        }
+        reverse_proxy 127.0.0.1:18761 {
+            header_up -Cookie
+            header_up -Authorization
+        }
+    }
     @auth path /auth/*
     reverse_proxy @auth 127.0.0.1:8622 {
         header_up X-Forwarded-Proto https

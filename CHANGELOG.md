@@ -74,3 +74,6 @@ Konto-Stream statt voreingestellter JSON-Datei. Gesonderte Empfangsfreigabe. Spe
 
 ## Webkonto-Importe
 Vorschau vor dem Speichern, Export und Löschung im Webkonto. Speicherbedarf wird nach dem Speichern korrigiert. Migration 012 erforderlich.
+
+## Web1-Betrieb
+Einheitlicher Container-Release, versionierte Caddy-Regeln und Freigabeskripte, isolierter Test für GPX und Tracker. Keine Änderungen an dist.
