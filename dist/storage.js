@@ -15,7 +15,7 @@ async function cachedDays(list){
   if(performance.now()-yieldAt>18){await sleep(0);yieldAt=performance.now()}
  }
  for(let [day,items] of byDay){
-  const key='6/'+zone+'/'+items.map(r=>r.id).join('/'),cache=old.get(day)
+  const key='7/'+zone+'/'+items.map(r=>r.id).join('/'),cache=old.get(day)
   let d=cache?.key===key?cache:{...Engine.summarize(items.map(r=>r.count?r:Engine.metrics(r))),key}
   if(d!==cache)changed.push(d)
   old.delete(day);out.push({...d,items})

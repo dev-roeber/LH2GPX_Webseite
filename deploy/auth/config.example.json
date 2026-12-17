@@ -1,0 +1,17 @@
+{
+  "session_secret": "<python3 lh2gpx_auth.py secret>",
+  "public_url": "https://lh2gpx.devroeber.de",
+  "bind": "127.0.0.1",
+  "port": 8622,
+  "default_features": ["member"],
+  "users": {
+    "sebastian@example.com": {"hash": "<python3 lh2gpx_auth.py hash>", "features": ["member", "pro", "admin"]}
+  },
+  "allowed_emails": {
+    "name@example.com": ["member"]
+  },
+  "providers": {
+    "google": {"enabled": false, "client_id": "<…apps.googleusercontent.com>", "client_secret": "<Google-Client-Secret>"},
+    "apple": {"enabled": false, "client_id": "<Services-ID, z. B. de.devroeber.lh2gpx.web>", "team_id": "<Team-ID>", "key_id": "<Key-ID>", "private_key_file": "/home/sebastian/.config/lh2gpx-auth/AuthKey.p8"}
+  }
+}

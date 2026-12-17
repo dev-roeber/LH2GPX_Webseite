@@ -1,0 +1,13 @@
+[Unit]
+Description=LH2GPX Web Anmeldedienst (forward_auth, nur Loopback)
+After=network-online.target
+
+[Service]
+Environment=LH2GPX_AUTH_CONFIG=%h/.config/lh2gpx-auth/config.json
+ExecStart=/usr/bin/python3 -I %h/.local/lib/lh2gpx-auth/lh2gpx_auth.py serve
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

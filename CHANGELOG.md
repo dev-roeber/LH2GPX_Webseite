@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.6.0-beta.1 (Entwurf, nicht live)
+- Komplettes Redesign nach dem Designsystem „Gelände“ aus LH2GPX 2.0 (iOS): neue Farb-/Typo-Tokens für Hell und Dunkel, deckende Kartenbedienung, Glas-Navigation (mobil schwebende Tab-Leiste), Konto-, Theme- und Sichtschutz-Knöpfe im Kopf.
+- 3D: WebGL-Reliefs der eigenen Strecken (Einstieg, Seitenleiste, Tagesansicht, Wrapped) mit animierter Streckenspur; echte 3D-Karte mit Neigung, Drehung, Gelände (Terrarium/AWS) und Schummerung per „3D“-Schalter; bisheriger Globus heißt „Globus“.
+- Bewegung: Seitenwechsel per View Transitions, Zahlen zählen hoch, gestaffelte Listen und Diagramme, Licht auf Karten. Reduzierte Bewegung und die Einstellung „Kartenanimationen“ schalten alles ab.
+- Mobile Karte: Höhenprofil/Zeitachse im Dark Mode sichtbar (Fortschritt markiert), Attribution klappt ein und weicht dem Player aus, Standort/Aufnahme in rechter Spalte, Einpassen misst die Bedienelemente, „–“ statt „0 m“ ohne Höhendaten, Player-Uhrzeit in Gerätezeit, Tab-Leiste im Dark Mode korrekt.
+- Anmeldung: neue Login-Seite (E-Mail und Passwort; Google und Apple vorbereitet) und eigenständiger Anmeldedienst `deploy/auth` mit Freischaltungen pro Konto. Basisfunktionen bleiben ohne Konto frei. Noch nicht auf dem Server eingerichtet.
+
 ## 0.5.1-beta.1 (Beta, seit 16.12.2026 live auf lh2gpx.devroeber.de)
 - Dokumentation: geprüfter Betriebsstand und am Code geprüfte offene Punkte im README ergänzt; keine Änderung an `dist/`.
 - WebKit-Import: Originaldateien werden vor der Prüfung in 4-MiB-Binärblöcken gespeichert, damit File-Objekte die Datenbank nicht blockieren.

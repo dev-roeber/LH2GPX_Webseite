@@ -68,7 +68,7 @@ const Engine=(()=>{
  }
  function uncovered(r,others){return intervalCoverage(others.filter(o=>o!==r))(r)}
  function summarize(rs){
-  let total=0,time=0,up=0,down=0,visits=0,gaps=0,suspects=0,untimed=0,modes={},moving=0
+  let total=0,time=0,up=0,down=0,visits=0,gaps=0,suspects=0,untimed=0,modes={},moving=0,ele=false
   const acceptable=r=>!(r.end!=null&&r.start!=null&&(r.end<r.start||r.end>r.start&&r.m*3600/(r.end-r.start)>1200))
   const detailed=rs.filter(r=>r.kind==='track'&&r.source==='Google'&&r.name!=='Standortverlauf'&&r.m>0&&acceptable(r))
   const activityPath=detailed.filter(r=>r.name==='Aktivitätspfad')
@@ -76,6 +76,7 @@ const Engine=(()=>{
   const detailedCoverage=intervalCoverage(detailed),activityPathCoverage=intervalCoverage(activityPath),activityCoverage=intervalCoverage(activity),pathAndActivityCoverage=intervalCoverage([...activityPath,...activity]),allCoverage=intervalCoverage([...detailed,...activity])
   for(let r of rs){
    if(r.kind==='visit'){visits++;continue}
+   if(r.lo!=null)ele=true
    gaps+=r.gaps||0;suspects+=r.anomalies||0
    if(!acceptable(r)){suspects++;continue}
    if(r.start==null||r.end==null)untimed++
@@ -89,7 +90,7 @@ const Engine=(()=>{
    time+=secs;total+=r.m*ratio
    let key='m:'+(r.mode||r.source),v=modes[key]??={m:0,n:0,seconds:0};v.m+=r.m*ratio;v.n++;v.seconds+=secs
   }
-  return {day:rs[0].day,m:total,seconds:time,visits,up,down,moving,gaps,rejected:suspects,untimed,modes}
+  return {day:rs[0].day,m:total,seconds:time,visits,up,down,moving,gaps,rejected:suspects,untimed,modes,ele}
  }
  const formats=new Map()
  function calendarDay(t,zone='UTC'){
