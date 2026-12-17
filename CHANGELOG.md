@@ -1,15 +1,16 @@
 # Änderungen
 
-## 0.6.0-beta.5 (Entwurf, nicht live)
+## 0.6.0-beta.5 (seit 17.12.2026 live)
 - 3D-Streckenlabor neu im Gelände-Design und in die Seite integriert: eigener „3D“-Tab in der Navigation, gleicher Kopf wie die App, Seitenkarte mit Kennzahlen und Stopps, Player mit Höhenprofil, Vollbild.
 - Eine gemeinsame 3D-Engine für alle 3D-Ansichten (Liste, Player, Labor), interaktiv per Ziehen, Pinch, Mausrad und Tastatur.
 - Echtes Gelände: 3D-Ansichten laden, wenn online, Höhendaten (Terrarium-Kacheln über AWS) passend zum Standort; ohne Netz bleibt das stilisierte Relief. Abschaltbar unter Kartenstil.
 - Wetter in 3D: Für Strecken mit Zeitstempel wird das Wetter zur Mitte des Wegs (Open-Meteo, gerundete Koordinaten) als Regen, Schnee, Nebel, Wolken oder Gewitter dargestellt, mit Hinweis-Chip. Abschaltbar unter Kartenstil.
 - Mobil deutlich größere Karte, kompakterer Player; Zeitraum-Leiste zeigt auf Touchgeräten nicht mehr zwei aktive Knöpfe.
 - „Mehr“: kurze Erklärung unter jeder Option, deutsche Auswahlwerte (Hell/Dunkel/Wie Gerät, Ortszeit), Importverlauf mit einzeiligem Datum.
+- Echtes Gelände wird im selben WebGL-Kontext getauscht statt in einer zweiten Canvas (verhinderte in Safari/WebKit den Verlust der Hauptkarte durch das Kontextlimit).
 - 3D-Szenen pausieren hinter offenen Dialogen und zeichnen Vorschauen mit höchstens ~30 Bildern/s (Import wurde sonst ausgebremst); Live-Anzeige baut ihre Knöpfe nicht mehr bei jedem Update neu.
 
-## 0.6.0-beta.4 (Entwurf, nicht live)
+## 0.6.0-beta.4 (seit 17.12.2026 live, zusammen mit beta.5)
 - 3D-Streckenlabor: Die aus dem Player übergebene eigene Strecke bleibt erhalten. Neuladen oder späteres Öffnen von `tour.html?track=local` zeigt weiter „Meine Tour“ statt der Beispielroute (vorher nach einmaligem Lesen gelöscht und nur 60 s gültig). „Vergessen“ löscht sie. Kopf mit LH2GPX-Marke.
 
 ## 0.6.0-beta.3 (seit 17.12.2026 live)

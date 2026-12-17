@@ -1,6 +1,6 @@
 # LH2GPX_Webseite
 
-Eigenständige statische Browser-App für Standortverläufe. Keine KI, keine Upload-API. Anmeldung optional: Sie schaltet nur Funktionen frei, Standortdaten bleiben im Browser. LH2GPX Web ist ein eigenständiges Produkt. Das 3D-Streckenlabor ist unter tour.html erreichbar.
+Eigenständige statische Browser-App für Standortverläufe. Keine KI, keine Upload-API. Anmeldung optional: Sie schaltet nur Funktionen frei, Standortdaten bleiben im Browser. LH2GPX Web ist ein eigenständiges Produkt. Navigation: Karte, Tage, Statistik, 3D (3D-Streckenlabor, `tour.html`) und Mehr.
 
 ## Lokal starten
 
@@ -9,23 +9,31 @@ Mit Python 3 im Projektordner `python3 -m http.server 8080 --bind 127.0.0.1 --di
 ## Funktionsplan und Stand der Web-Beta
 
 1. **Import und Wiederaufnahme.** JSON- und ZIP-Dateien werden im Worker gelesen, GPX per DOMParser im Tab. Der Browser speichert Originaldateien vor der Prüfung in IndexedDB als 4-MiB-Binärblöcke; damit entfällt das direkte Speichern von File-Objekten (WebKit-Blockade). JSON/ZIP liest der Worker diese Blöcke bedarfsgerecht; GPX bis 32 MiB wird weiterhin vollständig im Tab gelesen. Wird das Sichern vor Abschluss abgebrochen, muss die unvollständige Vorschau verworfen und die Datei erneut gewählt werden. Bereits vollständig gesicherte Dateien können wie bisher fortgesetzt werden. Ein Prüfpunkt umfasst Vorschau, Geometrie und Datensatzzähler in einer Transaktion. Bei Abbruch unter „Importieren“ fortsetzen. Die angefangene Datei wird erneut gelesen und bestätigte Datensätze werden übersprungen. Erst Zusammenführen oder Ersetzen übernimmt die Daten. Dabei werden Datensätze mit sichtbarem Fortschritt in einer atomaren IndexedDB-Transaktion gebündelt übernommen; bei einem Transaktionsfehler bleiben Sammlung und Vorschau erhalten. Verwerfen entfernt Quelldateien und Vorschau. Die Sammlung wird durch Ersetzen einschließlich Fotos gelöscht. Exakte gleiche Datensätze erkennt SHA-256 anhand von Typ, Zeit und Punkten sowie ggf. Besuchsname oder Aktivitätsdistanz. Ähnliche Treffer bleiben erhalten.
-2. **Karte.** MapLibre GL JS zeigt standardmäßig 30 erfasste Tage oder einen gewählten Tag. Kartenfilter für Zeitraum, Typ und Quelle sowie Trackfarben sind verfügbar. Lokale Ansicht, OpenStreetMap, Sentinel-2 2016, Hybrid oder OpenTopoMap wählen. Optionale Höhenlinien aus Terrarium-Rasterdaten ab Zoom 7. Eigene Tracks über 3D öffnen und Gelände laden. Aus der GPX-Spur wird die geografische Rasterfläche berechnet. Der Browser lädt die Höhen automatisch nach Zustimmung. Das Relief ist vertikal überhöht und stilisiert, die Beispieltouren sind fiktiv. Die Heatmap schätzt Punktzahl, Dauer oder Wege pro Zelle aus einer geräteabhängigen Stichprobe. Die Wiedergabe in der Hauptkarte folgt aufsteigenden Zeitstempeln und markiert Lücken. Ohne durchgängige Zeitstempel wird die Punktfolge simuliert. Die separate 3D-Tour folgt der Strecke.
+2. **Karte.** MapLibre GL JS zeigt standardmäßig 30 erfasste Tage oder einen gewählten Tag. Kartenfilter für Zeitraum, Typ und Quelle sowie Trackfarben sind verfügbar. Zeitraum-Auswahl (7/30/90 Tage, 1 Jahr, Alle, eigener Zeitraum) gilt für Karte und Liste und bleibt gespeichert. Lokale Ansicht, OpenStreetMap, Sentinel-2 2016, Hybrid oder OpenTopoMap im Kartenstil-Sheet wählen (Vorschaukarten). Optionale Höhenlinien aus Terrarium-Rasterdaten ab Zoom 7 (offline gesperrt). Eigene Tracks aus dem Player im 3D-Streckenlabor öffnen; die Strecke bleibt dort bis „Vergessen“ erhalten. Die Beispieltouren im Labor sind fiktiv. Die Heatmap schätzt Punktzahl, Dauer oder Wege pro Zelle aus einer geräteabhängigen Stichprobe. Die Wiedergabe in der Hauptkarte folgt aufsteigenden Zeitstempeln und markiert Lücken. Ohne durchgängige Zeitstempel wird die Punktfolge simuliert. Die separate 3D-Tour folgt der Strecke.
 3. **Auswertungen.** Tageswerte werden nach Eintrags-IDs zwischengespeichert und für veränderte Tage neu berechnet. Wrapped enthält sechs teilbare Karten und kann PNG-Bilder sowie auf unterstützten Browsern Canvas-Videos exportieren. Tagesansichten unterstützen UTC oder die Gerätezeitzone. Mehrtägige Tracks werden für die Ansicht an Tagesgrenzen geteilt; Besuche und Aktivitätsmeldungen bleiben dem Starttag zugeordnet. Google-Aktivitäten und detaillierte Pfade erhalten Vorrang für überlappende Zeitintervalle, bei teilweiser Überlappung wird die Distanz proportional zur Dauer geschätzt. Sprünge über 1.200 km/h und Lücken über fünf Minuten zählen nicht zur Trackdistanz.
 4. **Tage.** Profile, Wiedergabe, stündliche Wetterwerte am ersten Trackpunkt und Wetter am ausgewählten Kartenpunkt. JPEG-EXIF-Zuordnung per GPS bis 250 m und Zeitnähe bis 12 Stunden, soweit verfügbar. Ohne Zeitzone gilt UTC. Ohne Zeit werden nur die Punkte des gewählten Tages verglichen. Fotos ohne Treffer bleiben dort. Manuell sind auch PNG und WebP möglich, jeweils bis 20 MB. Fotos werden nur nach Dateiauswahl gelesen.
 5. **GPS.** Bei Standortfreigabe zeichnet die App im sichtbaren Tab auf. Sie fordert einen Screen Wake Lock an, prüft Genauigkeit, Alter und Sprünge, unterstützt Auto-Pause und speichert jeden akzeptierten Punkt mit dem Journal. Beim Zurückkehren wird die Messung mit einem neuen Abschnitt gestartet. Nach Neustart bleibt der Entwurf pausiert. Gesperrte Displays und Hintergrundbetrieb erlauben keine verlässliche Browseraufzeichnung. Die Aufnahme benötigt Web Locks und schützt den Entwurf gegen konkurrierende Aufnahmetabs.
 
-6. **Visualisierungen.** WebGL-Globus mit schematischem Gradnetz und lokalen Trackstichproben; separates 3D-Streckenlabor mit WebGL-Geländemesh (Canvas-Fallback), Kamerafahrten und Höhenprofil. Aktivitätskalender, Aktivitätsring, Kennzahlen, Animationen und Hell-/Dunkel-/Systemdesign. Bewegungsreduktion wird berücksichtigt. Keine externe Globuskarte oder globale Geländetextur.
+6. **Visualisierungen.** WebGL-Globus mit schematischem Gradnetz und lokalen Trackstichproben; 3D-Dioramen in Liste, Player und 3D-Streckenlabor (eine gemeinsame Engine, siehe „Design und 3D“), Höhenprofil im Labor. Aktivitätskalender, Aktivitätsring, Kennzahlen, Animationen und Hell-/Dunkel-/Systemdesign. Bewegungsreduktion wird berücksichtigt. Keine externe Globuskarte oder globale Geländetextur.
 7. **Datenexport und Sicherungen.** CSV-Statistik, GeoJSON, KML und Druckansicht für PDF. GeoJSON/KML sind nur ohne aktiven GPX-Schutz und nach Warnung verfügbar. Sammlungssicherung mit Tracks und Fotos, optional AES-GCM/PBKDF2-verschlüsselt; Wiederherstellung per Zusammenführen. Kein vollständiges Datenbankabbild: Einstellungen, PIN, laufende Aufnahmen und Importentwürfe sind nicht enthalten. Die aktive Browserdatenbank bleibt unverschlüsselt.
 
 ## Design und 3D (ab 0.6.0)
 
-Designsystem „Gelände“ aus LH2GPX 2.0: Tokens in `dist/web.css` (Hell, Dunkel, System). `dist/ui.js` steuert Design-Umschalter, Navigation, Seitenübergänge, Zahlenanimation, Konto und die 3D-Karte. `dist/scene3d.js` zeichnet WebGL2-Reliefs der Strecken (stilisiert: gemessene Höhen prägen das Relief, sonst Rauschen; ohne WebGL2 ein 2D-Fallback). Der Kartenschalter „3D“ neigt und dreht die Karte; mit Online-Karte lädt er Höhenkacheln (Terrarium, Amazon S3) für Gelände und Schummerung. Die Karte startet immer in 2D.
+Designsystem „Gelände“ aus LH2GPX 2.0: Tokens in `dist/web.css` (Hell, Dunkel, System). `dist/ui.js` steuert Design-Umschalter, Navigation, Seitenübergänge, Zahlenanimation, Konto und die 3D-Karte.
+
+`dist/scene3d.js` ist die einzige 3D-Engine für alle Strecken-Ansichten (Liste, Player, 3D-Streckenlabor): WebGL2-Diorama mit Erdschichten, Schatten, Höhenlinien, leuchtender Spur, Lichtsäulen, Tag/Abend/Nacht, interaktiv per Ziehen, Pinch, Mausrad und Tastatur; ohne WebGL2 ein 2D-Fallback. Szenen pausieren hinter offenen Dialogen, Vorschauen zeichnen mit höchstens ~30 Bildern/s, höchstens fünf gleichzeitige Szenen.
+
+- **Echtes Gelände** (Standard an, „Echtes Gelände in 3D-Ansichten“ im Kartenstil): Wenn online, zeichnet die Szene zuerst ein stilisiertes Relief und tauscht es dann im selben WebGL-Kontext gegen Höhen aus Terrarium-Kacheln (Mapzen Terrain über AWS S3) für den Ausschnitt der Strecke. Ohne Netz oder bei Fehlern bleibt das stilisierte Relief. Höhen sind für die Darstellung normiert und überhöht.
+- **Wetter** (Standard an, „Wetter in 3D-Ansichten“ im Kartenstil, `dist/weather3d.js`): Für Strecken mit Zeitstempel fragt die App das stündliche Wetter zur Mitte des Wegs bei Open-Meteo ab (Archiv bzw. Vorhersage bis 14 Tage, Koordinaten auf zwei Nachkommastellen gerundet) und zeigt Klar, Wolken, Nebel, Regen, Schnee oder Gewitter in der Szene mit Hinweis-Chip.
+- **Kartenschalter „3D“** neigt und dreht die MapLibre-Karte; mit Online-Karte lädt er Höhenkacheln für Gelände und Schummerung. Die Karte startet immer in 2D.
 
 ## Anmeldung und Freischaltungen
 
-`dist/login.html` ist die Login-Seite (E-Mail und Passwort, Google und Apple, sobald eingerichtet). `deploy/auth/lh2gpx_auth.py` ist ein eigenständiger Python-Dienst (nur Standardbibliothek; Apple benötigt zusätzlich `cryptography`) auf 127.0.0.1:8622. Er speichert keine Standortdaten, prüft scrypt-Passworthashes, bremst Fehlversuche, setzt ein signiertes HttpOnly-Cookie (30 Tage) und liefert unter `/auth/me` die freigeschalteten Funktionen des Kontos. In der App blendet `data-feature="…"` Elemente nur bei passender Freischaltung ein; aktuell ist keine Funktion gesperrt. Ohne laufenden Dienst bleibt die App unverändert nutzbar und zeigt keinen Konto-Knopf.
+`dist/login.html` ist die Login-Seite. `deploy/auth/lh2gpx_auth.py` ist ein eigenständiger Python-Dienst (nur Standardbibliothek; Apple benötigt zusätzlich `cryptography`) auf 127.0.0.1:8622. Er speichert keine Standortdaten, prüft scrypt-Passworthashes, bremst Fehlversuche, setzt ein signiertes HttpOnly-Cookie (30 Tage) und liefert unter `/auth/me` die freigeschalteten Funktionen des Kontos. In der App blendet `data-feature="…"` Elemente nur bei passender Freischaltung ein; aktuell ist keine Funktion gesperrt. Ohne laufenden Dienst bleibt die App unverändert nutzbar und zeigt keinen Konto-Knopf.
 
-Einrichtung auf devroeber (einmalig, erst nach Freigabe):
+Stand 17.12.2026 (am Server geprüft): Der Dienst läuft auf devroeber, Caddy leitet `/auth/*` weiter. Aktiv ist nur E-Mail/Passwort mit einem Konto (`/auth/providers` meldet `{"password": true, "providers": []}`). Google und Apple sind im Code vorbereitet, aber nicht eingerichtet.
+
+Einrichtung auf devroeber (einmalig, bereits erfolgt):
 1. `deploy/auth/lh2gpx_auth.py` nach `~/.local/lib/lh2gpx-auth/` kopieren (als sebastian, kein root).
 2. `~/.config/lh2gpx-auth/config.json` nach `deploy/auth/config.example.json` anlegen, Modus 0600. Geheimnis mit `python3 lh2gpx_auth.py secret` erzeugen, Konten mit `python3 lh2gpx_auth.py adduser E-Mail [Funktion …]` anlegen (fragt das Passwort ab).
 3. `deploy/auth/lh2gpx-auth.service` nach `~/.config/systemd/user/` kopieren, `systemctl --user enable --now lh2gpx-auth`.
@@ -61,16 +69,16 @@ Nur den Inhalt von dist in einen neuen, für den Dienst lesbaren Release-Ordner 
 
 Der dedizierte Server-Publisher `deploy/publish.sh` prüft GitHub main, den aktuellen öffentlichen Release und den `lh2gpx.devroeber.de`-Block in `/etc/devroeber-caddy/Caddyfile` (unabhängig von fremden Repositories oder Diensten). Er übernimmt nur einen erfolgreich getesteten Push-Commit (GitHub Actions), oder einen ausdrücklich lokal verifizierten SHA per manuellem Aufruf. Neue Releases werden atomar aktiviert, per HTTPS auf vollständige Dateiintegrität sowie aktive Sicherheits-Header (`Content-Security-Policy`, `X-Content-Type-Options`) geprüft und bei Fehlern auf den vorigen Symlink zurückgestellt. Der bestehende öffentliche Caddy wird dabei nicht neu gestartet. Es werden ausschließlich öffentliche statische Dateien unter /var/www/lh2gpx veröffentlicht; keine selbst gehosteten GitHub-Runner und keine Ausführung von Pull-Request-Code auf dem Server. Der Timer prüft alle zehn Minuten. Die einmalige Einrichtung benötigt Administratorrechte für die beiden dedizierten Verzeichnisse; `deploy/setup-local.sh` richtet die stabile Publisher-Kopie und User-systemd-Einheiten ein. Bei blockierten CI-Jobs erfolgt kein automatischer Release. Die Einrichtung erfolgt einmalig als sebastian über `bash deploy/setup-local.sh`; für eine ausdrücklich lokal geprüfte aktuelle main-Version gilt optional `/usr/local/libexec/lh2gpx-web/publish.sh --approved-sha <vollständiger SHA>`. Der Timer startet bei aktivem User-systemd/Linger auch nach Abmeldung. Die alte Sites-Domain und der Browserspeicher werden nicht migriert.
 
-### Geprüfter Betriebsstand (16.12.2026, 20:40 MEZ)
+### Geprüfter Betriebsstand (17.12.2026, 03:00 MEZ)
 
 Live am Server, an GitHub und per HTTPS geprüft:
 
-- Produktiv ist https://lh2gpx.devroeber.de/ mit Version 0.5.1-beta.1. Die öffentlich ausgelieferten Dateien sind SHA-256-identisch mit `dist/` des jeweils veröffentlichten main-Commits.
-- Das automatische Deployment ist nachgewiesen: Der Timer hat am 16.12.2026 um 20:10:19 MEZ nach erfolgreicher Push-CI von `81d272e` auf `a671f36` gewechselt. Folgeläufe melden „Already live“, der vorige Release bleibt für ein Rollback erhalten.
+- Produktiv ist https://lh2gpx.devroeber.de/ mit Version 0.6.0-beta.5 (main `9b6d161`, Merge von PR #11). Stichproben (`scene3d.js`, `live.js`, `sw.js`) sind SHA-256-identisch mit `dist/` dieses Commits; `/var/www/lh2gpx/current` zeigt auf `releases/9b6d161…`.
+- Deploy-Timer `lh2gpx-web-deploy.timer` und Auth-Dienst `lh2gpx-auth` sind aktiv. Ein Release wird nur nach grüner CI des Push-Commits übernommen; ein manueller Lauf ist `systemctl --user start lh2gpx-web-deploy`.
 - HTTP leitet mit 308 auf HTTPS weiter. CSP, Permissions-Policy, Referrer-Policy und nosniff sind aktiv. README, Repository-Dateien und `/.git/` werden nicht ausgeliefert.
-- Die frühere Adresse https://lh2gpx.artfulfir32768.chatgpt.site/ liefert weiterhin den alten Stand `4f64103` (ChatGPT Sites). Sie leitet nicht auf die neue Domain weiter und übernimmt keine Browserdaten.
+- Die frühere Adresse https://lh2gpx.artfulfir32768.chatgpt.site/ (ChatGPT Sites) wurde zuletzt am 16.12.2026 geprüft: alter Stand `4f64103`, keine Weiterleitung, keine Übernahme von Browserdaten.
 
-## Offene Punkte (am Code von main geprüft, 16.12.2026)
+## Offene Punkte (am Code von main und am Server geprüft, 17.12.2026)
 
 Abnahme und Tests:
 
@@ -82,20 +90,21 @@ Bekannte Grenzen im Code:
 
 - Die aktive Browserdatenbank `lh2gpx-web-v1` ist unverschlüsselt. AES-GCM/PBKDF2 gilt nur für die Sammlungssicherung, die PIN ist nur ein Sichtschutz.
 - ZIP64 wird nicht unterstützt. Der Leser erkennt nur das normale ZIP-Verzeichnisende.
-- Der Globus zeigt ein schematisches Gradnetz ohne Kartentextur. Gelände gibt es nur abschnittsweise über Terrarium-Kacheln (AWS), kein weltweites texturiertes Terrain.
+- Der Globus zeigt ein schematisches Gradnetz ohne Kartentextur und ist optisch noch nicht an die neuen 3D-Dioramen angeglichen. Gelände gibt es nur abschnittsweise über Terrarium-Kacheln (AWS), kein weltweites texturiertes Terrain.
+- Google- und Apple-Login sind nicht eingerichtet (OAuth-Clients fehlen). Bezahlte Freischaltungen: kein Zahlungsanbieter angebunden.
+- Live-Modus: Für die Quelle „Server-Feed“ gibt es noch keinen Endpunkt (`/live/latest.json` antwortet 404). Offen ist, ob der Feed von der künftigen GPS-Tracker-App oder über Dawarich kommt.
 - GPS zeichnet nur im sichtbaren Tab auf. Hintergrund und gesperrter Bildschirm sind im Browser nicht zuverlässig möglich.
 - KI-Funktionen sind bewusst zurückgestellt. Die Web-App enthält keinen KI-Code.
 
 Technische Nacharbeiten:
 
 - Das Repository ist öffentlich, hat aber keine Lizenzdatei. `main` hat keinen Branch-Schutz, deshalb geht jeder Push mit erfolgreicher CI automatisch live.
-- `dist/guest-expiry.js` ist bislang nicht in die App eingebunden (nur per Unit-Test geprüft).
-- Die bereits gemergten Branches `codex/web-six-packages-20261216` und `codex/web-import-deployment-20261216` sind noch vorhanden.
+- `dist/guest-expiry.js` ist bislang nicht in die App eingebunden (nur per Unit-Test geprüft). `dist/tour-ui.js` und `dist/terrain-gpu.js` werden seit 0.6.0-beta.5 von keiner Seite mehr geladen (Altbestand des früheren Labors).
 
 ## Live-Modus
 
 Der Knopf „Live“ auf der Karte zeigt die neuesten Standort-Updates. Quellen sind austauschbar (`Live.register(id,{name,note,start})`, `start` liefert eine Stopp-Funktion):
 
 - **Dieses Gerät**: Browser-Standort, bleibt lokal.
-- **Server-Feed**: fragt alle 15 s eine JSON-Datei derselben Herkunft ab (Standard `live/latest.json`, unter „Feed-Adresse“ änderbar). Format: `{"points":[{"lat":53.1,"lon":8.2,"time":"2026-12-17T08:00:00Z","acc":12,"speed":1.4,"device":"iPhone"}]}` oder GeoJSON mit Point-Features. Gedacht für die künftige GPS-Tracker-App oder einen Proxy vor Dawarich; der Server-Endpunkt ist noch nicht eingerichtet (404 → Hinweis „Noch kein Feed eingerichtet“). Fremde Herkünfte sind gesperrt, damit Standortdaten nicht an Dritte gehen.
+- **Server-Feed**: fragt alle 15 s eine JSON-Datei derselben Herkunft ab (Standard `live/latest.json`, unter „Feed-Adresse“ änderbar). Format: `{"points":[{"lat":53.1,"lon":8.2,"time":"2026-12-17T08:00:00Z","acc":12,"speed":1.4,"device":"iPhone"}]}` oder GeoJSON mit Point-Features. Gedacht für die künftige GPS-Tracker-App oder einen Proxy vor Dawarich; der Server-Endpunkt ist noch nicht eingerichtet (am 17.12.2026 geprüft: 404 → Hinweis „Noch kein Feed eingerichtet“). Fremde Herkünfte sind gesperrt, damit Standortdaten nicht an Dritte gehen.
 - **Simulation**: bewegter Punkt entlang der Beispielroute.
