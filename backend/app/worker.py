@@ -7,6 +7,7 @@ from tempfile import TemporaryFile
 import psycopg
 
 from .parser import parse
+from .elevation import sample
 
 
 def process(db):
@@ -26,14 +27,14 @@ def process(db):
                 for row in cur:
                     tmp.write(row[0])
             tmp.seek(0)
-            db.execute("CREATE TEMP TABLE stage(seq int, stamp timestamptz, lon float8, lat float8,alt real,segment int) ON COMMIT DROP")
+            db.execute("CREATE TEMP TABLE stage(seq int, stamp timestamptz, lon float8, lat float8,alt real,segment int,estimate real,source text) ON COMMIT DROP")
             with db.cursor().copy("COPY stage FROM STDIN") as cp:
                 for seq, (stamp, lon, lat, alt, segment) in enumerate(parse(tmp,2**30)):
                     if seq>=4000000:
                         raise ValueError
-                    cp.write_row((seq,stamp,lon,lat,alt,segment))
+                    cp.write_row((seq,stamp,lon,lat,alt,segment,*sample(lat,lon,alt)))
             result = db.execute("""INSERT INTO web1.preview
-              SELECT %s,%s,seq,stamp,ST_Point(lon,lat,4326),segment,alt FROM stage ORDER BY seq
+              SELECT %s,%s,seq,stamp,ST_Point(lon,lat,4326),segment,alt,estimate,source FROM stage ORDER BY seq
               ON CONFLICT DO NOTHING""",(uid,job))
             if not result.rowcount:
                 raise ValueError

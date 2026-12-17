@@ -174,6 +174,8 @@ def routes(app):
     app.include_router(terrain_routes(connect, account, guard))
     from .stats import stats_routes
     app.include_router(stats_routes(connect, account))
+    from .media import routes as media_routes
+    app.include_router(media_routes(connect, account, guard))
 
 
 async def cleanup(app):

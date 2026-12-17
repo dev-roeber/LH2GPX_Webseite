@@ -4,6 +4,9 @@ After=lh2gpx-web1-db.service
 Requires=lh2gpx-web1-db.service
 
 [Container]
+UserNS=keep-id:uid=10001,gid=10001
+Volume=/mnt/storagebox/LH2GPX-Web/elevation-v1:/dem:ro
+Environment=WEB1_DEM=/dem
 Image=localhost/lh2gpx-web1-api:VERSION
 Pull=never
 Network=none

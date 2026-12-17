@@ -2,6 +2,9 @@
 Description=LH2GPX Web 1 API
 
 [Container]
+UserNS=keep-id:uid=10001,gid=10001
+Volume=/mnt/storagebox/LH2GPX-Web/elevation-v1:/dem:ro
+Environment=WEB1_DEM=/dem
 Image=localhost/lh2gpx-web1-api:VERSION
 Pull=never
 Network=pasta:--map-guest-addr,169.254.1.3

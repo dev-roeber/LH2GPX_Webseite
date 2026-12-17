@@ -20,6 +20,8 @@ def client(tmp_path, monkeypatch):
 def test_consent(client):
     assert client.post("/api/v1/auth/challenge").status_code == 403
     client.headers.update({"Origin": accounts.ORIGIN, "X-Web1":"1"})
+    assert client.post("/api/v1/elevation",json=[[1,2]]).status_code==403
+    assert client.post("/api/v1/elevation",headers={"X-Elevation-Consent":"1"},json=[[1,2]]).json()==[[None,None]]
     assert client.post("/api/v1/auth/link", json={"confirm":False}).status_code == 403
     assert client.post("/api/v1/auth/link", json={"confirm":True}).status_code == 401
     assert client.post("/api/v1/guest/session").json()["ttl"] == 1800
@@ -106,6 +108,7 @@ def test_import(client, monkeypatch):
     assert client.get("/api/v1/imports/"+new+"/status").status_code == 404
     assert client.get(job+"/status").json()["state"] == "done"
     assert client.get("/api/v1/auth/me").json()["used"] == used
+    assert client.get("/api/v1/tracks/"+res.json()["id"]+"/profile").json()==[[0,None,True,None]]
     path = "/api/v1/tracks/"+res.json()["id"]+"/analysis"
     circle = {"lat":1,"lon":2,"radius":100}
     assert client.post(path,json={"area":circle}).json()["segments"] == 1
@@ -125,6 +128,12 @@ def test_import(client, monkeypatch):
             SELECT user_id,track_id,segment_no,100,recorded_at+interval '60 seconds',
             ST_Point(2.01,1,4326),NULL FROM web1.points""")
     assert client.post(path,json={}).json()["days"]["2020-01-01"]["metres"] > 1000
+    from app.media import process as export_one
+    job_id = client.post("/api/v1/exports/"+res.json()["id"]+"/gpx").json()["id"]
+    with psycopg.connect(host=os.environ["WEB1_HOST"],dbname="web1",user="web1_api",
+                          password=Path(os.environ["WEB1_PASSWORD"]).read_text().strip()) as db:
+        assert export_one(db)
+    assert b"<trkpt" in client.get("/api/v1/exports/"+job_id).content
     stats = client.get("/api/v1/stats/2020").json()
     assert stats["wrapped"]["active_days"]==1
     assert stats["months"]["2020-01"]["metres"]>1000
@@ -132,3 +141,4 @@ def test_import(client, monkeypatch):
     client.post("/api/v1/privacy",json={**circle,"lon":2.005})
     assert client.post(path,json={}).json()["days"] == {}
     assert client.get("/api/v1/stats/2020").json()["wrapped"]["active_days"]==0
+    assert client.get("/api/v1/exports/"+job_id).status_code==404

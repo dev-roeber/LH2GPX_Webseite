@@ -64,7 +64,7 @@ def terrain(data, tile):
 def terrain_routes(connect, account, guard):
     router = APIRouter(prefix="/api/v1")
     cache = OrderedDict()
-    lock = asyncio.Semaphore(3)
+    lock = asyncio.Semaphore(1)
 
     async def external(request, query, weather):
         guard(request)
@@ -118,14 +118,32 @@ def terrain_routes(connect, account, guard):
     async def profile(request:Request, track:UUID):
         async with await connect() as db:
             await account(request,db)
-            rows = await (await db.execute("SELECT metres,height,reason FROM web1.legs(%s) LIMIT 50001",(track,))).fetchall()
+            rows = await (await db.execute("SELECT l.metres,l.height,l.reason,p.dem_source FROM web1.legs(%s) l JOIN web1.points p ON p.track_id=%s AND p.segment_no=l.n AND p.seq=l.seqno ORDER BY l.n,l.seqno LIMIT 50001",(track,track))).fetchall()
         if len(rows)>50000:
             raise HTTPException(413)
         offset = 0
         result = []
-        for d,h,reason in rows:
+        for d,h,reason,source in rows:
             offset += d
-            result.append([offset,h,bool(reason)])
+            result.append([offset,h,bool(reason),source])
         return result
+
+    @router.post("/elevation")
+    async def heights(request:Request):
+        guard(request)
+        if request.headers.get("x-elevation-consent") != "1":
+            raise HTTPException(403)
+        import json
+        from .elevation import batch
+        data = bytearray()
+        async for part in request.stream():
+            if len(data)+len(part)>128*1024:
+                raise HTTPException(413)
+            data.extend(part)
+        try:
+            async with lock:
+                return await asyncio.to_thread(batch,json.loads(data))
+        except (ValueError,TypeError,RecursionError):
+            raise HTTPException(422) from None
 
     return router

@@ -109,7 +109,7 @@ def upload_routes(connect, account, guard):
             await db.execute("INSERT INTO web1.tracks VALUES(%s,%s)", (uid,job))
             await db.execute("INSERT INTO web1.segments SELECT DISTINCT user_id,id,segment FROM web1.preview WHERE id=%s", (job,))
             await db.execute("""INSERT INTO web1.points
-                SELECT user_id,id,segment,seq,recorded_at,position,altitude FROM web1.preview WHERE id=%s""",(job,))
+                SELECT user_id,id,segment,seq,recorded_at,position,altitude,estimate,dem_source FROM web1.preview WHERE id=%s""",(job,))
             await db.execute("DELETE FROM web1.preview WHERE id=%s",(job,))
             await db.execute("UPDATE web1.imports SET state='done' WHERE id=%s",(job,))
         return {"track":job}

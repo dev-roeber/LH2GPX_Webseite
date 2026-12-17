@@ -1,5 +1,9 @@
 # Änderungen
 
+## P9 in Entwicklung
+
+Foto- und Export-API, Offline-Höhenmodell, getrennte Schätzwerte.
+
 ## P8 in Entwicklung
 
 Statistiken und Jahresrückblick. Details in docs/WEB1.md.

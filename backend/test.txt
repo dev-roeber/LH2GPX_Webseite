@@ -53,6 +53,10 @@ ijson==3.6.0
     # via
     #   -c requirements.txt
     #   -r requirements.in
+imageio-ffmpeg==0.8.2
+    # via
+    #   -c requirements.txt
+    #   -r requirements.in
 iniconfig==2.3.1
     # via pytest
 opentelemetry-api==1.46.1
