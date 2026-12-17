@@ -55,9 +55,10 @@ const MyData=(()=>{
    row('heightLookup','peaks','Geländehöhen ergänzen','Fehlende Höhen mit deiner Zustimmung',empty)+
    row('mdHistory','time','Importverlauf',log.length?num(log.length)+' gespeicherte Vorgänge':'Noch keine Importe')+
    row('openAtlas','pin','3D-Globus','Deine Wege weltweit ansehen')+'</div>'+
-   '<div class="card md-box"><div class="md-head"><h2>Browserspeicher</h2>'+glyph('disk')+'</div><p id="quota">Speicher wird geprüft …</p><progress id="mdUsage" hidden aria-label="Belegter Browserspeicher"></progress>'+
-   '<p id="mdStored" role="status"></p><button id="persist">Speicher dauerhaft sichern</button><small>Schützt vor automatischer Bereinigung durch den Browser. Eine Sicherungsdatei bleibt sinnvoll.</small></div>'+
-   '<details class="card md-box"><summary>Sammlung verwalten</summary><p>Wege, Tagesfotos, Vorschauen und Importverlauf auf diesem Gerät löschen. Einstellungen bleiben erhalten.</p><button class="danger" id="clear">Sammlung löschen</button></details></div></div></section>'
+   '</div></div><div class="md-head md-space-title"><h2>Speicher</h2><button class="mini" id="mdRefreshSpace">Aktualisieren</button></div>'+
+   '<div class="md-space"><section class="card md-box"><h3>Webkonto · Server</h3><div id="mdRemote" role="status"></div><button id="mdDevices">Geräte verwalten</button></section>'+
+   '<section class="card md-box"><h3>Dieses Gerät · Browser</h3><div id="quota"></div><p id="mdStored" role="status"></p><button id="persist">Speicherschutz anfragen</button><small>Speicherschutz ersetzt keine Sicherungsdatei.</small></section></div>'+
+   '<details class="card md-box"><summary>Sammlung verwalten</summary><p>Wege, Tagesfotos, Vorschauen und Importverlauf auf diesem Gerät löschen. Einstellungen bleiben erhalten.</p><button class="danger" id="clear">Sammlung löschen</button></details></section>'
  }
  function history(){
   show('Importverlauf','<div id="mdLogs"></div><button id="mdOlder">Weitere anzeigen</button>')
@@ -113,7 +114,7 @@ const MyData=(()=>{
   const panel=$('#mdPair'),refresh=$('#mdRefresh')
   let timer
   function active(){return panel.isConnected&&modal.open}
-  modal.addEventListener('close',()=>{clearInterval(timer);panel.replaceChildren()},{once:true})
+  modal.addEventListener('close',()=>{clearInterval(timer);panel.replaceChildren();if($('#mdRemote')&&location.hash==='#mehr')refreshSpace()},{once:true})
   async function run(path='',method='GET'){
    clearInterval(timer)
    panel.innerHTML='<span role="status">Geräte werden geprüft …</span>'
@@ -141,20 +142,40 @@ const MyData=(()=>{
      timer=setInterval(tick,500);tick()
      return
     }
-    panel.innerHTML='<b>'+data.devices.length+' von 3 Geräten gekoppelt</b>'
+    panel.innerHTML='<b>'+data.devices.length+' von 3 Geräten gekoppelt</b><small>Aktualisiert um '+new Date().toLocaleTimeString('de-DE')+'</small>'
     for(const [id,name] of data.pending){
      const b=document.createElement('button')
      b.textContent=name+' bestätigen'
      b.onclick=()=>{if(confirm('Nur dein eigenes Gerät bestätigen. „'+name+'“ koppeln?'))run('/pairings/'+encodeURIComponent(id)+'/confirm','POST')}
      panel.append(b)
     }
-    for(const [slot,name,enabled] of data.devices){
+    for(const [slot,name,enabled,count] of data.devices){
      const line=document.createElement('span')
      line.textContent=name+' · Tracking '+(enabled?'aktiv':'aus')
      const revoke=document.createElement('button')
      revoke.textContent='Gerät entfernen'
      revoke.onclick=()=>{if(confirm('Geräteschlüssel für „'+name+'“ widerrufen?'))run('/'+encodeURIComponent(slot),'DELETE')}
-     panel.append(line,revoke)
+     const toggle=document.createElement('button')
+     toggle.textContent=enabled?'Empfang stoppen':'Empfang freigeben'
+     toggle.onclick=()=>{
+      if(!enabled&&!confirm('Neue GPS-Punkte von „'+name+'“ im Webkonto speichern und auf der Karte anzeigen? Der Versand muss zusätzlich in der Tracker-App gestartet werden.'))return
+      run('/'+encodeURIComponent(slot)+'/tracking?enabled='+(!enabled),'POST')
+     }
+     const card=document.createElement('section')
+     card.className='md-device'
+     const stats=document.createElement('small')
+     stats.textContent='Platz '+slot+' · '+num(Number(count))+' GPS-Punkte vom Server bestätigt'
+     const hint=document.createElement('small')
+     hint.textContent=enabled?'Empfang aktiv. Die App muss den Versand separat einschalten.':'Dieses Gerät kann derzeit keine Punkte an dein Webkonto senden.'
+     card.append(line,stats,hint,toggle)
+     if(enabled){
+      const live=document.createElement('button')
+      live.textContent='Live-Karte des Kontos öffnen'
+      live.onclick=()=>{close();location.hash='karte';Live.start('tracker')}
+      card.append(live)
+     }
+     card.append(revoke)
+     panel.append(card)
     }
     if(data.devices.length<3){
      const b=document.createElement('button')
@@ -201,9 +222,60 @@ const MyData=(()=>{
   refresh.onclick=()=>run()
   if(returned)login(true);else run()
  }
+ function capacity(bytes){
+  const level=bytes<1024?0:Math.min(4,Math.floor(Math.log2(bytes)/10))
+  return num(bytes/1024**level,2)+' '+['B','KiB','MiB','GiB','TiB'][level]
+ }
+ function meter(used,limit,name){
+  const ratio=used/limit
+  const percent=used&&ratio<.0001?'< 0,01 %':num(ratio*100,2)+' %'
+  return '<div class="md-volume"><strong>'+capacity(used)+'</strong><span>'+esc(percent)+'</span></div>'+
+   '<progress aria-label="'+name+'" max="'+limit+'" value="'+used+'"></progress>'+
+   '<div class="md-volume"><small>'+capacity(Math.max(0,limit-used))+' frei</small><small>von '+capacity(limit)+'</small></div>'+
+   (ratio>=.9?'<p role="status">Fast voll. Prüfe vor dem nächsten Import den freien Speicher.</p>':'')
+ }
+ async function serverSpace(el){
+  try{
+   await new Promise(resolve=>setTimeout(resolve,150))
+   if(!el.isConnected||location.hash!=='#mehr')return
+   const res=await fetch('/api/v1/auth/me',{headers:{'X-Web1':'1'},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)})
+   if(!el.isConnected)return
+   if(res.status===401){
+    el.innerHTML='<p>Melde dich für dein persönliches Speicherkontingent an.</p><button>Webkonto verbinden</button>'
+    el.querySelector('button').onclick=()=>tracker()
+    return
+   }
+   if(!res.ok)throw Error()
+   const {used,quota,devices,device_limit,plan}=await res.json()
+   if(![used,quota,device_limit].every(Number.isSafeInteger)||used<0||quota<=0||!Array.isArray(devices))throw Error()
+   el.innerHTML=meter(used,quota,'Belegter Serverspeicher')+
+    '<dl><dt>Tarif</dt><dd>'+(plan==='free'?'Kostenlos':'Webkonto')+'</dd><dt>Geräteplätze</dt><dd>'+devices.length+' von '+device_limit+'</dd><dt>Stand</dt><dd>'+new Date().toLocaleTimeString('de-DE')+'</dd></dl>'+
+    '<small>Dein Kontingent bei LH2GPX. Lokale Importe und Browser-Backups zählen hier nicht mit.</small>'
+  }catch{el.textContent='Serverbelegung derzeit nicht abrufbar. Bitte später aktualisieren.'}
+ }
+ async function refreshSpace(){
+  const local=$('#quota'),remote=$('#mdRemote'),button=$('#mdRefreshSpace')
+  button.disabled=true
+  remote.textContent='Kontingent wird geprüft …'
+  const server=serverSpace(remote)
+  try{
+   const {usage,quota,usageDetails}=await navigator.storage.estimate()
+   if(!Number.isFinite(usage)||usage<0)throw Error()
+   local.innerHTML=Number.isFinite(quota)&&quota>0?meter(usage,quota,'Belegter Browserspeicher'):capacity(usage)+' belegt · Limit unbekannt'
+   const rows=[]
+   for(const [key,name] of [['indexedDB','Lokale Datenbank'],['caches','Cache-Speicher'],['serviceWorkerRegistrations','Service Worker']]){
+    if(Number.isFinite(usageDetails?.[key]))rows.push('<dt>'+name+'</dt><dd>'+capacity(usageDetails[key])+'</dd>')
+   }
+   local.insertAdjacentHTML('beforeend','<dl>'+rows.join('')+'<dt>Lokale Einträge</dt><dd>'+num(records.length)+'</dd><dt>Importvorgänge</dt><dd>'+num(log.length)+'</dd></dl><small>Schätzung für diese Website. Das Browserlimit kann sich ändern. Der freie Platz auf dem Gerät kann geringer sein.</small>')
+  }catch{local.textContent='Der Browser meldet keine Speicherbelegung.'}
+  await server
+  button.disabled=false
+ }
  async function storage(){
-  const quota=$('#quota'),bar=$('#mdUsage'),status=$('#mdStored'),btn=$('#persist')
-  const size=n=>n>=2**30?num(n/2**30,2)+' GiB':num(n/2**20)+' MiB'
+  const status=$('#mdStored'),btn=$('#persist')
+  $('#mdRefreshSpace').onclick=refreshSpace
+  $('#mdDevices').onclick=()=>tracker()
+  refreshSpace()
   function stored(ok){
    status.textContent=ok?'Dauerhafter Speicher bestätigt.':'Der Browser kann Daten bei Platzmangel entfernen.'
    btn.hidden=ok||!navigator.storage?.persist
@@ -215,12 +287,6 @@ const MyData=(()=>{
    finally{btn.disabled=false}
   }
   try{stored(await navigator.storage.persisted())}catch{stored(false);status.textContent='Speicherschutz unbekannt.'}
-  try{
-   const {usage,quota:limit}=await navigator.storage.estimate()
-   if(!Number.isFinite(usage))throw Error()
-   quota.textContent=size(usage)+(limit>0?' von '+size(limit):'')+' belegt (geschätzt)'
-   if(limit>0){bar.max=limit;bar.value=usage;bar.hidden=false}
-  }catch{quota.textContent='Speicherbelegung nicht verfügbar.'}
  }
  function bind(){
   $('#mdSearch').onclick=()=>archive()
@@ -233,5 +299,5 @@ const MyData=(()=>{
   $('#mdHistory').onclick=history
   storage()
  }
- return {view,bind,logout:()=>auth('logout')}
+ return {view,bind,tracker,logout:()=>auth('logout')}
 })()

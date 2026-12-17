@@ -47,3 +47,25 @@
 #mehr{scroll-margin-top:var(--head)}
 .md #mdTracker{background:var(--accent-soft);border-radius:16px;padding:13px 16px}
 @media(max-width:375px){body:has(#mehr:not([hidden])) header .brand{font-size:0;gap:0}}
+.md-space-title{margin:28px 0 12px}
+.md-space{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:16px;font-variant-numeric:tabular-nums}
+.md-space h3{margin:0 0 16px;font-size:17px}
+.md-space .card:first-child{background:linear-gradient(145deg,var(--accent-soft),var(--surface) 63%)}
+.md-space dl{display:grid;grid-template-columns:1fr auto;gap:8px;margin:17px 0;padding-top:14px;border-top:1px solid var(--line);font-size:14px}
+.md-space dt{color:var(--ink-2)}
+.md-space dd{text-align:right;font-weight:bold;margin:0}
+.md-space progress{display:block;height:12px;margin:12px 0 4px;appearance:none;border:0;border-radius:12px;background:var(--surface-2);overflow:hidden}
+.md-space progress::-webkit-progress-bar{background:var(--surface-2)}
+.md-space progress::-webkit-progress-value{background:var(--accent)}
+.md-space progress::-moz-progress-bar{background:var(--accent)}
+.md-volume{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.md-volume strong{font-size:26px;letter-spacing:-.04em}
+.md-volume span{font-size:14px;color:var(--accent);font-weight:bold}
+#mdDevices{margin-top:16px;width:100%}
+@media(max-width:740px){.md-space{grid-template-columns:minmax(0,1fr)}}
+#mdPair .md-device{display:grid;gap:10px;padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:16px;text-align:left}
+.md-device span{font-weight:bold;font-size:17px}
+.md-device small{color:var(--ink-2)}
+.md-device button:last-child{background:transparent;color:var(--danger);font-size:14px}
+#liveBody .live-account{grid-template-columns:repeat(3,minmax(0,1fr))}
+#liveBody button{margin:9px 5px 0 0}
