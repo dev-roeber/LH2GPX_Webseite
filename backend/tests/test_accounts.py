@@ -342,3 +342,34 @@ def test_shares(client, monkeypatch):
     assert client.get(api+"public/shares/"+share["token"]).status_code==404
     client.post(api+"privacy",json={"lat":0,"lon":0,"radius":10})
     assert client.get(api+"public/shares/"+year["token"]).status_code==200
+
+
+@pytest.mark.skipif(not os.getenv("WEB1_TEST_DB"), reason="requires disposable PostGIS")
+def test_simplified_spans_and_zone_crossing(client, monkeypatch):
+    from pathlib import Path
+    import psycopg
+    from app.worker import process
+    async def verify(token, since):
+        return "password", "spans", os.urandom(32)
+    monkeypatch.setattr(accounts, "identity", verify)
+    client.headers.update({"Origin": accounts.ORIGIN, "X-Web1":"1","Tus-Resumable":"1.0.0"})
+    client.post("/api/v1/auth/challenge")
+    assert client.post("/api/v1/auth/link", json={"confirm":True}).status_code == 200
+    # 450 points, 0.009° (~1 km) apart in longitude, 10 s apart: one continuous stretch.
+    pts = "".join(f'<trkpt lat="0" lon="{i*0.009:.3f}"><time>2022-03-01T00:{i*10//60%60:02d}:{i*10%60:02d}Z</time></trkpt>'
+                  for i in range(360))
+    data = ("<gpx><trk><trkseg>"+pts+"</trkseg></trk></gpx>").encode()
+    data += b" " * max(0, 65536-len(data))
+    job = client.post("/api/v1/uploads", headers={"Upload-Length":str(len(data))}).json()["id"]
+    assert client.patch("/api/v1/uploads/"+job, content=data, headers={
+        "Content-Type":"application/offset+octet-stream","Upload-Offset":"0"}).status_code == 204
+    with psycopg.connect(host=os.environ["WEB1_HOST"],dbname="web1",user="web1_api",
+                         password=Path(os.environ["WEB1_PASSWORD"]).read_text().strip(),autocommit=True) as db:
+        assert process(db)
+    assert client.post("/api/v1/imports/"+job+"/commit").status_code == 200
+    (track,) = client.get("/api/v1/records/2022").json()["tracks"]
+    assert track[8] == 360 and len(track[10]) <= 202
+    # Zone between point 100 and 101 (no point inside): the line crossing it must split the stretch.
+    client.post("/api/v1/privacy", json={"lat":0,"lon":100.5*0.009,"radius":100})
+    tracks = client.get("/api/v1/records/2022").json()["tracks"]
+    assert [t[8] for t in tracks] == [101, 259]

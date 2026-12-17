@@ -449,5 +449,5 @@ const MyData=(()=>{
    return me.ok&&up.ok
   }catch{return false}
  }
- return {view,bind,tracker,cloud,cloudReady,logout:()=>auth('logout')}
+ return {view,bind,tracker,cloud,cloudReady,send,manage,logout:()=>auth('logout')}
 })()

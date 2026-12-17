@@ -3,7 +3,8 @@ from uuid import UUID
 from fastapi import APIRouter,HTTPException,Query,Request
 
 # One row per continuous stretch: split at segment changes, removed (private) points,
-# time gaps over 5 minutes and jumps over 1200 km/h, like web1.legs() and the web app.
+# time gaps over 5 minutes, jumps over 1200 km/h and lines crossing a privacy zone,
+# like web1.legs() and the web app.
 SPANS = """
 WITH p AS (
  SELECT track_id,segment_no,seq,recorded_at,position,coalesce(altitude_m,estimate) alt,
@@ -15,12 +16,13 @@ WITH p AS (
  SELECT *,ST_Distance(pp::geography,position::geography) metres,extract(epoch FROM recorded_at-pt) secs FROM p
 ), b AS (
  SELECT *,CASE WHEN pt IS NULL OR seq<>ps+1 OR secs<0 OR secs>300 OR metres/greatest(secs,1)>1200/3.6
+  OR EXISTS(SELECT FROM web1.zones z WHERE ST_DWithin(z.center,ST_MakeLine(pp,position)::geography,z.radius))
   THEN 1 ELSE 0 END brk FROM d
 ), s AS (
  SELECT *,sum(brk) OVER (PARTITION BY track_id,segment_no ORDER BY seq) span FROM b
 ), n AS (
- SELECT *,row_number() OVER v rn,count(*) OVER v cnt FROM s
- WINDOW v AS (PARTITION BY track_id,segment_no,span ORDER BY seq)
+ SELECT *,row_number() OVER (PARTITION BY track_id,segment_no,span ORDER BY seq) rn,
+  count(*) OVER (PARTITION BY track_id,segment_no,span) cnt FROM s
 )
 SELECT n.track_id,segment_no,min(seq),max(seq),extract(epoch FROM min(recorded_at))*1000,
  extract(epoch FROM max(recorded_at))*1000,sum(CASE WHEN brk=0 THEN metres ELSE 0 END),

@@ -3,7 +3,7 @@
 // Loads simplified stretches year by year; full resolution only on demand.
 const Cloud=(()=>{
  const opts={headers:{'X-Web1':'1'},cache:'no-store',redirect:'error'}
- let pending=null,state='unknown'
+ let pending=null,loaded=null,state='unknown'
  async function get(path,timeout=90000){
   const res=await fetch('/api/v1/'+path,{...opts,signal:AbortSignal.timeout(timeout)})
   if(res.status===401){state='guest';throw Object.assign(Error('Bitte im Webkonto anmelden.'),{guest:true})}
@@ -24,21 +24,27 @@ const Cloud=(()=>{
   const r=kind==='visit'?Core.record('visit',pts,name||'Aufenthalt',label(source),start,end):Core.record('activity',pts,mode||'Aktivität',label(source),start,end,metres||0,mode||'Aktivität')
   return Object.assign(Engine.metrics(r),{m:r.m,id:'cloud:'+id+':e'+seq,cloud:{track:id,event:seq}})
  }
- async function fetchAll(progress=()=>{}){
+ async function fetchAll(first){
   const years=await get('records',30000)
   state='account'
   const out=[]
   for(const [i,[year]] of years.entries()){
-   progress(year,i,years.length)
    const data=await get('records/'+year)
    for(const row of data.tracks)out.push(track(row))
    for(const row of data.events)out.push(event(row))
+   if(i===0&&years.length>1)first(out.slice())
   }
   return out
  }
- // Cached for the page lifetime; clear() after imports or deletions.
- function records(progress){
-  pending??=fetchAll(progress).catch(e=>{pending=null;if(e.guest)return [];throw e})
+ // Newest year first: the page renders as soon as it arrived, older years follow
+ // in the background and trigger Cloud.onupdate. Cached; clear() after changes.
+ function records(){
+  if(loaded)return Promise.resolve(loaded)
+  pending??=new Promise((ok,no)=>{
+   let sent=false
+   fetchAll(part=>{sent=true;ok(part)}).then(all=>{loaded=all;if(sent)Cloud.onupdate?.();else ok(all)})
+    .catch(e=>{pending=null;if(sent)return;if(e.guest)ok([]);else no(e)})
+  })
   return pending
  }
  async function full(r){
@@ -47,5 +53,5 @@ const Cloud=(()=>{
   const pts=await get('tracks/'+encodeURIComponent(c.track)+'/points?segment='+c.segment+'&first='+c.first+'&last='+c.last)
   return {...r,pts,packed:false}
  }
- return {records,full,clear:()=>{pending=null},state:()=>state}
+ return {records,full,clear:()=>{pending=loaded=null},onupdate:null,state:()=>state}
 })()

@@ -53,6 +53,7 @@ async function decodeBackup(file,password){
  return {routes,photos}
 }
 async function restoreBackup(file,password){
+ throw Error('Alte Browser-Sicherungen lassen sich nicht mehr einspielen. Bitte importiere die Originaldateien ins Webkonto.')
  if(!navigator.locks)throw Error('Sichere Wiederherstellung benötigt Web Locks.')
  return navigator.locks.request('lh2gpx-import',{ifAvailable:true},async lock=>{
   if(!lock||working||await get('job','journal'))throw Error('Bitte laufenden Import zuerst abschließen.')
@@ -97,7 +98,7 @@ async function geoExport(kind){
  download(new Blob(['<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document>'+xml+'</Document></kml>'],{type:'application/vnd.google-earth.kml+xml'}),'LH2GPX.kml')
 }
 function extraSettings(){
- $('#backup').onclick=backupDialog;$('#openAtlas').onclick=atlasDialog
+ $('#backup').onclick=()=>MyData.manage();$('#openAtlas').onclick=atlasDialog
  $('#mdExport').onclick=()=>{
   show('Daten exportieren','<div class="stack"><label>Zeitraum für GPX und CSV<select id="mdPeriod"><option value="all">Gesamte Sammlung</option><option value="map">Karte · '+esc(periodTitle())+'</option></select></label><p>Bei GeoJSON und KML speicherst du alle Wege mit genauen Standorten.</p><button id="allGPX">Zeitraum als GPX</button><button id="csvExport">Tagesstatistik als CSV</button><button id="geoExport">Sammlung als GeoJSON</button><button id="kmlExport">Sammlung als KML</button></div>')
   const selection=()=>$('#mdPeriod').value==='map'?period():days
