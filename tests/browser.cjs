@@ -146,6 +146,16 @@ const server=createServer(async(req,res)=>{
   assert(await page.locator('#timeBody').isHidden())
   await page.locator('#foldTime').click()
 
+  const heights=await page.evaluate(async()=>{
+   const old=window.fetch,requests=[]
+   window.fetch=async (url,options)=>{
+    requests.push(JSON.parse(options.body))
+    return new Response(JSON.stringify([[17,'GLO-30']]))
+   }
+   try{return [await estimateHeights([[1,2,123,null],[1,3,456,0],[1,4,678,-1]],new AbortController().signal),requests]}
+   finally{window.fetch=old}
+  })
+  assert.deepEqual(heights,[[[1,2,123,17,'GLO-30'],[1,3,456,0],[1,4,678,-1]],[[[1,2]]]])
   assert.deepEqual(errors,[])
   console.log('PASS: mobile layout, globe (Chromium only), calendar, PNG, dark theme, JSON import, large merge, contention, atomic rollback, duplicate merge, encrypted backup + restore, persistence, terrain lab, redirects')
  }finally{await browser?.close();server.close()}

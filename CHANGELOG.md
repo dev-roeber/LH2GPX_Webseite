@@ -2,7 +2,7 @@
 
 ## Karten-Zeitachse · in Entwicklung
 
-Einklappbare Steuerung, Marker verfolgen, Distanzbalken bei fehlenden Höhen und korrigierter Fortschritt. Automatische Höhenergänzung ist geplant.
+Einklappbare Steuerung, Marker verfolgen, Distanzbalken bei fehlenden Höhen und korrigierter Fortschritt. Explizite Höhenergänzung vorbereitet, öffentliche API noch nicht verfügbar.
 
 ## 0.6.0-beta.5 (seit 17.12.2026 live)
 - 3D-Streckenlabor neu im Gelände-Design und in die Seite integriert: eigener „3D“-Tab in der Navigation, gleicher Kopf wie die App, Seitenkarte mit Kennzahlen und Stopps, Player mit Höhenprofil, Vollbild.

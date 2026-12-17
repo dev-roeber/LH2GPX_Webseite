@@ -4,7 +4,7 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 const device=()=>Engine.adapt(navigator.deviceMemory||4,navigator.hardwareConcurrency||4,document.hidden||performance.memory?.usedJSHeapSize>performance.memory?.jsHeapSizeLimit*.65)
 const loadRoute=async r=>r?.packed?{...r,pts:(await get(r.id,'geometry'))??(()=>{throw Error('Originalpunkte fehlen.')})(),packed:false}:r
 async function cachedDays(list){
- if(!db||!records.length)return C.summary(list).map(d=>({...d,...Engine.summarize(d.items.map(Engine.metrics))}))
+ if(!db||!records.length||heightView.size)return C.summary(list).map(d=>({...d,...Engine.summarize(d.items.map(Engine.metrics))}))
  let yieldAt=performance.now()
  const byDay=new Map(),old=new Map((await readAll('stats')).map(d=>[d.day,d])),changed=[],out=[]
  const zone=cfg.timezone==='local'?Intl.DateTimeFormat().resolvedOptions().timeZone:'UTC'
@@ -270,4 +270,59 @@ function commitStaged(job,mode,progress=()=>{}){
    }))
   })
  })
+}
+
+// Only derive a temporary view. Never rewrite browser originals or send data on startup.
+const heightView=new Map()
+async function estimateHeights(points,signal){
+ const groups=new Map(),output=points.slice()
+ points.forEach((p,i)=>{
+  if(p[3]!=null)return
+  const key=Math.floor(p[0])+','+Math.floor(p[1])
+  if(!groups.has(key))groups.set(key,[])
+  groups.get(key).push(i)
+ })
+ for(const ids of groups.values())for(let i=0;i<ids.length;i+=2048){
+  const block=ids.slice(i,i+2048)
+  const res=await fetch('/api/v1/elevation',{method:'POST',signal,cache:'no-store',credentials:'omit',
+   redirect:'error',headers:{'Content-Type':'application/json','X-Elevation-Consent':'1','X-Web1':'1'},
+   body:JSON.stringify(block.map(j=>points[j].slice(0,2)))})
+  if(!res.ok)throw Error(res.status===429?'Anfragelimit erreicht. Später erneut versuchen.':'Höhendienst noch nicht verfügbar.')
+  const values=await res.json()
+  if(!Array.isArray(values)||values.length!==block.length)throw Error('Ungültige Höhenantwort.')
+  values.forEach(([height,source],k)=>{
+   if(!Number.isFinite(height)||!['GLO-30','GLO-90'].includes(source))return
+   const j=block[k]
+   output[j]=[...points[j].slice(0,3),height,source]
+  })
+ }
+ return output
+}
+async function heightsDialog(){
+ if(working||draft)return say('Import oder Aufnahme zuerst beenden.')
+ if(!records.length)return say('Zuerst eigene Wege importieren.')
+ show('Geländehöhen ergänzen','<p>Nur für fehlende Höhen in deiner lokalen Sammlung werden Breiten- und Längengrad an lh2gpx.devroeber.de gesendet. Keine Zeiten oder Namen. Auch Punkte in Privatzonen können enthalten sein.</p><p>Copernicus-Höhen sind Schätzungen. Auf Brücken und in Tunneln können sie abweichen. Die Ansicht gilt bis zum Neuladen. Originale bleiben unverändert.</p><button class="primary" id="allowHeight">Koordinaten senden und ergänzen</button><p id="heightStatus" role="status"></p>')
+ $('#allowHeight').onclick=async e=>{
+  const button=e.currentTarget,status=$('#heightStatus'),controller=new AbortController()
+  busy(true);button.textContent='Abbrechen';button.onclick=()=>controller.abort()
+  const pending=new Map()
+  try{
+   let changed=0
+   for(const r of records){
+    controller.signal.throwIfAborted()
+    status.textContent=(pending.size+1)+' / '+records.length
+    const full=await loadRoute(r)
+    const pts=await estimateHeights(full.pts,controller.signal)
+    changed+=pts.filter(p=>p[4]==='GLO-30'||p[4]==='GLO-90').length
+    pending.set(r.id,Engine.metrics({...full,pts}))
+   }
+   controller.signal.throwIfAborted()
+   for(const [id,r] of pending)heightView.set(id,r)
+   await reload(true)
+   close();say(changed?num(changed)+' geschätzte Höhen für diese Ansicht.':'Keine ergänzbaren Höhen gefunden.')
+  }catch(err){
+   status.textContent=controller.signal.aborted?'Abgebrochen.':err.message
+   button.hidden=true
+  }finally{busy(false)}
+ }
 }

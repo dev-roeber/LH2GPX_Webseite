@@ -19,3 +19,9 @@
 ## Abnahme vor Aktivierung
 
 Synthetische Ebene und Kontrollpunkte mit bekanntem Bezug prüfen. Fälle für Küsten, negative Höhen, Kachelränder, Datumsgrenze, Tunnel, gemischte Messwerte und GPS-Lücken. Abweichung gegenüber unabhängigen Referenzen nach Geländeart messen. Isolation, Gastablauf, Crash-Recovery und Netzwerkfreiheit prüfen. Für 25.000 und 2 Mio. synthetische Punkte Laufzeit, Speicher, I/O und Cachetreffer protokollieren. Kein Kapazitätsversprechen.
+
+## Implementierungsstand 17.12.2026
+
+Der Backend-Branch #23 ergänzt einen Offline-Leser. Die Europa-Auswahl auf der Storage Box umfasst 2.300 Kacheln mit 58,08 GB, einschließlich Randgebieten und Inseln. Für den öffentlich verfügbaren weltweiten 30-m-Bestand mit 25 Ergänzungen aus GLO-90 sind es 589,25 GB. Quelle ist das S3-Verzeichnis gemäß tools/inventory.py in backend.
+
+„Mehr → Geländehöhen ergänzen“ erfordert Bestätigung für die lokale Sammlung. An die eigene Domain gehen nur die Koordinaten fehlender Höhen. Messwerte bleiben unangetastet. Temporäre Ansichten für Karte, Zeitachse, 3D-Übergabe, Auswertungen und optional GPX verwenden die ergänzten Punkte. Kein Schreiben ergänzter Punkte in die ursprünglichen Wegdaten. Der öffentliche Endpunkt benötigt noch eine eigene Caddy-Regel, eine Zugriffsbeschränkung, deaktivierte Request-Logs und Lasttests. Bis dahin steht nur die interne API bereit. Keine automatische externe Ausweichanfrage.

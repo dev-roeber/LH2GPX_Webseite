@@ -178,7 +178,7 @@ function profile(cv,pts,line){
   if(!split&&x-last<.5)return
   g[split?'moveTo':'lineTo'](x,H*.87-H*.74*(p[3]-lo)/(hi-lo||1));split=false;last=x
  })
- g.strokeStyle='#379960';g.lineWidth=2*dpr;g.lineJoin='round';g.stroke()
+ if(pts.some(p=>p[4]))g.setLineDash([5*dpr,3*dpr]);g.strokeStyle='#379960';g.lineWidth=2*dpr;g.lineJoin='round';g.stroke()
 }
 const followTime=$('#followTime'),foldTime=$('#foldTime')
 function followPosition(p){
@@ -215,11 +215,11 @@ function setupReplay(r){
  if(playFrom!=null){seek(playFrom);playFrom=null;$('#play').click()}
 }
 function seek(f){
- percent=f;const {p,hole,time,m}=series.at(f)
+ percent=f;const {p,hole,time,m,index}=series.at(f)
  if(p){setMarker(nearMap(p));followPosition(p)}else clearMarker()
  $('#seek').value=Math.round(f*1000);$('#seek').parentNode.style.setProperty('--p',String(f))
  $('#elapsed').textContent=dist(m)+' / '+dist(series.d.at(-1))
- $('#alt').textContent=(hole?'GPS-Lücke · ':p?.[3]!=null?num(p[3],0)+' m · ':'')+(series.timed?new Date(time??p[2]).toLocaleTimeString('de-DE',{timeZoneName:'short'}):'Simulation')
+ $('#alt').textContent=(hole?'GPS-Lücke · ':p?.[3]!=null?(replay.pts[index]?.[4]?'≈ ':'')+num(p[3],0)+' m · ':'')+(series.timed?new Date(time??p[2]).toLocaleTimeString('de-DE',{timeZoneName:'short'}):'Simulation')
  $('#seek').setAttribute('aria-valuetext',$('#alt').textContent+' · '+$('#elapsed').textContent)
 }
 $('#seek').oninput=e=>{stop();seek(e.target.value/1000)}
