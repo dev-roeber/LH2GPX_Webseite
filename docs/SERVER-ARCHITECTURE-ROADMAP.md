@@ -312,7 +312,7 @@ Aktueller Stand siehe WEB1.md; keine Teilfunktion des Ziel-Backends gilt durch d
 | 5 | Datenverarbeitung | Segmentierung, Aufenthalte, Tagesgrenzen, Qualitätsprüfung | In Entwicklung |
 | 6 | Serverseitige Kartenengine | Vector Tiles, Zoomstufen, Heatmaps, Trackgeometrien, 2D-Fallback | In Entwicklung |
 | 7 | 3D, Gelände und Wetter | Höhenprofile, Terrain, Wetter, Datenaufbereitung | In Entwicklung |
-| 8 | Statistik und Auswertung | Tages-/Monats-/Jahresberichte, Filter, Wrapped | Geplant |
+| 8 | Statistik und Auswertung | Tages-/Monats-/Jahresberichte, Filter, Wrapped | In Entwicklung |
 | 9 | Medien und Exporte | EXIF, Fotogalerien, GPX, CSV, KML, GeoJSON, PDF, Video und Bild | Geplant |
 | 10 | Live-Tracking | Eigene GPS-Empfangs-API, Geräteverwaltung inkl. QR/Universal Link, Live-Streams | Geplant |
 | 11 | Frontend-Migration | Gelände-Design erhalten, lokale fachliche Logik durch API-Aufrufe ersetzen | Geplant |

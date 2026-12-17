@@ -1,5 +1,9 @@
 # Änderungen
 
+## P8 in Entwicklung
+
+Statistiken und Jahresrückblick. Details in docs/WEB1.md.
+
 ## P7 in Entwicklung
 
 Gelände, Höhenprofil und Wetter. Details in docs/WEB1.md.

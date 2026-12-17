@@ -73,3 +73,7 @@ Migration 006. GET /api/v1/map/tiles/{z}/{x}/{y} mit optional start und end (ISO
 ## P7 · Gelände, Höhenprofil und Wetter
 
 GET /api/v1/tracks/{id}/profile. POST /api/v1/weather mit lat, lon und consent=true je Aufruf, Open-Meteo aktuell auf 0,1° gerundet. POST /api/v1/terrain mit z,x,y und separatem consent=true übermittelt Kacheln an AWS Terrarium. 32×32 Messwerte und 100-m-Konturen. Cache je Nutzer 15 min. 19 lokale Tests mit simulierten Anbietern. Keine echte Ortsübertragung getestet. P6 ab ab4019d intern aktiv. Benchmark mit 2 Mio. synthetischen Punkten, 2 CPU und 4 GiB, Insert 88,51 s, SQL-Weltkachel 10,24 s und Zoom 14 2,65 s. Vor öffentlichem Start Voraggregation erforderlich.
+
+## P8 · Statistiken und Jahresrückblick
+
+Migration 007. GET /api/v1/stats/{Jahr} liefert Tages-, Monats- und Jahreswerte UTC mit Vorjahr, Differenz, aktiven Tagen, längstem Tag und häufigsten 1°-Rasterzellen. Tageswerte werden bei Abfrage für die aktuelle Datenversion materialisiert. Keine Ortsnamen oder automatische Interpretation. 19 Tests inklusive Invalidierung nach Privatzonenänderung grün. P7 intern ab 9bd3c3f, CI 49971389041.
