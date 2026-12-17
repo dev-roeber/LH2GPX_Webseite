@@ -305,3 +305,40 @@ def test_import_events_and_reasons(client, monkeypatch):
     assert client.delete("/api/v1/imports/"+job, headers={"X-Confirm-Delete":job}).status_code == 204
     assert client.get("/api/v1/auth/me").json()["used"] == 19
     assert client.get("/api/v1/records").json() == []
+
+
+@pytest.mark.skipif(not os.getenv("WEB1_TEST_DB"), reason="requires disposable PostGIS")
+def test_shares(client, monkeypatch):
+    from pathlib import Path
+    import psycopg
+    from app.worker import process
+    async def verify(token, since):
+        return "password", os.urandom(16).hex(), os.urandom(32)
+    monkeypatch.setattr(accounts,"identity",verify)
+    client.headers.update({"Origin":accounts.ORIGIN,"X-Web1":"1","Tus-Resumable":"1.0.0"})
+    api = "/api/v1/"
+    client.post(api+"auth/challenge")
+    assert client.post(api+"auth/link",json={"confirm":True}).is_success
+    points = [{"lat":53.1+i*.001,"lon":8.2,"timestamp":"2026-05-01T10:%02d:00Z"%i} for i in range(30)]
+    data = json.dumps(points).encode()+b" "*1024
+    res = client.post(api+"uploads",headers={"Upload-Length":str(len(data))})
+    uid = res.json()["id"]
+    client.patch(res.headers["location"],content=data,headers={"Content-Type":"application/offset+octet-stream","Upload-Offset":"0"})
+    with psycopg.connect(host=os.environ["WEB1_HOST"],dbname="web1",user="web1_api",
+                          password=Path(os.environ["WEB1_PASSWORD"]).read_text().strip(),autocommit=True) as db:
+        assert process(db)
+    assert client.post(api+"imports/"+uid+"/commit").is_success
+    assert client.post(api+"shares",json={"kind":"track"}).status_code==422
+    share = client.post(api+"shares",json={"kind":"track","track":uid,"days":7,"title":"Runde"}).json()
+    year = client.post(api+"shares",json={"kind":"wrapped","year":2026}).json()
+    assert client.post(api+"shares",json={"kind":"wrapped","year":2020}).status_code==404
+    assert len(client.get(api+"shares").json())==2
+    public = client.get(api+"public/shares/"+share["token"]).json()
+    seg = public["data"]["segments"][0]
+    assert public["title"]=="Runde" and seg[0][2]==0 and seg[0][0]>53.1025
+    assert "segments" not in client.get(api+"public/shares/"+year["token"]).json()["data"]
+    assert client.get(api+"public/shares/x").status_code==404
+    assert client.delete(api+"shares/"+share["id"]).is_success
+    assert client.get(api+"public/shares/"+share["token"]).status_code==404
+    client.post(api+"privacy",json={"lat":0,"lon":0,"radius":10})
+    assert client.get(api+"public/shares/"+year["token"]).status_code==200
