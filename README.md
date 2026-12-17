@@ -1,5 +1,6 @@
 # LH2GPX_Webseite
 
+[Weltweite Höhenraster und Herkunft der Schätzwerte](docs/ELEVATION.md)
 Web 1.0 in Entwicklung · [Bestand, Höhen, Medien, Import, Konten, PostGIS, API, Tests und Betrieb](docs/WEB1.md)
 Öffentliche Beta mit lokaler Verarbeitung. Die Web-1-Entwicklung ergänzt einen getrennten Servermodus. Keine automatische Übernahme von Browserdaten. Siehe [Höhen](docs/ELEVATION.md) und [Betrieb](docs/WEB1.md).
 

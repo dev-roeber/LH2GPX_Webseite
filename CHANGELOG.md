@@ -1,5 +1,9 @@
 # Änderungen
 
+## Weltweite Höhendaten · 17.12.2026
+
+Erweiterung der bestehenden Europakacheln mit festem Katalog, Prüfsummen, Wiederaufnahme und Abschlussprüfung.
+
 ## P12 in Entwicklung
 
 Staging, verschlüsselter Dump, isolierter Wiederherstellungstest und Readiness-Messung.

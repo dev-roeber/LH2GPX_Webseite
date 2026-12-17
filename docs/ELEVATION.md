@@ -25,3 +25,9 @@ Synthetische Ebene und Kontrollpunkte mit bekanntem Bezug prüfen. Fälle für K
 Der Backend-Branch #23 ergänzt einen Offline-Leser. Die Europa-Auswahl auf der Storage Box umfasst 2.300 Kacheln mit 58,08 GB, einschließlich Randgebieten und Inseln. Für den öffentlich verfügbaren weltweiten 30-m-Bestand mit 25 Ergänzungen aus GLO-90 sind es 589,25 GB. Quelle ist das S3-Verzeichnis gemäß tools/inventory.py in backend.
 
 „Mehr → Geländehöhen ergänzen“ erfordert Bestätigung für die lokale Sammlung. An die eigene Domain gehen nur die Koordinaten fehlender Höhen. Messwerte bleiben unangetastet. Temporäre Ansichten für Karte, Zeitachse, 3D-Übergabe, Auswertungen und optional GPX verwenden die ergänzten Punkte. Kein Schreiben ergänzter Punkte in die ursprünglichen Wegdaten. Der öffentliche Endpunkt benötigt noch eine eigene Caddy-Regel, eine Zugriffsbeschränkung, deaktivierte Request-Logs und Lasttests. Bis dahin steht nur die interne API bereit. Keine automatische externe Ausweichanfrage.
+
+## Weltweite Erweiterung · 17.12.2026
+
+Sebastian hat die weltweite Installation auf der Storage Box freigegeben. Der festgelegte Datenstand enthält 26.450 öffentliche GLO-30-Kacheln und 25 ergänzende GLO-90-Kacheln. Unveränderte europäische Dateien werden weiterverwendet. Hinzu kommen 24.175 Dateien mit 531.174.691.063 Bytes. Zusammen 589.253.929.212 Bytes, ohne optionale Nebenprodukte. Offene Ozeane sind nicht flächendeckend enthalten. Die nominale Rasterweite entspricht keiner vertikalen Genauigkeit.
+
+Der Dienst lädt öffentliche Dateien aus einem vorab festgelegten Verzeichnis. Nutzerkoordinaten gehen dabei nicht an den Datenanbieter. Ein Fehler oder eine fehlende Datei ist keine Höhenangabe von null Metern. Die Stichproben auf sieben Kontinenten prüfen die interne API, keine unabhängige Höhenreferenz.

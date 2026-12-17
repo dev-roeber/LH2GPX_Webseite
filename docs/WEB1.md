@@ -105,3 +105,15 @@ backend/ops/backup.sh unter dem Dienstkonto mit age-Public-Key ~/.config/lh2gpx-
 python3 backend/ops/probe.py gegen lokalen Loopback. 100 Readiness-Aufrufe, vier parallel, Median 47,58 ms und p95 58,17 ms. Kein Nachweis der Nutzerkapazität. Offene Abnahme umfasst iOS, verschlüsselten Disaster-Recovery-Test außerhalb des Hosts, Datenlöschung und Auskunft, echte Millionentracks, Uploadkontingente, Privatzonen, optionale Wetterübertragung und Deaktivierung aller privaten Logs. Gemeinsamen Host überwachen, vor Freigabe Alarmgrenzen festlegen.
 
 Europa-Installation abgeschlossen. 2.275 GLO-30 und 25 GLO-90, 58.079.238.149 Bytes. Alle 2.300 ETags beim Download und Dateigrößen auf Storage Box geprüft. Keine vollständige Ozeanabdeckung.
+
+## Weltweite Höhenraster
+
+Die installierten Europakacheln und ihre Prüfliste sind Voraussetzung für diesen Erweiterungslauf. Arbeitsordner des Dienstkontos ist ~/.local/share/lh2gpx-web1-dem. Dort müssen inventory.py, raster.py, worldwide.py, die geprüften Kataloge glo30.json und glo90.json sowie installed.jsonl liegen. Bei laufendem Download keine Kataloge austauschen. Das Ziel ist /mnt/storagebox/LH2GPX-Web/elevation-v1. Aus dem Arbeitsordner starten oder nach Unterbrechung fortsetzen mit
+
+    systemd-run --user --unit=web1-raster-world --working-directory="$PWD" -p MemoryMax=768M -p CPUQuota=150% -p Nice=10 bash -c 'python3 -S worldwide.py >> world.log 2>&1'
+
+Der Prozess ist transient und läuft unabhängig von der Shell. Kein automatischer Neustart nach einem Host-Reboot. Kontrolle über systemctl --user status web1-raster-world, world.log und installed.jsonl. Der Download vergleicht Länge und ETag, protokolliert SHA-256 und veröffentlicht einzelne fertige Kacheln durch Umbenennen. Bei Bestandskonflikten anhalten und den betroffenen Eintrag mit dem Katalog vergleichen. Die Abschlussprüfung vergleicht physische Größen und Manifest-Einträge. Sie ist kein erneutes Hashen aller Dateien. Für eine reine Bestandsprüfung ohne Download
+
+    python3 -S -c 'import worldwide as w; assert not w.verify(w.inventory())'
+
+Keine Änderungen an Datenbank, API-Image oder Website erforderlich. Die Container sehen vorhandene und neu eingehängte Dateien über die bereits eingerichtete schreibgeschützte Verzeichnisfreigabe. Abbruch mit systemctl --user stop web1-raster-world erhält alle veröffentlichten Dateien.
