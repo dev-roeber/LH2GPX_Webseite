@@ -1,0 +1,212 @@
+import hashlib
+import hmac
+import json
+import os
+import time
+from pathlib import Path
+from secrets import token_urlsafe
+
+import psycopg
+from fastapi import APIRouter, HTTPException, Request, Response
+from pydantic import BaseModel, StrictBool
+
+from .guests import Guests, LIMITS
+from .identity import identity
+
+ORIGIN = "https://lh2gpx.devroeber.de"
+SESSION = "__Host-web1"
+CHALLENGE = "__Host-link"
+GUEST = "__Host-guest"
+
+
+def digest(value):
+    return hashlib.sha256(value.encode()).digest()
+
+
+def cookie(response, name, value, ttl):
+    response.set_cookie(name, value, max_age=ttl, httponly=True, secure=True,
+                        samesite="strict", path="/")
+
+
+class Consent(BaseModel):
+    confirm: StrictBool
+
+
+def routes(app):
+    router = APIRouter(prefix="/api/v1")
+    guests = app.state.guests = Guests()
+    pending = app.state.pending = {}
+    attempts = app.state.attempts = {}
+    pairs = app.state.pairs = {}
+    key = Path(os.environ["WEB1_KEY"]).read_bytes().strip()
+    if len(key) < 32:
+        raise ValueError("Invalid identity key")
+
+    from .ownership import AccountLimits, routes as ownership_routes
+    limits = AccountLimits()
+
+    def guard(req):
+        if req.headers.get("origin") != ORIGIN or req.headers.get("x-web1") != "1":
+            raise HTTPException(403)
+        # Authenticated writes are limited by verified user ID below.
+        if req.url.path.startswith(("/api/v1/uploads", "/api/v1/imports/", "/api/v1/account")):
+            return
+        # Direct peer only. Behind a proxy the bucket is deliberately shared.
+        source = hmac.digest(key, req.client.host.encode(), "sha256")
+        now = time.time()
+        count, expiry = attempts.get(source, (0, 0))
+        if now >= expiry:
+            count, expiry = 0, now+60
+        if count >= 30 or (len(attempts) >= 4096 and source not in attempts):
+            raise HTTPException(429)
+        attempts[source] = (count+1, expiry)
+        return source
+
+    async def connect():
+        if not os.getenv("WEB1_HOST"):
+            raise HTTPException(503)
+        return await psycopg.AsyncConnection.connect(
+            host=os.environ["WEB1_HOST"], dbname="web1", user="web1_api",
+            password=Path(os.environ["WEB1_PASSWORD"]).read_text().strip(),
+            connect_timeout=3, options="-c statement_timeout=3000")
+
+    async def account(req, db):
+        session = digest(req.cookies.get(SESSION, ""))
+        row = await (await db.execute("SELECT * FROM web1.resolve_session(%s)", (session,))).fetchone()
+        if not row:
+            raise HTTPException(401)
+        path = req.url.path
+        if not getattr(req.state, "metered", False):
+            if path == "/api/v1/account/export":
+                limits.take(row[0], "export", 3)
+            elif path == "/api/v1/uploads" or path.endswith("/commit"):
+                limits.take(row[0], "create", 12)
+            elif path.startswith(("/api/v1/uploads/", "/api/v1/imports", "/api/v1/tracks", "/api/v1/account")):
+                limits.take(row[0], "transfer", 300)
+            req.state.metered = True
+        await db.execute("SELECT set_config('web1.user_id',%s,true)", (str(row[0]),))
+        return row
+
+    @router.post("/auth/challenge")
+    async def challenge(request: Request, response: Response):
+        guard(request)
+        if len(pending) >= 512:
+            raise HTTPException(429)
+        value = token_urlsafe(32)
+        pending[digest(value)] = time.time()
+        cookie(response, CHALLENGE, value, 300)
+        return {"reauthenticate": True}
+
+    @router.post("/auth/link")
+    async def link(request: Request, response: Response, consent: Consent):
+        guard(request)
+        if not consent.confirm:
+            raise HTTPException(403)
+        since = pending.pop(digest(request.cookies.get(CHALLENGE, "")), None)
+        if since is None:
+            raise HTTPException(401)
+        provider, subject, proof = await identity(request.cookies.get("lh2gpx_session", ""), since)
+        identifier = hmac.digest(key, json.dumps([provider, subject]).encode(), "sha256")
+        value = token_urlsafe(32)
+        try:
+            async with await connect() as db:
+                await db.execute("SELECT web1.link_account(%s,%s,%s)", (identifier, proof, digest(value)))
+        except psycopg.errors.UniqueViolation:
+            raise HTTPException(409) from None
+        cookie(response, SESSION, value, 43200)
+        cookie(response, CHALLENGE, "", 0)
+        return {"linked": True}
+
+    @router.get("/auth/me")
+    async def me(request: Request):
+        async with await connect() as db:
+            _, used = await account(request, db)
+            slots = await (await db.execute("SELECT slot FROM web1.devices ORDER BY slot")).fetchall()
+        return dict(plan="free", used=used, quota=2**30, device_limit=3, devices=[x[0] for x in slots])
+
+    @router.post("/auth/logout")
+    async def logout(request: Request, response: Response):
+        guard(request)
+        session = digest(request.cookies.get(SESSION, ""))
+        async with await connect() as db:
+            await db.execute("SELECT web1.logout(%s)", (session,))
+        pairs.pop(session, None)
+        cookie(response, SESSION, "", 0)
+        return {"signed_out": True}
+
+    @router.post("/devices/pair")
+    async def pair(request: Request):
+        guard(request)
+        async with await connect() as db:
+            uid, _ = await account(request, db)
+            if (await (await db.execute("SELECT count(*) FROM web1.devices")).fetchone())[0] >= 3:
+                raise HTTPException(409)
+        value = token_urlsafe(32)
+        pairs[digest(request.cookies[SESSION])] = (uid, digest(value), time.time()+120)
+        return {"challenge": value, "ttl": 120}
+
+    @router.delete("/devices/{slot}")
+    async def revoke(request: Request, slot: int):
+        guard(request)
+        async with await connect() as db:
+            await account(request, db)
+            await db.execute("DELETE FROM web1.devices WHERE slot=%s", (slot,))
+        return {"revoked": True}
+
+    @router.post("/guest/session")
+    async def guest(request: Request, response: Response):
+        value = guests.open(guard(request))
+        cookie(response, GUEST, value, LIMITS["ttl"])
+        return LIMITS
+
+    @router.delete("/guest/session")
+    async def forget(request: Request, response: Response):
+        guard(request)
+        guests.close(request.cookies.get(GUEST, ""))
+        cookie(response, GUEST, "", 0)
+        return {"deleted": True}
+
+    @app.exception_handler(psycopg.Error)
+    async def unavailable(request, exc):
+        from fastapi.responses import JSONResponse
+        return JSONResponse({"error":"database_unavailable"}, status_code=503)
+
+    async def database_ready():
+        async with await connect() as db:
+            return bool(await (await db.execute("SELECT web1.tenant() IS NULL")).fetchone())
+
+    app.state.database_ready = database_ready
+    from .guest_api import install
+    install(router, guests, guard, GUEST)
+    app.include_router(router)
+    app.include_router(ownership_routes(connect, account, guard))
+    from .imports import upload_routes
+    app.include_router(upload_routes(connect, account, guard))
+    from .geo import geo_routes
+    app.include_router(geo_routes(connect, account, guard))
+    from .tiles import tile_routes
+    app.include_router(tile_routes(connect, account))
+    from .terrain import terrain_routes
+    app.include_router(terrain_routes(connect, account, guard))
+    from .stats import stats_routes
+    app.include_router(stats_routes(connect, account))
+    from .media import routes as media_routes
+    app.include_router(media_routes(connect, account, guard))
+    from .tracker import routes as tracker_routes
+    app.include_router(tracker_routes(connect, account, guard))
+    from .library import routes as library_routes
+    app.include_router(library_routes(connect, account))
+
+
+async def cleanup(app):
+    import asyncio
+    while True:
+        await asyncio.sleep(5)
+        app.state.guests.purge()
+        now = time.time()
+        for mapping, expiry in [(app.state.pending, lambda x: x+300),
+                                (app.state.attempts, lambda x: x[1]),
+                                (app.state.pairs, lambda x: x[2])]:
+            for k, value in list(mapping.items()):
+                if expiry(value) <= now:
+                    del mapping[k]

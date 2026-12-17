@@ -1,0 +1,81 @@
+import asyncio
+from .accounts import routes, cleanup
+import json
+import logging
+import os
+from contextlib import asynccontextmanager
+from time import monotonic
+from uuid import uuid4
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException
+
+log = logging.getLogger("lh2gpx")
+
+
+@asynccontextmanager
+async def lifespan(app):
+    app.state.ready = True
+    task = asyncio.create_task(cleanup(app)) if hasattr(app.state, "guests") else None
+    try:
+        yield
+    finally:
+        app.state.ready = False
+        if task:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+
+
+def error(status, code, headers=None):
+    return JSONResponse({"error": code}, status_code=status, headers=headers)
+
+
+def create_app():
+    env = os.getenv("LH2GPX_ENV", "development")
+    if env not in {"development", "staging", "production"}:
+        raise ValueError("Invalid LH2GPX_ENV")
+    api = FastAPI(title="LH2GPX", version="1.0.0", lifespan=lifespan,
+                  docs_url=None, redoc_url=None,
+                  openapi_url="/api/v1/openapi.json" if env == "development" else None)
+    api.state.ready = False
+
+    @api.middleware("http")
+    async def audit(request: Request, call_next):
+        start = monotonic()
+        rid = uuid4().hex
+        try:
+            response = await call_next(request)
+        except Exception:
+            response = error(500, "internal_error")
+        response.headers["X-Request-ID"] = rid
+        response.headers["Cache-Control"] = "no-store"
+        log.info(json.dumps(dict(event="request", request_id=rid, env=env,
+                                 status=response.status_code,
+                                 ms=round((monotonic()-start)*1000, 2))))
+        return response
+
+    @api.exception_handler(HTTPException)
+    async def http_error(request, exc):
+        return error(exc.status_code, "http_error", exc.headers)
+
+    @api.exception_handler(RequestValidationError)
+    async def invalid(request, exc):
+        return error(422, "invalid_request")
+
+    @api.get("/api/v1/health")
+    async def health():
+        return {"status": "ok"}
+
+    @api.get("/api/v1/ready", responses={503: {"description": "Not ready"}})
+    async def ready():
+        if not api.state.ready:
+            return error(503, "not_ready")
+        if hasattr(api.state, "database_ready") and not await api.state.database_ready():
+            return error(503, "not_ready")
+        return {"status": "ready"}
+
+    if os.getenv("WEB1_KEY"):
+        routes(api)
+    return api

@@ -19,14 +19,17 @@ const MyData=(()=>{
  const row=(id,k,title,sub,disabled=false)=>'<button type="button" class="md-row" id="'+id+'" '+(disabled?'disabled':'')+'><span class="md-mark">'+glyph(k)+'</span><span>'+title+'<small>'+sub+'</small></span>'+glyph('next')+'</button>'
  function landscape(){
   return '<svg class="md-art" viewBox="0 0 340 164" aria-hidden="true" preserveAspectRatio="xMaxYMid slice">'+
-   '<circle cx="264" cy="50" r="25" fill="#ffdb9a"/><path fill="#669f84" d="M75 132 190 44l22 10 20-16 29 30 36-35 43 23v108H75Z"/>'+
-   '<path fill="#a5d7b4" d="m168 82 64-44 29 30-28-14 5 14-17-10-12 17 2-14zm98-19 31-30 30 17-28-7-4 9-4-4z"/>'+
-   '<path fill="#398060" d="M0 148 161 77l26 7 41-15 32 19 80-31v107H0Z"/>'+
+   '<defs><radialGradient id="mdSun"><stop offset=".55" stop-color="#ffdb9a"/><stop offset="1" stop-color="#ffdb9a" stop-opacity="0"/></radialGradient></defs>'+
+   '<g class="md-l0"><circle class="md-glow" cx="264" cy="50" r="44" fill="url(#mdSun)" opacity=".45"/><circle cx="264" cy="50" r="25" fill="#ffdb9a"/>'+
+   '<path class="md-cloud1" fill="#ffffff" opacity=".18" d="M196 34a8 8 0 0 1 15-3 6 6 0 0 1 9 5h-28a4 4 0 0 1 4-2Z"/></g>'+
+   '<g class="md-l1"><path fill="#669f84" d="M75 132 190 44l22 10 20-16 29 30 36-35 43 23v108H75Z"/>'+
+   '<path fill="#a5d7b4" d="m168 82 64-44 29 30-28-14 5 14-17-10-12 17 2-14zm98-19 31-30 30 17-28-7-4 9-4-4z"/></g>'+
+   '<g class="md-l2"><path fill="#398060" d="M0 148 161 77l26 7 41-15 32 19 80-31v107H0Z"/>'+
    '<path fill="#205e47" d="M0 148Q99 71 203 103T340 78v86H0Z"/>'+
-   '<path d="M161 164Q279 115 232 109T260 88" stroke="#f8d99a" stroke-width="3" fill="none" stroke-dasharray="3 5" stroke-linecap="round"/>'+
-   '<circle cx="261" cy="88" r="5" fill="#ffda91" stroke="white" stroke-width="2"/>'+
-   '<path d="M205 164 Q262 133 340 118V164Z" fill="#0b392f"/>'+
-   [0,1,2,3,4,5,6].map(i=>'<path transform="translate('+(256+14*i)+' '+(141-i*3)+') scale('+(0.6+i%3*.38)+')" fill="#0b392f" d="M0 0h-10l6-11h-4l6-12h-3l5-12 5 12H2l6 12H4L10 0Z"/>').join('')+'</svg>'
+   '<path class="md-trail" pathLength="100" d="M161 164Q279 115 232 109T260 88" stroke="#f8d99a" stroke-width="3" fill="none" stroke-linecap="round"/>'+
+   '<circle class="md-pin" cx="261" cy="88" r="5" fill="#ffda91" stroke="white" stroke-width="2"/></g>'+
+   '<g class="md-l3"><path d="M205 164 Q262 133 340 118V164Z" fill="#0b392f"/>'+
+   [0,1,2,3,4,5,6].map(i=>'<path transform="translate('+(256+14*i)+' '+(141-i*3)+') scale('+(0.6+i%3*.38)+')" fill="#0b392f" d="M0 0h-10l6-11h-4l6-12h-3l5-12 5 12H2l6 12H4L10 0Z"/>').join('')+'</g></svg>'
  }
  function view(){
   let points=0,first='',last=''
@@ -40,12 +43,16 @@ const MyData=(()=>{
    if(!first||d.day<first)first=d.day
    if(d.day>last)last=d.day
   }
+  const perYear=new Map()
+  for(const d of days)if(/^\d{4}-/.test(d.day))perYear.set(d.day.slice(0,4),(perYear.get(d.day.slice(0,4))||0)+1)
+  const years=[...perYear].sort(),peak=Math.max(1,...perYear.values())
+  const spark=years.length>1?'<div class="md-years" role="img" aria-label="Aktive Tage pro Jahr">'+years.map(([y,n],i)=>'<i style="--h:'+(n/peak).toFixed(3)+';--i:'+i+'" title="'+y+': '+num(n)+' aktive Tage"><b>'+(i===0||i===years.length-1?y:'')+'</b></i>').join('')+'</div>':''
   const empty=!records.length,range=first?date(first)+(last===first?'':' – '+date(last)):empty?'Importiere deine erste Strecke':'Ohne Zeitangaben'
   const quick=(id,k,title)=>'<button '+(id?'id="'+id+'"':'data-action="import"')+' '+(id==='mdExport'&&empty?'disabled':'')+'>'+glyph(k)+title+'</button>'
   const breakdown=Object.entries(kind).map(([key,title],i)=>'<button data-md-kind="'+key+'" class="md-type md-t'+i+'" '+(!totals[key]?'disabled':'')+'><i></i>'+title+'<b>'+num(totals[key])+'</b>'+glyph('next')+'</button>').join('')
   return '<section class="md" aria-labelledby="mdHeading"><div class="md-title"><h1 id="mdHeading">Meine Daten</h1><button id="guide" aria-label="Kurzanleitung">'+glyph('help')+'</button></div>'+
-   '<div class="md-grid"><div class="md-main"><div class="md-cover">'+landscape()+'<div class="md-caption"><span>'+glyph('disk')+' Lokal im Browser</span><strong id="mdCount">'+num(records.length)+'</strong><span>Einträge</span><small>'+range+'</small></div>'+
-   '<div class="md-facts"><span><b>'+num(points)+'</b>GPS-Punkte</span><span><b>'+num(empty?0:days.filter(d=>/^\d{4}-/.test(d.day)).length)+'</b>Aktive Tage</span><span><b>'+num(sources.size)+'</b>Quellen</span></div></div>'+
+   '<div class="md-grid"><div class="md-main"><div class="md-cover">'+landscape()+'<div class="md-caption"><span id="mdWhere">'+glyph('disk')+' Auf diesem Gerät</span><strong id="mdCount" data-count="'+records.length+'">'+num(records.length)+'</strong><span>Einträge</span><small>'+range+'</small>'+spark+'</div>'+
+   '<div class="md-facts">'+[[points,'GPS-Punkte'],[empty?0:days.filter(d=>/^\d{4}-/.test(d.day)).length,'Aktive Tage'],[sources.size,'Quellen']].map(([n,t])=>'<span><b data-count="'+n+'">'+num(n)+'</b>'+t+'</span>').join('')+'</div></div>'+
    '<div class="md-quick">'+quick('','import','Importieren')+quick('mdExport','export','Exportieren')+quick('backup','shield','Sicherung')+'</div>'+
    row('mdTracker','qr','Tracker koppeln','QR-Code scannen oder Code eingeben')+
    '<div class="card md-box"><div class="md-head"><h2>Sammlung</h2><button id="mdSearch" class="mini" '+(empty?'disabled':'')+'>'+glyph('search')+'Suchen</button></div>'+
@@ -56,7 +63,7 @@ const MyData=(()=>{
    row('mdHistory','time','Importverlauf',log.length?num(log.length)+' gespeicherte Vorgänge':'Noch keine Importe')+
    row('openAtlas','pin','3D-Globus','Deine Wege weltweit ansehen')+'</div>'+
    '</div></div><div class="md-head md-space-title"><h2>Speicher</h2><button class="mini" id="mdRefreshSpace">Aktualisieren</button></div>'+
-   '<div class="md-space"><section class="card md-box"><h3>Mein Konto auf dem Server</h3><div id="mdRemote" role="status"></div><button id="mdDevices">Geräte verwalten</button></section>'+
+   '<div class="md-space"><section class="card md-box"><h3>Im Webkonto</h3><p class="md-explain">Online gespeichert. Bleibt erhalten, auch wenn du den Browser wechselst oder leerst.</p><div id="mdRemote" role="status"></div><div class="md-actions"><button id="mdCloud">Import im Webkonto speichern</button><button id="mdManage">Daten herunterladen oder löschen</button><a href="datenschutz.html">Datenschutz</a><button id="mdDevices">Geräte verwalten</button></div></section>'+
    '<section class="card md-box"><h3>Auf diesem Gerät</h3><div id="quota"></div><p id="mdStored" role="status"></p><button id="persist">Browserdaten behalten</button><small>Der Browser entscheidet, ob er deine Daten bei Platzmangel behält. Erstelle zusätzlich eine Sicherung.</small></section></div>'+
    '<details class="card md-box"><summary>Sammlung verwalten</summary><p>Wege, Tagesfotos, Vorschauen und Importverlauf auf diesem Gerät löschen. Einstellungen bleiben erhalten.</p><button class="danger" id="clear">Sammlung löschen</button></details></section>'
  }
@@ -249,7 +256,7 @@ const MyData=(()=>{
    const res=await fetch('/api/v1/auth/me',{headers:{'X-Web1':'1'},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)})
    if(!el.isConnected)return
    if(res.status===401){
-    el.innerHTML='<p>Melde dich an, um den freien Platz in deinem Konto zu sehen.</p><button>Webkonto verbinden</button>'
+    el.innerHTML='<p>Noch nicht angemeldet. Mit einem kostenlosen Webkonto bekommst du 1 GiB Online-Speicher.</p><button>Webkonto verbinden</button>'
     el.querySelector('button').onclick=()=>tracker()
     return
    }
@@ -257,8 +264,7 @@ const MyData=(()=>{
    const {used,quota,devices,device_limit,plan}=await res.json()
    if(![used,quota,device_limit].every(Number.isSafeInteger)||used<0||quota<=0||!Array.isArray(devices))throw Error()
    el.innerHTML=meter(used,quota,'Belegter Serverspeicher')+
-    '<dl><dt>Tarif</dt><dd>'+(plan==='free'?'Kostenlos':'Webkonto')+'</dd><dt>Geräteplätze</dt><dd>'+devices.length+' von '+device_limit+'</dd><dt>Stand</dt><dd>'+new Date().toLocaleTimeString('de-DE')+'</dd></dl>'+
-    '<small>Hier zählt nur, was in deinem Konto gespeichert ist. Dateien auf deinem Gerät zählen nicht mit.</small>'
+    '<dl><dt>Tarif</dt><dd>'+(plan==='free'?'Kostenlos':'Webkonto')+'</dd><dt>Gekoppelte Geräte</dt><dd>'+devices.length+' von '+device_limit+'</dd></dl>'
   }catch{el.textContent='Wir können deinen Speicher im Konto gerade nicht prüfen. Tippe später auf „Aktualisieren“.'}
  }
  async function refreshSpace(){
@@ -283,6 +289,8 @@ const MyData=(()=>{
   const status=$('#mdStored'),btn=$('#persist')
   $('#mdRefreshSpace').onclick=refreshSpace
   $('#mdDevices').onclick=()=>tracker()
+  $('#mdCloud').onclick=cloud
+  $('#mdManage').onclick=manage
   refreshSpace()
   function stored(ok){
    status.textContent=ok?'Der Browser behält deine Daten auch bei Platzmangel.':'Der Browser kann Daten bei Platzmangel entfernen.'
@@ -296,7 +304,124 @@ const MyData=(()=>{
   }
   try{stored(await navigator.storage.persisted())}catch{stored(false);status.textContent='Speicherschutz unbekannt.'}
  }
+ async function manage(){
+  show('Daten im Webkonto','<div class="stack"><p id="mdInfo" role="status">Deine Importe werden geladen …</p><div id="mdList" class="stack"></div><button hidden id="mdMore">Weitere Importe</button><section hidden id="mdRights"><h3>Kopie herunterladen</h3><p>Die Datei enthält auch genaue Standorte in privaten Bereichen. Bewahre sie sicher auf.</p><a href="/api/v1/account/export" download>Kontodaten herunterladen (JSON)</a><h3>Webkonto löschen</h3><p>Alle Strecken, Fotos und Gerätekopplungen im Webkonto gehen verloren. Deine Anmeldung und die Daten im Browser bleiben erhalten.</p><button id="mdErase" class="danger">Webkonto löschen</button></section></div>')
+  const info=$('#mdInfo'),list=$('#mdList'),more=$('#mdMore'),rights=$('#mdRights')
+  const call=async(path,method='GET',headers={})=>{
+   const res=await fetch('/api/v1/'+path,{method,headers:{'X-Web1':'1',...headers},cache:'no-store',redirect:'error'})
+   if(!res.ok)throw Error(res.status===401?'Bitte melde dich zuerst im Webkonto an.':'Das hat nicht geklappt. Aktualisiere die Liste und versuche es erneut.')
+   return res
+  }
+  async function load(after=''){
+   more.hidden=true
+   try{
+    const rows=await (await call('imports'+(after?'?after='+encodeURIComponent(after):''))).json()
+    rights.hidden=false
+    info.textContent=rows.length||list.children.length?'Deine Importe im Webkonto':'Noch keine Importe im Webkonto.'
+    for(const [id,date,state,count,size] of rows){
+     const item=document.createElement('section'),button=document.createElement('button')
+     const done=state==='done'
+     item.className='card md-box'
+     item.textContent=new Date(date).toLocaleString('de-DE')+' · '+capacity(size)+' · '+num(count)+' Punkte · '+({done:'Gespeichert',failed:'Fehlgeschlagen',preview:'Vorschau',upload:'Unvollständig'}[state]||'Wird geprüft')
+     button.textContent=done?'Strecke löschen':'Import verwerfen'
+     button.className='danger'
+     button.onclick=async()=>{
+      if(!confirm(item.textContent.slice(0,-button.textContent.length)+'\nDiesen Import endgültig aus dem Webkonto löschen?'))return
+      button.disabled=true
+      try{
+       await call((done?'imports/':'uploads/')+encodeURIComponent(id),'DELETE',done?{'X-Confirm-Delete':id}:{'Tus-Resumable':'1.0.0'})
+       item.remove();info.textContent='Import entfernt.';refreshSpace()
+      }catch(e){button.disabled=false;info.textContent=e.message}
+     }
+     item.append(button);list.append(item)
+    }
+    more.hidden=rows.length<100
+    more.onclick=()=>load(rows.at(-1)[0])
+   }catch(e){info.textContent=e.message}
+  }
+  $('#mdErase').onclick=async()=>{
+   if(prompt('Zum endgültigen Löschen des Webkontos und aller Daten darin bitte LÖSCHEN eingeben.')!=='LÖSCHEN')return
+   try{await call('account','DELETE',{'X-Confirm-Delete':'account'});location.reload()}catch(e){info.textContent=e.message}
+  }
+  await load()
+ }
+ async function cloud(){
+  const api=(path,method='GET',body,headers={})=>fetch('/api/v1/'+path,{method,body,cache:'no-store',redirect:'error',headers:{'X-Web1':'1',...headers},signal:AbortSignal.timeout(60000)})
+  show('Import im Webkonto speichern','<div class="stack md-cloud"><p id="mdCloudState" role="status">Verbindung wird geprüft …</p></div>')
+  const box=$('.md-cloud'),state=$('#mdCloudState')
+  try{
+   const me=await api('auth/me')
+   if(me.status===401){state.textContent='Dafür brauchst du ein Webkonto. Deine Daten auf diesem Gerät bleiben unverändert.';return tracker()}
+   const probe=await api('uploads','OPTIONS',null,{'Tus-Resumable':'1.0.0'})
+   if(!probe.ok||!me.ok){state.textContent='Kommt bald: Das Speichern von Importen im Webkonto ist auf dem Server noch nicht freigeschaltet. Bis dahin bleiben Importe nur auf diesem Gerät. Erstelle am besten eine Sicherung.';return}
+  }catch{state.textContent='Server gerade nicht erreichbar. Bitte später erneut versuchen.';return}
+  state.textContent=''
+  box.insertAdjacentHTML('beforeend','<p><b>So funktioniert es:</b> Du wählst eine Datei aus (Google-Zeitachse, GPX oder ZIP). Sie wird an den LH2GPX-Server geschickt und geprüft. Danach siehst du, wie viele Punkte gefunden wurden, und entscheidest, ob sie gespeichert werden.</p>'+
+   '<p class="md-warn"><b>Gut zu wissen:</b> Standortdaten verraten viel über dich, zum Beispiel wo du wohnst und arbeitest. Gesendet wird nur die Datei, die du hier auswählst. Nicht bestätigte Uploads löscht der Server nach 7 Tagen. Deine Daten auf diesem Gerät bleiben unverändert.</p>'+
+   '<input type="file" id="mdCloudFile" accept=".gpx,.json,.zip" aria-label="Datei auswählen"><label><input type="checkbox" id="mdCloudOk"> Ich möchte diese Datei zur Prüfung hochladen.</label>'+
+   '<progress id="mdCloudBar" max="1" value="0" hidden></progress><button id="mdCloudGo" disabled>Hochladen und prüfen</button><button id="mdCloudStop" hidden>Abbrechen</button>')
+  const file=$('#mdCloudFile'),ok=$('#mdCloudOk'),go=$('#mdCloudGo'),stop=$('#mdCloudStop'),bar=$('#mdCloudBar')
+  let job=null,stopped=false
+  const ready=()=>go.disabled=!(file.files.length&&ok.checked)
+  file.onchange=ok.onchange=ready
+  const fail=res=>{throw Error(({401:'Bitte erneut anmelden.',409:'Der Stand hat sich geändert. Bitte erneut versuchen.',413:'Die Datei ist zu groß oder dein Speicher ist voll.',429:'Zu viele Versuche. Bitte später erneut versuchen.'})[res.status]||'Der Server konnte die Datei nicht annehmen.')}
+  const call=async(...a)=>{const res=await api(...a);if(!res.ok)fail(res);return res}
+  stop.onclick=async()=>{stopped=true;go.disabled=stop.disabled=true;try{await call('uploads/'+job,'DELETE',null,{'Tus-Resumable':'1.0.0'});state.textContent='Import verworfen.'}catch{state.textContent='Bitte prüfe deine Importe im Webkonto.'}stop.hidden=bar.hidden=true;refreshSpace()}
+  async function upload(){
+   const data=file.files[0]
+   go.disabled=file.disabled=ok.disabled=true;bar.hidden=false
+   try{
+    job=(await (await call('uploads','POST',null,{'Tus-Resumable':'1.0.0','Upload-Length':String(data.size)})).json()).id
+    stop.hidden=false
+    let offset=0
+    bar.max=data.size||1
+    while(offset<data.size){
+     if(stopped||!box.isConnected)return
+     const res=await call('uploads/'+job,'PATCH',data.slice(offset,offset+4194304),{'Tus-Resumable':'1.0.0','Content-Type':'application/offset+octet-stream','Upload-Offset':String(offset)})
+     if(stopped)return
+     const end=Number(res.headers.get('Upload-Offset'))
+     if(!(end>offset))throw Error('Upload unterbrochen. Bitte erneut versuchen.')
+     bar.value=offset=end;state.textContent='Wird hochgeladen … '+capacity(offset)+' von '+capacity(data.size)
+    }
+    for(;;){
+     if(stopped||!box.isConnected)return
+     const info=await (await call('imports/'+job+'/status')).json()
+     if(stopped)return
+     if(info.state==='failed')throw Error('Die Datei konnte nicht gelesen werden. Prüfe, ob es eine Google-Zeitachse, GPX- oder ZIP-Datei ist.')
+     if(info.state==='preview'||info.state==='done'){
+      if(info.state==='done')break
+      state.textContent='Geprüft: '+num(info.points||0)+' GPS-Punkte gefunden. Jetzt speichern?'
+      go.textContent='Im Webkonto speichern';go.disabled=false
+      go.onclick=async()=>{stop.hidden=go.disabled=true;try{await call('imports/'+job+'/commit','POST');job=null;stop.hidden=true;state.textContent='✓ Gespeichert. Die Daten liegen jetzt in deinem Webkonto.';refreshSpace()}catch(e){state.textContent=e.message;go.disabled=false}}
+      return
+     }
+     state.textContent='Datei wird geprüft …';await new Promise(resolve=>setTimeout(resolve,2500))
+    }
+    job=null;stop.hidden=true;state.textContent='✓ Gespeichert.';refreshSpace()
+   }catch(e){if(!stopped)state.textContent=e.message}
+  }
+  go.onclick=upload
+ }
+ function cover(){
+  const el=$('.md-cover')
+  if(!el||!cfg.motion||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+  el.classList.add('md-live')
+  for(const b of el.querySelectorAll('[data-count]')){
+   const end=+b.dataset.count,t0=performance.now()
+   if(!(end>0))continue
+   const step=t=>{const k=Math.min(1,(t-t0)/1100);b.textContent=num(Math.round(end*(1-(1-k)**3)));if(k<1&&b.isConnected)requestAnimationFrame(step)}
+   requestAnimationFrame(step)
+  }
+  let raf=0
+  const tilt=(x,y)=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{el.style.setProperty('--tx',x.toFixed(3));el.style.setProperty('--ty',y.toFixed(3))})}
+  el.onpointermove=e=>{const r=el.getBoundingClientRect();tilt((e.clientX-r.left)/r.width-.5,(e.clientY-r.top)/r.height-.5)}
+  el.onpointerleave=()=>tilt(0,0)
+  const orient=e=>{if(!el.isConnected)return removeEventListener('deviceorientation',orient);if(e.gamma!=null)tilt(Math.max(-.5,Math.min(.5,e.gamma/60)),Math.max(-.5,Math.min(.5,(e.beta-45)/60)))}
+  addEventListener('deviceorientation',orient)
+ }
  function bind(){
+  cover()
+
   $('#mdSearch').onclick=()=>archive()
   all('[data-md-kind]').forEach(b=>b.onclick=()=>archive(b.dataset.mdKind))
   $('#mdTracker').onclick=()=>tracker()

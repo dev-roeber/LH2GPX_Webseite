@@ -1,0 +1,121 @@
+from uuid import UUID
+
+from fastapi import APIRouter, HTTPException, Request, Response
+
+TUS = "1.0.0"
+
+
+def upload_routes(connect, account, guard):
+    router = APIRouter(prefix="/api/v1")
+
+    def check(req):
+        guard(req)
+        if req.headers.get("tus-resumable") != TUS:
+            raise HTTPException(412, headers={"Tus-Version": TUS})
+
+    async def lookup(db, job, lock=False):
+        row = await (await db.execute(
+            "SELECT size,received,state,total FROM web1.imports WHERE id=%s"
+            + (" FOR UPDATE" if lock else ""), (job,))).fetchone()
+        if not row:
+            raise HTTPException(404)
+        return row
+
+    @router.options("/uploads/{job}")
+    @router.options("/uploads")
+    async def options(job: UUID | None = None):
+        return Response(status_code=204, headers={"Tus-Version":TUS, "Tus-Resumable":TUS,
+                                                  "Tus-Extension":"creation,termination"})
+
+    @router.post("/uploads", status_code=201)
+    async def create(request: Request, response: Response):
+        check(request)
+        length = request.headers.get("upload-length","")
+        if not length.isascii() or not length.isdigit() or len(length)>10 or not 0<int(length)<=2**30:
+            raise HTTPException(413)
+        size = int(length)
+        async with await connect() as db:
+            uid, _ = await account(request, db)
+            if not (await (await db.execute("SELECT web1.reserve(%s)",(size,))).fetchone())[0]:
+                raise HTTPException(413)
+            job = (await (await db.execute(
+                "INSERT INTO web1.imports(user_id,size) VALUES(%s,%s) RETURNING id",
+                (uid,size))).fetchone())[0]
+            if (await (await db.execute("SELECT count(*) FROM web1.imports WHERE state<>'done'")).fetchone())[0]>3:
+                raise HTTPException(429)
+        response.headers["Location"] = f"/api/v1/uploads/{job}"
+        response.headers["Tus-Resumable"] = TUS
+        return {"id":job}
+
+    @router.head("/uploads/{job}")
+    async def head(job: UUID, request: Request):
+        async with await connect() as db:
+            await account(request, db)
+            size, offset, *_ = await lookup(db, job)
+        return Response(headers={"Upload-Offset":str(offset),"Upload-Length":str(size),"Tus-Resumable":TUS})
+
+    @router.patch("/uploads/{job}")
+    async def append(job: UUID, request: Request):
+        check(request)
+        if request.headers.get("content-type") != "application/offset+octet-stream":
+            raise HTTPException(415)
+        async with await connect() as db:
+            uid, _ = await account(request, db)
+            size, offset, state, _ = await lookup(db, job)
+            if state != "upload" or request.headers.get("upload-offset") != str(offset):
+                raise HTTPException(409)
+        content = bytearray()
+        async for part in request.stream():
+            if len(content)+len(part)>min(size-offset, 4*1024**2):
+                raise HTTPException(413)
+            content.extend(part)
+        end = offset+len(content)
+        if end<size and len(content)<65536:
+            raise HTTPException(400)
+        async with await connect() as db:
+            if (await account(request, db))[0] != uid:
+                raise HTTPException(403)
+            if (await lookup(db, job, True))[1:3] != (offset,"upload"):
+                raise HTTPException(409)
+            await db.execute("INSERT INTO web1.chunks VALUES(%s,%s,%s,%s)", (uid,job,offset,content))
+            await db.execute("UPDATE web1.imports SET touched=now(),received=%s,state=%s WHERE id=%s",
+                             (end,"queued" if end==size else "upload",job))
+        return Response(status_code=204, headers={"Upload-Offset":str(end),"Tus-Resumable":TUS})
+
+    @router.delete("/uploads/{job}")
+    async def cancel(job: UUID, request: Request):
+        check(request)
+        async with await connect() as db:
+            await account(request, db)
+            if (await lookup(db,job,True))[2]=="done":
+                raise HTTPException(409)
+            await db.execute("SELECT web1.cancel_import(%s)", (job,))
+        return Response(status_code=204,headers={"Tus-Resumable":TUS})
+
+    @router.get("/imports/{job}/status")
+    async def status(job: UUID, request: Request):
+        async with await connect() as db:
+            await account(request, db)
+            size, received, state, total = await lookup(db,job)
+        return dict(size=size,received=received,state=state,points=total)
+
+    @router.post("/imports/{job}/commit")
+    async def commit(job: UUID, request: Request):
+        guard(request)
+        async with await connect() as db:
+            uid, _ = await account(request, db)
+            size, _, state, total = await lookup(db,job,True)
+            if state != "preview":
+                raise HTTPException(409)
+            delta = total*256-size
+            if delta>0 and not (await (await db.execute("SELECT web1.reserve(%s)",(delta,))).fetchone())[0]:
+                raise HTTPException(413)
+            await db.execute("SET LOCAL statement_timeout='120s'")
+            await db.execute("INSERT INTO web1.tracks VALUES(%s,%s)", (uid,job))
+            await db.execute("INSERT INTO web1.segments SELECT DISTINCT user_id,id,segment FROM web1.preview WHERE id=%s", (job,))
+            await db.execute("""INSERT INTO web1.points
+                SELECT user_id,id,segment,seq,recorded_at,position,altitude,estimate,dem_source FROM web1.preview WHERE id=%s""",(job,))
+            await db.execute("DELETE FROM web1.preview WHERE id=%s",(job,))
+            await db.execute("SELECT web1.settle_import(%s)",(job,))
+        return {"track":job}
+    return router

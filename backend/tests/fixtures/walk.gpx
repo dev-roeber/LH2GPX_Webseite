@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="LH2GPX Test" xmlns="http://www.topografix.com/GPX/1/1">
+<trk><name>Test</name><trkseg>
+<trkpt lat="1" lon="2"><ele>10</ele><time>2026-01-01T10:00:00Z</time></trkpt>
+<trkpt lat="1.001" lon="2.001"><ele>12</ele><time>2026-01-01T10:01:00Z</time></trkpt>
+</trkseg></trk></gpx>
