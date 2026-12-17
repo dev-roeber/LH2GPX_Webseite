@@ -2,6 +2,10 @@
 
 Eigenständige statische Browser-App für Standortverläufe. Keine KI, keine Upload-API. Anmeldung optional: Sie schaltet nur Funktionen frei, Standortdaten bleiben im Browser. LH2GPX Web ist ein eigenständiges Produkt. Navigation: Karte, Tage, Statistik, 3D (3D-Streckenlabor, `tour.html`) und Mehr.
 
+## Geplante nächste Schritte – LH2GPX Web 1.0
+
+Die bisherige Browser-Beta bleibt der Ist-Stand. Bestätigtes Ziel vom 17.12.2026: sämtliche fachliche Datenverarbeitung auf devroeber, dauerhafte Speicherung nur mit Konto, stark begrenzte temporäre Gäste, spätere Speicher-/Pro-Pakete und optionale QR-Kopplung mit dem eigenständigen LH2GPX Tracker. Dawarich ist nicht Teil dieser Webarchitektur. Der vollständige [serverzentrierte Architektur- und Migrationsplan](docs/SERVER-ARCHITECTURE-ROADMAP.md) enthält 12 **geplante** Entwicklungspakete, vorgeschlagene Limits, Datenbank/API, Sicherheit, Import, Karten, Ressourcen und Deployment. Keine neue Backend-Funktion ist durch diese Roadmap implementiert oder aktiviert.
+
 ## Lokal starten
 
 Mit Python 3 im Projektordner `python3 -m http.server 8080 --bind 127.0.0.1 --directory dist` starten und http://localhost:8080/ öffnen. Auf anderen Geräten HTTPS verwenden. Der Browser muss IndexedDB, Web Crypto und Worker unterstützen. Für ZIP sind DecompressionStream und deflate-raw erforderlich. Für die automatisierten Kerntests mit Node 22 oder neuer `node --test check.cjs` ausführen.
@@ -92,7 +96,7 @@ Bekannte Grenzen im Code:
 - ZIP64 wird nicht unterstützt. Der Leser erkennt nur das normale ZIP-Verzeichnisende.
 - Der Globus zeigt ein schematisches Gradnetz ohne Kartentextur und ist optisch noch nicht an die neuen 3D-Dioramen angeglichen. Gelände gibt es nur abschnittsweise über Terrarium-Kacheln (AWS), kein weltweites texturiertes Terrain.
 - Google- und Apple-Login sind nicht eingerichtet (OAuth-Clients fehlen). Bezahlte Freischaltungen: kein Zahlungsanbieter angebunden.
-- Live-Modus: Für die Quelle „Server-Feed“ gibt es noch keinen Endpunkt (`/live/latest.json` antwortet 404). Offen ist, ob der Feed von der künftigen GPS-Tracker-App oder über Dawarich kommt.
+- Live-Modus: Für die Quelle „Server-Feed“ gibt es noch keinen Endpunkt (`/live/latest.json` antwortet 404). Der ursprüngliche Vorschlag eines Dawarich-Proxys ist durch die Nutzerentscheidung vom 17.12.2026 überholt. Geplant ist stattdessen eine eigenständige LH2GPX-Live-API mit optional gekoppeltem Tracker; nicht implementiert.
 - GPS zeichnet nur im sichtbaren Tab auf. Hintergrund und gesperrter Bildschirm sind im Browser nicht zuverlässig möglich.
 - KI-Funktionen sind bewusst zurückgestellt. Die Web-App enthält keinen KI-Code.
 
@@ -106,5 +110,5 @@ Technische Nacharbeiten:
 Der Knopf „Live“ auf der Karte zeigt die neuesten Standort-Updates. Quellen sind austauschbar (`Live.register(id,{name,note,start})`, `start` liefert eine Stopp-Funktion):
 
 - **Dieses Gerät**: Browser-Standort, bleibt lokal.
-- **Server-Feed**: fragt alle 15 s eine JSON-Datei derselben Herkunft ab (Standard `live/latest.json`, unter „Feed-Adresse“ änderbar). Format: `{"points":[{"lat":53.1,"lon":8.2,"time":"2026-12-17T08:00:00Z","acc":12,"speed":1.4,"device":"iPhone"}]}` oder GeoJSON mit Point-Features. Gedacht für die künftige GPS-Tracker-App oder einen Proxy vor Dawarich; der Server-Endpunkt ist noch nicht eingerichtet (am 17.12.2026 geprüft: 404 → Hinweis „Noch kein Feed eingerichtet“). Fremde Herkünfte sind gesperrt, damit Standortdaten nicht an Dritte gehen.
+- **Server-Feed**: fragt alle 15 s eine JSON-Datei derselben Herkunft ab (Standard `live/latest.json`, unter „Feed-Adresse“ änderbar). Format: `{"points":[{"lat":53.1,"lon":8.2,"time":"2026-12-17T08:00:00Z","acc":12,"speed":1.4,"device":"iPhone"}]}` oder GeoJSON mit Point-Features. Ursprünglich für eine GPS-Tracker-App oder einen Dawarich-Proxy vorgesehen; letzterer ist gemäß Nutzerentscheidung vom 17.12.2026 ausgeschlossen. Künftig soll eine eigenständige kontobezogene LH2GPX-API den Tracker anbinden (geplant); der Server-Endpunkt ist noch nicht eingerichtet (am 17.12.2026 geprüft: 404 → Hinweis „Noch kein Feed eingerichtet“). Fremde Herkünfte sind gesperrt, damit Standortdaten nicht an Dritte gehen.
 - **Simulation**: bewegter Punkt entlang der Beispielroute.
