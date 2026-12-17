@@ -15,6 +15,7 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install -r test.txt
       - run: python -m pytest -q
+      - run: sh integration.sh
       - run: docker build -t web1 .
       - run: sh smoke.sh
   postgis:

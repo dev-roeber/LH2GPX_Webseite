@@ -1,5 +1,9 @@
 # Änderungen
 
+## P3 in Entwicklung
+
+Explizite Login-Verknüpfung, Sitzungen, Gastlimits, Kontingent, Geräte-Grundlage. P2 intern produktiv ab 3a8540a.
+
 ## P2 in Entwicklung
 
 Eigenständiges PostGIS-Schema und Isolationstests. P1 intern produktiv ab edfb124.

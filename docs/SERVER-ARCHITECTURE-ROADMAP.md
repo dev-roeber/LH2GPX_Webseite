@@ -1,6 +1,6 @@
 # LH2GPX Web 1.0 – Serverzentrierte Architektur und Roadmap
 
-**Stand: 17.12.2026 · Status: P1 intern produktiv, P2 in Entwicklung, weitere Pakete geplant.**  
+**Stand: 17.12.2026 · Status: P1 intern produktiv, P2 intern produktiv, P3 in Entwicklung, weitere Pakete geplant.**  
 **Quelle:** Produktentscheidungen und vollständiger Planungsentwurf von Sebastian im LH2GPX-Projektgespräch vom 17.12.2026. Die Webanwendung bleibt eigenständig; die native LH2GPX-Tracker-App kann später als optionaler GPS-Datenlieferant gekoppelt werden. Kanonischer Wissensstand: Obsidian Vault auf devroeber; diese Roadmap dokumentiert den abgestimmten Planungsumfang, nicht freigegebene technische Detailentscheidungen.
 
 ## 1. Bestätigte Anforderungen und Zielbild
@@ -306,8 +306,8 @@ Aktueller Stand siehe WEB1.md; keine Teilfunktion des Ziel-Backends gilt durch d
 | Nr. | Paket | Geplanter Umfang | Status |
 |---|---|---|---|
 | 1 | Backend-Grundarchitektur | FastAPI, Container, Entwicklungsumgebung, API-Versionierung, Healthchecks | In Entwicklung, siehe WEB1.md |
-| 2 | Datenbank und Geodaten | PostgreSQL, PostGIS, Schema, Indizes, Migrationen | In Entwicklung |
-| 3 | Konten und Gastmodus | Benutzertrennung, Sitzungen, Speicherlimits, Gastlöschung, Berechtigungen, Geräte-Kopplung und Auth-Grundlage | Geplant |
+| 2 | Datenbank und Geodaten | PostgreSQL, PostGIS, Schema, Indizes, Migrationen | Intern produktiv |
+| 3 | Konten und Gastmodus | Benutzertrennung, Sitzungen, Speicherlimits, Gastlöschung, Berechtigungen, Geräte-Kopplung und Auth-Grundlage | In Entwicklung |
 | 4 | Upload- und Importengine | Streaming, Wiederaufnahme, Warteschlange, Parser, Vorschau, Deduplizierung | Geplant |
 | 5 | Datenverarbeitung | Segmentierung, Aufenthalte, Tagesgrenzen, Qualitätsprüfung | Geplant |
 | 6 | Serverseitige Kartenengine | Vector Tiles, Zoomstufen, Heatmaps, Trackgeometrien, 2D-Fallback | Geplant |

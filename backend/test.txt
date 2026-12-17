@@ -16,6 +16,7 @@ anyio==4.16.0
     #   starlette
 certifi==2026.11.20
     # via
+    #   -c requirements.txt
     #   httpcore
     #   httpx
 click==8.5.1
@@ -32,9 +33,13 @@ h11==0.16.0
     #   httpcore
     #   uvicorn
 httpcore==1.0.9
-    # via httpx
+    # via
+    #   -c requirements.txt
+    #   httpx
 httpx==0.29.0
-    # via -r test.in
+    # via
+    #   -c requirements.txt
+    #   -r requirements.in
 idna==3.22
     # via
     #   -c requirements.txt
@@ -50,6 +55,14 @@ packaging==26.4
     # via pytest
 pluggy==1.7.0
     # via pytest
+psycopg==3.3.10
+    # via
+    #   -c requirements.txt
+    #   -r requirements.in
+psycopg-binary==3.3.10
+    # via
+    #   -c requirements.txt
+    #   psycopg
 pydantic==2.14.4
     # via
     #   -c requirements.txt
@@ -72,6 +85,7 @@ typing-extensions==4.16.0
     #   anyio
     #   fastapi
     #   opentelemetry-api
+    #   psycopg
     #   pydantic
     #   pydantic-core
     #   starlette

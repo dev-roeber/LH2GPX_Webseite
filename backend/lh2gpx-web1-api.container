@@ -5,6 +5,12 @@ Description=LH2GPX Web 1 API
 Image=localhost/lh2gpx-web1-api:VERSION
 Pull=never
 Environment=LH2GPX_ENV=production
+Volume=web1-socket:/run/postgresql:ro
+Secret=web1-password,uid=10001,mode=0400
+Secret=web1-identity,uid=10001,mode=0400
+Environment=WEB1_HOST=/run/postgresql
+Environment=WEB1_KEY=/run/secrets/web1-identity
+Environment=WEB1_PASSWORD=/run/secrets/web1-password
 PublishPort=127.0.0.1:18761:8000
 ReadOnly=true
 DropCapability=all

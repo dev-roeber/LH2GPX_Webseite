@@ -1,3 +1,5 @@
+import asyncio
+from .accounts import routes, cleanup
 import json
 import logging
 import os
@@ -16,10 +18,14 @@ log = logging.getLogger("lh2gpx")
 @asynccontextmanager
 async def lifespan(app):
     app.state.ready = True
+    task = asyncio.create_task(cleanup(app)) if hasattr(app.state, "guests") else None
     try:
         yield
     finally:
         app.state.ready = False
+        if task:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
 
 
 def error(status, code, headers=None):
@@ -66,6 +72,10 @@ def create_app():
     async def ready():
         if not api.state.ready:
             return error(503, "not_ready")
+        if hasattr(api.state, "database_ready") and not await api.state.database_ready():
+            return error(503, "not_ready")
         return {"status": "ready"}
 
+    if os.getenv("WEB1_KEY"):
+        routes(api)
     return api
