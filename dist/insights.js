@@ -88,33 +88,6 @@ function stats(){
  }
  all('[data-month]').forEach(b=>b.onclick=()=>monthView(+b.dataset.month));monthView(months.indexOf(month));visualStats(ds)
 }
-async function weather(d,onMap=false){
- if(!d)return say('Dafür wird ein datierter Weg benötigt.')
- const r=onMap?selected:d.items.find(r=>r.kind==='track')||d.items[0]
- if(!r||d.day==='Undatiert')return say('Dafür wird ein datierter Weg benötigt.')
- const p=onMap&&replay?.id===r.id?series.at(percent).p:r.pts[0]
- if(!p)return say('In einer GPS-Lücke ist kein Wetterpunkt verfügbar.')
- const day=p[2]==null?d.day:C.day(p[2]),lat=p[0].toFixed(2),lon=p[1].toFixed(2)
- if(!confirm('Wetter für '+day+' abrufen? '+lat+', '+lon+' und deine IP werden an Open-Meteo übermittelt.'))return
- const archive=Date.parse(day)<Date.now()-6*86400000
- const query=new URLSearchParams({latitude:lat,longitude:lon,start_date:day,end_date:day,timezone:'GMT',hourly:'temperature_2m,precipitation,wind_speed_10m,relative_humidity_2m,cloud_cover,weather_code'})
- try{
-  say('Wetter wird geladen …')
-  const result=await fetch('https://'+(archive?'archive-api.open-meteo.com/v1/archive':'api.open-meteo.com/v1/forecast')+'?'+query,{signal:AbortSignal.timeout(15000)})
-  if(!result.ok)throw Error()
-  const h=(await result.json()).hourly,temps=h.temperature_2m.filter(Number.isFinite)
-  if(!temps.length)throw Error()
-  $('#toast').hidden=true
-  const label=i=>{const code=h.weather_code[i];return code==null?'–':code>=95?'Gewitter':code>=85?'Schneeschauer':code>=80?'Schauer':code>=71?'Schnee':code>=51?'Regen':code>=45?'Nebel':code>=2?'Bewölkt':'Klar'}
-  const unit=(a,i,u)=>a[i]==null?'–':num(a[i])+u
-  const at=i=>'<b>'+h.time[i].slice(11,16)+' UTC · '+label(i)+'</b><br>'+unit(h.temperature_2m,i,' °C')+' · '+unit(h.precipitation,i,' mm')+' · '+unit(h.wind_speed_10m,i,' km/h Wind')+'<br>Feuchte '+unit(h.relative_humidity_2m,i,' %')+' · Wolken '+unit(h.cloud_cover,i,' %')
-  const credit='<small>'+date(day)+' · <a href="https://open-meteo.com/">Open-Meteo</a> · Modellwerte</small>'
-  if(onMap)return showPopup(nearMap(p),at(p[2]?new Date(p[2]).getUTCHours():12)+'<br>'+credit)
-  show('Tageswetter',credit+facts([['Minimum',num(Math.min(...temps))+' °C'],['Maximum',num(Math.max(...temps))+' °C'],['Niederschlag',num(h.precipitation.reduce((a,b)=>a+b,0))+' mm'],['Ort',lat+', '+lon]])+h.time.map((t,i)=>'<p>'+at(i)+'</p>').join(''))
- }catch{say('Wetter für diesen Ort und Tag nicht verfügbar.')}
-}
-$('#style').insertAdjacentHTML('afterend','<button id="sky" class="icon" title="Wetter am Streckenpunkt" aria-label="Wetter am Streckenpunkt">☀</button>')
-$('#sky').onclick=()=>{const d=selected&&days.find(x=>x.day===selected.day);d?weather(d,true):say('Wähle zuerst einen Weg.')}
 function exif(buffer){
  try{
   const v=new DataView(buffer)
