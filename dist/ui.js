@@ -51,7 +51,9 @@
    const r=routeFor(c);mounted.set(c,true)
    const name=c.closest('.relief-card')?.querySelector('[data-scene-name]');if(name&&r)name.textContent=label(r)+(r.m?' · '+dist(r.m):'')
    if(!r){c.closest('.relief-card')?.remove();continue}
-   try{Scene3D.mount(c,r.pts)}catch(e){console.warn(e)}
+   try{const sc=Scene3D.mount(c,r.pts,{dem:()=>cfg.realTerrain!==false&&navigator.onLine});if(sc){sc.onReal=()=>{const t=c.closest('.relief-card')?.querySelector('.caption span');if(t&&!t.dataset.wx)t.innerHTML=icon('mountain')+'Echtes Gelände'}
+    const mid=r.pts[Math.floor(r.pts.length/2)]
+    if(typeof Wx!=='undefined'&&cfg.weather3d!==false&&Wx.allowed()&&mid?.[2]!=null)Wx.at(mid[0],mid[1],mid[2]).then(w=>{if(!c.isConnected&&!sc.canvas.isConnected)return;sc.setWeather(w);const t=c.closest('.relief-card,.recap')?.querySelector('.caption span');if(t){t.dataset.wx=1;t.innerHTML=icon(w.kind==='clear'?'sun':'cloud')+Wx.chip(w)}}).catch(()=>{})}}catch(e){console.warn(e)}
   }
  }
 

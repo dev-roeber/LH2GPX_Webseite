@@ -83,11 +83,17 @@ const Live=(()=>{
   if(!st.on){hud.hidden=true;return}
   const p=st.pts.at(-1),src=sources[st.id]
   hud.hidden=false
-  hud.innerHTML='<div class="row spread"><span class="live-badge'+(p&&Date.now()-p.time<120000?' on':'')+'">LIVE</span><b class="grow">'+esc(p?.device||src?.name||'')+'</b><button id="liveFollow" class="mini" aria-pressed="'+st.follow+'">'+icon('target')+'Folgen</button><button id="liveStop" class="mini" aria-label="Live beenden">'+icon('close')+'</button></div>'+
-   (p?'<div class="live-facts"><span><small>Stand</small><b id="liveAgo">'+ago(p.time)+'</b></span><span><small>Tempo</small><b>'+(p.speed!=null&&p.speed>=0?num(p.speed*3.6,1)+' km/h':'–')+'</b></span><span><small>Genauigkeit</small><b>'+(p.acc!=null?'± '+num(p.acc,0)+' m':'–')+'</b></span><span><small>Punkte</small><b>'+st.pts.length+'</b></span></div>':'<p class="live-wait">'+(st.err?esc(st.err):'Warte auf erste Position …')+'</p>')+
+  // Kopfzeile nur einmal bauen, damit die Buttons bei jedem Update stehen bleiben.
+  if(!$('#liveStop')){
+   hud.innerHTML='<div class="row spread"><span class="live-badge">LIVE</span><b class="grow"></b><button id="liveFollow" class="mini">'+icon('target')+'Folgen</button><button id="liveStop" class="mini" aria-label="Live beenden">'+icon('close')+'</button></div><div id="liveBody"></div>'
+   $('#liveFollow').onclick=()=>{st.follow=!st.follow;paint()}
+   $('#liveStop').onclick=end
+  }
+  hud.querySelector('.live-badge').classList.toggle('on',!!(p&&Date.now()-p.time<120000))
+  hud.querySelector('b.grow').textContent=p?.device||src?.name||''
+  $('#liveFollow').setAttribute('aria-pressed',String(st.follow))
+  $('#liveBody').innerHTML=(p?'<div class="live-facts"><span><small>Stand</small><b id="liveAgo">'+ago(p.time)+'</b></span><span><small>Tempo</small><b>'+(p.speed!=null&&p.speed>=0?num(p.speed*3.6,1)+' km/h':'–')+'</b></span><span><small>Genauigkeit</small><b>'+(p.acc!=null?'± '+num(p.acc,0)+' m':'–')+'</b></span><span><small>Punkte</small><b>'+st.pts.length+'</b></span></div>':'<p class="live-wait">'+(st.err?esc(st.err):'Warte auf erste Position …')+'</p>')+
    (p&&st.err?'<small class="error">'+esc(st.err)+'</small>':'')
-  $('#liveFollow').onclick=()=>{st.follow=!st.follow;paint()}
-  $('#liveStop').onclick=end
  }
  async function start(id){
   end(true)
