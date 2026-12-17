@@ -173,6 +173,7 @@ def test_pair(client,monkeypatch):
     def latest():
         response = client.get("/api/v1/live/stream")
         assert response.headers["content-type"].startswith("text/event-stream")
+        assert response.text.endswith("\n\n")
         return json.loads(response.text.removeprefix("data: "))
     assert latest() is None
     assert not send().json()["duplicate"]

@@ -143,7 +143,7 @@ def routes(connect,account,guard):
                     row = await (await db.execute("""SELECT recorded_at,ST_Y(position),ST_X(position),
                        coalesce(altitude_m,estimate),dem_source FROM web1.visible JOIN web1.receipts USING(user_id,track_id)
                        JOIN web1.devices ON token_digest=device WHERE enabled ORDER BY recorded_at DESC LIMIT 1""")).fetchone()
-                yield "data: "+json.dumps(row,default=str)+"\\n\\n"
+                yield "data: "+json.dumps(row,default=str)+"\n\n"
                 await asyncio.sleep(2)
         return StreamingResponse(events(),media_type="text/event-stream")
     return router
