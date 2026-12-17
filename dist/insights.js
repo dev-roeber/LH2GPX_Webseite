@@ -60,7 +60,7 @@ function stats(){
   line(title,420,58,'#b9e8d0')
   let y=line(value,820,108,'#fff')
   line(sub,Math.max(y+110,1150),45,'#d9ece2')
-  g.fillStyle='#83d2aa';g.font='38px DM, sans-serif';g.fillText((i+1)+' / '+cards.length+' · '+(records.length?'Lokale Sammlung':'Beispieldaten'),70,1810)
+  g.fillStyle='#83d2aa';g.font='38px DM, sans-serif';g.fillText((i+1)+' / '+cards.length+' · '+(records.length?'Webkonto':'Beispieldaten'),70,1810)
  }
  $('#storyImage').onclick=()=>{storyFrame(n);canvas.toBlob(b=>b?download(b,'LH2GPX-Wrapped-'+year+'-'+(n+1)+'.png'):say('PNG konnte nicht erstellt werden.'),'image/png')}
  const video=$('#storyVideo')

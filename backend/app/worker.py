@@ -1,3 +1,4 @@
+import logging
 import os
 import signal
 import time
@@ -6,8 +7,23 @@ from tempfile import TemporaryFile
 
 import psycopg
 
-from .parser import parse
+from defusedxml import DefusedXmlException
+from ijson import JSONError
+from xml.etree.ElementTree import ParseError
+
+from .parser import Extras, Rejected, parse
 from .elevation import sample
+
+
+def reason(error):
+    """Stable, privacy-free reason code shown to the user."""
+    if isinstance(error, Rejected):
+        return error.code
+    if isinstance(error, DefusedXmlException):
+        return "format"
+    if isinstance(error, (JSONError, ParseError, UnicodeDecodeError, EOFError)):
+        return "corrupt"
+    return "internal"
 
 
 def process(db):
@@ -18,7 +34,8 @@ def process(db):
     uid, job, attempt = claim
     try:
         if attempt>3:
-            raise ValueError
+            raise Rejected("attempts")
+        extras = Extras()
         with TemporaryFile() as tmp, db.transaction():
             db.execute("SELECT set_config('web1.user_id',%s,true)",(str(uid),))
             with db.cursor(name="download") as cur:
@@ -29,24 +46,36 @@ def process(db):
             tmp.seek(0)
             db.execute("CREATE TEMP TABLE stage(seq int, stamp timestamptz, lon float8, lat float8,alt real,segment int,estimate real,source text) ON COMMIT DROP")
             with db.cursor().copy("COPY stage FROM STDIN") as cp:
-                for seq, (stamp, lon, lat, alt, segment) in enumerate(parse(tmp,2**30)):
+                for seq, (stamp, lon, lat, alt, segment) in enumerate(parse(tmp,2**30,extras=extras)):
                     if seq>=4000000:
-                        raise ValueError
+                        raise Rejected("too_many")
                     cp.write_row((seq,stamp,lon,lat,alt,segment,*sample(lat,lon,alt)))
             result = db.execute("""INSERT INTO web1.preview
               SELECT %s,%s,seq,stamp,ST_Point(lon,lat,4326),segment,alt,estimate,source FROM stage ORDER BY seq
               ON CONFLICT DO NOTHING""",(uid,job))
-            if not result.rowcount:
-                raise ValueError
-            if not db.execute("""UPDATE web1.imports SET touched=now(),state='preview',total=%s
-               WHERE id=%s AND attempts=%s AND state='running'""",(result.rowcount,job,attempt)).rowcount:
-                raise ValueError
+            # COPY cannot target tables with row-level security: stage first.
+            db.execute("""CREATE TEMP TABLE stage_events(seq int,kind text,started timestamptz,ended timestamptz,
+                lat float8,lon float8,lat2 float8,lon2 float8,name text,mode text,metres real) ON COMMIT DROP""")
+            with db.cursor().copy("COPY stage_events FROM STDIN") as cp:
+                for seq, event in enumerate(extras.events):
+                    cp.write_row((seq,*event))
+            db.execute("""INSERT INTO web1.preview_events(user_id,id,seq,kind,started,ended,position,finish,name,mode,metres)
+                SELECT %s,%s,seq,kind,started,ended,ST_Point(lon,lat,4326),
+                CASE WHEN lat2 IS NOT NULL THEN ST_Point(lon2,lat2,4326) END,name,mode,metres FROM stage_events""",(uid,job))
+            if not result.rowcount and not extras.events:
+                raise Rejected("empty")
+            source = "mixed" if len(extras.sources)>1 else next(iter(extras.sources), None)
+            if not db.execute("""UPDATE web1.imports SET touched=now(),state='preview',total=%s,events=%s,
+               skipped=%s,source=%s,error=NULL WHERE id=%s AND attempts=%s AND state='running'""",
+               (result.rowcount,len(extras.events),extras.skipped,source,job,attempt)).rowcount:
+                raise Rejected("internal")
             db.execute("DELETE FROM web1.chunks WHERE id=%s",(job,))
-    except Exception:
+    except Exception as error:
+        logging.getLogger("lh2gpx.import").warning("import failed: %s", type(error).__name__)
         with db.transaction():
             db.execute("SELECT set_config('web1.user_id',%s,true)",(str(uid),))
-            db.execute("""UPDATE web1.imports SET state='failed'
-                       WHERE id=%s AND attempts=%s AND state='running'""",(job,attempt))
+            db.execute("""UPDATE web1.imports SET state='failed',error=%s
+                       WHERE id=%s AND attempts=%s AND state='running'""",(reason(error),job,attempt))
     return True
 
 

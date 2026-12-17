@@ -1,0 +1,51 @@
+'use strict'
+// Webkonto as the only data source for map, timeline and statistics.
+// Loads simplified stretches year by year; full resolution only on demand.
+const Cloud=(()=>{
+ const opts={headers:{'X-Web1':'1'},cache:'no-store',redirect:'error'}
+ let pending=null,state='unknown'
+ async function get(path,timeout=90000){
+  const res=await fetch('/api/v1/'+path,{...opts,signal:AbortSignal.timeout(timeout)})
+  if(res.status===401){state='guest';throw Object.assign(Error('Bitte im Webkonto anmelden.'),{guest:true})}
+  if(!res.ok)throw Error('Webkonto-Daten konnten nicht geladen werden ('+res.status+').')
+  return res.json()
+ }
+ const label=s=>s==='gpx'?'GPX':s==='google'||s==='mixed'?'Google':'Tracker'
+ function track(row){
+  const [id,segment,first,last,start,end,m,up,count,source,pts]=row
+  const p=pts.map(q=>[q[0],q[1],q[2],q[3]])
+  const kind=p.length===1?'visit':'track'
+  const r=Engine.metrics(Core.record(kind,p,kind==='visit'?'GPS-Punkt':source==='gpx'?'Track':'Standortverlauf',label(source),start,end))
+  return Object.assign(r,{id:'cloud:'+id+':'+segment+':'+first,cloud:{track:id,segment,first,last},m:kind==='track'?m:0,up,count})
+ }
+ function event(row){
+  const [id,seq,kind,start,end,lat,lon,lat2,lon2,name,mode,metres,source]=row
+  const pts=[[lat,lon,start,null],...(kind==='activity'&&lat2!=null?[[lat2,lon2,end,null]]:[])]
+  const r=kind==='visit'?Core.record('visit',pts,name||'Aufenthalt',label(source),start,end):Core.record('activity',pts,mode||'Aktivität',label(source),start,end,metres||0,mode||'Aktivität')
+  return Object.assign(Engine.metrics(r),{m:r.m,id:'cloud:'+id+':e'+seq,cloud:{track:id,event:seq}})
+ }
+ async function fetchAll(progress=()=>{}){
+  const years=await get('records',30000)
+  state='account'
+  const out=[]
+  for(const [i,[year]] of years.entries()){
+   progress(year,i,years.length)
+   const data=await get('records/'+year)
+   for(const row of data.tracks)out.push(track(row))
+   for(const row of data.events)out.push(event(row))
+  }
+  return out
+ }
+ // Cached for the page lifetime; clear() after imports or deletions.
+ function records(progress){
+  pending??=fetchAll(progress).catch(e=>{pending=null;if(e.guest)return [];throw e})
+  return pending
+ }
+ async function full(r){
+  const c=r?.cloud
+  if(!c||c.event!=null||r.pts.length>=r.count)return r
+  const pts=await get('tracks/'+encodeURIComponent(c.track)+'/points?segment='+c.segment+'&first='+c.first+'&last='+c.last)
+  return {...r,pts,packed:false}
+ }
+ return {records,full,clear:()=>{pending=null},state:()=>state}
+})()

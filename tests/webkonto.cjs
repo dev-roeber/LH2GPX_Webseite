@@ -1,0 +1,43 @@
+// Smoke test: the app shows only Webkonto data (mocked API) and offers the move of an old browser collection.
+const {chromium}=require(process.env.LH2GPX_PLAYWRIGHT||'playwright')
+const {createServer}=require('node:http'),{readFile}=require('node:fs/promises'),{resolve,extname,sep}=require('node:path'),assert=require('node:assert/strict')
+const root=resolve('dist'),mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.webp':'image/webp','.woff':'font/woff'}
+const t0=Date.UTC(2021,4,1,9),pts=[0,1,2,3].map(i=>[53.1+i*.003,8.2+i*.003,t0+i*60000,10+i])
+const api={
+ 'auth/me':{plan:'free',devices:[],device_limit:3,quota:2**30,used:0},
+ 'records':[[2021,4,2]],
+ 'records/2021':{tracks:[['a1',0,0,3,t0,t0+180000,1200,3,4,'google',pts]],
+  events:[['a1',0,'visit',t0-3600000,t0,53.1,8.2,null,null,'Café','',null,'google'],['a1',1,'activity',t0,t0+180000,53.1,8.2,53.109,8.209,null,'WALKING',1300,'google']]},
+}
+const server=createServer(async(req,res)=>{
+ const u=new URL(req.url,'http://localhost')
+ if(u.pathname.startsWith('/api/v1/')){const key=u.pathname.slice(8);res.setHeader('content-type','application/json')
+  if(key in api)return res.end(JSON.stringify(api[key]))
+  if(key==='tracks/a1/points')return res.end(JSON.stringify(pts.map(p=>[...p,null])))
+  res.statusCode=404;return res.end('{}')}
+ try{const p=resolve(root,'.'+u.pathname.replace(/\/$/,'/index.html'));if(!p.startsWith(root+sep))throw 0
+  res.setHeader('content-type',mime[extname(p)]||'application/octet-stream');res.end(await readFile(p))}catch{res.statusCode=404;res.end('')}
+})
+;(async()=>{
+ let browser
+ try{
+  await new Promise(ok=>server.listen(0,'127.0.0.1',ok))
+  browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
+  const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  await page.goto('http://127.0.0.1:'+server.address().port)
+  await page.locator('#side .tag',{hasText:'Webkonto'}).waitFor()
+  await page.locator('nav a[href="#statistik"]').click()
+  await page.locator('nav a[href="#mehr"]').click()
+  assert.equal(await page.locator('#mdCount').getAttribute('data-count'),'3')
+  assert.match(await page.locator('.md-caption').innerText(),/Im Webkonto/)
+  assert.equal(await page.locator('#mdMove').isHidden(),true)
+  await page.evaluate(()=>tx('routes',true,o=>o('routes').put({...Core.record('visit',[[1,2,0,null]],'Alt','GPX'),id:'x'},'x')))
+  await page.reload();await page.locator('nav a[href="#mehr"]').click()
+  await page.locator('#mdMove').waitFor()
+  await page.locator('#mdMoveGo').click()
+  await page.getByText(/1 Einträge mit 1 Punkten/).waitFor()
+  assert.deepEqual(errors,[])
+  console.log('webkonto ok')
+ }finally{await browser?.close();server.close()}
+})().catch(e=>{console.error(e);process.exit(1)})

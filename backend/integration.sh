@@ -12,4 +12,4 @@ for file in db/0*.sql; do
     docker exec -i "$id" psql -X -U postgres -d web1 -v ON_ERROR_STOP=1 < "$file"
 done
 printf "ALTER ROLE web1_api PASSWORD '%s';\n" "$(cat "$dir/password")" | docker exec -i "$id" psql -U postgres -d web1 -v ON_ERROR_STOP=1
-PGPORT=15432 WEB1_HOST=127.0.0.1 WEB1_PASSWORD="$dir/password" WEB1_TEST_DB=1 python -m pytest -q
+PGPORT=15432 WEB1_HOST=127.0.0.1 WEB1_PASSWORD="$dir/password" WEB1_TEST_DB=1 python -m pytest -q "$@"

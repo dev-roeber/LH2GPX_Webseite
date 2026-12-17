@@ -2,7 +2,7 @@
 let working=false,worker=null,halt=false
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 const device=()=>Engine.adapt(navigator.deviceMemory||4,navigator.hardwareConcurrency||4,document.hidden||performance.memory?.usedJSHeapSize>performance.memory?.jsHeapSizeLimit*.65)
-const loadRoute=async r=>r?.packed?{...r,pts:(await get(r.id,'geometry'))??(()=>{throw Error('Originalpunkte fehlen.')})(),packed:false}:r
+const loadRoute=async r=>r?.cloud?Cloud.full(r):r?.packed?{...r,pts:(await get(r.id,'geometry'))??(()=>{throw Error('Originalpunkte fehlen.')})(),packed:false}:r
 async function cachedDays(list){
  if(!db||!records.length||heightView.size)return C.summary(list).map(d=>({...d,...Engine.summarize(d.items.map(Engine.metrics))}))
  let yieldAt=performance.now()
@@ -10,7 +10,7 @@ async function cachedDays(list){
  const zone=cfg.timezone==='local'?Intl.DateTimeFormat().resolvedOptions().timeZone:'UTC'
  for(let r of list){
   const first=Engine.calendarDay(r.start,zone),last=Engine.calendarDay(r.end,zone)
-  const rows=r.kind==='track'&&first!==last&&first!=='Undatiert'&&last!=='Undatiert'?Engine.splitTrack(await loadRoute(r),zone):[{...r,day:first}]
+  const rows=r.kind==='track'&&first!==last&&first!=='Undatiert'&&last!=='Undatiert'?Engine.splitTrack(r.cloud?r:await loadRoute(r),zone):[{...r,day:first}]
   for(const row of rows){if(!byDay.has(row.day))byDay.set(row.day,[]);byDay.get(row.day).push(row)}
   if(performance.now()-yieldAt>18){await sleep(0);yieldAt=performance.now()}
  }
@@ -39,6 +39,8 @@ function diagnostics(job){
  (job.problem?'<p class="error">'+esc(job.problem)+'</p>':'')+(job.signatures.length?'<p>Unbekannte Felder: '+esc(job.signatures.join(' · '))+'</p>':'')
 }
 async function importDialog(){
+ // Browser-only imports are retired: everything goes to the Webkonto.
+ if(typeof MyData!=='undefined')return MyData.cloud()
  if(working)return say('Import läuft. Bitte diesen Tab geöffnet lassen.')
  const job=await get('job','journal'),legacy=await get('pendingInfo')
  if(working)return
@@ -300,6 +302,7 @@ async function estimateHeights(points,signal){
  return output
 }
 async function heightsDialog(){
+ if(records.length&&records.every(r=>r.cloud))return say('Im Webkonto werden fehlende Höhen beim Import automatisch ergänzt.')
  if(working||draft)return say('Import oder Aufnahme zuerst beenden.')
  if(!records.length)return say('Zuerst eigene Wege importieren.')
  show('Geländehöhen ergänzen','<p>Für fehlende Höhen senden wir die genauen Standorte an lh2gpx.devroeber.de. Auch Orte in deinen Privatzonen können dabei sein. Namen und Uhrzeiten bleiben auf dem Gerät.</p><p>Die Höhen stammen aus dem Geländemodell von Copernicus. Auf Brücken und in Tunneln können sie abweichen. Nach dem Neuladen siehst du wieder die Originaldaten.</p><button class="primary" id="allowHeight">Koordinaten senden und ergänzen</button><p id="heightStatus" role="status"></p>')

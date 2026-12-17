@@ -1,6 +1,44 @@
 from uuid import UUID
 
-from fastapi import APIRouter,HTTPException,Request
+from fastapi import APIRouter,HTTPException,Query,Request
+
+# One row per continuous stretch: split at segment changes, removed (private) points,
+# time gaps over 5 minutes and jumps over 1200 km/h, like web1.legs() and the web app.
+SPANS = """
+WITH p AS (
+ SELECT track_id,segment_no,seq,recorded_at,position,coalesce(altitude_m,estimate) alt,
+  lag(recorded_at) OVER w pt,lag(seq) OVER w ps,lag(position) OVER w pp,lag(coalesce(altitude_m,estimate)) OVER w pa
+ FROM web1.visible WHERE recorded_at>=make_timestamptz(%(y)s,1,1,0,0,0,'UTC')
+  AND recorded_at<make_timestamptz(%(y)s+1,1,1,0,0,0,'UTC')
+ WINDOW w AS (PARTITION BY track_id,segment_no ORDER BY seq)
+), d AS (
+ SELECT *,ST_Distance(pp::geography,position::geography) metres,extract(epoch FROM recorded_at-pt) secs FROM p
+), b AS (
+ SELECT *,CASE WHEN pt IS NULL OR seq<>ps+1 OR secs<0 OR secs>300 OR metres/greatest(secs,1)>1200/3.6
+  THEN 1 ELSE 0 END brk FROM d
+), s AS (
+ SELECT *,sum(brk) OVER (PARTITION BY track_id,segment_no ORDER BY seq) span FROM b
+), n AS (
+ SELECT *,row_number() OVER v rn,count(*) OVER v cnt FROM s
+ WINDOW v AS (PARTITION BY track_id,segment_no,span ORDER BY seq)
+)
+SELECT n.track_id,segment_no,min(seq),max(seq),extract(epoch FROM min(recorded_at))*1000,
+ extract(epoch FROM max(recorded_at))*1000,sum(CASE WHEN brk=0 THEN metres ELSE 0 END),
+ sum(CASE WHEN brk=0 AND alt>pa THEN alt-pa ELSE 0 END),max(cnt),i.source,
+ json_agg(json_build_array(round(ST_Y(position)::numeric,6),round(ST_X(position)::numeric,6),
+  (extract(epoch FROM recorded_at)*1000)::bigint,round(alt::numeric,1)) ORDER BY seq)
+  FILTER (WHERE rn=1 OR rn=cnt OR rn%%ceil(cnt/200.0)::int=0)
+FROM n LEFT JOIN web1.imports i ON i.id=n.track_id
+GROUP BY n.track_id,segment_no,span,i.source ORDER BY min(recorded_at)
+"""
+
+EVENTS = """
+SELECT e.track_id,seq,kind,extract(epoch FROM started)*1000,extract(epoch FROM ended)*1000,
+ ST_Y(position),ST_X(position),ST_Y(finish),ST_X(finish),name,mode,metres,i.source
+FROM web1.visible_events e LEFT JOIN web1.imports i ON i.id=e.track_id
+WHERE {}
+ORDER BY started NULLS FIRST,seq
+"""
 
 
 def routes(connect,account):
@@ -10,8 +48,10 @@ def routes(connect,account):
     async def library(request:Request):
         async with await connect() as db:
             await account(request,db)
-            return await (await db.execute("""SELECT track_id,min(recorded_at),count(*)
-                FROM web1.visible GROUP BY track_id ORDER BY min(recorded_at) DESC LIMIT 100""")).fetchall()
+            return await (await db.execute("""SELECT track_id,min(first),sum(n)::bigint FROM (
+                SELECT track_id,min(recorded_at) first,count(*) n FROM web1.visible GROUP BY track_id
+                UNION ALL SELECT track_id,min(started),0 FROM web1.visible_events GROUP BY track_id) s
+                GROUP BY track_id ORDER BY 2 DESC NULLS LAST LIMIT 100""")).fetchall()
 
     @router.get("/tracks/{track}")
     async def geometry(request:Request,track:UUID):
@@ -29,5 +69,43 @@ def routes(connect,account):
                 groups.append([])
             groups[-1].append([y,x,int(t),h,source])
         return groups
+
+    @router.get("/records")
+    async def years(request:Request):
+        """Years with data, newest first: [year, points, events]. Year 0 holds undated stays."""
+        async with await connect() as db:
+            await account(request,db)
+            await db.execute("SET LOCAL statement_timeout='30s'")
+            return await (await db.execute("""SELECT y,sum(p)::bigint,sum(e)::bigint FROM (
+                SELECT extract(year FROM recorded_at AT TIME ZONE 'UTC')::int y,count(*) p,0 e FROM web1.points GROUP BY 1
+                UNION ALL SELECT coalesce(extract(year FROM started AT TIME ZONE 'UTC')::int,0),0,count(*)
+                FROM web1.events GROUP BY 1) s GROUP BY y ORDER BY y DESC""")).fetchall()
+
+    @router.get("/records/{year}")
+    async def year_records(request:Request,year:int):
+        """Simplified stretches (max. 200 points each) and stays/activities of one UTC year."""
+        if year != 0 and not 1970<=year<=9998:
+            raise HTTPException(422)
+        async with await connect() as db:
+            await account(request,db)
+            await db.execute("SET LOCAL statement_timeout='60s'")
+            tracks = [] if year==0 else await (await db.execute(SPANS,{"y":year})).fetchall()
+            events = await (await db.execute(EVENTS.format("started IS NULL" if year==0 else
+                "started>=make_timestamptz(%(y)s,1,1,0,0,0,'UTC') AND started<make_timestamptz(%(y)s+1,1,1,0,0,0,'UTC')"),
+                {"y":year})).fetchall()
+        return {"tracks":tracks,"events":events}
+
+    @router.get("/tracks/{track}/points")
+    async def points(request:Request,track:UUID,segment:int=Query(ge=0),first:int=Query(ge=0),last:int=Query(ge=0)):
+        """Full resolution of one stretch for details, replay and export."""
+        if last<first or last-first>200000:
+            raise HTTPException(413)
+        async with await connect() as db:
+            await account(request,db)
+            await db.execute("SET LOCAL statement_timeout='20s'")
+            return await (await db.execute("""SELECT ST_Y(position),ST_X(position),
+               (extract(epoch FROM recorded_at)*1000)::bigint,coalesce(altitude_m,estimate),dem_source
+               FROM web1.visible WHERE track_id=%s AND segment_no=%s AND seq BETWEEN %s AND %s
+               ORDER BY seq""",(track,segment,first,last))).fetchall()
 
     return router
