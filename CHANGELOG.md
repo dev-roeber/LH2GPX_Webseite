@@ -1,5 +1,11 @@
 # Änderungen
 
+## Geplant – LH2GPX Web 1.0 (17.12.2026)
+
+- Dokumentierter Architekturwechsel: komplette fachliche Datenverarbeitung auf devroeber; dauerhafte Datenhaltung ausschließlich mit Benutzerkonto, streng begrenzte automatisch gelöschte Gastdaten; spätere Speicher-/Pro-Pakete.
+- Eigenständige PostgreSQL/PostGIS-, API-, Import-, Karten-, Statistik- und Exportarchitektur sowie optionaler nativer Tracker mit QR-Gerätekopplung; Dawarich ausgeschlossen. Die zwölf Entwicklungspakete, Migrations-, Sicherheits- und Betriebsplanung stehen in [docs/SERVER-ARCHITECTURE-ROADMAP.md](docs/SERVER-ARCHITECTURE-ROADMAP.md).
+- Ausschließlich Planung und Dokumentation; keine neue Funktion, keine Änderung am produktiven Release. Die nachfolgenden Beta-Einträge dokumentieren den jeweiligen historischen Stand.
+
 ## 0.6.0-beta.5 (seit 17.12.2026 live)
 - 3D-Streckenlabor neu im Gelände-Design und in die Seite integriert: eigener „3D“-Tab in der Navigation, gleicher Kopf wie die App, Seitenkarte mit Kennzahlen und Stopps, Player mit Höhenprofil, Vollbild.
 - Eine gemeinsame 3D-Engine für alle 3D-Ansichten (Liste, Player, Labor), interaktiv per Ziehen, Pinch, Mausrad und Tastatur.
@@ -15,7 +21,7 @@
 
 ## 0.6.0-beta.3 (seit 17.12.2026 live)
 - Live-Modus: „Live“-Knopf auf der Karte zeigt die neuesten Standort-Updates mit pulsierendem Punkt, Spur der letzten 600 Positionen und Anzeige (Stand, Tempo, Genauigkeit, Punkte), Folgen ein/aus.
-- Austauschbare Quellen über `Live.register`: dieses Gerät (Browser-Standort), Server-Feed (nur gleiche Herkunft, Standard `live/latest.json`, alle 15 s; vorbereitet für GPS-Tracker-App oder Dawarich-Proxy), Simulation.
+- Austauschbare Quellen über `Live.register`: dieses Gerät (Browser-Standort), Server-Feed (nur gleiche Herkunft, Standard `live/latest.json`, alle 15 s; damals vorgesehen für GPS-Tracker-App oder Dawarich-Proxy; Dawarich-Vorschlag seit 17.12.2026 durch bestätigte eigenständige Webarchitektur überholt), Simulation.
 
 ## 0.6.0-beta.2 (seit 17.12.2026 live)
 - 3D-Relief auf iPhone repariert: Shader ohne undefiniertes GLSL-Verhalten (schwarze Fläche auf Apple-GPUs), eigene Vertex-Arrays, Aufräumen entfernter Szenen, Kontextverlust abgefangen, höchstens vier aktive WebGL-Kontexte.
