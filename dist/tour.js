@@ -107,7 +107,7 @@ async function openFile(file){
 }
 $('#pick').onclick=()=>$('#gpx').click()
 $('#gpx').onchange=e=>{openFile(e.target.files[0]);e.target.value=''}
-$('#forget').onclick=()=>{revision++;if(selected===3)select(0);local=null;$('#mine').hidden=$('#forget').hidden=true;$('#result').textContent='Die eigene Tour wurde aus der Vorschau entfernt.'}
+$('#forget').onclick=()=>{try{const r=indexedDB.open('lh2gpx-web-v1');r.onupgradeneeded=()=>r.transaction.abort();r.onsuccess=()=>{const db=r.result;if(!db.objectStoreNames.contains('bridge'))return db.close();const t=db.transaction('bridge','readwrite');t.objectStore('bridge').delete('track');t.oncomplete=t.onabort=()=>db.close()}}catch{}revision++;if(selected===3)select(0);local=null;$('#mine').hidden=$('#forget').hidden=true;$('#result').textContent='Die eigene Tour wurde aus der Vorschau entfernt.'}
 const upload=$('#upload')
 upload.ondragover=e=>{e.preventDefault();upload.classList.add('drag')}
 upload.ondragleave=()=>upload.classList.remove('drag')
@@ -300,9 +300,10 @@ if(new URLSearchParams(location.search).get('track')==='local'){
   const db=req.result
   db.onversionchange=()=>db.close()
   if(!db.objectStoreNames.contains('bridge')){db.close();return}
-  const t=db.transaction('bridge','readwrite'),box=t.objectStore('bridge'),q=box.get('track')
+  // Letzte übergebene Strecke bleibt erhalten: Neuladen oder späteres Öffnen des Links zeigt weiter die eigene Tour.
+  const t=db.transaction('bridge','readonly'),q=t.objectStore('bridge').get('track')
   t.oncomplete=t.onabort=()=>db.close()
-  q.onsuccess=()=>{if(q.result){box.delete('track');if(Date.now()-q.result.time<60000)openFile(new File([q.result.xml],'Tour.gpx'))}}
+  q.onsuccess=()=>{if(q.result?.xml)openFile(new File([q.result.xml],'Tour.gpx'))}
  }
 }
 

@@ -1,6 +1,9 @@
 # Änderungen
 
-## 0.6.0-beta.3 (Entwurf, nicht live)
+## 0.6.0-beta.4 (Entwurf, nicht live)
+- 3D-Streckenlabor: Die aus dem Player übergebene eigene Strecke bleibt erhalten. Neuladen oder späteres Öffnen von `tour.html?track=local` zeigt weiter „Meine Tour“ statt der Beispielroute (vorher nach einmaligem Lesen gelöscht und nur 60 s gültig). „Vergessen“ löscht sie. Kopf mit LH2GPX-Marke.
+
+## 0.6.0-beta.3 (seit 17.12.2026 live)
 - Live-Modus: „Live“-Knopf auf der Karte zeigt die neuesten Standort-Updates mit pulsierendem Punkt, Spur der letzten 600 Positionen und Anzeige (Stand, Tempo, Genauigkeit, Punkte), Folgen ein/aus.
 - Austauschbare Quellen über `Live.register`: dieses Gerät (Browser-Standort), Server-Feed (nur gleiche Herkunft, Standard `live/latest.json`, alle 15 s; vorbereitet für GPS-Tracker-App oder Dawarich-Proxy), Simulation.
 

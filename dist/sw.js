@@ -1,4 +1,4 @@
-const name='lh2gpx-web-20261217-redesign-3'
+const name='lh2gpx-web-20261217-redesign-4'
 const app=['./','index.html','web.js','geo.js','storage.js','insights.js','engine.js','terrain.js','gps.js','extras.js','atlas.js','web.css','core.js','import-worker.js','web.webmanifest','icon.png','maplibre-gl-csp.js','maplibre-gl-csp-worker.js','maplibre-gl.css','MAPLIBRE-LICENSE.txt','OFL.txt','sample.webp','DMSans_400Regular.woff','DMSans_700Bold.woff','alpen.webp','entdecken.html','redirect.js','tour.html','tour-ui.js','terrain-gpu.js','style.css','tour.js','scene3d.js','ui.js','live.js','login.html','login.css','login.js']
 self.addEventListener('install',e=>e.waitUntil(caches.open(name).then(c=>c.addAll(app)).then(()=>self.skipWaiting())))
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('lh2gpx-web-')&&k!==name).map(k=>caches.delete(k)))).then(()=>self.clients.claim())))
