@@ -142,14 +142,14 @@ const MyData=(()=>{
      timer=setInterval(tick,500);tick()
      return
     }
-    panel.innerHTML='<b>'+data.devices.length+' von 3 Geräten gekoppelt</b>'
+    panel.innerHTML='<b>'+data.devices.length+' von 3 Geräten gekoppelt</b><small>Aktualisiert um '+new Date().toLocaleTimeString('de-DE')+'</small>'
     for(const [id,name] of data.pending){
      const b=document.createElement('button')
      b.textContent=name+' bestätigen'
      b.onclick=()=>{if(confirm('Nur dein eigenes Gerät bestätigen. „'+name+'“ koppeln?'))run('/pairings/'+encodeURIComponent(id)+'/confirm','POST')}
      panel.append(b)
     }
-    for(const [slot,name,enabled] of data.devices){
+    for(const [slot,name,enabled,count] of data.devices){
      const line=document.createElement('span')
      line.textContent=name+' · Tracking '+(enabled?'aktiv':'aus')
      const revoke=document.createElement('button')
@@ -161,7 +161,21 @@ const MyData=(()=>{
       if(!enabled&&!confirm('Neue GPS-Punkte von „'+name+'“ im Webkonto speichern und auf der Karte anzeigen? Der Versand muss zusätzlich in der Tracker-App gestartet werden.'))return
       run('/'+encodeURIComponent(slot)+'/tracking?enabled='+(!enabled),'POST')
      }
-     panel.append(line,toggle,revoke)
+     const card=document.createElement('section')
+     card.className='md-device'
+     const stats=document.createElement('small')
+     stats.textContent='Platz '+slot+' · '+num(Number(count))+' GPS-Punkte vom Server bestätigt'
+     const hint=document.createElement('small')
+     hint.textContent=enabled?'Empfang aktiv. Die App muss den Versand separat einschalten.':'Dieses Gerät kann derzeit keine Punkte an dein Webkonto senden.'
+     card.append(line,stats,hint,toggle)
+     if(enabled){
+      const live=document.createElement('button')
+      live.textContent='Live-Karte des Kontos öffnen'
+      live.onclick=()=>{close();location.hash='karte';Live.start('tracker')}
+      card.append(live)
+     }
+     card.append(revoke)
+     panel.append(card)
     }
     if(data.devices.length<3){
      const b=document.createElement('button')
@@ -222,6 +236,8 @@ const MyData=(()=>{
  }
  async function serverSpace(el){
   try{
+   await new Promise(resolve=>setTimeout(resolve,150))
+   if(!el.isConnected||location.hash!=='#mehr')return
    const res=await fetch('/api/v1/auth/me',{headers:{'X-Web1':'1'},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)})
    if(!el.isConnected)return
    if(res.status===401){

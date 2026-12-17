@@ -60,6 +60,8 @@ const Live=(()=>{
       if(!point)throw Error()
       // The account stream has no device ID. Never join fixes from different trackers.
       if(st.pts[0]?.time===point.time&&st.pts[0].lat===point.lat&&st.pts[0].lon===point.lon)return
+      point.height=Number.isFinite(data[3])?data[3]:null
+      point.estimated=!!data[4]
       st.pts=[point];st.err='';paint()
      }catch{message('Ungültiges Standortformat.')}
     }
@@ -142,11 +144,17 @@ const Live=(()=>{
   $('#liveBody').innerHTML=(p?'<div class="live-facts"><span><small>Stand</small><b id="liveAgo">'+ago(p.time)+'</b></span><span><small>Tempo</small><b>'+(p.speed!=null&&p.speed>=0?num(p.speed*3.6,1)+' km/h':'–')+'</b></span><span><small>Genauigkeit</small><b>'+(p.acc!=null?'± '+num(p.acc,0)+' m':'–')+'</b></span><span><small>Punkte</small><b>'+st.pts.length+'</b></span></div>':'<p class="live-wait">'+(st.err?esc(st.err):'Warte auf erste Position …')+'</p>')+
    (p&&st.err?'<small class="error">'+esc(st.err)+'</small>':'')
   if(st.id==='tracker'){
-   if(p)$('#liveBody').innerHTML='<p class="live-wait">Letzte Position · <b id="liveAgo">'+ago(p.time)+'</b></p>'
+   if(p)$('#liveBody').innerHTML='<div class="live-facts live-account"><span><small>Letzter Fix</small><b id="liveAgo">'+ago(p.time)+'</b></span><span><small>Ortszeit</small><b>'+new Date(p.time).toLocaleTimeString('de-DE')+'</b></span><span><small>'+(p.estimated?'Gelände':'Höhe')+'</small><b>'+(p.height==null?'–':num(p.height,0)+' m')+'</b></span></div>'
    const manage=document.createElement('button')
    manage.className='mini';manage.textContent='Tracker verwalten'
    manage.onclick=()=>{end();location.hash='mehr';MyData.tracker()}
    $('#liveBody').append(manage)
+   if(p){
+    const focus=document.createElement('button')
+    focus.className='mini';focus.textContent='Zentrieren'
+    focus.onclick=()=>map.easeTo({center:[p.lon,p.lat],zoom:Math.max(map.getZoom(),15)})
+    $('#liveBody').append(focus)
+   }
   }
  }
  async function start(id){

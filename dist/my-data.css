@@ -63,3 +63,9 @@
 .md-volume span{font-size:14px;color:var(--accent);font-weight:bold}
 #mdDevices{margin-top:16px;width:100%}
 @media(max-width:740px){.md-space{grid-template-columns:minmax(0,1fr)}}
+#mdPair .md-device{display:grid;gap:10px;padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:16px;text-align:left}
+.md-device span{font-weight:bold;font-size:17px}
+.md-device small{color:var(--ink-2)}
+.md-device button:last-child{background:transparent;color:var(--danger);font-size:14px}
+#liveBody .live-account{grid-template-columns:repeat(3,minmax(0,1fr))}
+#liveBody button{margin:9px 5px 0 0}

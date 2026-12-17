@@ -221,7 +221,7 @@ const server=createServer(async(req,res)=>{
   await page.locator('#backup').click();await page.locator('#backupPass').fill('browser-test-passphrase')
   await page.locator('#backupFile').setInputFiles(path);await page.locator('#backupRestore').click();await page.waitForFunction(()=>!document.querySelector('#modal').open)
   assert.equal(await page.evaluate(async()=>(await keys('gallery')).length),1)
-  await page.reload();await page.waitForFunction(()=>records.length===1);assert.equal(await page.locator('html').getAttribute('data-theme'),'dark')
+  await page.reload();await page.waitForFunction(()=>records.length===1);if(page.url().endsWith('#mehr'))await page.getByText(/Serverbelegung derzeit nicht abrufbar/).waitFor();assert.equal(await page.locator('html').getAttribute('data-theme'),'dark')
   await page.goto(url+'/tour.html#tour');await page.locator('#trailname').waitFor()
   await page.waitForFunction(()=>document.querySelector('#trailname').textContent.length>0)
   if(!isWebKit)await page.waitForFunction(()=>document.querySelector('.viewport').dataset.renderer==='webgl')
@@ -230,7 +230,7 @@ const server=createServer(async(req,res)=>{
   await page.locator('#gpx').setInputFiles({name:'route.gpx',mimeType:'application/gpx+xml',buffer:Buffer.from(xml)})
   await page.waitForFunction(()=>document.querySelector('#result').textContent.includes('Punkte eingelesen'))
   await page.goto(url+'/entdecken.html#tour');await page.waitForURL('**/tour.html#tour')
-  await page.goto(url+'/entdecken.html#faq');await page.waitForURL('**/#mehr')
+  await page.goto(url+'/entdecken.html#faq');await page.waitForURL('**/#mehr');await page.getByText(/Serverbelegung derzeit nicht abrufbar/).waitFor()
   await page.goto(url);await page.locator('#side').waitFor()
   await page.evaluate(()=>{
    const t=Date.UTC(2026,1,1,6)
