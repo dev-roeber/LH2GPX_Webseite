@@ -98,17 +98,18 @@ function modeIcon(r){
  return 'route'
 }
 const span=r=>r.start!=null?(r.end!=null&&r.end-r.start>=60000?clock(r.start).replace(/ \S+$/,'')+'–'+clock(r.end):clock(r.start)):'Ohne Zeit'
-const RANGES=[['7','7 Tage'],['30','30 Tage'],['90','90 Tage'],['365','1 Jahr'],['all','Alle']]
+const RANGES=[['today','Heute'],['7','7 Tage'],['30','30 Tage'],['90','90 Tage'],['365','1 Jahr'],['all','Alle']]
 const dated=()=>days.filter(d=>d.day!=='Undatiert')
 function period(){
  const r=cfg.range||'30'
  if(r==='all')return days
+ if(r==='today'){const t=new Date(),k=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');return dated().filter(d=>d.day===k)}
  if(r.includes('..')){const [a,b]=r.split('..');return dated().filter(d=>d.day>=a&&d.day<=b)}
  const last=dated()[0]?.day;if(!last)return days
  const from=new Date(Date.parse(last+'T00:00:00Z')-(+r-1)*864e5).toISOString().slice(0,10)
  return dated().filter(d=>d.day>=from)
 }
-function periodTitle(){const r=cfg.range||'30';if(r==='all')return 'Alle Daten';if(r.includes('..')){const [a,b]=r.split('..');return a===b?date(a):date(a)+' – '+date(b)}return (RANGES.find(x=>x[0]===r)?.[1]||r+' Tage').replace(/^/,'Letzte ').replace('Letzte 1 Jahr','Letztes Jahr')}
+function periodTitle(){const r=cfg.range||'30';if(r==='all')return 'Alle Daten';if(r==='today')return 'Heute';if(r.includes('..')){const [a,b]=r.split('..');return a===b?date(a):date(a)+' – '+date(b)}return (RANGES.find(x=>x[0]===r)?.[1]||r+' Tage').replace(/^/,'Letzte ').replace('Letzte 1 Jahr','Letztes Jahr')}
 function periodNote(ds){const d=ds.filter(x=>x.day!=='Undatiert').map(x=>x.day).sort();return ds.length+(ds.length===1?' Tag':' Tage')+' mit Daten'+(d.length?' · '+(d[0]===d.at(-1)?date(d[0]):date(d[0])+' – '+date(d.at(-1))):'')}
 async function setRange(r){cfg.range=r;scope=null;selected=null;visibleCount=30;await save();drawMap()}
 function rangeDialog(){
@@ -120,7 +121,7 @@ function rangeDialog(){
  for(const b of all('.range-year'))b.onclick=()=>{close();setRange(b.dataset.y+'-01-01..'+b.dataset.y+'-12-31')}
 }
 function periodBar(){const r=cfg.range||'30',custom=r.includes('..')
- return '<div class="period" role="group" aria-label="Zeitraum">'+RANGES.map(([k,t])=>'<button class="seg" data-range="'+k+'" aria-pressed="'+(r===k)+'">'+t+'</button>').join('')+'<button class="seg" id="rangeCustom" aria-pressed="'+custom+'" aria-label="Eigener Zeitraum" title="Eigener Zeitraum">'+icon('calendar')+'<span>'+(custom?'Eigener':'Zeitraum')+'</span></button></div>'}
+ return '<div class="period" role="group" aria-label="Zeitraum">'+RANGES.map(([k,t])=>'<button class="seg" data-range="'+k+'" aria-pressed="'+(r===k)+'">'+t+'</button>').join('')+'<button class="seg seg-live" id="rangeLive" aria-pressed="'+(typeof Live!=='undefined'&&Live.state.on)+'"><i></i>Live</button><button class="seg" id="rangeCustom" aria-pressed="'+custom+'" aria-label="Eigener Zeitraum" title="Eigener Zeitraum">'+icon('calendar')+'<span>'+(custom?'Eigener':'Zeitraum')+'</span></button></div>'}
 function chosen(){
  let items=scope?days.filter(d=>d.day===scope):period()
  return items.flatMap(d=>d.items.slice().sort((a,b)=>a.start-b.start)).filter(r=>(mapFilter.kind==='all'||r.kind===mapFilter.kind)&&(mapFilter.source==='all'||r.source===mapFilter.source))
@@ -180,6 +181,7 @@ function side(){
  if($('#loadMore'))$('#loadMore').onclick=()=>{visibleCount+=50;side()}
  for(const b of all('[data-range]'))b.onclick=()=>setRange(b.dataset.range)
  if($('#rangeCustom'))$('#rangeCustom').onclick=rangeDialog
+ if($('#rangeLive'))$('#rangeLive').onclick=()=>{if(Live.state.on)return Live.stop();location.hash='karte';Live.start(cfg.liveSource==='feed'?'feed':cfg.liveSource||'tracker')}
 }
 function stop(){playing=false;cancelAnimationFrame(timer);$('#play').innerHTML=icon('play');$('#play').setAttribute('aria-label','Abspielen')}
 function detail(r){

@@ -104,3 +104,8 @@
 @keyframes md-drift{from{transform:translateX(-60px)}to{transform:translateX(160px)}}
 @keyframes md-grow{from{transform:scaleY(0)}}
 @media(prefers-reduced-motion:reduce){.md-cover,.md-art g{transform:none!important;transition:none}}
+.seg-live{display:inline-flex;align-items:center;gap:6px}
+.seg-live i{width:8px;height:8px;border-radius:50%;background:#e5484d;box-shadow:0 0 0 0 #e5484d80}
+.seg-live[aria-pressed=true] i,.seg-live:hover i{animation:md-live 1.6s ease-out infinite}
+@keyframes md-live{to{box-shadow:0 0 0 8px #e5484d00}}
+.md-space{grid-template-columns:minmax(0,1fr)}

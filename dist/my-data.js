@@ -63,8 +63,7 @@ const MyData=(()=>{
    row('mdHistory','time','Importverlauf',log.length?num(log.length)+' gespeicherte Vorgänge':'Noch keine Importe')+
    row('openAtlas','pin','3D-Globus','Deine Wege weltweit ansehen')+'</div>'+
    '</div></div><div class="md-head md-space-title"><h2>Speicher</h2><button class="mini" id="mdRefreshSpace">Aktualisieren</button></div>'+
-   '<div class="md-space"><section class="card md-box"><h3>Im Webkonto</h3><p class="md-explain">Online gespeichert. Bleibt erhalten, auch wenn du den Browser wechselst oder leerst.</p><div id="mdRemote" role="status"></div><div class="md-actions"><button id="mdCloud">Import im Webkonto speichern</button><button id="mdDevices">Geräte verwalten</button></div></section>'+
-   '<section class="card md-box"><h3>Auf diesem Gerät</h3><p class="md-explain">Nur in diesem Browser. Ohne Sicherung ist alles weg, wenn der Browser aufräumt oder du die Websitedaten löschst.</p><div id="quota"></div><p id="mdStored" role="status"></p><div class="md-actions"><button id="persist">Vor dem Löschen schützen</button><button id="mdBackup">Sicherung erstellen</button></div></section></div>'+
+   '<div class="md-space"><section class="card md-box"><h3>Im Webkonto</h3><p class="md-explain">Online gespeichert. Bleibt erhalten, auch wenn du den Browser wechselst oder leerst.</p><div id="mdRemote" role="status"></div><div class="md-actions"><button id="mdCloud">Import im Webkonto speichern</button><button id="mdDevices">Geräte verwalten</button></div></section></div>'+
    '<details class="card md-box"><summary>Sammlung verwalten</summary><p>Wege, Tagesfotos, Vorschauen und Importverlauf auf diesem Gerät löschen. Einstellungen bleiben erhalten.</p><button class="danger" id="clear">Sammlung löschen</button></details></section>'
  }
  function history(){
@@ -268,37 +267,18 @@ const MyData=(()=>{
   }catch{el.textContent='Wir können deinen Speicher im Konto gerade nicht prüfen. Tippe später auf „Aktualisieren“.'}
  }
  async function refreshSpace(){
-  const local=$('#quota'),remote=$('#mdRemote'),button=$('#mdRefreshSpace')
+  const remote=$('#mdRemote'),button=$('#mdRefreshSpace')
   button.disabled=true
   remote.textContent='Wir prüfen den freien Speicher …'
   const server=serverSpace(remote)
-  try{
-   const {usage}=await navigator.storage.estimate()
-   if(!Number.isFinite(usage)||usage<0)throw Error()
-   local.innerHTML='<div class="md-volume"><strong>'+capacity(usage)+'</strong><span>'+num(records.length)+' Einträge</span></div>'
-  }catch{local.textContent='Der Browser meldet keine Speicherbelegung.'}
   await server
   button.disabled=false
  }
- async function storage(){
-  const status=$('#mdStored'),btn=$('#persist')
+ function storage(){
   $('#mdRefreshSpace').onclick=refreshSpace
   $('#mdDevices').onclick=()=>tracker()
-  $('#mdBackup').onclick=()=>$('#backup').click()
   $('#mdCloud').onclick=cloud
   refreshSpace()
-  function stored(ok){
-   status.className=ok?'md-ok':'md-warn'
-   status.textContent=ok?'✓ Geschützt: Der Browser löscht deine Daten nicht von selbst. Eine Sicherung ist trotzdem sinnvoll.':'! Nicht geschützt: Wird der Speicher knapp, darf der Browser deine Daten löschen.'
-   btn.hidden=ok||!navigator.storage?.persist
-  }
-  btn.onclick=async()=>{
-   btn.disabled=true
-   try{if(await navigator.storage.persist())stored(true);else status.textContent='! Der Browser hat den Schutz abgelehnt. Erstelle am besten eine Sicherung.'}
-   catch{status.textContent='! Schutz nicht möglich. Erstelle am besten eine Sicherung.'}
-   finally{btn.disabled=false}
-  }
-  try{stored(await navigator.storage.persisted())}catch{stored(false)}
  }
  async function cloud(){
   const api=(path,method='GET',body,headers={})=>fetch('/api/v1/'+path,{method,body,cache:'no-store',redirect:'error',headers:{'X-Web1':'1',...headers},signal:AbortSignal.timeout(60000)})
