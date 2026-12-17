@@ -2,6 +2,7 @@ const {chromium,webkit}=require(process.env.LH2GPX_PLAYWRIGHT||'playwright')
 const {createServer}=require('node:http'),{readFile}=require('node:fs/promises'),{resolve,extname,sep}=require('node:path'),assert=require('node:assert/strict')
 const root=resolve('dist'),mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.webp':'image/webp','.woff':'font/woff'}
 const server=createServer(async(req,res)=>{
+ if(req.url==='/api/v1/auth/me'){res.writeHead(401,{'Content-Type':'application/json'});res.end('{}');return}
  try{const p=resolve(root,'.'+new URL(req.url,'http://localhost').pathname.replace(/\/$/,'/index.html'))
   if(!p.startsWith(root+sep))throw Error('Invalid path')
   res.setHeader('content-type',mime[extname(p)]||'application/octet-stream');res.end(await readFile(p))
@@ -155,7 +156,6 @@ const server=createServer(async(req,res)=>{
    try{return [await estimateHeights([[1,2,123,null],[1,3,456,0],[1,4,678,-1]],new AbortController().signal),requests]}
    finally{window.fetch=old}
   })
-  await page.route("**/api/v1/auth/me",r=>r.fulfill({status:401,body:"{}"}))
   await page.evaluate(()=>openWebAccount())
   await page.getByText("Als Gast analysieren").click()
   assert.match(await page.locator("#cloudState").innerText(),/5 MiB/)
