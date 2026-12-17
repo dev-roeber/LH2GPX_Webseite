@@ -178,6 +178,8 @@ def routes(app):
     app.include_router(media_routes(connect, account, guard))
     from .tracker import routes as tracker_routes
     app.include_router(tracker_routes(connect, account, guard))
+    from .library import routes as library_routes
+    app.include_router(library_routes(connect, account))
 
 
 async def cleanup(app):

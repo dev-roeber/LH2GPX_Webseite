@@ -1,5 +1,9 @@
 # Änderungen
 
+## P11 in Entwicklung
+
+Karten-Zeitachse, Konto, Geräte, Webstrecken und Serverimport über Mehr.
+
 ## P10 in Entwicklung
 
 Kopplung, widerrufbare Gerätesitzungen, Live-Empfang und SSE.

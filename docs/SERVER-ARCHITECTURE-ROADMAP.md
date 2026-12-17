@@ -315,7 +315,7 @@ Aktueller Stand siehe WEB1.md; keine Teilfunktion des Ziel-Backends gilt durch d
 | 8 | Statistik und Auswertung | Tages-/Monats-/Jahresberichte, Filter, Wrapped | In Entwicklung |
 | 9 | Medien und Exporte | EXIF, Fotogalerien, GPX, CSV, KML, GeoJSON, PDF, Video und Bild | In Entwicklung |
 | 10 | Live-Tracking | Eigene GPS-Empfangs-API, Geräteverwaltung inkl. QR/Universal Link, Live-Streams | In Entwicklung |
-| 11 | Frontend-Migration | Gelände-Design erhalten, lokale fachliche Logik durch API-Aufrufe ersetzen | Geplant |
+| 11 | Frontend-Migration | Gelände-Design erhalten, lokale fachliche Logik durch API-Aufrufe ersetzen | In Entwicklung |
 | 12 | Produktionsreife | Datenmigration, Lasttests, Backups, Sicherheitsprüfungen, Deployment, Rollback | Geplant |
 
 Erste empfohlene Ausbaustufe: Pakete 1–4 (Backend, eigene PostgreSQL/PostGIS-Datenbank, Nutzerkonten, begrenzter Gastmodus und robuste Importengine); anschließend Datenverarbeitung, Karten, Statistiken usw. schrittweise migrieren.

@@ -1,7 +1,7 @@
 # LH2GPX_Webseite
 
 Web 1.0 in Entwicklung · [Bestand, Höhen, Medien, Import, Konten, PostGIS, API, Tests und Betrieb](docs/WEB1.md)
-Eigenständige statische Browser-App für Standortverläufe. Keine KI, keine Upload-API. Anmeldung optional: Sie schaltet nur Funktionen frei, Standortdaten bleiben im Browser. LH2GPX Web ist ein eigenständiges Produkt. Navigation: Karte, Tage, Statistik, 3D (3D-Streckenlabor, `tour.html`) und Mehr.
+Öffentliche Beta mit lokaler Verarbeitung. Die Web-1-Entwicklung ergänzt einen getrennten Servermodus. Keine automatische Übernahme von Browserdaten. Siehe [Höhen](docs/ELEVATION.md) und [Betrieb](docs/WEB1.md).
 
 ## Geplante nächste Schritte – LH2GPX Web 1.0
 

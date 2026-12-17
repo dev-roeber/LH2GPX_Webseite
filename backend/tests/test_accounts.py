@@ -96,6 +96,7 @@ def test_import(client, monkeypatch):
         assert process(db)
         assert not process(db)
     assert client.get(job+"/status").json()["points"] == 1
+    assert client.get("/api/v1/tracks").json()==[]
     assert client.post(job+"/commit").status_code==200
     assert client.post(job+"/commit").status_code==409
     used = client.get("/api/v1/auth/me").json()["used"]
@@ -141,6 +142,7 @@ def test_import(client, monkeypatch):
     client.post("/api/v1/privacy",json={**circle,"lon":2.005})
     assert client.post(path,json={}).json()["days"] == {}
     assert client.get("/api/v1/stats/2020").json()["wrapped"]["active_days"]==0
+    assert len(client.get("/api/v1/tracks/"+res.json()["id"]).json())==2
     assert client.get("/api/v1/exports/"+job_id).status_code==404
 
 

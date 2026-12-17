@@ -17,7 +17,7 @@
   for(const k of p.providers||[]){const a=document.createElement('a');a.className='pill provider '+k;a.href='auth/oidc/'+encodeURIComponent(k)+'/start?next='+encodeURIComponent(next);a.innerHTML=(logos[k]||'')+'<span>'+(names[k]||k)+'</span>';box.append(a)}
   box.hidden=!box.children.length;$('#divider').hidden=box.hidden||!p.password;$('#loginForm').hidden=!p.password
  }).catch(()=>{$('#offline').hidden=false;$('#loginForm').hidden=true})
- fetch('auth/me',{cache:'no-store'}).then(r=>r.ok&&r.json()).then(me=>{if(me&&!q.get('error'))location.replace(next)}).catch(()=>{})
+ fetch('auth/me',{cache:'no-store'}).then(r=>r.ok&&r.json()).then(me=>{if(me&&!q.get('error')&&!q.has('reauth'))location.replace(next)}).catch(()=>{})
  $('#reveal').onclick=e=>{const i=$('#password'),show=i.type==='password';i.type=show?'text':'password';e.currentTarget.textContent=show?'Verbergen':'Zeigen';e.currentTarget.setAttribute('aria-label',show?'Passwort verbergen':'Passwort anzeigen')}
  $('#loginForm').onsubmit=async e=>{
   e.preventDefault();err('')

@@ -132,6 +132,35 @@ const server=createServer(async(req,res)=>{
   await page.waitForFunction(()=>document.querySelector('#result').textContent.includes('Punkte eingelesen'))
   await page.goto(url+'/entdecken.html#tour');await page.waitForURL('**/tour.html#tour')
   await page.goto(url+'/entdecken.html#faq');await page.waitForURL('**/#mehr')
+  await page.goto(url);await page.locator('#side').waitFor()
+  await page.evaluate(()=>{
+   const t=Date.UTC(2026,1,1,6)
+   setupReplay(Engine.metrics(Core.record('track',Array.from({length:121},(_,i)=>[53+i*.001,8+i*.0001,t+i*60000,null]),'Zeitachse','GPX')))
+  })
+  await page.waitForTimeout(700)
+  await page.locator('#seek').fill('500')
+  await page.locator('#followTime').click()
+  assert.equal(await page.locator('#followTime').getAttribute('aria-pressed'),'true')
+  assert.equal(await page.locator('#seek').evaluate(el=>el.parentElement.style.getPropertyValue('--p')),'0.5')
+  await page.locator('#foldTime').click()
+  assert(await page.locator('#timeBody').isHidden())
+  await page.locator('#foldTime').click()
+
+  const heights=await page.evaluate(async()=>{
+   const old=window.fetch,requests=[]
+   window.fetch=async (url,options)=>{
+    requests.push(JSON.parse(options.body))
+    return new Response(JSON.stringify([[17,'GLO-30']]))
+   }
+   try{return [await estimateHeights([[1,2,123,null],[1,3,456,0],[1,4,678,-1]],new AbortController().signal),requests]}
+   finally{window.fetch=old}
+  })
+  await page.route("**/api/v1/auth/me",r=>r.fulfill({status:401,body:"{}"}))
+  await page.evaluate(()=>openWebAccount())
+  await page.getByText("Als Gast analysieren").click()
+  assert.match(await page.locator("#cloudState").innerText(),/5 MiB/)
+  await page.locator("#close").click()
+  assert.deepEqual(heights,[[[1,2,123,17,'GLO-30'],[1,3,456,0],[1,4,678,-1]],[[[1,2]]]])
   assert.deepEqual(errors,[])
   console.log('PASS: mobile layout, globe (Chromium only), calendar, PNG, dark theme, JSON import, large merge, contention, atomic rollback, duplicate merge, encrypted backup + restore, persistence, terrain lab, redirects')
  }finally{await browser?.close();server.close()}
