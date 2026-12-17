@@ -1,5 +1,9 @@
 # Änderungen
 
+## Karte neu gestaltet · 17.12.2026
+
+Neue Kartenstile „Modern“ und „Nacht“ (OpenFreeMap, Vektor), Hybrid mit scharfer deutscher Beschriftung. 3D-Modus mit Gebäuden, Geländeüberhöhung, Neigung, Licht nach Sonnenstand und Himmel. Wege mit Leuchten, Richtungspfeilen, Start/Ziel, Färbung nach Tempo/Höhe/Zeit und Wiedergabe-Fortschritt. Heatmap mit Paletten, Radius, Intensität, Legende und 3D-Hexsäulen. Wetterkarte statt Browser-Dialog, folgt der Zeitachse; Tageswetter mit Stundenverlauf. Kartenstil-Seite in Tabs. Zeitachse startet eingeklappt. Braucht CSP-Freigabe für tiles.openfreemap.org (deploy/apply-csp-openfreemap.sh).
+
 ## Einfachere Sprache
 
 Die Geräteübersicht zeigt, ob das Konto Standorte empfangen darf. Eine eigene Rückfrage erklärt die Speicherung. Kürzere Hilfen zu Anmeldung, Speicher, Karte, Aufnahme, Import und Export.

@@ -78,49 +78,6 @@
  function after(){queued=false;moveInk();Scene3D.gc();mountScenes();if(!calm())for(const el of document.querySelectorAll('.numbers strong,.viz-kpis strong,.facts b'))if(!el.dataset.counted)io.observe(el)}
  new MutationObserver(()=>{if(!queued){queued=true;requestAnimationFrame(after)}}).observe(document.body,{childList:true,subtree:true})
 
- /* ---------- 3D-Karte ---------- */
- let demReady=false,compass=null,tilted=false
- function demProtocol(){
-  if(demReady)return;demReady=true
-  maplibregl.addProtocol('demterrain',params=>new Promise((ok,no)=>{
-   const im=new Image();im.crossOrigin='anonymous'
-   im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=256;c.getContext('2d').drawImage(im,0,0);c.toBlob(b=>b?b.arrayBuffer().then(data=>ok({data})):no(Error('Höhenkachel leer.')),'image/png')}
-   im.onerror=()=>no(Error('Höhendaten nicht verfügbar.'))
-   im.src='https://s3.amazonaws.com/elevation-tiles-prod/terrarium/'+params.url.slice(13)+'.png'
-  }))
- }
- const demSource={type:'raster-dem',tiles:['demterrain://{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:14,attribution:'<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen Terrain</a>'}
- function dark(){return root.dataset.theme==='dark'||(root.dataset.theme==='system'&&matchMedia('(prefers-color-scheme: dark)').matches)}
- async function setTilt(on){
-  await ready;tilted=on
-  const b=$('#tilt');b.setAttribute('aria-pressed',on)
-  const anim=!calm()
-  if(on){
-   map.dragRotate.enable();map.touchZoomRotate.enableRotation();map.touchPitch?.enable?.();map.keyboard.enable()
-   if(!compass){compass=new maplibregl.NavigationControl({showZoom:false,visualizePitch:true});map.addControl(compass,'top-right')}
-   if(cfg.online){
-    demProtocol()
-    if(!map.getSource('dem3d'))map.addSource('dem3d',{...demSource})
-    if(!map.getSource('dem3dh'))map.addSource('dem3dh',{...demSource,attribution:undefined})
-    if(!map.getLayer('hill3d'))map.addLayer({id:'hill3d',type:'hillshade',source:'dem3dh',paint:{'hillshade-exaggeration':.45,'hillshade-shadow-color':'#0b2014','hillshade-highlight-color':'#fff8e8','hillshade-accent-color':'#2f5a3b'}},'trk-halo')
-    try{map.setTerrain({source:'dem3d',exaggeration:1.35})}catch(e){console.warn(e)}
-   }else say('Die Karte ist geneigt. Für echtes Gelände wähle eine Online-Karte. Sie lädt Höhen von Amazon S3.')
-   try{map.setSky({'sky-color':dark()?'#0c1a24':'#9cc8e8','horizon-color':dark()?'#24413a':'#e8efe6','fog-color':dark()?'#0f1611':'#f6f1e6','sky-horizon-blend':.6,'horizon-fog-blend':.6,'fog-ground-blend':.4})}catch{}
-   map.easeTo({pitch:62,bearing:map.getBearing()||-18,duration:anim?1600:0,easing:t=>1-Math.pow(1-t,3)})
-  }else{
-   try{map.setTerrain(null)}catch{}
-   if(map.getLayer('hill3d'))map.removeLayer('hill3d')
-   for(const s of ['dem3d','dem3dh'])if(map.getSource(s))map.removeSource(s)
-   if(compass){map.removeControl(compass);compass=null}
-   map.easeTo({pitch:0,bearing:0,duration:anim?900:0})
-   map.dragRotate.disable();map.touchZoomRotate.disableRotation()
-  }
- }
- $('#tilt').onclick=()=>setTilt(!tilted)
- // Basiskarte neu → Gelände-Ebenen bleiben erhalten; nur bei „Nur lokale Spuren“ Gelände abschalten.
- const origBase=mapBase
- mapBase=function(){origBase();if(tilted)ready.then(()=>{if(!cfg.online&&map.getTerrain?.())setTilt(true).then(()=>{try{map.setTerrain(null)}catch{};if(map.getLayer('hill3d'))map.removeLayer('hill3d')});else if(cfg.online&&!map.getSource('dem3d'))setTilt(true)})}
-
  /* ---------- Attribution auf Mobilgeräten einklappen ---------- */
  ready.then(()=>setTimeout(()=>{const c=$('#map .maplibregl-ctrl-attrib.maplibregl-compact-show');if(c&&matchMedia('(max-width:840px)').matches)c.classList.remove('maplibregl-compact-show')},4000))
 

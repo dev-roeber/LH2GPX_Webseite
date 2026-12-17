@@ -1,65 +1,8 @@
-'use strict'
-const eox='https://tiles.maps.eox.at/wmts/1.0.0/',credits='© <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless by EOX IT Services GmbH</a> (modified Copernicus Sentinel data 2016) · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>'
-function mapBase(){
- ready.then(()=>{
-  const st=map.getStyle()
-  for(const l of st.layers)if(l.id.startsWith('base-'))map.removeLayer(l.id)
-  for(const id of Object.keys(st.sources))if(id.startsWith('base-'))map.removeSource(id)
-  tileFail=false
-  const raster=(id,url,o)=>{map.addSource('base-'+id,{type:'raster',tiles:[url],tileSize:256,...o});map.addLayer({id:'base-'+id,type:'raster',source:'base-'+id,paint:{'raster-fade-duration':150}},'heat')}
-  const image=(id,url,b)=>{map.addSource('base-'+id,{type:'image',url,coordinates:[[b[0][1],b[1][0]],[b[1][1],b[1][0]],[b[1][1],b[0][0]],[b[0][1],b[0][0]]]});map.addLayer({id:'base-'+id,type:'raster',source:'base-'+id,paint:{'raster-fade-duration':0}},'heat')}
-  if(cfg.online){
-   if(cfg.layer==='topo')raster('topo','https://tile.opentopomap.org/{z}/{x}/{y}.png',{maxzoom:17,attribution:'© OpenStreetMap contributors, SRTM · <a href="https://opentopomap.org" target="_blank" rel="noopener">OpenTopoMap</a> (CC BY-SA)'})
-   else if(['sat','hybrid'].includes(cfg.layer)){
-    raster('sat',eox+'s2cloudless_3857/default/g/{z}/{y}/{x}.jpg',{maxzoom:13,attribution:credits})
-    if(cfg.layer==='hybrid')raster('overlay',eox+'overlay_bright_3857/default/g/{z}/{y}/{x}.png',{maxzoom:13,attribution:'Data © OpenStreetMap contributors, Rendering © EOX and MapServer'})
-   }else raster('osm','https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxzoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'})
-  }else if(!records.length&&!draft)image('sample','sample.webp',[[47.4,11],[47.476,11.133]])
-  else{const area=cfg.areas.find(a=>a.id===cfg.area);if(area?.img)image('area',area.img,area.bounds)}
-  if(cfg.online&&cfg.lines){map.addSource('base-lines',DEM.contours());map.addLayer({id:'base-lines',type:'raster',source:'base-lines'},'heat')}
- })
-}
-const TRACK='<path d="M8 50C20 44 22 30 34 30s18 14 30 10 16-22 26-26" fill="none" stroke="#ff7a3d" stroke-width="3.2" stroke-linecap="round"/><circle cx="8" cy="50" r="3.4" fill="#fff" stroke="#ff7a3d" stroke-width="2"/><circle cx="90" cy="14" r="3.4" fill="#ff7a3d"/>'
-const PREVIEW={
- local:'<rect width="96" height="64" fill="#10211a"/><path d="M0 16H96M0 32H96M0 48H96M24 0V64M48 0V64M72 0V64" stroke="#ffffff10"/><path d="M8 50C20 44 22 30 34 30s18 14 30 10 16-22 26-26" fill="none" stroke="#6fd08f" stroke-width="7" opacity=".25" stroke-linecap="round"/><path d="M8 50C20 44 22 30 34 30s18 14 30 10 16-22 26-26" fill="none" stroke="#8fe0a8" stroke-width="3" stroke-linecap="round"/>',
- osm:'<rect width="96" height="64" fill="#f2efe9"/><path d="M60 0h36v26C80 30 66 20 60 0Z" fill="#cde8b8"/><path d="M0 52c18-6 30 4 46-2v14H0Z" fill="#aad3df"/><path d="M-4 20 100 34M30 -4 44 70" stroke="#fff" stroke-width="5"/><path d="M-4 20 100 34" stroke="#f7d27a" stroke-width="3"/><path d="M70 -4 58 70" stroke="#fff" stroke-width="3"/>'+TRACK,
- sat:'<rect width="96" height="64" fill="#3a4a2c"/><path d="M0 0h40l-8 26H0Z" fill="#556b35"/><path d="M44 0h52v20L56 30Z" fill="#7a7a4a"/><path d="M0 30l34-2 10 36H0Z" fill="#2c3d24"/><path d="M50 36l46-10v38H58Z" fill="#6b5a3a"/><path d="M0 47c20-5 40 7 60 0s28-6 36-4" stroke="#24423f" stroke-width="5" fill="none"/>'+TRACK,
- hybrid:'<rect width="96" height="64" fill="#3a4a2c"/><path d="M0 0h40l-8 26H0Z" fill="#556b35"/><path d="M44 0h52v20L56 30Z" fill="#7a7a4a"/><path d="M50 36l46-10v38H58Z" fill="#6b5a3a"/><path d="M-4 20 100 34M30 -4 44 70" stroke="#ffffffcc" stroke-width="2"/><rect x="58" y="44" width="26" height="5" rx="2" fill="#fff"/><rect x="10" y="6" width="18" height="4" rx="2" fill="#ffffffd0"/>'+TRACK,
- topo:'<rect width="96" height="64" fill="#f4f1e4"/><path d="M48 0h48v40C80 36 60 20 48 0Z" fill="#d6e7c3"/><g fill="none" stroke="#c49a6c" stroke-width="1"><ellipse cx="66" cy="26" rx="34" ry="22"/><ellipse cx="66" cy="26" rx="25" ry="15"/><ellipse cx="66" cy="26" rx="16" ry="9"/><ellipse cx="66" cy="26" rx="7" ry="4"/><path d="M0 40c14-4 24 8 40 4"/></g>'+TRACK
-}
-const BASES=[['local','Nur lokale Spuren','Ohne Kartenanbieter · offline'],['osm','Straßenkarte','OpenStreetMap'],['sat','Satellit','Sentinel-2 · EOX'],['hybrid','Hybrid','Satellit mit Beschriftung'],['topo','Topografie','OpenTopoMap · Höhenlinien']]
-function styles(){
- const cur=cfg.online?(cfg.layer||'osm'):'local'
- const card=([k,t,d])=>'<button class="style-card" role="radio" data-base="'+k+'" aria-checked="'+(cur===k)+'"><svg viewBox="0 0 96 64" aria-hidden="true" preserveAspectRatio="xMidYMid slice">'+PREVIEW[k]+'</svg><span class="style-meta"><b>'+t+'</b><small>'+d+'</small></span><span class="style-tick" aria-hidden="true">'+icon('check')+'</span></button>'
- const dens=['Punkten','Dauer','Wegen']
- show('Kartenstil','<div class="style-grid" role="radiogroup" aria-label="Hintergrundkarte">'+BASES.map(card).join('')+'</div>'+
-  '<div class="settings-list"><label class="switch"><span><b>Höhenlinien</b><small>Automatisch ab Zoom 7 · nur mit Online-Karte</small></span><input type="checkbox" role="switch" data-config="lines" '+(cfg.lines?'checked':'')+(cfg.online?'':' disabled')+'></label>'+
-  '<label class="switch"><span><b>Wetter in 3D-Ansichten</b><small>Wetter unterwegs. Open-Meteo erhält den Ort auf etwa 1 km gerundet.</small></span><input type="checkbox" role="switch" data-config="weather3d" '+(cfg.weather3d!==false?'checked':'')+'></label>'+'<label class="switch"><span><b>Echtes Gelände in 3D-Ansichten</b><small>Reliefs und Streckenlabor laden Höhenkacheln (Amazon S3)</small></span><input type="checkbox" role="switch" data-config="realTerrain" '+(cfg.realTerrain!==false?'checked':'')+'></label>'+'<div class="setting"><span><b>Heatmap gewichten nach</b></span><div class="seg-group" role="radiogroup">'+dens.map(v=>'<button class="seg" role="radio" data-density="'+v+'" aria-checked="'+((cfg.density||'Punkten')===v)+'">'+v+'</button>').join('')+'</div></div></div>'+
-  '<h3 class="sub">Offline-Gebiete</h3><div class="stack">'+cfg.areas.map((a,i)=>'<div class="row"><button class="grow" data-area="'+i+'">'+esc(a.name)+'</button><button data-rm="'+i+'" class="icon" aria-label="Gebiet entfernen">'+icon('close')+'</button></div>').join('')+'<button id="area">'+icon('plus')+'Sichtbaren Ausschnitt sichern</button></div>'+
-  '<small class="privacy">'+icon('lock')+'<span>Bei Online-Karten sieht der Anbieter (OSM, EOX oder OpenTopoMap) den Kartenausschnitt und deine IP-Adresse. Für Höhenlinien und 3D lädt die Karte Daten von Amazon S3. „Nur lokale Spuren“ kommt ohne diese Dienste aus.</span></small>')
- const pick=async k=>{if(k==='local'){cfg.online=false;cfg.lines=false}else{cfg.online=true;cfg.layer=k}cfg.area=undefined;await save();for(const b of all('[data-base]'))b.setAttribute('aria-checked',b.dataset.base===k);const ln=$('[data-config="lines"]');if(ln){ln.disabled=!cfg.online;ln.checked=!!cfg.lines}mapBase()}
- for(const el of all('[data-base]'))el.onclick=()=>pick(el.dataset.base)
- for(const el of all('[data-density]'))el.onclick=async()=>{cfg.density=el.dataset.density;for(const b of all('[data-density]'))b.setAttribute('aria-checked',b===el);await save();mapBase();cluster()}
- for(const el of all('[data-config]'))el.onchange=async()=>{const k=el.dataset.config;cfg[k]=el.checked;syncLocal();await save();if(k==='lines')mapBase();else{for(const c of [...Scene3D.live])c.dispose();render()}}
- for(const el of all('[data-area]'))el.onclick=async()=>{const a=cfg.areas[+el.dataset.area];cfg.online=false;cfg.area=a.id;await save();close();mapBase();map.fitBounds([[a.bounds[0][1],a.bounds[0][0]],[a.bounds[1][1],a.bounds[1][0]]])}
- for(const el of all('[data-rm]'))el.onclick=async()=>{cfg.areas.splice(+el.dataset.rm,1);await save();styles()}
- $('#area').onclick=areaForm
-}
-$('#style').onclick=styles
 let revisionMap=0,origin=0,replay,heatRows=[],visitIndex=null
 const nearMap=p=>[p[0],origin+Engine.wrap(p[1]-origin)]
 const pinMarkers=[]
 function clearPins(){for(const m of pinMarkers)m.remove();pinMarkers.length=0}
 const padded=(b,f)=>{const dx=(b.getEast()-b.getWest())*f,dy=(b.getNorth()-b.getSouth())*f;return new maplibregl.LngLatBounds([b.getWest()-dx,b.getSouth()-dy],[b.getEast()+dx,b.getNorth()+dy])}
-function paintTracks(){
- const sel=['==',['get','sel'],1],col=/^#[0-9a-f]{3,8}$/i.test(cfg.trackColor||'')?cfg.trackColor:'#4379a3'
- for(const id of ['trk','trk-dash']){
-  map.setPaintProperty(id,'line-color',['case',sel,'#0c6341',col])
-  map.setPaintProperty(id,'line-width',['case',sel,5,3])
-  map.setPaintProperty(id,'line-opacity',heat?.2:['case',sel,1,.7])
- }
- map.setPaintProperty('trk-halo','line-opacity',heat?.2:1)
-}
 function heatData(){
  const raw=[];let peak=1
  for(const {pts,step} of heatRows){
@@ -204,7 +147,6 @@ new ResizeObserver(()=>{
  if(replay&&!$('#player').hidden&&!$('#timeBody').hidden)profile($('#elevation'),replay.pts,series)
 }).observe($('#elevation'))
 function setupReplay(r){
- if($('#timeBody').hidden)foldTime.click()
  followTime.setAttribute('aria-pressed','false')
  replay=r;series=Engine.timeline(r.pts)
  $('#player').hidden=false;$('#track').textContent=label(r)+(r.start!=null?' · '+span(r).replace(/ \S+$/,''):'')
