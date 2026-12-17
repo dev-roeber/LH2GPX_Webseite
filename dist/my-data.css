@@ -109,3 +109,4 @@
 .seg-live[aria-pressed=true] i,.seg-live:hover i{animation:md-live 1.6s ease-out infinite}
 @keyframes md-live{to{box-shadow:0 0 0 8px #e5484d00}}
 .md-space{grid-template-columns:minmax(0,1fr)}
+.to-cloud{margin:14px 0;padding:14px;border-radius:14px;background:var(--accent-soft);animation:md-in .4s ease-out}.to-cloud p{margin:0 0 10px}.to-cloud button{width:100%}@keyframes md-in{from{opacity:0;transform:translateY(6px)}}

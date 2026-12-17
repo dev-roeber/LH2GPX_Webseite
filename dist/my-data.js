@@ -409,5 +409,12 @@ const MyData=(()=>{
   $('#mdHistory').onclick=history
   storage()
  }
- return {view,bind,tracker,logout:()=>auth('logout')}
+ async function cloudReady(){
+  try{
+   const h={headers:{'X-Web1':'1','Tus-Resumable':'1.0.0'},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(5000)}
+   const [me,up]=await Promise.all([fetch('/api/v1/auth/me',h),fetch('/api/v1/uploads',{...h,method:'OPTIONS'})])
+   return me.ok&&up.ok
+  }catch{return false}
+ }
+ return {view,bind,tracker,cloud,cloudReady,logout:()=>auth('logout')}
 })()
