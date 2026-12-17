@@ -71,3 +71,6 @@ Einklappbare Steuerung, Marker verfolgen, Distanzbalken bei fehlenden Höhen und
 ## Tracker und Speicher · in Entwicklung
 
 Konto-Stream statt voreingestellter JSON-Datei. Gesonderte Empfangsfreigabe. Speicherübersicht mit Serverkontingent, Geräteplätzen, Browserdetails und Aktualisierung.
+
+## Webkonto-Importe
+Vorschau vor dem Speichern, Export und Löschung im Webkonto. Speicherbedarf wird nach dem Speichern korrigiert. Migration 012 erforderlich.

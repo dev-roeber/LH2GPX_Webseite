@@ -1,0 +1,23 @@
+{
+ admin off
+ auto_https off
+}
+http://127.0.0.1:18762 {
+ bind 127.0.0.1
+ header {
+  X-Content-Type-Options nosniff
+  Referrer-Policy no-referrer
+  Cache-Control no-store
+  Content-Security-Policy "default-src 'self'; connect-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'"
+ }
+ @checks path /api/v1/health /api/v1/ready
+ handle @checks {
+  reverse_proxy 127.0.0.1:18761
+ }
+ @private path /api/* /auth/*
+ handle @private {
+  respond 403
+ }
+ root * /srv
+ file_server
+}

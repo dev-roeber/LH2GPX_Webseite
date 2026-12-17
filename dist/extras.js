@@ -105,7 +105,16 @@ function extraSettings(){
   $('#geoExport').onclick=()=>geoExport('geojson')
   $('#kmlExport').onclick=()=>geoExport('kml')
  }
- $('#guide').onclick=()=>show('Erste Schritte','<div class="stack"><p><b>1. Importieren:</b> Google Timeline, ZIP oder GPX auswählen und Vorschau prüfen.</p><p><b>2. Entdecken:</b> Karte, Höhenprofil, 3D-Globus und Statistik öffnen.</p><p><b>3. Sichern:</b> Privatzonen prüfen und GPX oder verschlüsselte Sicherung erstellen.</p></div>')
+ $('#guide').onclick=()=>show('Hilfe · einfach erklärt','<div class="stack"><p><b>1. Importieren:</b> Datei auswählen, kurz prüfen, übernehmen. Fertig.</p><p><b>2. Entdecken:</b> Deine Wege auf der Karte, als Höhenprofil, auf dem 3D-Globus und in der Statistik ansehen.</p><p><b>3. Sichern:</b> Privatzonen festlegen und eine Sicherung erstellen.</p>'+
+   '<h3>Kurz erklärt</h3><dl class="glossary">'+[
+    ['Google-Zeitachse','Der Standortverlauf, den Google auf deinem Handy aufzeichnet. Du exportierst ihn in der Google-Maps-App oder über Google Takeout.'],
+    ['GPX','Ein übliches Dateiformat für Wege. Fast jede Wander-, Rad- oder Sportuhr-App kann es lesen und schreiben.'],
+    ['Auf diesem Gerät','Importe liegen nur in diesem Browser. Niemand sonst sieht sie. Löschst du die Websitedaten, sind sie weg.'],
+    ['Webkonto','Dein Online-Speicher bei LH2GPX. Nur was du ausdrücklich hochlädst, liegt dort. Dafür ist es auf allen Geräten da.'],
+    ['Sicherung','Eine verschlüsselte Datei mit deiner ganzen Sammlung. Bewahre sie gut auf, damit du alles wiederherstellen kannst.'],
+    ['Privatzone','Ein Kreis um einen privaten Ort. Wege darin werden beim Teilen und Exportieren ausgeblendet.'],
+    ['Tracker','Die LH2GPX-App auf deinem iPhone. Einmal gekoppelt, schickt sie deine Position live in dein Webkonto.']
+   ].map(([t,d])=>'<dt>'+t+'</dt><dd>'+d+'</dd>').join('')+'</dl></div>')
 }
 function visualStats(ds){
  const root=$('#statistik');if(!root||!ds.length)return
