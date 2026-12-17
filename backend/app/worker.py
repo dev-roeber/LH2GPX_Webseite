@@ -26,7 +26,7 @@ def reason(error):
     return "internal"
 
 
-def process(db):
+def process(db, side=None):
     with db.transaction():
         claim = db.execute("SELECT * FROM web1.claim()").fetchone()
     if not claim:
@@ -49,6 +49,10 @@ def process(db):
                 for seq, (stamp, lon, lat, alt, segment) in enumerate(parse(tmp,2**30,extras=extras)):
                     if seq>=4000000:
                         raise Rejected("too_many")
+                    if side is not None and seq and seq%100000==0:
+                        # Progress for the user, committed outside the long import transaction.
+                        side.execute("SELECT set_config('web1.user_id',%s,false)",(str(uid),))
+                        side.execute("UPDATE web1.imports SET total=%s,touched=now() WHERE id=%s AND state='running'",(seq,job))
                     cp.write_row((seq,stamp,lon,lat,alt,segment,*sample(lat,lon,alt)))
             result = db.execute("""INSERT INTO web1.preview
               SELECT %s,%s,seq,stamp,ST_Point(lon,lat,4326),segment,alt,estimate,source FROM stage ORDER BY seq
@@ -82,14 +86,16 @@ def process(db):
 if __name__ == "__main__":
     with psycopg.connect(host=os.environ["WEB1_HOST"], dbname="web1",user="web1_api",
                          password=Path(os.environ["WEB1_PASSWORD"]).read_text().strip(),
-                         autocommit=True) as db:
+                         autocommit=True) as db, psycopg.connect(host=os.environ["WEB1_HOST"], dbname="web1",
+                         user="web1_api",password=Path(os.environ["WEB1_PASSWORD"]).read_text().strip(),
+                         autocommit=True) as side:
         next_cleanup = 0
         while True:
             if time.monotonic() >= next_cleanup:
                 db.execute("SELECT web1.expire_uploads()")
                 next_cleanup = time.monotonic()+60
             signal.alarm(540)
-            active = process(db)
+            active = process(db, side)
             signal.alarm(0)
             if not active:
                 time.sleep(3)

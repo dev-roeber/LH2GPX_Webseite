@@ -374,11 +374,11 @@ const MyData=(()=>{
       if(info.state==='done')break
       // Direct upload: save right after the server check, no extra confirmation.
       state.textContent='Geprüft: '+found(info)+'. Wird gespeichert …'
-      const save=async()=>{stop.hidden=go.disabled=true;try{await call('imports/'+job+'/commit','POST');job=null;stop.hidden=true;state.textContent='✓ Gespeichert: '+found(info)+'. Die Daten liegen jetzt in deinem Webkonto.';refreshSpace();Cloud.clear();reload()}catch(e){state.textContent=e.message;go.textContent='Erneut speichern';go.disabled=false;go.onclick=save}}
+      const save=async()=>{stop.hidden=go.disabled=true;try{const res=await (await call('imports/'+job+'/commit','POST')).json();job=null;stop.hidden=true;state.textContent='✓ Gespeichert: '+found({...info,points:res.points??info.points,events:res.events??info.events})+(res.duplicates?'. '+num(res.duplicates)+' bereits vorhandene Einträge übersprungen':'')+'. Die Daten liegen jetzt in deinem Webkonto.';refreshSpace();Cloud.clear();reload()}catch(e){state.textContent=e.message;go.textContent='Erneut speichern';go.disabled=false;go.onclick=save}}
       await save()
       return
      }
-     state.textContent='Datei wird geprüft …';await new Promise(resolve=>setTimeout(resolve,2500))
+     state.textContent='Datei wird geprüft …'+(info.points?' '+num(info.points)+' Punkte gelesen':'');await new Promise(resolve=>setTimeout(resolve,2500))
     }
     job=null;stop.hidden=true;state.textContent='✓ Gespeichert.';refreshSpace()
    }catch(e){if(!stopped)state.textContent=e.message}

@@ -110,19 +110,27 @@ def upload_routes(connect, account, guard):
             size, _, state, total = await lookup(db,job,True)
             if state != "preview":
                 raise HTTPException(409)
-            events = (await (await db.execute("SELECT events FROM web1.imports WHERE id=%s",(job,))).fetchone())[0]
-            delta = (total+events)*256-size
-            if delta>0 and not (await (await db.execute("SELECT web1.reserve(%s)",(delta,))).fetchone())[0]:
-                raise HTTPException(413)
-            await db.execute("SET LOCAL statement_timeout='120s'")
+            await db.execute("SET LOCAL statement_timeout='300s'")
             await db.execute("INSERT INTO web1.tracks VALUES(%s,%s)", (uid,job))
             await db.execute("INSERT INTO web1.segments SELECT DISTINCT user_id,id,segment FROM web1.preview WHERE id=%s", (job,))
-            await db.execute("""INSERT INTO web1.points
-                SELECT user_id,id,segment,seq,recorded_at,position,altitude,estimate,dem_source FROM web1.preview WHERE id=%s""",(job,))
-            await db.execute("""INSERT INTO web1.events(user_id,track_id,seq,kind,started,ended,position,finish,name,mode,metres)
-                SELECT user_id,id,seq,kind,started,ended,position,finish,name,mode,metres FROM web1.preview_events WHERE id=%s""",(job,))
+            # Account-wide deduplication: skip points and stays/activities that are already stored.
+            points = (await db.execute("""INSERT INTO web1.points
+                SELECT v.user_id,v.id,v.segment,v.seq,v.recorded_at,v.position,v.altitude,v.estimate,v.dem_source
+                FROM web1.preview v WHERE v.id=%s AND NOT EXISTS(SELECT FROM web1.points p
+                 WHERE p.user_id=v.user_id AND p.recorded_at=v.recorded_at AND p.position ~= v.position)""",(job,))).rowcount
+            events = (await db.execute("""INSERT INTO web1.events(user_id,track_id,seq,kind,started,ended,position,finish,name,mode,metres)
+                SELECT v.user_id,v.id,v.seq,v.kind,v.started,v.ended,v.position,v.finish,v.name,v.mode,v.metres
+                FROM web1.preview_events v WHERE v.id=%s AND NOT EXISTS(SELECT FROM web1.events e
+                 WHERE e.user_id=v.user_id AND e.kind=v.kind AND e.started IS NOT DISTINCT FROM v.started
+                 AND e.ended IS NOT DISTINCT FROM v.ended AND e.position ~= v.position)""",(job,))).rowcount
+            old_events = (await (await db.execute("SELECT events FROM web1.imports WHERE id=%s",(job,))).fetchone())[0]
+            duplicates = total+old_events-points-events
+            delta = (points+events)*256-size
+            if delta>0 and not (await (await db.execute("SELECT web1.reserve(%s)",(delta,))).fetchone())[0]:
+                raise HTTPException(413)
+            await db.execute("UPDATE web1.imports SET total=%s,events=%s WHERE id=%s",(points,events,job))
             await db.execute("DELETE FROM web1.preview WHERE id=%s",(job,))
             await db.execute("DELETE FROM web1.preview_events WHERE id=%s",(job,))
             await db.execute("SELECT web1.settle_import(%s)",(job,))
-        return {"track":job}
+        return {"track":job,"points":points,"events":events,"duplicates":duplicates}
     return router
