@@ -1,5 +1,13 @@
 # LH2GPX_Webseite
 
+## Mehr → Meine Daten
+
+Die Übersicht zählt lokale Einträge, GPS-Punkte, aktive Tage und Quellen. Tippe auf eine Kategorie oder suche nach Name, Datum (JJJJ-MM-TT) und Quelle. Die Trefferliste lädt jeweils 25 Einträge. Mehrtägige Tracks werden für Tageswerte aufgeteilt. Aufenthalte und Aktivitäten zählen zum Starttag.
+
+GPX und CSV verwenden wahlweise die gesamte Sammlung oder den Kartenzeitraum. Für die Wiederherstellung dient die verschlüsselte Sicherung. Der angezeigte Browserspeicher ist eine Schätzung für diese Website. Speicherschutz ersetzt kein Backup.
+
+Tracker koppeln ruft erst beim Öffnen die Geräteübersicht ab. Die öffentliche Geräte-API und die native Kopplung sind noch nicht freigegeben. Bei verfügbarer Webkonto-Sitzung verwenden wir einen einmaligen QR- oder Textcode für höchstens zwei Minuten. Das Gerät muss im Browser bestätigt werden. Tracking bleibt aus. Keine automatische Übertragung lokaler Daten.
+
 [Plan für fehlende Standort-Höhen](docs/ELEVATION.md)
 Eigenständige statische Browser-App für Standortverläufe. Keine KI, keine Upload-API. Anmeldung optional: Sie schaltet nur Funktionen frei, Standortdaten bleiben im Browser. LH2GPX Web ist ein eigenständiges Produkt. Navigation: Karte, Tage, Statistik, 3D (3D-Streckenlabor, `tour.html`) und Mehr.
 

@@ -1,5 +1,9 @@
 # Änderungen
 
+## Meine Daten · 17.12.2026
+
+Neue Sammlungsübersicht mit Filtern, Importverlauf, Speicherstatus, Exportauswahl und separatem Löschbereich. Kopplungsdialog inkl. Einmalcode und Ablaufanzeige implementiert. Geräte-API öffentlich noch gesperrt. Browser-Test mit simuliertem Code, keine native Abnahme.
+
 ## Karten-Zeitachse · in Entwicklung
 
 Einklappbare Steuerung, Marker verfolgen, Distanzbalken bei fehlenden Höhen und korrigierter Fortschritt. Explizite Höhenergänzung vorbereitet, öffentliche API noch nicht verfügbar.
