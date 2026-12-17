@@ -1,6 +1,15 @@
 # Änderungen
 
-## 0.6.0-beta.1 (Entwurf, nicht live)
+## 0.6.0-beta.2 (Entwurf, nicht live)
+- 3D-Relief auf iPhone repariert: Shader ohne undefiniertes GLSL-Verhalten (schwarze Fläche auf Apple-GPUs), eigene Vertex-Arrays, Aufräumen entfernter Szenen, Kontextverlust abgefangen, höchstens vier aktive WebGL-Kontexte.
+- Neues Diorama: schwebender Geländeblock mit Erdschichten, Bodenschatten, Höhenlinien und Raster, leuchtende Spur mit Lichthof, Lichtsäulen an Start und Ziel, Schwebeteilchen, Kamera-Einflug, per Ziehen drehbar.
+- Zeitraum-Auswahl für Karte und Liste: 7/30/90 Tage, 1 Jahr, Alle, eigener Zeitraum mit Von/Bis und Jahresauswahl; Auswahl bleibt gespeichert.
+- Liste: deutsche Bezeichnungen für Aktivitäten und Orte (Zu Fuß, Auto, Zuhause, Aufenthalt …), passende Symbole, Zeitspannen statt Startzeit, Tagesköpfe, Aufenthaltsdauer, Zeitachsenpfade unter 20 m ausgeblendet (auf der Karte sichtbar). Tage-Liste mit Routen-Silhouette.
+- Zeiten standardmäßig in Gerätezeit (einmalige Umstellung bestehender Einstellungen; UTC bleibt unter „Mehr“ wählbar).
+- Kartenstil-Sheet: Vorschaukarten mit aktivem Haken, Schalter für Höhenlinien (offline gesperrt), Heatmap-Gewichtung als Segmente, Datenschutzhinweis gebündelt.
+- Eigene Checkboxen und Schalter, ruhiger Fokusrahmen (Sheet fokussiert sich selbst statt des Schließen-Knopfs), Tab-Leiste verdeckt den letzten Listeneintrag nicht mehr.
+
+## 0.6.0-beta.1 (seit 17.12.2026 live)
 - Komplettes Redesign nach dem Designsystem „Gelände“ aus LH2GPX 2.0 (iOS): neue Farb-/Typo-Tokens für Hell und Dunkel, deckende Kartenbedienung, Glas-Navigation (mobil schwebende Tab-Leiste), Konto-, Theme- und Sichtschutz-Knöpfe im Kopf.
 - 3D: WebGL-Reliefs der eigenen Strecken (Einstieg, Seitenleiste, Tagesansicht, Wrapped) mit animierter Streckenspur; echte 3D-Karte mit Neigung, Drehung, Gelände (Terrarium/AWS) und Schummerung per „3D“-Schalter; bisheriger Globus heißt „Globus“.
 - Bewegung: Seitenwechsel per View Transitions, Zahlen zählen hoch, gestaffelte Listen und Diagramme, Licht auf Karten. Reduzierte Bewegung und die Einstellung „Kartenanimationen“ schalten alles ab.

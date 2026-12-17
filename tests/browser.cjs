@@ -86,10 +86,16 @@ const server=createServer(async(req,res)=>{
   await page.waitForFunction(()=>records.length===1)
   // Offline contour guard: lines checkbox must not load S3 contours while offline.
   await page.locator('#style').click()
-  await page.locator('[data-config="lines"]').click()
+  assert.equal(await page.locator('[data-config="lines"]').isDisabled(),true)
   assert.equal(await page.locator('[data-config="lines"]').isChecked(),false)
+  assert.equal(await page.locator('.style-card[aria-checked=true]').getAttribute('data-base'),'local')
   assert.equal(await page.evaluate(()=>Boolean(cfg.lines)||Boolean(map.getSource('base-lines'))),false)
   await page.locator('#close').click()
+  // Deutsche Bezeichnungen und Zeitraum-Auswahl
+  assert.deepEqual(await page.evaluate(()=>[label({kind:'activity',name:'in passenger vehicle',mode:'in passenger vehicle'}),label({kind:'activity',name:'WALKING',mode:'WALKING'}),label({kind:'visit',name:'Unknown'}),label({kind:'visit',name:'Home'})]),['Auto','Zu Fuß','Aufenthalt','Zuhause'])
+  await page.locator('#side [data-range="all"]').click()
+  await page.waitForFunction(()=>cfg.range==='all'&&document.querySelector('#side [data-range="all"]')?.getAttribute('aria-pressed')==='true')
+  await page.locator('#rangeCustom').click();await page.locator('#rgFrom').waitFor();await page.locator('#rgAll').click()
   // Manual photo (without GPS match) must open cleanly without TypeError.
   await page.locator('nav a[href="#tage"]').click()
   const png1x1=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64')

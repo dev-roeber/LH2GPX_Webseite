@@ -49,7 +49,7 @@
   for(const c of document.querySelectorAll('canvas[data-scene]')){
    if(mounted.has(c))continue
    const r=routeFor(c);mounted.set(c,true)
-   const name=c.closest('.relief-card')?.querySelector('[data-scene-name]');if(name&&r)name.textContent=r.name||''
+   const name=c.closest('.relief-card')?.querySelector('[data-scene-name]');if(name&&r)name.textContent=label(r)+(r.m?' · '+dist(r.m):'')
    if(!r){c.closest('.relief-card')?.remove();continue}
    try{Scene3D.mount(c,r.pts)}catch(e){console.warn(e)}
   }
@@ -73,7 +73,7 @@
 
  /* ---------- Nach jedem Rendern ---------- */
  let queued=false
- function after(){queued=false;moveInk();mountScenes();if(!calm())for(const el of document.querySelectorAll('.numbers strong,.viz-kpis strong,.facts b'))if(!el.dataset.counted)io.observe(el)}
+ function after(){queued=false;moveInk();Scene3D.gc();mountScenes();if(!calm())for(const el of document.querySelectorAll('.numbers strong,.viz-kpis strong,.facts b'))if(!el.dataset.counted)io.observe(el)}
  new MutationObserver(()=>{if(!queued){queued=true;requestAnimationFrame(after)}}).observe(document.body,{childList:true,subtree:true})
 
  /* ---------- 3D-Karte ---------- */

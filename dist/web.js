@@ -1,17 +1,17 @@
 'use strict'
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],C=Core,esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
-const paths={map:'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17',calendar:'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M8 15h2m4 0h2',chart:'M3 21v-8h4v8zM10 21V8h4v13zM17 21V3h4v18Z',more:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM7 12h.6m4 0h.6m4 0h.6',layers:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3',plus:'M4 12h16M12 4v16',heat:'M12 22c-9 0-11-8-5-14l1 5Q15 8 12 2c13 10 9 20 0 20z',fit:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',target:'M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM12 1v5m0 12h0v5M1 12h5m12 0h5',play:'M6 3v18l15-9Z',pause:'M7 4v16m10-16v16',close:'M5 5l14 14M5 19 19 5',cube:'M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5M12 12v10',route:'M8 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM8 5h9a4 4 0 0 1 0 8H7a3 3 0 0 0 0 6h9M22 19a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',record:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',mountain:'M2 20 9 7l4 6 3-4 6 11ZM7.5 11l1.5 1.5L11 10',globe:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',sun:'M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',moon:'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z',auto:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 3v18',spark:'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z',user:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21c1-4 4.5-6 8-6s7 2 8 6'}
+const paths={map:'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17',calendar:'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M8 15h2m4 0h2',chart:'M3 21v-8h4v8zM10 21V8h4v13zM17 21V3h4v18Z',more:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM7 12h.6m4 0h.6m4 0h.6',layers:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3',plus:'M4 12h16M12 4v16',heat:'M12 22c-9 0-11-8-5-14l1 5Q15 8 12 2c13 10 9 20 0 20z',fit:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',target:'M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM12 1v5m0 12h0v5M1 12h5m12 0h5',play:'M6 3v18l15-9Z',pause:'M7 4v16m10-16v16',close:'M5 5l14 14M5 19 19 5',cube:'M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5M12 12v10',route:'M8 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM8 5h9a4 4 0 0 1 0 8H7a3 3 0 0 0 0 6h9M22 19a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',record:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',mountain:'M2 20 9 7l4 6 3-4 6 11ZM7.5 11l1.5 1.5L11 10',globe:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',sun:'M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',moon:'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z',auto:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 3v18',spark:'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z',user:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21c1-4 4.5-6 8-6s7 2 8 6',walk:'M13 4.5a1.5 1.5 0 1 0 0-.01M10 21l2-6 3 3v3M9 11l3-3 3 3 3 1M12 8l-1 5',bike:'M9 17a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM23 17a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM5 17l4-8h6l4 8M9 9 7 5H5m10 4-3 8',car:'M3 17v-5l2-5h14l2 5v5zM3 12h18M7 17v2m10-2v2M7 14.5h1m8 0h1',train:'M6 3h12v13H6zM6 10h12M9 20l-2 2m8-2 2 2M9 13.5h.5m5 0h.5',bus:'M4 4h16v13H4zM4 11h16M7 17v3m10-3v3M7 14h1m8 0h1',plane:'M2 13l20-8-6 16-3-7zM13 14l9-9',boat:'M3 16l2 4h14l2-4zM12 4v12M12 4l6 9h-6',pin:'M12 22s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12ZM14.5 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Z',home:'M3 11l9-7 9 7v10H3zM9 21v-6h6v6',check:'M5 12.5l4.5 4.5L19 7.5',clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 7v5l3 2'}
 const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>'
 all('[data-icon]').forEach(b=>b.insertAdjacentHTML('afterbegin',icon(b.dataset.icon)))
 const modal=$('#modal'),body=$('#body'),close=()=>modal.close()
 modal.addEventListener('close',()=>{body.innerHTML=''})
 $('#close').onclick=close
-function show(title,html){$('#heading').textContent=title;body.innerHTML=html;if(!$('#curtain').hidden)return;if(!modal.open)modal.showModal();modal.scrollTop=0}
+function show(title,html){$('#heading').textContent=title;body.innerHTML=html;if(!$('#curtain').hidden)return;if(!modal.open){modal.showModal();modal.focus({preventScroll:true})}modal.scrollTop=0}
 let toastId
 function say(msg){const t=$('#toast');t.hidden=false;t.textContent=msg;clearTimeout(toastId);toastId=setTimeout(()=>t.hidden=true,5200)}
 function fail(e){e=e instanceof Error?e:Error(String(e));if(modal.open){let p=document.createElement('p');p.className='error';p.textContent=e.message;body.prepend(p)}else say(e.message)}
 window.addEventListener('unhandledrejection',e=>fail(e.reason))
-let db,records=[],days=[],cfg={unit:'km',gap:10,mode:'Zu Fuß',zones:[],radius:0,areas:[],motion:true,timezone:'UTC',theme:'system'},log=[],selected=null,scope=null,selectedDay=null,year='',filter={},mapFilter={kind:'all',source:'all',limit:30},page=0,historyAll=false
+let db,records=[],days=[],cfg={unit:'km',gap:10,mode:'Zu Fuß',zones:[],radius:0,areas:[],motion:true,timezone:'local',theme:'system',range:'30'},log=[],selected=null,scope=null,selectedDay=null,year='',filter={},mapFilter={kind:'all',source:'all',limit:30},page=0,historyAll=false
 function openDB(){return new Promise((ok,no)=>{const r=indexedDB.open('lh2gpx-web-v1',3)
  r.onupgradeneeded=()=>{
   ['routes','prefs','photos','pending','bridge','journal','gps','stats','geometry','gallery','queued'].forEach(n=>{if(!r.result.objectStoreNames.contains(n))r.result.createObjectStore(n)})
@@ -75,8 +75,54 @@ const ready=new Promise(ok=>map.once('load',()=>{initLayers();ok()}))
 map.on('error',e=>{if(String(e.sourceId||'').startsWith('base-')&&!tileFail){tileFail=true;say('Kartendienst nicht erreichbar. Andere Ebene wählen.')}})
 let heat=false,bounds,active=[],timer=0,marker,percent=0,rate=1,playing=false,series=[],shown,visits=[],visibleCount=30
 function latlon(p){return [p[0],p[1]]}
+const MODES={walking:'Zu Fuß',on_foot:'Zu Fuß',walk:'Zu Fuß',running:'Laufen',hiking:'Wandern',cycling:'Fahrrad',on_bicycle:'Fahrrad',in_passenger_vehicle:'Auto',in_vehicle:'Fahrzeug',driving:'Auto',in_car:'Auto',in_taxi:'Taxi',motorcycling:'Motorrad',in_bus:'Bus',in_train:'Zug',in_subway:'U-Bahn',in_tram:'Straßenbahn',in_ferry:'Fähre',boating:'Boot',sailing:'Segeln',kayaking:'Kajak',flying:'Flug',in_cable_car:'Seilbahn',in_gondola_lift:'Gondel',skiing:'Ski',snowboarding:'Snowboard',skating:'Skaten',swimming:'Schwimmen',horseback_riding:'Reiten',in_wheelchair:'Rollstuhl',still:'Stillstand',unknown_activity_type:'Unbekannt',unknown:'Unbekannt',zu_fuß:'Zu Fuß'}
+const PLACES={unknown:'Aufenthalt',home:'Zuhause',inferred_home:'Zuhause',work:'Arbeit',inferred_work:'Arbeit',searched_address:'Gesuchte Adresse',aliased_location:'Gespeicherter Ort'}
+const modeKey=s=>String(s||'').trim().toLowerCase().replace(/[\s-]+/g,'_')
+const modeName=s=>MODES[modeKey(s)]||String(s||'')
+function label(r){
+ if(r.kind==='visit')return PLACES[modeKey(r.name)]||r.name||'Aufenthalt'
+ if(r.kind==='activity')return modeName(r.mode||r.name)||'Aktivität'
+ if(r.mode)return modeName(r.mode)
+ return r.name==='Zeitachsenpfad'?'Zeitachse':r.name||'Track'
+}
+function modeIcon(r){
+ if(r.kind==='visit'){const k=modeKey(r.name);return /home/.test(k)?'home':'pin'}
+ const k=modeKey(r.mode||(r.kind==='activity'?r.name:''))
+ if(/walk|foot|run|hik|wander|fuß/.test(k))return 'walk'
+ if(/cycl|bicycle/.test(k))return 'bike'
+ if(/train|subway|tram/.test(k))return 'train'
+ if(/bus/.test(k))return 'bus'
+ if(/fly/.test(k))return 'plane'
+ if(/ferry|boat|sail|kayak/.test(k))return 'boat'
+ if(/vehicle|car|driv|taxi|motor/.test(k))return 'car'
+ return 'route'
+}
+const span=r=>r.start!=null?(r.end!=null&&r.end-r.start>=60000?clock(r.start).replace(/ \S+$/,'')+'–'+clock(r.end):clock(r.start)):'Ohne Zeit'
+const RANGES=[['7','7 Tage'],['30','30 Tage'],['90','90 Tage'],['365','1 Jahr'],['all','Alle']]
+const dated=()=>days.filter(d=>d.day!=='Undatiert')
+function period(){
+ const r=cfg.range||'30'
+ if(r==='all')return days
+ if(r.includes('..')){const [a,b]=r.split('..');return dated().filter(d=>d.day>=a&&d.day<=b)}
+ const last=dated()[0]?.day;if(!last)return days
+ const from=new Date(Date.parse(last+'T00:00:00Z')-(+r-1)*864e5).toISOString().slice(0,10)
+ return dated().filter(d=>d.day>=from)
+}
+function periodTitle(){const r=cfg.range||'30';if(r==='all')return 'Alle Daten';if(r.includes('..')){const [a,b]=r.split('..');return a===b?date(a):date(a)+' – '+date(b)}return (RANGES.find(x=>x[0]===r)?.[1]||r+' Tage').replace(/^/,'Letzte ').replace('Letzte 1 Jahr','Letztes Jahr')}
+function periodNote(ds){const d=ds.filter(x=>x.day!=='Undatiert').map(x=>x.day).sort();return ds.length+(ds.length===1?' Tag':' Tage')+' mit Daten'+(d.length?' · '+(d[0]===d.at(-1)?date(d[0]):date(d[0])+' – '+date(d.at(-1))):'')}
+async function setRange(r){cfg.range=r;scope=null;selected=null;visibleCount=30;await save();drawMap()}
+function rangeDialog(){
+ const ds=dated(),first=ds.at(-1)?.day||'',last=ds[0]?.day||'',cur=(cfg.range||'').includes('..')?cfg.range.split('..'):[first,last]
+ const years=[...new Set(ds.map(d=>d.day.slice(0,4)))].map(y=>{const yd=ds.filter(d=>d.day.startsWith(y));return '<button class="range-year" data-y="'+y+'"><b>'+y+'</b><small>'+yd.length+' Tage · '+dist(sum(yd,'m'))+'</small></button>'}).join('')
+ show('Zeitraum','<p>'+(ds.length?'Daten vorhanden vom '+date(first)+' bis '+date(last)+'.':'Noch keine datierten Daten.')+'</p><div class="grid two"><label>Von<input type="date" id="rgFrom" min="'+first+'" max="'+last+'" value="'+esc(cur[0])+'"></label><label>Bis<input type="date" id="rgTo" min="'+first+'" max="'+last+'" value="'+esc(cur[1])+'"></label></div><div class="row wrap gap-s"><button id="rgApply" class="primary">Zeitraum anzeigen</button><button id="rgAll">Alle Daten</button></div>'+(years?'<h3>Nach Jahr</h3><div class="range-years">'+years+'</div>':''))
+ $('#rgApply').onclick=()=>{let a=$('#rgFrom').value||first,b=$('#rgTo').value||last;if(a>b)[a,b]=[b,a];close();setRange(a+'..'+b)}
+ $('#rgAll').onclick=()=>{close();setRange('all')}
+ for(const b of all('.range-year'))b.onclick=()=>{close();setRange(b.dataset.y+'-01-01..'+b.dataset.y+'-12-31')}
+}
+function periodBar(){const r=cfg.range||'30',custom=r.includes('..')
+ return '<div class="period" role="group" aria-label="Zeitraum">'+RANGES.map(([k,t])=>'<button class="seg" data-range="'+k+'" aria-pressed="'+(r===k)+'">'+t+'</button>').join('')+'<button class="seg" id="rangeCustom" aria-pressed="'+custom+'" aria-label="Eigener Zeitraum" title="Eigener Zeitraum">'+icon('calendar')+'<span>'+(custom?'Eigener':'Zeitraum')+'</span></button></div>'}
 function chosen(){
- let items=scope?days.filter(d=>d.day===scope):days.slice(0,mapFilter.limit)
+ let items=scope?days.filter(d=>d.day===scope):period()
  return items.flatMap(d=>d.items.slice().sort((a,b)=>a.start-b.start)).filter(r=>(mapFilter.kind==='all'||r.kind===mapFilter.kind)&&(mapFilter.source==='all'||r.source===mapFilter.source))
 }
 
@@ -99,25 +145,46 @@ function fitBounds(animated=false){
 $('#fit').onclick=()=>fitBounds(true)
 $('#heat').onclick=e=>{heat=!heat;e.currentTarget.setAttribute('aria-pressed',heat);drawMap(false)}
 function pick(r){if(!r)return;mapFilter.kind=mapFilter.source='all';scope=r.day;selected=days.flatMap(d=>d.items).find(x=>x.id===r.id)||days.flatMap(d=>d.items).find(x=>x.originalId===r.id)||r;scope=selected.day;visibleCount=30;if(location.hash!=='#karte')location.hash='karte';else drawMap();window.scrollTo(0,0)}
-function item(r){return '<button class="item '+(r===selected?'selected':'')+'" data-key="'+r.id+'">'+icon(r.kind==='visit'?'target':'route')+'<span class="grow"><b>'+esc(r.name)+'</b><small>'+esc(r.mode||r.source)+' · '+clock(r.start)+'</small></span><span class="end">'+(r.kind==='visit'?'Ort':dist(r.m))+'</span></button>'}
+function item(r){const k=r.kind==='visit'?'visit':r.kind==='activity'?'activity':'track'
+ return '<button class="item k-'+k+' '+(r===selected?'selected':'')+'" data-key="'+r.id+'">'+icon(modeIcon(r))+'<span class="grow"><b>'+esc(label(r))+'</b><small>'+span(r)+' · '+esc(r.source)+(r.kind==='activity'?' · geschätzt':'')+'</small></span><span class="end">'+(r.kind==='visit'?(r.end!=null&&r.start!=null&&r.end-r.start>=60000?dur(r.end-r.start):'Ort'):dist(r.m))+'</span></button>'}
+const dur=ms=>{const m=Math.round(ms/60000);return m<60?m+' min':Math.floor(m/60)+' h '+(m%60?String(m%60).padStart(2,'0')+' min':'')}
+const tiny=r=>r.kind==='track'&&!r.mode&&(r.m||0)<20
+// Kleine Routen-Silhouette des längsten Tracks eines Tages
+const glyphs=new WeakMap()
+function dayGlyph(d){
+ if(glyphs.has(d))return glyphs.get(d)
+ const r=d.items.filter(x=>x.kind==='track'&&x.pts?.length>1).sort((a,b)=>(b.m||0)-(a.m||0))[0]
+ let out=icon('calendar')
+ if(r){const step=Math.max(1,Math.floor(r.pts.length/40)),q=r.pts.filter((_,i)=>i%step===0);let a=Infinity,b=-Infinity,c=Infinity,e=-Infinity
+  for(const p of q){a=Math.min(a,p[0]);b=Math.max(b,p[0]);c=Math.min(c,p[1]);e=Math.max(e,p[1])}
+  const k=Math.cos((a+b)/2*Math.PI/180),s=Math.max((e-c)*k,b-a)||1e-6
+  const pts=q.map(p=>[(12+((p[1]-(c+e)/2)*k)/s*16).toFixed(1),(12-((p[0]-(a+b)/2))/s*16).toFixed(1)])
+  out='<svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><polyline pathLength="100" points="'+pts.join(' ')+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/><circle cx="'+pts[0][0]+'" cy="'+pts[0][1]+'" r="1.8" fill="currentColor"/><circle cx="'+pts.at(-1)[0]+'" cy="'+pts.at(-1)[1]+'" r="1.8" fill="var(--heat)"/></svg>'}
+ glyphs.set(d,out);return out
+}
+function list(items){let out='',last=null
+ for(const r of items){if(r.day!==last){last=r.day;const same=items.filter(x=>x.day===r.day);out+='<div class="day-head"><b>'+date(r.day)+'</b><small>'+same.length+' Einträge · '+dist(sum(same.filter(x=>x.kind!=='visit'),'m'))+'</small></div>'}out+=item(r)}
+ return out}
 function wire(el){el.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>detail(days.flatMap(d=>d.items).find(r=>r.id===b.dataset.key)||current().find(r=>r.id===b.dataset.key)))}
 function numbers(ds){return '<div class="numbers">'+[[dist(sum(ds,'m')),'Strecke'],[ds.some(d=>d.ele!==false)?num(sum(ds,'up'),0)+' m':'–','Aufstieg'],[ds.length,ds.length===1?'Tag':'Tage'],[sum(ds,'visits'),'Aufenthalte']].map(([n,k])=>'<div><strong>'+n+'</strong><small>'+k+'</small></div>').join('')+'</div>'}
 function side(){
- const ds=scope?days.filter(d=>d.day===scope):days.slice(0,mapFilter.limit)
- $('#side').innerHTML=(!records.length?'<div class="hero"><div class="relief"><canvas data-scene="side" aria-hidden="true"></canvas></div><span class="tag">Beispieldaten</span><h2>Deine Wege.<br>In 3D.</h2><p>Google-Zeitachse oder GPX importieren. Alles bleibt lokal in deinem Browser.</p><button class="primary" data-action="import">Daten importieren</button></div>':'<div class="tag">Lokale Sammlung</div><h2>'+(scope?date(scope):'Meine Wege')+'</h2><p>'+(scope?'Ausgewählter Tag':'Letzte '+ds.length+' erfasste Tage')+'</p><div class="relief-card"><div class="relief"><canvas data-scene="side" aria-hidden="true"></canvas></div><div class="caption"><b data-scene-name></b><span>3D-Relief</span></div></div>')+
+ const ds=scope?days.filter(d=>d.day===scope):period(),shownItems=active.filter(r=>!tiny(r)),hidden=active.length-shownItems.length
+ $('#side').innerHTML=(!records.length?'<div class="hero"><div class="relief"><canvas data-scene="side" aria-hidden="true"></canvas></div><span class="tag">Beispieldaten</span><h2>Deine Wege.<br>In 3D.</h2><p>Google-Zeitachse oder GPX importieren. Alles bleibt lokal in deinem Browser.</p><button class="primary" data-action="import">Daten importieren</button></div>':'<div class="tag">Lokale Sammlung</div><h2>'+(scope?date(scope):'Meine Wege')+'</h2>'+(scope?'':periodBar())+'<p>'+(scope?'Ausgewählter Tag':periodNote(ds))+'</p><div class="relief-card"><div class="relief"><canvas data-scene="side" aria-hidden="true"></canvas></div><div class="caption"><b data-scene-name></b><span>'+icon('cube')+'3D · ziehen</span></div></div>')+
  (scope?'<button id="unscope" class="full">Alle Tage auf der Karte</button>':'')+numbers(ds)+
  (records.length&&!cfg.online?'<button class="full" id="tiles">Hintergrundkarte wählen</button>':'')+
- '<div class="row spread"><h3>Wege & Orte</h3><button class="mini" id="mapFilters">Filter</button><button class="mini" id="exportMap">GPX</button></div><div class="list">'+active.slice(0,visibleCount).map(item).join('')+'</div>'+(active.length>visibleCount?'<button id="loadMore">Mehr anzeigen</button>':'')+
+ '<div class="row spread"><h3>Wege & Orte</h3><button class="mini" id="mapFilters">Filter</button><button class="mini" id="exportMap">GPX</button></div><div class="list">'+(shownItems.length?list(shownItems.slice(0,visibleCount)):'<p class="empty">Keine Einträge in diesem Zeitraum.</p>')+'</div>'+(shownItems.length>visibleCount?'<button id="loadMore" class="full">Weitere '+Math.min(50,shownItems.length-visibleCount)+' anzeigen'+(shownItems.length-visibleCount>50?' · noch '+(shownItems.length-visibleCount):'')+'</button>':'')+(hidden?'<small class="hint">'+hidden+' Zeitachsenpfade unter 20 m ausgeblendet (auf der Karte sichtbar).</small>':'')+
  '<div class="row wrap gap"><a href="#tage">Tage öffnen</a><a href="tour.html">3D-Streckenlabor</a></div>'
  wire($('#side'));$('#mapFilters').onclick=mapFilterDialog;$('#exportMap').onclick=()=>exportDialog(active)
  if($('#unscope'))$('#unscope').onclick=()=>{scope=null;selected=null;drawMap()}
  if($('#tiles'))$('#tiles').onclick=styles
  if($('#loadMore'))$('#loadMore').onclick=()=>{visibleCount+=50;side()}
+ for(const b of all('[data-range]'))b.onclick=()=>setRange(b.dataset.range)
+ if($('#rangeCustom'))$('#rangeCustom').onclick=rangeDialog
 }
 function stop(){playing=false;cancelAnimationFrame(timer);$('#play').innerHTML=icon('play');$('#play').setAttribute('aria-label','Abspielen')}
 function detail(r){
  const p=r.pts[0]
- show('Details','<div class="tag">'+date(r.day)+' · '+esc(r.source)+'</div><h2>'+esc(r.name)+'</h2><p>'+clock(r.start)+' – '+clock(r.end)+'</p><p>'+dist(r.m)+' · '+num(r.count||r.pts.length)+' Punkte · '+num(r.up,0)+' m Aufstieg</p><p>'+p[0].toFixed(5)+', '+p[1].toFixed(5)+'</p>'+(r.kind==='activity'?'<p>Gestrichelte Verbindung aus Aktivitätsdaten. Kein GPS-Track.</p>':'')+'<div class="row wrap"><button id="focus" class="primary">Auf Karte</button><button id="single">GPX prüfen</button>'+(records.length?'<button id="zone">Privatzone hier</button><button id="remove" class="danger">Entfernen</button>':'')+'</div>')
+ show('Details','<div class="tag">'+date(r.day)+' · '+esc(r.source)+'</div><h2>'+esc(label(r))+'</h2><p>'+clock(r.start)+' – '+clock(r.end)+'</p><p>'+dist(r.m)+' · '+num(r.count||r.pts.length)+' Punkte · '+num(r.up,0)+' m Aufstieg</p><p>'+p[0].toFixed(5)+', '+p[1].toFixed(5)+'</p>'+(r.kind==='activity'?'<p>Gestrichelte Verbindung aus Aktivitätsdaten. Kein GPS-Track.</p>':'')+'<div class="row wrap"><button id="focus" class="primary">Auf Karte</button><button id="single">GPX prüfen</button>'+(records.length?'<button id="zone">Privatzone hier</button><button id="remove" class="danger">Entfernen</button>':'')+'</div>')
  $('#focus').onclick=()=>{close();pick(r)}
  $('#single').onclick=()=>exportDialog([r])
  if($('#zone'))$('#zone').onclick=()=>zoneForm(p)
@@ -167,7 +234,7 @@ function dayView(){
   page=Math.max(0,Math.min(page,Math.ceil(list.length/20)-1))
   const subset=list.slice(page*20,page*20+20)
   if(!subset.some(d=>d.day===selectedDay))selectedDay=subset[0]?.day
-  $('#results').innerHTML='<small>'+list.length+' Tage · '+dist(sum(list,'m'))+'</small><div class="list">'+subset.map(d=>'<button class="item '+(selectedDay===d.day?'selected':'')+'" data-day="'+d.day+'">'+icon('calendar')+'<span><b>'+date(d.day)+'</b><small>'+d.items.length+' Einträge</small></span><b class="end">'+dist(d.m)+'</b></button>').join('')+'</div><div class="row"><button id="back" '+(!page?'disabled':'')+'>Zurück</button><button id="next" '+(page*20+20>=list.length?'disabled':'')+'>Weiter</button></div>'
+  $('#results').innerHTML='<small>'+list.length+' Tage · '+dist(sum(list,'m'))+'</small><div class="list">'+subset.map(d=>'<button class="item '+(selectedDay===d.day?'selected':'')+'" data-day="'+d.day+'">'+dayGlyph(d)+'<span><b>'+date(d.day)+'</b><small>'+d.items.length+' Einträge</small></span><b class="end">'+dist(d.m)+'</b></button>').join('')+'</div><div class="row"><button id="back" '+(!page?'disabled':'')+'>Zurück</button><button id="next" '+(page*20+20>=list.length?'disabled':'')+'>Weiter</button></div>'
   $('#next').onclick=()=>{page++;search();scrollTo(0,0)};$('#back').onclick=()=>{page--;search();scrollTo(0,0)}
   all('[data-day]').forEach(b=>b.onclick=()=>{selectedDay=b.dataset.day;search();if(innerWidth<841)$('#dayDetail').scrollIntoView({block:'start'})})
   $('#rangeExport').disabled=!list.length;$('#rangeExport').onclick=()=>exportDialog(list.flatMap(d=>d.items))
@@ -181,21 +248,15 @@ async function displayDay(d){
  releaseImages()
  const el=$('#dayDetail')
  if(!d){el.textContent='Kein passender Tag.';return}
- el.innerHTML='<span class="tag">'+(records.length?'Tagesübersicht · '+(cfg.timezone==='local'?'Gerätezeit':'UTC'):'Beispieldaten')+'</span><h2>'+date(d.day)+'</h2>'+(d.items.some(r=>r.kind==='track')?'<div class="relief-card"><div class="relief"><canvas data-scene="day" data-day="'+esc(d.day)+'" aria-hidden="true"></canvas></div><div class="caption"><b data-scene-name></b><span>3D-Relief</span></div></div>':'')+numbers([d])+'<div class="row wrap"><button class="primary" id="dayMap">Auf Karte</button><button id="dayFile">GPX</button><button id="weather">Wetter</button></div><div class="list">'+d.items.slice().sort((a,b)=>a.start-b.start).map(item).join('')+'</div><div id="photo"></div>'
+ el.innerHTML='<span class="tag">'+(records.length?'Tagesübersicht · '+(cfg.timezone==='local'?'Gerätezeit':'UTC'):'Beispieldaten')+'</span><h2>'+date(d.day)+'</h2>'+(d.items.some(r=>r.kind==='track')?'<div class="relief-card"><div class="relief"><canvas data-scene="day" data-day="'+esc(d.day)+'" aria-hidden="true"></canvas></div><div class="caption"><b data-scene-name></b><span>'+icon('cube')+'3D · ziehen</span></div></div>':'')+numbers([d])+'<div class="row wrap"><button class="primary" id="dayMap">Auf Karte</button><button id="dayFile">GPX</button><button id="weather">Wetter</button></div><div class="list">'+d.items.slice().sort((a,b)=>a.start-b.start).map(item).join('')+'</div><div id="photo"></div>'
  wire(el);$('#dayMap').onclick=()=>pick(d.items.find(r=>r.kind==='track')||d.items[0]);$('#dayFile').onclick=()=>exportDialog(d.items);$('#weather').onclick=()=>weather(d)
  await dayExtras(d,el)
 }
-function oldStyles(){
- show('Kartenstil','<p>Die lokale Ansicht zeigt eigene Spuren ohne Kartenanbieter. Die Beispielkarte ist eine Illustration. Für eine Straßenkarte sendet der Browser die sichtbaren Kartenausschnitte und deine IP an OpenStreetMap.</p><div class="stack"><button id="offline">Nur lokale Spuren</button><button id="osm">OpenStreetMap aktivieren</button><button id="area">Offline-Gebiet speichern</button>'+cfg.areas.map((a,i)=>'<div class="row"><button class="grow" data-area="'+i+'">'+esc(a.name)+'</button><button data-rm="'+i+'">Entfernen</button></div>').join('')+'</div><p>Offline-Gebiete speichern Ausschnitt und Zoom für lokale Spuren. Optional kannst du ein passendes eigenes Kartenbild hinterlegen. Keine Kartenkacheln werden vorab geladen.</p>')
- async function choose(online,a){cfg.online=online;cfg.layer='osm';if(!online)cfg.lines=false;cfg.area=a?.id;await save();close();mapBase();if(a)map.fitBounds([[a.bounds[0][1],a.bounds[0][0]],[a.bounds[1][1],a.bounds[1][0]]])}
- $('#offline').onclick=()=>choose(false);$('#osm').onclick=()=>{choose(true);}
- $('#area').onclick=()=>{let b=map.getBounds();show('Offline-Gebiet','<div class="stack"><label>Name<input id="areaName" value="Gebiet '+(cfg.areas.length+1)+'"></label><label>Optionales Kartenbild für den sichtbaren Bereich<input id="areaImg" type="file" accept="image/png,image/jpeg,image/webp"></label><button id="addArea" class="primary">Ausschnitt sichern</button></div>')
+function areaForm(){let b=map.getBounds();show('Offline-Gebiet','<div class="stack"><label>Name<input id="areaName" value="Gebiet '+(cfg.areas.length+1)+'"></label><label>Optionales Kartenbild für den sichtbaren Bereich<input id="areaImg" type="file" accept="image/png,image/jpeg,image/webp"></label><button id="addArea" class="primary">Ausschnitt sichern</button></div>')
  $('#addArea').onclick=async()=>{let file=$('#areaImg').files[0],img=''
  if(file){if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>4000000)throw Error('PNG, JPEG oder WebP bis 4 MB wählen.');img=await new Promise((ok,no)=>{let r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(Error('Bild konnte nicht gelesen werden.'));r.readAsDataURL(file)})}
  let a={id:Date.now(),name:$('#areaName').value,bounds:[[b.getSouth(),b.getWest()],[b.getNorth(),b.getEast()]],img};cfg.areas.push(a);await choose(false,a)}}
- all('[data-area]').forEach(b=>b.onclick=()=>choose(false,cfg.areas[b.dataset.area]))
- all('[data-rm]').forEach(b=>b.onclick=async()=>{cfg.areas.splice(+b.dataset.rm,1);await save();mapBase();styles()})
-}
+async function choose(online,a){cfg.online=online;cfg.layer=cfg.layer||'osm';if(!online)cfg.lines=false;cfg.area=a?.id;await save();close();mapBase();if(a)map.fitBounds([[a.bounds[0][1],a.bounds[0][0]],[a.bounds[1][1],a.bounds[1][0]]])}
 
 function zoneForm(p){
  show('Privatzone hinzufügen','<form id="zoneForm" class="stack"><label>Bezeichnung<input id="zoneName" required maxlength="70" value="Privatzone"></label><div class="grid"><label>Breitengrad<input type="number" step="any" min="-90" max="90" id="lat" value="'+p[0]+'" required></label><label>Längengrad<input type="number" step="any" min="-180" max="180" id="lon" value="'+p[1]+'" required></label></div><label>Radius in Metern<input id="rad" type="number" min="1" max="100000" required value="200"></label><button class="primary">Speichern</button></form>')
@@ -248,7 +309,7 @@ function render(){
 document.addEventListener('click',e=>{if(e.target.closest('[data-action="import"]'))importDialog();if(cfg.haptic&&e.target.closest('button'))navigator.vibrate?.(10)})
 window.onhashchange=()=>{scrollTo(0,0);render()}
 async function init(){
- try{await openDB();Object.assign(cfg,await get('settings'));applyTheme();draft=await restoreGPS();document.documentElement.classList.toggle('still',!cfg.motion)
+ try{await openDB();Object.assign(cfg,await get('settings'));if(cfg.tzv!==2){cfg.timezone='local';cfg.tzv=2;await save()}applyTheme();draft=await restoreGPS();document.documentElement.classList.toggle('still',!cfg.motion)
  if(cfg.pin)lock()
  await reload();session()
  if(await get('pendingInfo')||await get('job','journal'))say('Eine Importvorschau wartet unter „Importieren“.')
