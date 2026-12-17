@@ -96,8 +96,15 @@ async function geoExport(kind){
  download(new Blob(['<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document>'+xml+'</Document></kml>'],{type:'application/vnd.google-earth.kml+xml'}),'LH2GPX.kml')
 }
 function extraSettings(){
- $('#mehr').insertAdjacentHTML('beforeend','<section class="card"><span class="tag">Daten & Visualisierung</span><h2>Dein digitales Bewegungsarchiv</h2><p>Lokale Sicherungen, alternative Formate und visuelle Analysen.</p><div class="row wrap"><button id="backup">Sicherung & Wiederherstellung</button><button id="csvExport">CSV-Statistik</button><button id="geoExport">GeoJSON</button><button id="kmlExport">KML</button><button id="openAtlas">3D-Globus</button><button id="guide">Kurzanleitung</button></div></section>')
- $('#backup').onclick=backupDialog;$('#csvExport').onclick=()=>statsCSV(days);$('#geoExport').onclick=()=>geoExport('geojson');$('#kmlExport').onclick=()=>geoExport('kml');$('#openAtlas').onclick=atlasDialog
+ $('#backup').onclick=backupDialog;$('#openAtlas').onclick=atlasDialog
+ $('#mdExport').onclick=()=>{
+  show('Daten exportieren','<div class="stack"><label>Zeitraum für GPX und CSV<select id="mdPeriod"><option value="all">Gesamte Sammlung</option><option value="map">Karte · '+esc(periodTitle())+'</option></select></label><p>GeoJSON und KML enthalten die gesamte Sammlung mit genauen Standorten.</p><button id="allGPX">Zeitraum als GPX</button><button id="csvExport">Tagesstatistik als CSV</button><button id="geoExport">Sammlung als GeoJSON</button><button id="kmlExport">Sammlung als KML</button></div>')
+  const selection=()=>$('#mdPeriod').value==='map'?period():days
+  $('#allGPX').onclick=()=>exportDialog(selection().flatMap(d=>d.items))
+  $('#csvExport').onclick=()=>statsCSV(selection())
+  $('#geoExport').onclick=()=>geoExport('geojson')
+  $('#kmlExport').onclick=()=>geoExport('kml')
+ }
  $('#guide').onclick=()=>show('Erste Schritte','<div class="stack"><p><b>1. Importieren:</b> Google Timeline, ZIP oder GPX auswählen und Vorschau prüfen.</p><p><b>2. Entdecken:</b> Karte, Höhenprofil, 3D-Globus und Statistik öffnen.</p><p><b>3. Sichern:</b> Privatzonen prüfen und GPX oder verschlüsselte Sicherung erstellen.</p></div>')
 }
 function visualStats(ds){

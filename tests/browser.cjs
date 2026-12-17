@@ -26,6 +26,25 @@ const server=createServer(async(req,res)=>{
   await page.locator('.calendar-viz').waitFor();assert.ok(await page.locator('.calendar-cell').count()>=365)
   const png=page.waitForEvent('download');await page.locator('#storyImage').click();assert.match((await png).suggestedFilename(),/\.png$/)
   await page.locator('nav a[href="#mehr"]').click()
+  assert.equal(await page.locator('#mdCount').innerText(),'0')
+  await page.locator('#mdTracker').click()
+  await page.getByText(/noch nicht freigeschaltet/).waitFor()
+  await page.evaluate(()=>{
+   const real=window.fetch
+   window.fetch=async(path,opts)=>{
+    if(path==='/api/v1/devices'&&opts.cache==='no-store')return Response.json({devices:[],pending:[]})
+    if(path==='/api/v1/devices/pairings'&&opts.method==='POST')return Response.json({code:'ABCDEFGHIJKLMNOPQRST',ttl:2,qr:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='})
+    return real(path,opts)
+   }
+   window.restoreFetch=()=>{window.fetch=real;delete window.restoreFetch}
+  })
+  await page.locator('#mdRefresh').click()
+  await page.getByText('QR-Code erstellen').click()
+  assert.equal(await page.locator('#mdPair code').textContent(),'ABCDEFGHIJKLMNOPQRST')
+  await page.getByText(/Code abgelaufen/).waitFor()
+  assert.equal(await page.locator('#mdPair img').count(),0)
+  await page.evaluate(()=>window.restoreFetch())
+  await page.locator('#close').click()
   await page.locator('[data-config="theme"]').selectOption('dark')
   assert.equal(await page.locator('html').getAttribute('data-theme'),'dark')
   await page.locator('header [data-action="import"]').click()
@@ -112,6 +131,15 @@ const server=createServer(async(req,res)=>{
   assert.match(await page.locator('#body').innerText(),/manuell/)
   await page.locator('#close').click()
   await page.locator('nav a[href="#mehr"]').click()
+  await page.locator('#mdSearch').click()
+  await page.locator('#mdQuery').fill('zz_unbekannt_zz')
+  await page.getByText('0 Treffer',{exact:true}).waitFor()
+  await page.locator('#mdReset').click()
+  assert.ok(await page.locator('.md-result').count()>0)
+  await page.locator('#close').click()
+  await page.locator('#mdExport').click()
+  await page.locator('#allGPX').waitFor()
+  await page.locator('#close').click()
   await page.locator('#backup').click();await page.locator('#backupPass').fill('browser-test-passphrase')
   const download=page.waitForEvent('download');await page.locator('#backupSave').click();const dl=await download
   assert.equal(dl.suggestedFilename(),'LH2GPX-Sicherung.json')
