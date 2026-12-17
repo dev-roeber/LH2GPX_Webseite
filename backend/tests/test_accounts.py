@@ -1,10 +1,11 @@
+import json
 import os
 import time
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app import accounts
+from app import accounts, tracker
 from app.api import create_app
 
 
@@ -167,7 +168,15 @@ def test_pair(client,monkeypatch):
                   "points":[{"lat":1,"lon":2,"time":"2026-01-01T00:00:00Z"}]})
     assert send().status_code==401
     assert client.post("/api/v1/devices/1/tracking?enabled=true").status_code==200
+    # Exercise the actual streaming response, stopping after the first event.
+    monkeypatch.setattr(tracker, "range", lambda _: range(1), raising=False)
+    def latest():
+        response = client.get("/api/v1/live/stream")
+        assert response.headers["content-type"].startswith("text/event-stream")
+        return json.loads(response.text.removeprefix("data: "))
+    assert latest() is None
     assert not send().json()["duplicate"]
+    assert latest()[1:3] == [1, 2]
     assert send().json()["duplicate"]
     assert client.get("/api/v1/devices").json()["devices"][0][3]==1
     assert client.delete("/api/v1/devices/1").status_code==200

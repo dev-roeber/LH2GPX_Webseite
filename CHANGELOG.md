@@ -105,3 +105,6 @@ P1 ergänzt eine isolierte FastAPI mit Betriebsprüfungen, Container, Quadlet un
 - Sammlungssicherung und Wiederherstellung, optional verschlüsselt, weitere Exportformate.
 - Datenbankindizes, Vorschaugeometrien, Syntax-, Kern- und Browserprüfungen, CI.
 - Grenzen: keine vollständige aktive Datenbankverschlüsselung, kein weltweites 3D-Terrain mit Texturen, keine vollständige Geräteabnahme oder Veröffentlichung.
+
+## Live-Stream
+Migration 011 behebt den Abbruch beim ersten Ereignis durch fehlende Höhenspalten.
