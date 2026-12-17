@@ -116,9 +116,9 @@ function visualStats(ds){
 }
 
 function mapFilterDialog(){
- show('Kartenfilter','<div class="stack"><label>Datentyp<select id="mfKind"><option value="all">Alle</option><option value="track">Tracks</option><option value="visit">Aufenthalte</option><option value="activity">Aktivitäten</option></select></label><label>Quelle<select id="mfSource"><option value="all">Alle</option><option>Google</option><option>GPX</option><option>GPS</option><option>Demo</option></select></label><label>Letzte erfasste Tage<select id="mfLimit"><option>30</option><option>90</option><option>365</option></select></label><label>Trackfarbe<input type="color" id="mfColor" value="'+esc(cfg.trackColor||'#4379a3')+'"></label><button class="primary" id="mfApply">Anwenden</button></div>')
- $('#mfKind').value=mapFilter.kind;$('#mfSource').value=mapFilter.source;$('#mfLimit').value=mapFilter.limit
- $('#mfApply').onclick=async()=>{mapFilter={kind:$('#mfKind').value,source:$('#mfSource').value,limit:+$('#mfLimit').value};cfg.trackColor=$('#mfColor').value;await save();close();drawMap()}
+ show('Kartenfilter','<div class="stack"><label>Datentyp<select id="mfKind"><option value="all">Alle</option><option value="track">Tracks</option><option value="visit">Aufenthalte</option><option value="activity">Aktivitäten</option></select></label><label>Quelle<select id="mfSource"><option value="all">Alle</option><option>Google</option><option>GPX</option><option>GPS</option><option>Demo</option></select></label><label>Zeitraum<button type="button" id="mfRange" class="field-btn">'+esc(periodTitle())+'</button></label><label>Trackfarbe<input type="color" id="mfColor" value="'+esc(cfg.trackColor||'#4379a3')+'"></label><button class="primary" id="mfApply">Anwenden</button></div>')
+ $('#mfKind').value=mapFilter.kind;$('#mfSource').value=mapFilter.source;$('#mfRange').onclick=rangeDialog
+ $('#mfApply').onclick=async()=>{mapFilter={kind:$('#mfKind').value,source:$('#mfSource').value,};cfg.trackColor=$('#mfColor').value;await save();close();drawMap()}
 }
 function speedChart(canvas,pts){
  const ctx=canvas.getContext('2d');canvas.width=900;canvas.height=170

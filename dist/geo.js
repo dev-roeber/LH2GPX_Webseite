@@ -19,11 +19,31 @@ function mapBase(){
   if(cfg.online&&cfg.lines){map.addSource('base-lines',DEM.contours());map.addLayer({id:'base-lines',type:'raster',source:'base-lines'},'heat')}
  })
 }
+const TRACK='<path d="M8 50C20 44 22 30 34 30s18 14 30 10 16-22 26-26" fill="none" stroke="#ff7a3d" stroke-width="3.2" stroke-linecap="round"/><circle cx="8" cy="50" r="3.4" fill="#fff" stroke="#ff7a3d" stroke-width="2"/><circle cx="90" cy="14" r="3.4" fill="#ff7a3d"/>'
+const PREVIEW={
+ local:'<rect width="96" height="64" fill="#10211a"/><path d="M0 16H96M0 32H96M0 48H96M24 0V64M48 0V64M72 0V64" stroke="#ffffff10"/><path d="M8 50C20 44 22 30 34 30s18 14 30 10 16-22 26-26" fill="none" stroke="#6fd08f" stroke-width="7" opacity=".25" stroke-linecap="round"/><path d="M8 50C20 44 22 30 34 30s18 14 30 10 16-22 26-26" fill="none" stroke="#8fe0a8" stroke-width="3" stroke-linecap="round"/>',
+ osm:'<rect width="96" height="64" fill="#f2efe9"/><path d="M60 0h36v26C80 30 66 20 60 0Z" fill="#cde8b8"/><path d="M0 52c18-6 30 4 46-2v14H0Z" fill="#aad3df"/><path d="M-4 20 100 34M30 -4 44 70" stroke="#fff" stroke-width="5"/><path d="M-4 20 100 34" stroke="#f7d27a" stroke-width="3"/><path d="M70 -4 58 70" stroke="#fff" stroke-width="3"/>'+TRACK,
+ sat:'<rect width="96" height="64" fill="#3a4a2c"/><path d="M0 0h40l-8 26H0Z" fill="#556b35"/><path d="M44 0h52v20L56 30Z" fill="#7a7a4a"/><path d="M0 30l34-2 10 36H0Z" fill="#2c3d24"/><path d="M50 36l46-10v38H58Z" fill="#6b5a3a"/><path d="M0 47c20-5 40 7 60 0s28-6 36-4" stroke="#24423f" stroke-width="5" fill="none"/>'+TRACK,
+ hybrid:'<rect width="96" height="64" fill="#3a4a2c"/><path d="M0 0h40l-8 26H0Z" fill="#556b35"/><path d="M44 0h52v20L56 30Z" fill="#7a7a4a"/><path d="M50 36l46-10v38H58Z" fill="#6b5a3a"/><path d="M-4 20 100 34M30 -4 44 70" stroke="#ffffffcc" stroke-width="2"/><rect x="58" y="44" width="26" height="5" rx="2" fill="#fff"/><rect x="10" y="6" width="18" height="4" rx="2" fill="#ffffffd0"/>'+TRACK,
+ topo:'<rect width="96" height="64" fill="#f4f1e4"/><path d="M48 0h48v40C80 36 60 20 48 0Z" fill="#d6e7c3"/><g fill="none" stroke="#c49a6c" stroke-width="1"><ellipse cx="66" cy="26" rx="34" ry="22"/><ellipse cx="66" cy="26" rx="25" ry="15"/><ellipse cx="66" cy="26" rx="16" ry="9"/><ellipse cx="66" cy="26" rx="7" ry="4"/><path d="M0 40c14-4 24 8 40 4"/></g>'+TRACK
+}
+const BASES=[['local','Nur lokale Spuren','Ohne Kartenanbieter · offline'],['osm','Straßenkarte','OpenStreetMap'],['sat','Satellit','Sentinel-2 · EOX'],['hybrid','Hybrid','Satellit mit Beschriftung'],['topo','Topografie','OpenTopoMap · Höhenlinien']]
 function styles(){
- oldStyles()
- $('#area').insertAdjacentHTML('beforebegin','<button data-base="sat">Satellit · Sentinel-2 (2016)</button><button data-base="hybrid">Hybrid · Satellit und Beschriftung</button><button data-base="topo">Topografie · OpenTopoMap</button>'+check('lines','Automatische Höhenlinien · ab Zoom 7')+selectField('density','Heatmap nach',['Punkten','Dauer','Wegen'])+'<small>Online-Ebenen senden Ausschnitt und IP an den gewählten Dienst (OSM, EOX oder OpenTopoMap). Höhenlinien laden Höhenkacheln von Amazon S3. Intervall je Zoom 250 / 100 / 25 / 10 m. „Nur lokale Spuren“ deaktiviert alle Dienste.</small>')
- for(const el of all('[data-base]'))el.onclick=async()=>{cfg.online=true;cfg.layer=el.dataset.base;await save();close();mapBase()}
- for(const el of all('[data-config]'))el.onchange=async()=>{if(el.dataset.config==='lines'&&el.checked&&!cfg.online){el.checked=false;cfg.lines=false;return say('Höhenlinien benötigen eine Online-Karte.')}cfg[el.dataset.config]=el.type==='checkbox'?el.checked:el.value;await save();mapBase();cluster()}
+ const cur=cfg.online?(cfg.layer||'osm'):'local'
+ const card=([k,t,d])=>'<button class="style-card" role="radio" data-base="'+k+'" aria-checked="'+(cur===k)+'"><svg viewBox="0 0 96 64" aria-hidden="true" preserveAspectRatio="xMidYMid slice">'+PREVIEW[k]+'</svg><span class="style-meta"><b>'+t+'</b><small>'+d+'</small></span><span class="style-tick" aria-hidden="true">'+icon('check')+'</span></button>'
+ const dens=['Punkten','Dauer','Wegen']
+ show('Kartenstil','<div class="style-grid" role="radiogroup" aria-label="Hintergrundkarte">'+BASES.map(card).join('')+'</div>'+
+  '<div class="settings-list"><label class="switch"><span><b>Höhenlinien</b><small>Automatisch ab Zoom 7 · nur mit Online-Karte</small></span><input type="checkbox" role="switch" data-config="lines" '+(cfg.lines?'checked':'')+(cfg.online?'':' disabled')+'></label>'+
+  '<div class="setting"><span><b>Heatmap gewichten nach</b></span><div class="seg-group" role="radiogroup">'+dens.map(v=>'<button class="seg" role="radio" data-density="'+v+'" aria-checked="'+((cfg.density||'Punkten')===v)+'">'+v+'</button>').join('')+'</div></div></div>'+
+  '<h3 class="sub">Offline-Gebiete</h3><div class="stack">'+cfg.areas.map((a,i)=>'<div class="row"><button class="grow" data-area="'+i+'">'+esc(a.name)+'</button><button data-rm="'+i+'" class="icon" aria-label="Gebiet entfernen">'+icon('close')+'</button></div>').join('')+'<button id="area">'+icon('plus')+'Sichtbaren Ausschnitt sichern</button></div>'+
+  '<small class="privacy">'+icon('lock')+'<span>Online-Karten senden Ausschnitt und IP an den gewählten Dienst (OSM, EOX oder OpenTopoMap), Höhenlinien und 3D-Gelände laden Höhenkacheln von Amazon S3. „Nur lokale Spuren“ nutzt keinen Dienst.</span></small>')
+ const pick=async k=>{if(k==='local'){cfg.online=false;cfg.lines=false}else{cfg.online=true;cfg.layer=k}cfg.area=undefined;await save();for(const b of all('[data-base]'))b.setAttribute('aria-checked',b.dataset.base===k);const ln=$('[data-config="lines"]');if(ln){ln.disabled=!cfg.online;ln.checked=!!cfg.lines}mapBase()}
+ for(const el of all('[data-base]'))el.onclick=()=>pick(el.dataset.base)
+ for(const el of all('[data-density]'))el.onclick=async()=>{cfg.density=el.dataset.density;for(const b of all('[data-density]'))b.setAttribute('aria-checked',b===el);await save();mapBase();cluster()}
+ for(const el of all('[data-config]'))el.onchange=async()=>{cfg[el.dataset.config]=el.checked;await save();mapBase()}
+ for(const el of all('[data-area]'))el.onclick=async()=>{const a=cfg.areas[+el.dataset.area];cfg.online=false;cfg.area=a.id;await save();close();mapBase();map.fitBounds([[a.bounds[0][1],a.bounds[0][0]],[a.bounds[1][1],a.bounds[1][0]]])}
+ for(const el of all('[data-rm]'))el.onclick=async()=>{cfg.areas.splice(+el.dataset.rm,1);await save();styles()}
+ $('#area').onclick=areaForm
 }
 $('#style').onclick=styles
 let revisionMap=0,origin=0,replay,heatRows=[],visitIndex=null
@@ -144,7 +164,7 @@ function profile(cv,pts,line){
 }
 function setupReplay(r){
  replay=r;series=Engine.timeline(r.pts)
- $('#player').hidden=false;$('#track').textContent=r.name
+ $('#player').hidden=false;$('#track').textContent=label(r)+(r.start!=null?' · '+span(r).replace(/ \S+$/,''):'')
  rate=series.timed?Math.max(1,Math.min(4096,2**Math.round(Math.log2(series.duration/35000)))):1
  $('#speed').textContent=rate+'×'
  setMarker(nearMap(r.pts[0]))

@@ -9,7 +9,7 @@ function breakdown(ds){
  return Object.entries(modes).sort((a,b)=>b[1].m-a[1].m)
 }
 function details(ds){
- return facts([['Erfasste Zeit',hours(sum(ds,'seconds'))],['In Bewegung',hours(sum(ds,'moving'))],['Abstieg',num(sum(ds,'down'),0)+' m'],['Lücken',sum(ds,'gaps')],['Ohne Zeit',sum(ds,'untimed')],['Unplausibel',sum(ds,'rejected')]])+breakdown(ds).map(([k,v])=>'<div class="line spread"><b>'+esc(k.slice(2))+'</b><small>'+v.n+' × · '+hours(v.seconds)+'</small>'+dist(v.m)+'</div>').join('')+'<small>Bewegung aus Trackpunkten über 0,4 m/s. Sprünge über 1.200 km/h und GPS-Lücken über 5 min zählen nicht zur Trackdistanz. Google-Aktivitäten mit Distanz haben am selben Tag Vorrang.</small>'
+ return facts([['Erfasste Zeit',hours(sum(ds,'seconds'))],['In Bewegung',hours(sum(ds,'moving'))],['Abstieg',num(sum(ds,'down'),0)+' m'],['Lücken',sum(ds,'gaps')],['Ohne Zeit',sum(ds,'untimed')],['Unplausibel',sum(ds,'rejected')]])+breakdown(ds).map(([k,v])=>'<div class="line spread"><b>'+esc(modeName(k.slice(2))||k.slice(2))+'</b><small>'+v.n+' × · '+hours(v.seconds)+'</small>'+dist(v.m)+'</div>').join('')+'<small>Bewegung aus Trackpunkten über 0,4 m/s. Sprünge über 1.200 km/h und GPS-Lücken über 5 min zählen nicht zur Trackdistanz. Google-Aktivitäten mit Distanz haben am selben Tag Vorrang.</small>'
 }
 let month='',compare=''
 function stats(){
