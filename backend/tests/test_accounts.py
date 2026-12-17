@@ -201,7 +201,7 @@ def test_gpx_controls(client, monkeypatch):
     import psycopg
     from app.worker import process
     async def verify(token, since):
-        return "password", "walk", os.urandom(32)
+        return "password", os.urandom(16).hex(), os.urandom(32)
     monkeypatch.setattr(accounts,"identity",verify)
     client.headers.update({"Origin":accounts.ORIGIN,"X-Web1":"1","Tus-Resumable":"1.0.0"})
     api = "/api/v1/"
@@ -228,6 +228,7 @@ def test_gpx_controls(client, monkeypatch):
         assert client.get(api+"tracks").json()==[]
         assert client.post(job+"/commit").is_success
         assert str(client.get(api+"tracks").json()[0][0])==uid
+        assert client.delete(url).status_code==409
         assert client.get(api+"auth/me").json()["used"]==512
         assert client.get(api+"imports").json()[0][0]==uid
         assert len(client.get(api+"account/export").json()["points"])==2
@@ -235,6 +236,8 @@ def test_gpx_controls(client, monkeypatch):
             break
         session = dict(client.cookies)
         login()
+        assert client.get(api+"imports").json()==[]
+        assert client.get(api+"tracks").json()==[]
         assert client.delete(job,headers=headers).status_code==404
         assert client.get(api+"account/export").json()["points"]==[]
         client.cookies.clear()

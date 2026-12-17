@@ -87,6 +87,8 @@ def upload_routes(connect, account, guard):
         check(request)
         async with await connect() as db:
             await account(request, db)
+            if (await lookup(db,job,True))[2]=="done":
+                raise HTTPException(409)
             await db.execute("SELECT web1.cancel_import(%s)", (job,))
         return Response(status_code=204,headers={"Tus-Resumable":TUS})
 
