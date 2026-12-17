@@ -6,7 +6,7 @@ Die Übersicht zählt lokale Einträge, GPS-Punkte, aktive Tage und Quellen. Tip
 
 GPX und CSV verwenden wahlweise die gesamte Sammlung oder den Kartenzeitraum. Für die Wiederherstellung dient die verschlüsselte Sicherung. Der angezeigte Browserspeicher ist eine Schätzung für diese Website. Speicherschutz ersetzt kein Backup.
 
-Tracker koppeln ruft erst beim Öffnen die Geräteübersicht ab. Die Geräte-API benötigt die separate Caddy-Freischaltung. Erneut anmelden, das angezeigte Konto ausdrücklich verknüpfen und im Tracker ab TestFlight 2.0 (354) den Code scannen oder eingeben. Danach Geräte aktualisieren und nur das eigene Gerät bestätigen. „Gerät entfernen“ widerruft den Schlüssel. Bei verfügbarer Webkonto-Sitzung verwenden wir einen einmaligen QR- oder Textcode für höchstens zwei Minuten. Das Gerät muss im Browser bestätigt werden. Tracking bleibt aus. Keine automatische Übertragung lokaler Daten.
+Tracker koppeln ruft erst beim Öffnen die Geräteübersicht ab. Die Kopplung ist seit 17.12.2026 freigeschaltet. Erneut anmelden, das angezeigte Konto ausdrücklich verknüpfen und im Tracker ab TestFlight 2.0 (354) den Code scannen oder eingeben. Danach Geräte aktualisieren und nur das eigene Gerät bestätigen. „Gerät entfernen“ widerruft den Schlüssel. Bei verfügbarer Webkonto-Sitzung verwenden wir einen einmaligen QR- oder Textcode für höchstens zwei Minuten. Das Gerät muss im Browser bestätigt werden. Tracking bleibt aus. Keine automatische Übertragung lokaler Daten.
 
 [Plan für fehlende Standort-Höhen](docs/ELEVATION.md)
 Eigenständige statische Browser-App für Standortverläufe. Keine KI, keine Upload-API. Anmeldung optional: Sie schaltet nur Funktionen frei, Standortdaten bleiben im Browser. LH2GPX Web ist ein eigenständiges Produkt. Navigation: Karte, Tage, Statistik, 3D (3D-Streckenlabor, `tour.html`) und Mehr.
@@ -101,7 +101,7 @@ Bekannte Grenzen im Code:
 - ZIP64 wird nicht unterstützt. Der Leser erkennt nur das normale ZIP-Verzeichnisende.
 - Der Globus zeigt ein schematisches Gradnetz ohne Kartentextur und ist optisch noch nicht an die neuen 3D-Dioramen angeglichen. Gelände gibt es nur abschnittsweise über Terrarium-Kacheln (AWS), kein weltweites texturiertes Terrain.
 - Google- und Apple-Login sind nicht eingerichtet (OAuth-Clients fehlen). Bezahlte Freischaltungen: kein Zahlungsanbieter angebunden.
-- Live-Modus: Für die Quelle „Server-Feed“ gibt es noch keinen Endpunkt (`/live/latest.json` antwortet 404). Offen ist, ob der Feed von der künftigen GPS-Tracker-App oder über Dawarich kommt.
+- LH2GPX Tracker benötigt die separate Caddy-Freigabe für Empfang, Live-Stream und Geräteberechtigung.
 - GPS zeichnet nur im sichtbaren Tab auf. Hintergrund und gesperrter Bildschirm sind im Browser nicht zuverlässig möglich.
 - KI-Funktionen sind bewusst zurückgestellt. Die Web-App enthält keinen KI-Code.
 
@@ -115,5 +115,8 @@ Technische Nacharbeiten:
 Der Knopf „Live“ auf der Karte zeigt die neuesten Standort-Updates. Quellen sind austauschbar (`Live.register(id,{name,note,start})`, `start` liefert eine Stopp-Funktion):
 
 - **Dieses Gerät**: Browser-Standort, bleibt lokal.
-- **Server-Feed**: fragt alle 15 s eine JSON-Datei derselben Herkunft ab (Standard `live/latest.json`, unter „Feed-Adresse“ änderbar). Format: `{"points":[{"lat":53.1,"lon":8.2,"time":"2026-12-17T08:00:00Z","acc":12,"speed":1.4,"device":"iPhone"}]}` oder GeoJSON mit Point-Features. Gedacht für die künftige GPS-Tracker-App oder einen Proxy vor Dawarich; der Server-Endpunkt ist noch nicht eingerichtet (am 17.12.2026 geprüft: 404 → Hinweis „Noch kein Feed eingerichtet“). Fremde Herkünfte sind gesperrt, damit Standortdaten nicht an Dritte gehen.
+- **LH2GPX Tracker** zeigt per SSE die letzte freigegebene Position des Kontos. Geräteverwaltung unter Meine Daten. Empfang und App-Versand separat bestätigen. Build 354 kann nur koppeln.
+- **Eigener JSON-Feed** optional unter Feed-Adresse auf derselben Website. Format: `{"points":[{"lat":53.1,"lon":8.2,"time":"2026-12-17T08:00:00Z","acc":12,"speed":1.4,"device":"iPhone"}]}` oder GeoJSON mit Point-Features. Gedacht für die künftige GPS-Tracker-App oder einen Proxy vor Dawarich; der Server-Endpunkt ist noch nicht eingerichtet (am 17.12.2026 geprüft: 404 → Hinweis „Noch kein Feed eingerichtet“). Fremde Herkünfte sind gesperrt, damit Standortdaten nicht an Dritte gehen.
 - **Simulation**: bewegter Punkt entlang der Beispielroute.
+
+Unter **Meine Daten → Speicher** stehen persönliche Serverbelegung, Restkontingent, Tarif und Geräteplätze aus GET /api/v1/auth/me. Browserdaten sind Schätzungen pro Website. Die Aufschlüsselung hängt vom Browser ab. Das Löschen der lokalen Sammlung betrifft keine Serverdaten.

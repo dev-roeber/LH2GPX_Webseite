@@ -59,3 +59,7 @@ Einklappbare Steuerung, Marker verfolgen, Distanzbalken bei fehlenden Höhen und
 - Sammlungssicherung und Wiederherstellung, optional verschlüsselt, weitere Exportformate.
 - Datenbankindizes, Vorschaugeometrien, Syntax-, Kern- und Browserprüfungen, CI.
 - Grenzen: keine vollständige aktive Datenbankverschlüsselung, kein weltweites 3D-Terrain mit Texturen, keine vollständige Geräteabnahme oder Veröffentlichung.
+
+## Tracker und Speicher · in Entwicklung
+
+Konto-Stream statt voreingestellter JSON-Datei. Gesonderte Empfangsfreigabe. Speicherübersicht mit Serverkontingent, Geräteplätzen, Browserdetails und Aktualisierung.
