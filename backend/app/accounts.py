@@ -168,6 +168,8 @@ def routes(app):
     app.include_router(upload_routes(connect, account, guard))
     from .geo import geo_routes
     app.include_router(geo_routes(connect, account, guard))
+    from .tiles import tile_routes
+    app.include_router(tile_routes(connect, account))
 
 
 async def cleanup(app):

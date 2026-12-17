@@ -1,5 +1,9 @@
 # Änderungen
 
+## P6 in Entwicklung
+
+PostGIS Vector Tiles und Heatmap. Details in docs/WEB1.md.
+
 ## P5 in Entwicklung
 
 GPS-Auswertung und Privatzonen. Details in docs/WEB1.md.

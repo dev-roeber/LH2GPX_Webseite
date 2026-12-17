@@ -65,3 +65,7 @@ Migration 004 erweitert die Vorschau um Segment und Höhe. Gast- und Konto-Parse
 ## P5 · GPS-Auswertung und Privatzonen
 
 Migration 005. POST /api/v1/tracks/{id}/analysis mit zone (IANA) und optional area (lat, lon, radius in Metern). POST /api/v1/privacy legt Kreise an, DELETE /api/v1/privacy/{id} entfernt sie. PostGIS-Geodäsie, Lücken über 300 s, Sprünge über 1200 km/h, Tageswechsel zeitanteilig. Aufenthalte und Geschwindigkeitsklassen sind Heuristiken, keine erkannte Verkehrsmittelart. Synchron bis 50.000 Punkte. 18 lokale Tests bestanden, darunter eine kreuzende Privatfläche ohne innenliegende Endpunkte. P4 ab c0fe7a3 mit Migration 004 intern aktiv, Backend-CI 49970418480 grün.
+
+## P6 · PostGIS Vector Tiles und Heatmap
+
+Migration 006. GET /api/v1/map/tiles/{z}/{x}/{y} mit optional start und end (ISO mit Zone). MVT-Layer heat mit weight, 128 Rasterzellen pro Achse, Zoom 0–22. RLS und Privatzonen, nutzergebundener Cache mit Versionswechsel bei Punkt- und Zonenänderungen. Keine externen Kartenaufrufe. 18 lokale Tests. db/bench.sql nur in Wegwerfinstanz mit 001–006 ausführen. Noch keine Browserintegration oder garantierte Kapazität.

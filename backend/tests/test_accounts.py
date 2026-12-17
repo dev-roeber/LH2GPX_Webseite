@@ -94,7 +94,13 @@ def test_import(client, monkeypatch):
     path = "/api/v1/tracks/"+res.json()["id"]+"/analysis"
     circle = {"lat":1,"lon":2,"radius":100}
     assert client.post(path,json={"area":circle}).json()["segments"] == 1
+    tile = "/api/v1/map/tiles/0/0/0"
+    assert client.get(tile).content.startswith(b"\x1a")
+    assert client.get(tile).headers["cache-control"]=="no-store"
+    assert client.get(tile+"?start=2024-01-01T00:00:00Z").content==b""
+    assert client.get("/api/v1/map/tiles/1/2/0").status_code==422
     zone = client.post("/api/v1/privacy",json=circle).json()["id"]
+    assert client.get(tile).content==b""
     assert client.post(path,json={}).json()["segments"] == 0
     assert client.delete("/api/v1/privacy/"+zone).status_code==200
     with psycopg.connect(host=os.environ["WEB1_HOST"],dbname="web1",user="web1_api",
