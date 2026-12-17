@@ -101,7 +101,14 @@ const MyData=(()=>{
   $('#mdReset').onclick=()=>{query.value=type.value=src.value='';search()}
   search()
  }
- function tracker(){
+ async function auth(action){
+  const link=action==='link'
+  const res=await fetch('/api/v1/auth/'+action,{method:'POST',cache:'no-store',redirect:'error',
+   headers:{'X-Web1':'1','Content-Type':'application/json'},body:link?'{"confirm":true}':'{}',signal:AbortSignal.timeout(12000)})
+  if(!res.ok)throw res.status
+  return res.json()
+ }
+ function tracker(returned=false){
   show('LH2GPX Tracker','<div class="stack"><p>Scanne den QR-Code im Tracker oder gib den Einmalcode ein. Bestätige das Gerät anschließend hier. Standortfreigabe und lokale Sammlung bleiben davon unberührt.</p><div class="stack" id="mdPair"></div><button id="mdRefresh">Geräte aktualisieren</button></div>')
   const panel=$('#mdPair'),refresh=$('#mdRefresh')
   let timer
@@ -116,7 +123,7 @@ const MyData=(()=>{
     const res=await fetch('/api/v1/devices'+path,{method,signal:controller.signal,cache:'no-store',redirect:'error',headers:{'X-Web1':'1'}})
     if(!res.ok)throw res.status
     if(!active())return
-    if(method==='POST'&&path!=='/pairings')return await run()
+    if(method!=='GET'&&path!=='/pairings')return await run()
     const data=await res.json()
     if(!active())return
     if(path==='/pairings'){
@@ -141,10 +148,13 @@ const MyData=(()=>{
      b.onclick=()=>{if(confirm('Nur dein eigenes Gerät bestätigen. „'+name+'“ koppeln?'))run('/pairings/'+encodeURIComponent(id)+'/confirm','POST')}
      panel.append(b)
     }
-    for(const [,name,enabled] of data.devices){
+    for(const [slot,name,enabled] of data.devices){
      const line=document.createElement('span')
      line.textContent=name+' · Tracking '+(enabled?'aktiv':'aus')
-     panel.append(line)
+     const revoke=document.createElement('button')
+     revoke.textContent='Gerät entfernen'
+     revoke.onclick=()=>{if(confirm('Geräteschlüssel für „'+name+'“ widerrufen?'))run('/'+encodeURIComponent(slot),'DELETE')}
+     panel.append(line,revoke)
     }
     if(data.devices.length<3){
      const b=document.createElement('button')
@@ -152,10 +162,44 @@ const MyData=(()=>{
      b.onclick=()=>run('/pairings','POST');panel.append(b)
     }
    }catch(e){
-    panel.textContent=e===404?'Die Gerätekopplung ist auf diesem Server noch nicht freigeschaltet.':e===401||e===403?'Für die Kopplung brauchst du ein angemeldetes Webkonto.':e===429?'Zu viele Anfragen. Bitte später erneut versuchen.':'Kopplung nicht verfügbar. Bitte Geräte erneut abrufen.'
+    if(e===401){login(false);return}
+    panel.textContent=e===404?'Die Gerätekopplung ist auf diesem Server noch nicht freigeschaltet.':e===403?'Für die Kopplung brauchst du ein angemeldetes Webkonto.':e===429?'Zu viele Anfragen. Bitte später erneut versuchen.':'Kopplung nicht verfügbar. Bitte Geräte erneut abrufen.'
    }finally{clearTimeout(timeout);refresh.disabled=false}
   }
-  refresh.onclick=()=>run();run()
+  function login(canLink){
+   panel.innerHTML='<span>Für die Kopplung ist ein Webkonto nötig. Lokale Wege bleiben auf diesem Gerät.</span>'
+   const b=document.createElement('button')
+   b.textContent=canLink?'Webkonto verknüpfen':'Erneut anmelden'
+   b.className='primary'
+   b.onclick=async()=>{
+    b.disabled=refresh.disabled=true
+    try{
+     if(canLink){
+      if(!(await auth('link')).linked)throw Error()
+      if(active())await run()
+     }else{
+      if(!(await auth('challenge')).reauthenticate)throw Error()
+      if(active())location.assign('/login.html?reauth=1&next='+encodeURIComponent('/?tracker=link#mehr'))
+     }
+    }catch(e){
+     if(!active())return
+     login(false)
+     panel.firstChild.textContent=e===429?'Zu viele Versuche. Bitte später anmelden.':e===401||e===409?'Anmeldung abgelaufen. Bitte erneut anmelden.':'Verknüpfung nicht verfügbar. Bitte später erneut versuchen.'
+    }finally{refresh.disabled=false;b.disabled=false}
+   }
+   panel.append(b)
+   if(canLink){
+    b.disabled=true
+    fetch('/auth/me',{cache:'no-store',redirect:'error'}).then(r=>r.ok?r.json():Promise.reject()).then(u=>{
+     if(!b.isConnected)return
+     if(!u.user)throw Error()
+     panel.firstChild.textContent='Anmeldung „'+u.user+'“ mit LH2GPX Web verknüpfen? Beim ersten Mal wird ein Webkonto angelegt. Lokale GPS-Daten bleiben auf diesem Gerät.'
+     b.disabled=false
+    }).catch(()=>{if(b.isConnected)login(false)})
+   }
+  }
+  refresh.onclick=()=>run()
+  if(returned)login(true);else run()
  }
  async function storage(){
   const quota=$('#quota'),bar=$('#mdUsage'),status=$('#mdStored'),btn=$('#persist')
@@ -181,9 +225,13 @@ const MyData=(()=>{
  function bind(){
   $('#mdSearch').onclick=()=>archive()
   all('[data-md-kind]').forEach(b=>b.onclick=()=>archive(b.dataset.mdKind))
-  $('#mdTracker').onclick=tracker
+  $('#mdTracker').onclick=()=>tracker()
+  if(new URLSearchParams(location.search).get('tracker')==='link'&&$('#curtain').hidden){
+   window.history.replaceState(null,'','/#mehr')
+   tracker(true)
+  }
   $('#mdHistory').onclick=history
   storage()
  }
- return {view,bind}
+ return {view,bind,logout:()=>auth('logout')}
 })()

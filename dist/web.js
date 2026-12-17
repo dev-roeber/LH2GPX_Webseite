@@ -292,7 +292,8 @@ function lock(){
 }
 $('#shield').onclick=lock
 $('#unlock').onsubmit=async e=>{e.preventDefault();if(cfg.pin&&await pinHash($('#code').value)!==cfg.pin){$('#code').value='';$('#code').placeholder='PIN falsch';return}
- $('#curtain').hidden=true;for(let el of all('main,header,#session'))el.inert=false}
+ $('#curtain').hidden=true;for(let el of all('main,header,#session'))el.inert=false
+ if(location.hash==='#mehr'&&new URLSearchParams(location.search).get('tracker')==='link')more()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&cfg.autoLock)lock()})
 let draft,watch=null,loc=null,auto=false
 const gpsOpts={enableHighAccuracy:true,maximumAge:2000,timeout:20000}

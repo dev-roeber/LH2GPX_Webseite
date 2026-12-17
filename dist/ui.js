@@ -133,7 +133,11 @@
  function accountDialog(){
   const u=LH2GPX.user
   show('Dein Konto','<div class="stack"><div class="row"><span class="avatar" aria-hidden="true">'+esc((u.user||'?')[0].toUpperCase())+'</span><span class="grow"><b>'+esc(u.user)+'</b><small class="muted" style="display:block">Angemeldet über '+esc({password:'E-Mail und Passwort',google:'Google',apple:'Apple'}[u.via]||u.via)+'</small></span></div><h3>Freigeschaltet</h3><div class="row wrap">'+(u.features.length?u.features.map(f=>'<span class="chip">'+esc(featureNames[f]||f)+'</span>').join(''):'<small>Keine zusätzlichen Funktionen.</small>')+'</div><p>Deine Standortdaten bleiben in diesem Browser. Das Konto schaltet nur Funktionen frei.</p><button id="logout" class="danger">Abmelden</button></div>')
-  $('#logout').onclick=async()=>{await fetch('auth/logout',{method:'POST',credentials:'same-origin'}).catch(()=>{});location.reload()}
+  $('#logout').onclick=async()=>{try{
+   await MyData.logout().catch(e=>{if(e!==404)throw e})
+   if(!(await fetch('auth/logout',{method:'POST',credentials:'same-origin'})).ok)throw Error()
+   location.reload()
+  }catch{alert('Abmeldung unvollständig. Bitte erneut versuchen.')}}
  }
  async function account(){
   try{
