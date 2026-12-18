@@ -91,6 +91,23 @@ Tracker-App, eigenes Modul. Beide Richtungen, der Server ist die Quelle der Wahr
 - [ ] Übergänge mit View Transitions API
 - [ ] Geräte-Stufen: volle Effekte nur auf starken Geräten
 
+### Plan Phase 3 (Stand 18.12.2026, noch nicht umgesetzt)
+
+Rahmen: nur kostenlose Quellen, Cesium ion ausgeschlossen (nicht kommerziell). Phase 3 startet erst, wenn Phase 2 MapLibre v6 + ES-Module in `mapx.js` gemergt hat (heute v5.24.2), sonst bauen beide an derselben Datei. Die Foto-Ebene des Sync-Threads bleibt eine eigene MapLibre-Ebene (Symbol/HTML-Marker) oberhalb aller 3D-Ebenen; jede neue Ebene wird mit `beforeId` darunter einsortiert. Neue Kachel-Hosts brauchen jeweils eine CSP-Erweiterung per Sudo-Skript (wie `deploy/apply-csp-*.sh`).
+
+| # | Punkt | Ansatz | Quelle / Lizenz | Aufwand | Risiken |
+|---|---|---|---|---|---|
+| 1 | Geräte-Stufen | `tier.js`: WebGL2, `deviceMemory`, `hardwareConcurrency`, `prefers-reduced-motion`, Spar-Modus, kurze FPS-Messung → Stufe 0 (2D), 1 (3D ohne Effekte), 2 (alles). Manuelle Umschaltung in Kartenstil. | – | 1 Tag | Safari meldet kaum Gerätedaten → FPS-Messung entscheidet |
+| 2 | Himmel, Nebel, Schummerung | MapLibre `setSky` (Himmel, Horizont-Nebel, `atmosphere-blend`), `hillshade` aus vorhandenem DEM, Farben aus `tokens.css` hell/dunkel; Tageszeit-Licht optional über `light`. | DEM wie bisher (AWS Terrain Tiles, frei) | 1–2 Tage | Teilweise schon in `mapx.js`; Kontrast der Strecke auf Schummerung prüfen |
+| 3 | TripsLayer-Wiedergabe | `@deck.gl/mapbox` `MapboxOverlay` `interleaved: true` (läuft mit MapLibre v5/v6 inkl. Globus), `TripsLayer` mit Zeitstempeln aus `/api/v1/records`, Farbe nach Tempo/Höhe, Steuerung über die bestehende Zeitachse. deck.gl als ES-Modul vendoren (nur core+layers+geo-layers+mapbox, ~300 kB gz) und nur bei Stufe ≥ 1 nachladen. | deck.gl MIT | 3–4 Tage | Größe; Terrain wird im interleaved-Modus nicht berücksichtigt → Höhe selbst als z setzen oder Terrain während Wiedergabe flach; große Tage vorher vereinfachen |
+| 4 | Globus angleichen | `atlas.js` durch MapLibre-Globus (`projection: globe`) mit gleichem Himmel/Stil ersetzen statt eigenem WebGL; Übergang Globus → Region per `flyTo`. | OpenFreeMap (frei, OSM ODbL) | 1–2 Tage | Kleines Risiko; altes `atlas.js` danach löschen |
+| 5 | Realistische Karte Niedersachsen | DOP20 als Rasterquelle (WMS/WMTS des LGLN) ab Zoom 14 nur in NI-Grenze; LoD2: CityGML aus OpenGeoData.NI einmalig auf dem Server zu PMTiles mit Gebäudehöhen konvertieren (`fill-extrusion`), später optional echte Dachformen als 3D Tiles über deck.gl `Tile3DLayer`. Außerhalb NI: OpenFreeMap-Gebäude wie heute. | LGLN OpenGeoData.NI, CC BY 4.0, Namensnennung „LGLN (Jahr)“; DOP20-Verfügbarkeit, Endpunkt und Abrufgrenzen vor Start prüfen | 4–6 Tage | Datenmenge (Kreise Oldenburg/Umland zuerst), WMS-Last → eigener Kachel-Cache auf dem Server; CSP; Konverter-Pipeline pflegen |
+| 6 | Kameraflüge + Video | Kamerapfad aus vereinfachter Strecke (Peilung geglättet, Höhe nach Tempo), `jumpTo` pro Frame im festen Takt; Export: Canvas-Frames → WebCodecs → MP4 mit `mediabunny` (MPL-2.0). Fallback ohne WebCodecs: `MediaRecorder` (WebM) oder Knopf ausblenden. | mediabunny MPL-2.0 | 3–4 Tage | Kacheln müssen vor jedem Frame geladen sein (`idle` abwarten → langsamer als Echtzeit); iOS Safari Encoder-Grenzen; Namensnennung im Video einblenden |
+| 7 | 3D-Rückblick | Scroll-Story aus `/stats/{year}`: H3-Hexagon-Heatmap (`H3HexagonLayer`, `h3-js` Apache-2.0, Aggregation serverseitig), Höhenprofil als 3D-Band (`PathLayer` mit z), Kameraflug pro Monat, Export über Punkt 6. | eigene Daten | 4–5 Tage | Hängt an 3 + 6; Datenschutz: Privatzonen auch in Hexagons ausblenden |
+| 8 | Übergänge | View Transitions API (same-document) zwischen Tabs/Ansichten, `prefers-reduced-motion` respektieren, ohne Unterstützung einfach sofort umschalten. | – | 1–2 Tage | WebGL-Canvas kann nicht weich überblendet werden → Karte per Screenshot-Standbild überblenden |
+
+Reihenfolge: 1 Geräte-Stufen → 2 Himmel/Nebel → 4 Globus → 3 TripsLayer → 6 Kameraflüge/Video → 7 3D-Rückblick → 5 LGLN (parallel ab 3 möglich, braucht Server-Pipeline + CSP) → 8 Übergänge (jederzeit, unabhängig). Gesamt ca. 18–26 Tage. Vor 5 und vor Bezahlfunktionen: Lizenzen und Namensnennungen in Phase 4 „Lizenzen“ eintragen.
+
 ## Phase 4 · Betrieb und Sicherheit
 - [ ] Fehler-Monitoring: technischer Entwurf #70, nur erlaubte Fehlerkategorien und bekannte Codepositionen; CI/Release-Abnahme vor Aktivierung.
 - [x] Postgres-Backups mit Point-in-Time-Recovery: WAL-Archiv + wöchentliche Basis, age-verschlüsselt auf Storage Box, Restore-Test (#68, #69)
