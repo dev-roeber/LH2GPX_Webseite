@@ -41,3 +41,4 @@ body.show{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font-
 .show-form{display:grid;gap:var(--s2)}
 .show-form input,.show-form select{font:inherit;padding:9px 10px;border-radius:var(--r-control);border:1px solid var(--line);background:var(--surface);color:var(--ink)}
 .show-link{word-break:break-all;background:var(--accent-soft);border-radius:var(--r-control);padding:10px}
+.show-list li.ui-empty{display:grid;justify-content:center;padding:var(--s4)}
