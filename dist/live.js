@@ -32,49 +32,81 @@ const Live=(()=>{
 
  /* ---------- Quellen ---------- */
  register('tracker',{name:'LH2GPX Tracker',note:'Zeigt den letzten Standort, den eines deiner Geräte gesendet hat.',start(){
-  let active=true,stream,timer
-  const controller=new AbortController()
+  let active=true,stream=null,timer=0,watchdog=0,attempt=0,request=null,terminal=false
   function message(text){
    if(!active)return
    st.err=text;st.pts=[];clearMap();render()
   }
+  function stopConnection(){
+   clearTimeout(timer);clearTimeout(watchdog);request?.abort();request=null
+   stream?.close();stream=null
+  }
+  function schedule(){
+   if(!active||terminal)return
+   stopConnection()
+   if(document.hidden)return
+   const delay=Math.min(30000,1000*2**Math.min(attempt++,5))
+   message('Verbindung unterbrochen. Neuer Versuch in '+Math.ceil(delay/1000)+' s …')
+   timer=setTimeout(connect,delay+Math.random()*250)
+  }
+  function touch(){
+   clearTimeout(watchdog);attempt=0
+   watchdog=setTimeout(schedule,32000)
+  }
   async function connect(){
-   if(!active)return
+   if(!active||terminal||document.hidden)return
+   stopConnection()
+   const controller=new AbortController();request=controller
    try{
     const response=await fetch('/api/v1/devices',{headers:{'X-Web1':'1'},cache:'no-store',redirect:'error',signal:controller.signal})
-    if(response.status===401)return message('Erneut anmelden und Webkonto verknüpfen.')
+    if(!active||request!==controller)return
+    if(response.status===401||response.status===403){terminal=true;return message('Erneut anmelden und Webkonto verknüpfen.')}
     if(!response.ok)throw Error()
     const {devices}=await response.json()
-    if(!active)return
-    if(!devices.length)return message('Noch kein Gerät gekoppelt.')
-    if(!devices.some(d=>d[2]))return message(devices.map(d=>d[1]).join(', ')+' · Empfang aus. Öffne „Geräte verwalten“ und tippe auf „Empfang erlauben“.')
-    message('Verbinde mit LH2GPX Web …')
-    stream=new EventSource('/api/v1/live/stream')
-    stream.onmessage=event=>{
-     if(!active||event.target!==stream)return
+    if(!active||request!==controller)return
+    request=null
+    let waiting=!devices.length?'Noch kein Gerät gekoppelt.':!devices.some(d=>d[2])?'Empfang aus. Öffne „Geräte verwalten“ und erlaube den Empfang.':'Warte auf einen Standort vom Tracker …'
+    message(waiting)
+    const source=stream=new EventSource('/api/v1/live/stream')
+    const valid=()=>active&&source===stream
+    source.onopen=()=>{if(valid()){clearTimeout(watchdog);watchdog=setTimeout(schedule,32000)}}
+    source.onmessage=event=>{
+     if(!valid())return
+     touch();st.status=''
      try{
       const data=JSON.parse(event.data)
-      if(data===null)return message('Noch kein Standort da. Tippe in der App auf „Aufnahme starten“ und dann auf „Live senden“.')
+      if(data===null)return message(waiting)
       if(!Array.isArray(data)||!Number.isFinite(data[1])||!Number.isFinite(data[2])||!Number.isFinite(Date.parse(data[0])))throw Error()
       const point=norm({time:data[0],lat:data[1],lon:data[2]})
       if(!point)throw Error()
-      // The account stream has no device ID. Never join fixes from different trackers.
-      if(st.pts[0]?.time===point.time&&st.pts[0].lat===point.lat&&st.pts[0].lon===point.lon)return
       point.height=Number.isFinite(data[3])?data[3]:null
       point.estimated=!!data[4]
-      st.pts=[point];st.err='';paint()
+      const prev=st.pts[0]
+      if(prev?.time===point.time&&prev.lat===point.lat&&prev.lon===point.lon&&prev.height===point.height&&prev.estimated===point.estimated){st.err='';render();return}
+      // Latest snapshot only; never join fixes from different trackers.
+      st.pts=[point];st.err='';waiting='Warte auf einen sichtbaren Standort vom Tracker …';paint()
      }catch{message('Ungültiges Standortformat.')}
     }
-    stream.onerror=event=>{
-     if(!active||event.target!==stream)return
-     stream.close();stream=null
-     message('Die Verbindung ist unterbrochen. Wir versuchen es in 10 Sekunden erneut.')
-     timer=setTimeout(connect,10000)
-    }
-   }catch{message('Geräte nicht erreichbar. Bitte erneut öffnen.')}
+    source.addEventListener('heartbeat',event=>{
+     if(!valid())return
+     touch()
+     try{st.status=JSON.parse(event.data).mode==='fallback'?'Ersatzabgleich aktiv':'';render()}catch{}
+    })
+    source.addEventListener('auth',()=>{
+     if(!valid())return
+     terminal=true;stopConnection();message('Sitzung abgelaufen. Bitte erneut anmelden.')
+    })
+    source.addEventListener('unavailable',()=>{if(valid())schedule()})
+    source.onerror=()=>{if(valid())schedule()}
+   }catch{if(active&&request===controller)schedule()}
   }
+  function visibility(){
+   if(document.hidden){stopConnection();message('Live-Ansicht im Hintergrund pausiert.')}
+   else if(!terminal)connect()
+  }
+  document.addEventListener('visibilitychange',visibility)
   connect()
-  return ()=>{active=false;controller.abort();stream?.close();clearTimeout(timer)}
+  return ()=>{active=false;document.removeEventListener('visibilitychange',visibility);stopConnection()}
  }})
  register('device',{name:'Dieses Gerät',note:'Standort dieses Browsers. Bleibt auf dem Gerät.',start(){
   if(!navigator.geolocation)throw Error('Dieser Browser bietet keinen Standortzugriff.')
@@ -145,6 +177,7 @@ const Live=(()=>{
    (p&&st.err?'<small class="error">'+esc(st.err)+'</small>':'')
   if(st.id==='tracker'){
    if(p)$('#liveBody').innerHTML='<div class="live-facts live-account"><span><small>Letzter Punkt</small><b id="liveAgo">'+ago(p.time)+'</b></span><span><small>Ortszeit</small><b>'+new Date(p.time).toLocaleTimeString('de-DE')+'</b></span><span><small>'+(p.estimated?'Gelände':'Höhe')+'</small><b>'+(p.height==null?'–':num(p.height,0)+' m')+'</b></span></div>'
+   if(st.status){const status=document.createElement('small');status.textContent=st.status;$('#liveBody').append(status)}
    const manage=document.createElement('button')
    manage.className='mini';manage.textContent='Geräte verwalten'
    manage.onclick=()=>{end();location.hash='mehr';MyData.tracker()}
@@ -160,7 +193,7 @@ const Live=(()=>{
  async function start(id){
   end(true)
   const src=sources[id];if(!src)return
-  st.on=true;st.id=id;st.pts=[];st.err='';cfg.liveSource=id;save()
+  st.on=true;st.id=id;st.pts=[];st.err='';st.status='';cfg.liveSource=id;save()
   btn.setAttribute('aria-pressed','true');document.documentElement.classList.add('is-live')
   stop()
   $('#player').hidden=true

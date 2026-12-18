@@ -23,6 +23,8 @@ async def lifespan(app):
         yield
     finally:
         app.state.ready = False
+        if hasattr(app.state, "live_events"):
+            await app.state.live_events.close()
         if task:
             task.cancel()
             await asyncio.gather(task, return_exceptions=True)

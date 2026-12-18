@@ -4,11 +4,16 @@ import base64
 import io
 import json
 import secrets
+from time import monotonic
+
+import psycopg
+import psycopg_pool
 from uuid import UUID,uuid4
 
 import qrcode
 from fastapi import APIRouter,HTTPException,Request
 from fastapi.responses import StreamingResponse
+from starlette.background import BackgroundTask
 from pydantic import AwareDatetime,BaseModel,Field,StrictBool
 
 from .accounts import SESSION,digest
@@ -35,7 +40,13 @@ class Batch(BaseModel):
     points: list[Fix] = Field(min_length=1,max_length=256)
 
 
-def routes(connect,account,guard):
+STREAM_LIFETIME = 300
+HEARTBEAT = 12
+FALLBACK = 4
+MIN_UPDATE = .5
+
+
+def routes(connect,account,guard,broker):
     per_device = AccountLimits()
     router = APIRouter(prefix="/api/v1")
 
@@ -151,18 +162,59 @@ def routes(connect,account,guard):
     @router.get("/live/stream")
     async def stream(request:Request):
         async with await connect() as db:
-            await account(request,db)
+            uid, _ = await account(request,db)
+        per_device.take(uid, "stream", 20)
+        signal = broker.subscribe(uid)
+        if signal is None:
+            raise HTTPException(429,headers={"Retry-After":"15"})
+
         async def events():
-            for _ in range(30):
-                async with await connect() as db:
+            deadline = monotonic() + STREAM_LIFETIME
+            previous = object()
+            sequence = 0
+            try:
+                while True:
+                    # Clear before the read: a commit during the query wakes the
+                    # next iteration. Reauth and re-read on every heartbeat too.
+                    signal.clear()
                     try:
-                        await account(request,db)
-                    except HTTPException:
+                        async with await connect() as db:
+                            owner, _ = await account(request,db)
+                            if owner != uid:
+                                raise HTTPException(401)
+                            row = await (await db.execute("""SELECT p.recorded_at,ST_Y(p.position),ST_X(p.position),
+                               coalesce(p.altitude_m,p.estimate),p.dem_source FROM web1.visible p
+                               WHERE p.user_id=%s AND EXISTS(SELECT FROM web1.receipts r JOIN web1.devices d
+                                 ON d.user_id=r.user_id AND d.token_digest=r.device AND d.enabled
+                                 WHERE r.user_id=p.user_id AND r.track_id=p.track_id)
+                               ORDER BY p.recorded_at DESC,p.track_id DESC,p.segment_no DESC,p.seq DESC LIMIT 1""",(uid,))).fetchone()
+                    except HTTPException as exc:
+                        yield "event: auth\ndata: null\n\n" if exc.status_code == 401 else "event: unavailable\ndata: null\n\n"
                         return
-                    row = await (await db.execute("""SELECT recorded_at,ST_Y(position),ST_X(position),
-                       coalesce(altitude_m,estimate),dem_source FROM web1.visible JOIN web1.receipts USING(user_id,track_id)
-                       JOIN web1.devices ON token_digest=device WHERE enabled ORDER BY recorded_at DESC LIMIT 1""")).fetchone()
-                yield "data: "+json.dumps(row,default=str)+"\n\n"
-                await asyncio.sleep(2)
-        return StreamingResponse(events(),media_type="text/event-stream")
+                    except (psycopg.Error, psycopg_pool.PoolTimeout):
+                        yield "event: unavailable\ndata: null\n\n"
+                        return
+                    if row != previous:
+                        sequence += 1
+                        previous = row
+                        # Preserve the old array/null JSON protocol for existing clients.
+                        yield f"id: {sequence}\ndata: "+json.dumps(row,default=str)+"\n\n"
+                    else:
+                        yield "event: heartbeat\ndata: "+json.dumps({"mode":"push" if broker.ready else "fallback"})+"\n\n"
+                    remaining = deadline - monotonic()
+                    if remaining <= 0 or await request.is_disconnected():
+                        return
+                    try:
+                        await asyncio.wait_for(signal.wait(), min(remaining,HEARTBEAT if broker.ready else FALLBACK))
+                        # Coalesce bursts; never flood a browser with per-fix updates.
+                        await asyncio.sleep(min(MIN_UPDATE,max(0,deadline-monotonic())))
+                    except asyncio.TimeoutError:
+                        pass
+                    if monotonic() >= deadline:
+                        return
+            finally:
+                broker.unsubscribe(uid,signal)
+        return StreamingResponse(events(),media_type="text/event-stream",
+            headers={"Cache-Control":"no-store","X-Accel-Buffering":"no"},
+            background=BackgroundTask(broker.unsubscribe,uid,signal))
     return router

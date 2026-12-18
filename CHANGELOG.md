@@ -1,5 +1,9 @@
 # Änderungen
 
+## P0 · Live-Tracking · 18.12.2026
+
+Migration 022: PostgreSQL LISTEN/NOTIFY statt 2-Sekunden-Polling im Normalbetrieb, ein separater Listener pro API-Prozess, kontogebundene Wakeups ohne GPS- oder rohe Konto-ID im Notify-Payload. SSE-Snapshots dedupliziert, Heartbeat mit Auth- und Privatzonenprüfung, begrenzte Verbindungen, Fallback und Browser-Reconnect mit Backoff. Cache ui-33. Geräte- und Langzeitabnahme separat.
+
 ## P0 · Kontoweite GPS-Deduplizierung · 18.12.2026
 
 Exakte GPS-Punkte werden bei Import, Live und Sync kontoweit atomar dedupliziert. Migration 021 erhält weitere Dateireferenzen beim Löschen des ursprünglichen Imports; Quoten und Sync-Feed berücksichtigen physische Punkte. Referenzzahl pro Konto begrenzt, fehlgeschlagene Übernahme lässt Vorschau unverändert. Kein rückwirkendes Löschen von Bestandsdaten. Details: `docs/P0-PACKAGES.md`.

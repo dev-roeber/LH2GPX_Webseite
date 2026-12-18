@@ -13,7 +13,7 @@ Regel: Jeder erledigte Punkt wird hier abgehakt (`- [x]`), mit PR-Nummer dahinte
 
 ### Wichtig (P2)
 - [x] 4. Datenbank-Verbindungspool (`psycopg_pool`) (#49)
-- [ ] 4b. Live-Stream per `LISTEN/NOTIFY` statt Polling alle 2 s (braucht DB-Trigger/Migration)
+- [x] 4b. Live-Stream per `LISTEN/NOTIFY` (Migration 022), Heartbeat, begrenzte Abonnements, Fallback und Reconnect; reale Geräte-/Langzeitabnahme separat.
 - [x] 5. Tracker-Ingest: Punkte gebündelt einfügen, Duplikate bei überlappenden Batches vermeiden (#49)
 - [x] 6. Import-Prüfung mit Checkpoints pro Batch (100 000 Punkte), Fortsetzen nach Abbruch, Grenze 10 Mio. Punkte; Speicher-Fortschritt in `imports.phase/progress` statt im RAM (#63)
 - [x] 7. `cloud.js`: Ladefehler älterer Jahre anzeigen, „Erneut laden“ (#49)

@@ -73,6 +73,21 @@ def routes(app):
 
     pools = app.state.pools = {}
 
+    def database_kwargs():
+        if not os.getenv("WEB1_HOST"):
+            raise HTTPException(503)
+        return dict(host=os.environ["WEB1_HOST"], dbname="web1", user="web1_api",
+                    password=Path(os.environ["WEB1_PASSWORD"]).read_text().strip(),
+                    connect_timeout=3, options="-c statement_timeout=3000")
+
+    async def connect_listener():
+        # A single dedicated autocommit LISTEN connection per API process;
+        # never occupy a pooled transaction during an idle SSE stream.
+        try:
+            return await psycopg.AsyncConnection.connect(**database_kwargs(), autocommit=True)
+        except HTTPException as exc:
+            raise RuntimeError("database unavailable") from exc
+
     async def connect():
         """Pooled connection, used as `async with await connect() as db`. Like a plain
         connection it commits on success and rolls back on error; all settings the
@@ -82,10 +97,7 @@ def routes(app):
         loop = asyncio.get_running_loop()
         pool = pools.get(loop)
         if pool is None:
-            pool = AsyncConnectionPool(kwargs=dict(
-                host=os.environ["WEB1_HOST"], dbname="web1", user="web1_api",
-                password=Path(os.environ["WEB1_PASSWORD"]).read_text().strip(),
-                connect_timeout=3, options="-c statement_timeout=3000"),
+            pool = AsyncConnectionPool(kwargs=database_kwargs(),
                 min_size=1, max_size=12, timeout=5, open=False, name="web1")
             pools[loop] = pool
         await pool.open()  # idempotent and locked: safe for concurrent first requests
@@ -221,7 +233,9 @@ def routes(app):
     from .media import routes as media_routes
     app.include_router(media_routes(connect, account, guard))
     from .tracker import routes as tracker_routes
-    app.include_router(tracker_routes(connect, account, guard))
+    from .live_events import LiveEvents
+    app.state.live_events = LiveEvents(connect_listener)
+    app.include_router(tracker_routes(connect, account, guard, app.state.live_events))
     from .library import routes as library_routes
     app.include_router(library_routes(connect, account))
     from .shares import routes as share_routes

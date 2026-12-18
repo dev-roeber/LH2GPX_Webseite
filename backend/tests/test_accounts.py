@@ -171,19 +171,40 @@ def test_pair(client,monkeypatch):
     assert send().status_code==401
     assert client.post("/api/v1/devices/1/tracking?enabled=true").status_code==200
     # Exercise the actual streaming response, stopping after the first event.
-    monkeypatch.setattr(tracker, "range", lambda _: range(1), raising=False)
+    monkeypatch.setattr(tracker, "STREAM_LIFETIME", .05)
     def latest():
         response = client.get("/api/v1/live/stream")
         assert response.headers["content-type"].startswith("text/event-stream")
         assert response.text.endswith("\n\n")
-        return json.loads(response.text.removeprefix("data: "))
+        return json.loads(next(line[6:] for line in response.text.splitlines() if line.startswith("data: ")))
     assert latest() is None
-    assert not send().json()["duplicate"]
+    # Real PostgreSQL LISTEN receives only a routing hash after commit.
+    import psycopg
+    from pathlib import Path
+    from app.live_events import routing_key
+    with psycopg.connect(host=os.environ["WEB1_HOST"], dbname="web1", user="web1_api",
+                         password=Path(os.environ["WEB1_PASSWORD"]).read_text().strip(), autocommit=True) as db:
+        owner = db.execute("SELECT uid FROM web1.resolve_session(%s)", (accounts.digest(client.cookies.get(accounts.SESSION)),)).fetchone()[0]
+        db.execute("LISTEN web1_live")
+        assert not send().json()["duplicate"]
+        notices = list(db.notifies(timeout=2, stop_after=1))
+        assert len(notices) == 1 and notices[0].payload == routing_key(owner)
+        assert str(owner) not in notices[0].payload
+        assert send().json()["duplicate"]
+        assert list(db.notifies(timeout=.1, stop_after=1)) == []
     assert latest()[1:3] == [1, 2]
-    assert send().json()["duplicate"]
+    zone = client.post("/api/v1/privacy",json={"lat":1,"lon":2,"radius":100}).json()["id"]
+    assert latest() is None
+    assert client.delete("/api/v1/privacy/"+zone).is_success
+    assert latest()[1:3] == [1, 2]
     assert client.get("/api/v1/devices").json()["devices"][0][3]==1
+    assert client.post("/api/v1/devices/1/tracking?enabled=false").is_success
+    assert latest() is None
     assert client.delete("/api/v1/devices/1").status_code==200
     assert send().status_code==401
+    assert latest() is None
+    assert client.post("/api/v1/auth/logout").is_success
+    assert client.get("/api/v1/live/stream").status_code==401
 
 
 def test_account_limit():

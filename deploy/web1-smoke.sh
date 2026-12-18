@@ -76,7 +76,10 @@ def request(path, data=None, token=None):
     assert res.status==200,(path,res.status)
     if path=='live/stream':
         assert res.headers['Content-Type'].startswith('text/event-stream')
-        return json.loads(res.readline().removeprefix(b'data: '))
+        for line in res:
+            if line.startswith(b'data: '):
+                return json.loads(line.removeprefix(b'data: '))
+        raise AssertionError('missing live snapshot')
     return json.load(res)
 assert request('auth/me')['quota']==2**30
 pair=request('devices/pairings',{})
