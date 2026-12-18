@@ -18,14 +18,25 @@ const server=createServer(async(req,res)=>{
   for(const [name,opts] of [['desktop',{viewport:{width:1440,height:900}}],['iphone',{...devices['iPhone 13']}]]){
    const ctx=await browser.newContext(opts),page=await ctx.newPage(),errors=[]
    page.on('pageerror',e=>errors.push(e.message))
-   await page.goto('http://127.0.0.1:'+server.address().port+'/')
+   await page.goto('http://127.0.0.1:'+server.address().port+'/#karte')
    await page.locator('#side .list button, #side .list .item, #side .list > *').first().waitFor({timeout:15000})
    await page.evaluate(()=>{document.getElementById('account').hidden=false})
    const over=await page.evaluate(()=>{const h=document.querySelector('header');return h.scrollWidth-h.clientWidth})
    assert.deepEqual(errors,[],name+': page errors')
    assert.ok(over<=4,name+': header overflows by '+over+' px')
    await ctx.close()
+   // Landingpage: Gäste ohne # sehen sie; „Ohne Konto ausprobieren“ öffnet die App
+   const lc=await browser.newContext(opts),lp=await lc.newPage(),lerr=[]
+   lp.on('pageerror',e=>lerr.push(e.message))
+   await lp.goto('http://127.0.0.1:'+server.address().port+'/')
+   await lp.locator('#landing h1').waitFor({timeout:15000})
+   assert.ok(await lp.locator('#landing [data-lp-map]').isVisible(),name+': hero map')
+   assert.ok(!(await lp.locator('body > header').isVisible()),name+': app header hidden on landing')
+   await lp.locator('#landing a[href="#karte"]').nth(1).click({force:true})
+   await lp.locator('body > header').waitFor({timeout:5000})
+   assert.deepEqual(lerr,[],name+': landing page errors')
+   await lc.close()
   }
-  console.log('PASS: smoke (no page errors, late mapx.js, header fits)')
+  console.log('PASS: smoke (no page errors, late mapx.js, header fits, landing)')
  }catch(e){console.error(e);process.exitCode=1}finally{await browser?.close();server.close()}
 })()
