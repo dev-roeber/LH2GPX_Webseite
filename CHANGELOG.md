@@ -1,5 +1,9 @@
 # Änderungen
 
+## Phase 4 · Fehler-Monitoring · 18.12.2026
+
+Schlankes Monitoring im eigenen Backend: `dist/report.js` meldet ungefangene Browserfehler (höchstens 5 je Seite) an `POST /api/v1/errors` (20 je 10 min und IP), unbehandelte API-Ausnahmen werden serverseitig erfasst. Tabelle `web1.errors` (Migration 020) zählt je Fingerabdruck, ohne Konto, IP, E-Mail, IDs, Koordinaten oder Query-Strings. Caddy-Route per `deploy/enable-errors.sh` (sudo). Cache ui-32.
+
 ## Phase 4 · Point-in-Time-Recovery · 18.12.2026
 
 Postgres archiviert WAL zstd-komprimiert (`archive_mode=on`, `archive_timeout=900`), `backend/ops/pitr.sh` schiebt sie alle 5 Minuten age-verschlüsselt auf die Storage Box, macht sonntags eine Basissicherung (`pg_basebackup`), räumt auf (5 Basen, Dumps 30 Tage) und kann in einem isolierten Wegwerf-Container wiederherstellen und prüfen. `web1-hba.conf` erlaubt lokale Replikation für `postgres`. Einrichtung: `deploy/enable-pitr.sh install|start` (ohne sudo).

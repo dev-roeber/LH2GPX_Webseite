@@ -484,3 +484,24 @@ def test_import_resumes_after_crash(client, monkeypatch):
     assert len(calls) == 3  # the first batch of two points was not processed again
     info = client.get("/api/v1/imports/"+job+"/status").json()
     assert info["state"] == "preview" and info["points"] == 5
+
+
+def test_error_scrub():
+    from app.errors import clean
+    text = clean("x a@b.de 6f9619ff-8b86-d011-b42d-00cf4fc964ff 53.14321 /p?token=abc", 500)
+    assert "a@b.de" not in text and "<id>" in text and "53.14" not in text and "token" not in text
+
+
+@pytest.mark.skipif(not os.getenv("WEB1_TEST_DB"), reason="requires disposable PostGIS")
+def test_error_reports(client):
+    from pathlib import Path
+    import psycopg
+    body = {"message": "TypeError: x is null", "place": "core.js:10:2", "release": "ui-32"}
+    assert client.post("/api/v1/errors", json=body).status_code == 403
+    client.headers.update({"X-Web1": "1", "Origin": accounts.ORIGIN})
+    for _ in range(2):
+        assert client.post("/api/v1/errors", json=body).status_code == 204
+    with psycopg.connect(host=os.environ["WEB1_HOST"],dbname="web1",user="web1_api",
+                         password=Path(os.environ["WEB1_PASSWORD"]).read_text().strip()) as db:
+        row = db.execute("SELECT kind,count FROM web1.errors WHERE message='TypeError: x is null'").fetchone()
+    assert row == ("client", 2)

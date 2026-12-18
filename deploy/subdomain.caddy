@@ -209,6 +209,21 @@ https://lh2gpx.devroeber.de {
             header_down Cache-Control no-store
         }
     }
+    @error_write {
+        path /api/v1/errors
+        method POST
+        header Origin https://lh2gpx.devroeber.de
+        header X-Web1 1
+    }
+    handle @error_write {
+        request_body {
+            max_size 4KiB
+        }
+        reverse_proxy 127.0.0.1:18761 {
+            header_up -Authorization
+            header_down Cache-Control no-store
+        }
+    }
     @photo_write {
         path /api/v1/photos
         method POST

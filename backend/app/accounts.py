@@ -214,6 +214,8 @@ def routes(app):
     app.include_router(tile_routes(connect, account))
     from .terrain import terrain_routes
     app.include_router(terrain_routes(connect, account, guard))
+    from .errors import routes as error_routes
+    app.include_router(error_routes(app, connect, guard))
     from .stats import stats_routes
     app.include_router(stats_routes(connect, account))
     from .media import routes as media_routes
