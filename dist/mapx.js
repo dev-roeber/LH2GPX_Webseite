@@ -459,8 +459,9 @@ const MX=(()=>{
   if(!opt('appPhotos'))return
   let list=[]
   try{const r=await fetch('/api/v1/photos?located=true',{headers:{'X-Web1':'1'},cache:'no-store'});if(r.ok)list=await r.json()}catch{}
-  if(!opt('appPhotos'))return
+  if(!opt('appPhotos')||!Array.isArray(list))return
   for(const p of list){
+   if(!Number.isFinite(p?.lat)||!Number.isFinite(p?.lon))continue
    const el=mk('mx-photo',icon('pin'));el.title=p.name||'Foto';el.setAttribute('role','button');el.tabIndex=0;el.setAttribute('aria-label','Foto ansehen'+(p.taken?' vom '+new Date(p.taken).toLocaleString('de-DE'):''))
    const open=async()=>{const r=await fetch('/api/v1/photos/'+p.id,{headers:{'X-Web1':'1'}});if(!r.ok)return;const url=URL.createObjectURL(await r.blob())
     show(esc(p.name||'Foto'),'<img class="bigPhoto" alt="Foto am Aufnahmeort" src="'+url+'"><p class="muted">'+(p.taken?new Date(p.taken).toLocaleString('de-DE'):'')+'</p>')}
