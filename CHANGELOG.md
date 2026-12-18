@@ -1,6 +1,6 @@
 # Änderungen
 
-## Phase 1c · Fotos im Webkonto · 18.12.2026 (PR 53)
+## Phase 1c · Fotos im Webkonto · 18.12.2026 (PR 56)
 
 Tagesfotos liegen für Kontonutzer im Webkonto statt im Browser: Upload verkleinert auf max. 1600 px (ohne Metadaten), Zuordnung zu Tag und Strecke per EXIF-Zeit und GPS wie bisher, Anzeige und Entfernen pro Tag, Übertragung alter Browser-Fotos mit einem Klick. Migration 017 (`photos.day/name/taken/track/dist`), Kontoexport enthält die Felder. Caddy-Routen für `/photos` (sudo). Cache webkonto-12.
 
