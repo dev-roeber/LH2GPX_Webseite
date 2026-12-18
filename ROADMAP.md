@@ -72,7 +72,7 @@ Tracker-App, eigenes Modul. Beide Richtungen, der Server ist die Quelle der Wahr
 - [ ] MapLibre v6 (ESM) nach Build-Schritt
 - [x] Barrierefreiheit WCAG 2.2 AA, `prefers-reduced-motion` überall (PR 53: axe im CI, Skip-Links, Fokus nicht verdeckt, JS-Animationen; Tastaturprüfung der Karte: alle Bedienelemente und Orte per Tab erreichbar und benannt, Kartenfläche mit deutscher Beschreibung, PR 75)
 - [x] Leistungsbudget mit Lighthouse im CI (PR 55: A11y ≥ 0,95, Best Practices ≥ 0,9, CLS ≤ 0,1, JS ≤ 1,1 MB, CSS ≤ 200 kB als Fehler; Performance/LCP/TBT als Warnung)
-- [ ] Gast-Erlebnis ohne leere Flächen (PR 54: Gast-Karte unter „Mehr“ mit Anmelden/Demo; weitere Leerflächen folgen)
+- [x] Gast-Erlebnis ohne leere Flächen (PR 54: Gast-Karte unter „Mehr“ mit Anmelden/Demo; PR phase2-gast2: Konto-Werkzeuge wie Import, Export, Sicherung, Tracker für Gäste ausgeblendet)
 
 ## Landingpage (nach Phase 2, parallel zu Phase 3, ca. 2–3 Tage)
 - [ ] 3D-Hero mit Gelände und animierter Demo-Tour beim Scrollen
