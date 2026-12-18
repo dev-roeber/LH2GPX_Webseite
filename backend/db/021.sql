@@ -60,6 +60,9 @@ BEGIN
   -- the receiving track. The removed track's existing trigger sends a tombstone.
   PERFORM web1.note(owner_id,'track',dest.id,false);
  END LOOP;
+ -- A point now physically owned by its reference's import no longer needs
+ -- an extra metadata row. Other imports keep their references to the new owner.
+ DELETE FROM web1.point_refs WHERE user_id=owner_id AND import_id=point_track;
  RETURN moved_count;
 END $$;
 REVOKE ALL ON FUNCTION web1.rehome_referenced_points(uuid) FROM PUBLIC;

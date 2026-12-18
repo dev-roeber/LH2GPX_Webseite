@@ -46,6 +46,8 @@ def routes(connect, account, guard):
             raise HTTPException(403)
         async with await connect() as db:
             uid, _ = await account(request, db)
+            # Rehoming overlapping imports can take longer than the ordinary 3s query budget.
+            await db.execute("SET LOCAL statement_timeout='300s'")
             await lock_account(db, uid)
             if not (await (await db.execute("SELECT web1.remove_import(%s)",(job,))).fetchone())[0]:
                 raise HTTPException(404)
@@ -57,7 +59,9 @@ def routes(connect, account, guard):
         if request.headers.get("x-confirm-delete") != "account":
             raise HTTPException(403)
         async with await connect() as db:
-            await account(request, db)
+            uid, _ = await account(request, db)
+            await db.execute("SET LOCAL statement_timeout='300s'")
+            await lock_account(db, uid)
             key = digest(request.cookies[SESSION])
             if not (await (await db.execute("SELECT web1.remove_account(%s)",(key,))).fetchone())[0]:
                 raise HTTPException(401)

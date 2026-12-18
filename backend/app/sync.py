@@ -203,6 +203,8 @@ def sync_routes(connect, account, guard):
         guard(request)
         async with await connect() as db:
             uid = await device(request, db)
+            # Rehoming overlapping imports can take longer than the ordinary 3s query budget.
+            await db.execute("SET LOCAL statement_timeout='300s'")
             await lock_account(db, uid)
             found = (await (await db.execute("SELECT web1.remove_track(%s)", (track,))).fetchone())[0]
         return {"deleted": bool(found)}

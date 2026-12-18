@@ -175,6 +175,7 @@ def test_overlapping_import_survives_original_deletion(client):
     # the second file must retain the point, in the slot from that second file.
     assert client.delete("/api/v1/imports/"+first, headers={"X-Confirm-Delete":first}).is_success
     assert used(client) == 512
+    assert client.get("/api/v1/account/export").json()["point_references"] == []
     rows = client.get("/api/v1/imports").json()
     assert [(r[0],r[3]) for r in rows] == [(second,2)]
     assert client.get("/api/v1/records").json() == [[2023,2,0]]
