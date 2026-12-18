@@ -60,10 +60,10 @@ function clearOverlays(){for(const id of ['tracks','pts','heat','replay'])setDat
 function initLayers(){
  for(const id of ['tracks','pts','heat','replay','live','loc'])map.addSource(id,{type:'geojson',data:emptyFC})
  const round={'line-cap':'round','line-join':'round'}
- map.addLayer({id:'heat',type:'heatmap',source:'heat',paint:{'heatmap-weight':['get','w'],'heatmap-intensity':['interpolate',['linear'],['zoom'],0,.6,15,2.2],'heatmap-radius':['interpolate',['linear'],['zoom'],0,5,9,14,15,30],'heatmap-opacity':.85,'heatmap-color':['interpolate',['linear'],['heatmap-density'],0,'rgba(47,199,230,0)',.2,'rgba(47,199,230,.5)',.45,'#35e08a',.7,'#e6e035',.88,'#f49a39',1,'#e4452f']}})
+ map.addLayer({id:'heat',type:'heatmap',source:'heat',paint:{'heatmap-weight':['to-number',['get','w'],1],'heatmap-intensity':['interpolate',['linear'],['zoom'],0,.6,15,2.2],'heatmap-radius':['interpolate',['linear'],['zoom'],0,5,9,14,15,30],'heatmap-opacity':.85,'heatmap-color':['interpolate',['linear'],['heatmap-density'],0,'rgba(47,199,230,0)',.2,'rgba(47,199,230,.5)',.45,'#35e08a',.7,'#e6e035',.88,'#f49a39',1,'#e4452f']}})
  map.addLayer({id:'trk-halo',type:'line',source:'tracks',filter:['==',['get','sel'],1],layout:round,paint:{'line-color':'#ffffff','line-width':9}})
  map.addLayer({id:'trk',type:'line',source:'tracks',filter:['==',['get','dash'],0],layout:round,paint:{'line-color':'#4379a3','line-width':3}})
- map.addLayer({id:'trk-dash',type:'line',source:'tracks',filter:['==',['get','dash'],1],layout:{'line-join':'round'},paint:{'line-color':'#4379a3','line-width':3,'line-dasharray':[2,2.5]}})
+ map.addLayer({id:'trk-dash',type:'line',source:'tracks',filter:['==',['get','dash'],1],layout:{'line-join':'round',visibility:cfg.googleLines?'visible':'none'},paint:{'line-color':'#4379a3','line-width':3,'line-dasharray':[2,2.5]}})
  map.addLayer({id:'pts',type:'circle',source:'pts',paint:{'circle-radius':3,'circle-color':'#0c6341'}})
  map.addLayer({id:'live',type:'line',source:'live',layout:round,paint:{'line-color':'#db492c','line-width':5}})
  map.addLayer({id:'replay',type:'circle',source:'replay',paint:{'circle-radius':8,'circle-color':'#1673f4','circle-stroke-color':'#ffffff','circle-stroke-width':3}})

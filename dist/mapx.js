@@ -29,7 +29,7 @@ Object.assign(paths,{
 })
 const MX=(()=>{
  const OFM='https://tiles.openfreemap.org/',OFM_ATTR='<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> · Daten © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
- const D={density:'Punkten',trackMode:'solid',trackWidth:1,arrows:true,glow:true,heatMode:'2d',heatPalette:'glut',heatRadius:1,heatIntensity:1,buildings:true,exag:1.4,pitch:62,light:'auto',wxConsent:false}
+ const D={density:'Punkten',trackMode:'solid',trackWidth:1,arrows:true,glow:true,googleLines:false,heatMode:'2d',heatPalette:'glut',heatRadius:1,heatIntensity:1,buildings:true,exag:1.4,pitch:62,light:'auto',wxConsent:false}
  const opt=k=>cfg[k]??D[k],rad=Math.PI/180,root=document.documentElement
  const calm=()=>!cfg.motion||matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.webdriver
  const dark=()=>root.dataset.theme==='dark'||(root.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)
@@ -114,7 +114,7 @@ const MX=(()=>{
   for(const id of ['selseg','prog','hex'])if(!map.getSource(id))map.addSource(id,{type:'geojson',data:emptyFC})
   const round={'line-cap':'round','line-join':'round'}
   map.addLayer({id:'heat-dim',type:'background',paint:{'background-color':'#05090c','background-opacity':0,'background-opacity-transition':{duration:500}}},'heat')
-  map.addLayer({id:'hex3d',type:'fill-extrusion',source:'hex',layout:{visibility:'none'},paint:{'fill-extrusion-color':['to-color',['get','c']],'fill-extrusion-height':['get','h'],'fill-extrusion-opacity':.88,'fill-extrusion-vertical-gradient':true}},'trk-halo')
+  map.addLayer({id:'hex3d',type:'fill-extrusion',source:'hex',layout:{visibility:'none'},paint:{'fill-extrusion-color':['to-color',['get','c']],'fill-extrusion-height':['to-number',['get','h'],0],'fill-extrusion-opacity':.88,'fill-extrusion-vertical-gradient':true}},'trk-halo')
   map.addLayer({id:'trk-glow',type:'line',source:'tracks',filter:['==',['get','sel'],1],layout:round,paint:{'line-color':'#6fd08f','line-width':16,'line-blur':12,'line-opacity':0}},'trk-halo')
   map.addLayer({id:'selseg',type:'line',source:'selseg',layout:round,paint:{'line-color':'#fff','line-width':5}},R())
   map.addLayer({id:'prog-glow',type:'line',source:'prog',layout:round,paint:{'line-color':'#ffffff','line-width':14,'line-blur':10,'line-opacity':.55}},R())
@@ -150,11 +150,12 @@ const MX=(()=>{
   map.setPaintProperty('trk-glow','line-width',zw(10*w,18*w,26*w))
   map.setPaintProperty('trk-glow','line-opacity',opt('glow')&&!heat?(dk?.55:.3):0)
   const ramp=RAMP[opt('trackMode')]||RAMP.speed
-  map.setPaintProperty('selseg','line-color',['interpolate',['linear'],['get','s'],...stops(ramp)])
+  map.setPaintProperty('selseg','line-color',['interpolate',['linear'],['to-number',['get','s'],0],...stops(ramp)])
   map.setPaintProperty('selseg','line-width',zw(2.8*w,4.6*w,7.4*w))
   map.setPaintProperty('selseg','line-opacity',heat?.12:1)
   map.setLayoutProperty('selseg','visibility',seg?'visible':'none')
   map.setLayoutProperty('trk-arrows','visibility',opt('arrows')&&!heat?'visible':'none')
+  map.setLayoutProperty('trk-dash','visibility',opt('googleLines')&&!heat?'visible':'none')
   map.setPaintProperty('prog','line-color',dk?'#ffffff':'#0b3d25');map.setPaintProperty('prog-glow','line-color',dk?'#ffffff':selCol)
   legend()
  }
@@ -269,11 +270,14 @@ const MX=(()=>{
   lg.style.bottom=(!pl.hidden&&a.offsetHeight?g.bottom-a.getBoundingClientRect().top+10:lowest)+'px'}
  const chip=document.createElement('button');chip.id='timeChip';chip.className='mx-chip';chip.innerHTML=icon('clock')+'<span>Zeitachse</span>';chip.title=chip.ariaLabel='Zeitachse einblenden';$('#geo').append(chip)
  new ResizeObserver(place).observe($('#player'))
+ window.lhLegend=()=>legend()
  function legend(){
   let html=''
   if(heat){const p=PAL[opt('heatPalette')]||PAL.glut;html='<b>'+(opt('heatMode')==='3d'?'3D-Säulen':'Heatmap')+' · '+esc(cfg.density||'Punkten')+'</b><i style="background:'+grad(p[1].slice(1))+'"></i><span><small>selten</small><small>häufig</small></span>'}
   else if(cache.seg){const m=opt('trackMode'),u=m==='speed'?' km/h':m==='ele'?' m':'',f=v=>m==='time'?'':num(v,0)+u
    html='<b>'+({speed:'Tempo',ele:'Höhe',time:'Zeitverlauf'}[m])+'</b><i style="background:'+grad(RAMP[m])+'"></i><span><small>'+(m==='time'?'Start':f(cache.lo))+'</small><small>'+(m==='time'?'Ziel':f(cache.hi))+'</small></span>'}
+  if(!heat&&window.lhDash&&opt('googleLines'))html+='<small class="mx-dash"><i aria-hidden="true"></i>Gestrichelt: grobe Fahrt laut Google, ohne GPS-Punkte</small>'
+  if(html&&!html.startsWith('<b>'))html='<b>Legende</b>'+html
   lg.hidden=!html;place();if(html){lg.innerHTML=html+'<button class="icon mx-lg-set" aria-label="Darstellung anpassen" title="Darstellung anpassen">'+icon('gear')+'</button>';lg.querySelector('button').onclick=()=>styles(heat?'heat':'wege')
    const head=lg.querySelector('b');head.tabIndex=0;head.setAttribute('role','button');lg.classList.toggle('compact',legendMini());head.setAttribute('aria-expanded',String(!legendMini()));head.title=legendMini()?'Legende ausklappen':'Legende einklappen'
    head.onclick=async()=>{cfg.legendMini=!legendMini();legend();await save()};head.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();head.onclick()}}}
@@ -467,7 +471,7 @@ const MX=(()=>{
    seg('light','Licht und Himmel',[['auto','Sonnenstand'],['day','Mittag'],['golden','Abend'],['night','Nacht']])+sw('realTerrain','Echtes Gelände in 3D-Ansichten','Reliefs und Streckenlabor laden Höhenkacheln (Amazon S3)',cfg.realTerrain!==false)+'</div><button class="primary mx-wide" id="mx3d">'+icon('cube')+(tilted?'3D-Karte ausschalten':'3D-Karte einschalten')+'</button></section>'+
   '<section class="mx-pane" data-pane="wege"><div class="settings-list">'+seg('trackMode','Farbe des gewählten Wegs',[['solid','Einfarbig'],['speed','Tempo'],['ele','Höhe'],['time','Zeit']])+
    '<div class="setting"><span><b>Farbe der übrigen Wege</b></span><div class="mx-swatches" role="radiogroup" aria-label="Wegfarbe">'+['',...COLORS].map(c=>'<button role="radio" data-color="'+c+'" aria-checked="'+((cfg.trackColor||'')===c)+'" aria-label="'+(c||'Automatisch')+'" style="--c:'+(c||'conic-gradient(#3f78a8 0 50%,#8fc1ea 0)')+'"></button>').join('')+'</div></div>'+
-   rng('trackWidth','Linienstärke',.6,2,.1,FMT.trackWidth)+sw('arrows','Richtungspfeile','Zeigen die Laufrichtung des gewählten Wegs',opt('arrows'))+sw('glow','Leuchteffekt','Weicher Schein um den gewählten Weg',opt('glow'))+'</div></section>'+
+   rng('trackWidth','Linienstärke',.6,2,.1,FMT.trackWidth)+sw('arrows','Richtungspfeile','Zeigen die Laufrichtung des gewählten Wegs',opt('arrows'))+sw('glow','Leuchteffekt','Weicher Schein um den gewählten Weg',opt('glow'))+sw('googleLines','Grobe Google-Fahrten','Gestrichelte Linien: Fahrten laut Google-Zeitachse ohne GPS-Punkte, Start und Ziel nur grob verbunden',opt('googleLines'))+'</div></section>'+
   '<section class="mx-pane" data-pane="heat"><div class="settings-list">'+seg('heatMode','Darstellung',[['2d','Fläche'],['3d','3D-Säulen']])+
    '<div class="setting"><span><b>Farbpalette</b></span><div class="mx-pals" role="radiogroup" aria-label="Farbpalette">'+Object.entries(PAL).map(([k,[n,c]])=>'<button role="radio" data-pal="'+k+'" aria-checked="'+(opt('heatPalette')===k)+'"><i style="background:'+grad(c.slice(1))+'"></i>'+n+'</button>').join('')+'</div></div>'+
    rng('heatRadius','Radius',.5,2,.1,FMT.heatRadius)+rng('heatIntensity','Intensität',.4,2.5,.1,FMT.heatIntensity)+seg('density','Gewichten nach',[['Punkten','Punkten'],['Dauer','Dauer'],['Wegen','Wegen']])+'</div><button class="primary mx-wide" id="mxHeat">'+icon('heat')+(heat?'Heatmap ausblenden':'Heatmap anzeigen')+'</button></section>'+
@@ -481,7 +485,7 @@ const MX=(()=>{
    if(k==='lines')mapBase()
    else if(['buildings','exag','light'].includes(k))apply3D()
    else if(k==='trackMode')segments()
-   else if(['trackWidth','arrows','glow','trackColor'].includes(k))paintTracks()
+   else if(['trackWidth','arrows','glow','trackColor','googleLines'].includes(k))paintTracks()
    else if(['heatPalette','heatRadius','heatIntensity','heatMode'].includes(k)){applyHeat();hexUpdate(true);if(k==='heatMode'&&!heat)$('#heat').click()}
    else if(k==='density')drawMap(false)
    else if(k==='weather3d'||k==='realTerrain'){syncLocal();for(const c of [...Scene3D.live])c.dispose();render()}

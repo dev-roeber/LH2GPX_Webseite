@@ -1,6 +1,7 @@
 'use strict'
 /* LH2GPX · Wetter für 3D-Ansichten: stündliche Modellwerte von Open-Meteo (Archiv bzw. Vorhersage) für
-   Ort und Zeit einer Strecke. Koordinaten werden auf zwei Nachkommastellen (~1 km) gerundet.
+   Ort und Zeit einer Strecke, abgerufen über unseren Server (/api/v1/weather/day, mit Cache).
+   Koordinaten werden auf zwei Nachkommastellen (~1 km) gerundet; Open-Meteo sieht nur den Server.
    Abschaltbar über „Wetter in 3D-Ansichten“ (localStorage lh2gpx-weather-3d = 0). */
 const Wx=(()=>{
  const cache=new Map()
@@ -11,11 +12,10 @@ const Wx=(()=>{
  function day(lat,lon,t){
   const d=iso(t),la=(+lat).toFixed(2),lo=(+lon).toFixed(2),key=la+','+lo+','+d
   if(cache.has(key))return cache.get(key)
-  const archive=Date.parse(d)<Date.now()-6*864e5
   if(Date.parse(d)>Date.now()+14*864e5)return Promise.reject(Error('Zu weit in der Zukunft.'))
-  const q=new URLSearchParams({latitude:la,longitude:lo,start_date:d,end_date:d,timezone:'GMT',hourly:'temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,wind_speed_10m,wind_direction_10m,cloud_cover,weather_code'})
-  const job=fetch('https://'+(archive?'archive-api.open-meteo.com/v1/archive':'api.open-meteo.com/v1/forecast')+'?'+q,{signal:AbortSignal.timeout?.(15000)})
-   .then(r=>{if(!r.ok)throw Error('Wetter nicht verfügbar.');return r.json()}).then(j=>{const h=j.hourly;if(!h?.time?.length)throw Error('Keine Wetterdaten.');return {...h,t:h.time.map(s=>Date.parse(s+'Z'))}})
+  const q=new URLSearchParams({lat:la,lon:lo,day:d})
+  const job=fetch('/api/v1/weather/day?'+q,{headers:{'X-Web1':'1'},signal:AbortSignal.timeout?.(15000)})
+   .then(r=>{if(!r.ok)throw Error('Wetter nicht verfügbar.');return r.json()}).then(h=>{if(!h?.time?.length)throw Error('Keine Wetterdaten.');return {...h,t:h.time.map(s=>Date.parse(s+'Z'))}})
   job.catch(()=>cache.delete(key))
   if(cache.size>60)cache.delete(cache.keys().next().value)
   cache.set(key,job);return job
