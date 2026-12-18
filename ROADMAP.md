@@ -59,7 +59,7 @@ Entscheidung Sebastian, 18.12.2026: Die Kontoverwaltung kommt in Phase 4. Bis da
 - [ ] Build-Schritt (esbuild): ES-Module statt Globals, Minify, Cache-Busting
 - [ ] MapLibre v6 (ESM) nach Build-Schritt
 - [ ] Barrierefreiheit WCAG 2.2 AA, `prefers-reduced-motion` überall (PR phase2-a11y: axe im CI, Skip-Links, Fokus nicht verdeckt, JS-Animationen; offen: manuelle Tastatur-/Screenreader-Prüfung der Karte)
-- [ ] Leistungsbudget mit Lighthouse im CI
+- [x] Leistungsbudget mit Lighthouse im CI (PR phase2-lighthouse: A11y ≥ 0,95, Best Practices ≥ 0,9, CLS ≤ 0,1, JS ≤ 1,1 MB, CSS ≤ 200 kB als Fehler; Performance/LCP/TBT als Warnung)
 - [ ] Gast-Erlebnis ohne leere Flächen (PR phase2-gast: Gast-Karte unter „Mehr“ mit Anmelden/Demo; weitere Leerflächen folgen)
 
 ## Landingpage (nach Phase 2, parallel zu Phase 3, ca. 2–3 Tage)
