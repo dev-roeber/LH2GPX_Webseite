@@ -2,7 +2,7 @@
 
 ## Phase-0-Reste · Wetter über den Server, Google-Linien · 18.12.2026 (PR 65)
 
-Wetter für 3D-Ansichten kommt über `/api/v1/weather/day` (gerundet auf ~1 km, gemeinsamer Cache, Archivtage 30 Tage, sonst 1 h; 60 Abrufe/min je IP); Open-Meteo sieht nur noch den Server. Datenschutzerklärung: Abschnitte zu Wetter, Höhen- und Kartenkacheln sowie Fotos. Gestrichelte Google-Fahrten (ohne GPS-Punkte) sind jetzt unter „Kartenstil → Wege“ schaltbar, standardmäßig aus, mit Erklärung in der Legende. Null-sichere Ausdrücke für Heatmap, 3D-Säulen und Tempo-Farbe. Caddy-Route `weather/day` (sudo). Cache ui-29.
+Wetter für 3D-Ansichten kommt über `/api/v1/weather/day` (gerundet auf ~1 km, gemeinsamer Cache, Archivtage 30 Tage, sonst 1 h; 60 Abrufe/min je IP); Open-Meteo sieht nur noch den Server. Datenschutzerklärung: Abschnitte zu Wetter, Höhen- und Kartenkacheln sowie Fotos. Gestrichelte Google-Fahrten (ohne GPS-Punkte) sind jetzt unter „Kartenstil → Wege“ schaltbar, standardmäßig aus, mit Erklärung in der Legende. Null-sichere Ausdrücke für Heatmap, 3D-Säulen und Tempo-Farbe. Caddy-Route `weather/day` (sudo). Cache ui-31.
 
 ## Phase 1e · Import-Checkpoints · 18.12.2026 (PR 63)
 

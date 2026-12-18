@@ -101,7 +101,7 @@
    const pr=await fetch('auth/providers',{cache:'no-store'});if(!pr.ok||!(pr.headers.get('content-type')||'').includes('json'))return
    const me=await fetch('auth/me',{cache:'no-store'})
    acct.hidden=false
-   if(me.ok){const u=await me.json();LH2GPX.user=u;LH2GPX.features=new Set(u.features||[])
+   if(me.ok){const u=await me.json();LH2GPX.user=u;document.querySelector('.md-guest')?.remove();LH2GPX.features=new Set(u.features||[])
     acct.innerHTML='<span class="avatar" aria-hidden="true">'+esc((u.user||'?')[0].toUpperCase())+'</span><span class="acct-name">Konto</span>';acct.removeAttribute('href');acct.setAttribute('role','button');acct.tabIndex=0
     acct.onclick=e=>{e.preventDefault();accountDialog()};acct.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();accountDialog()}}
    }else acct.href='login.html?next='+encodeURIComponent('/'+location.hash)
