@@ -75,10 +75,10 @@ Tracker-App, eigenes Modul. Beide Richtungen, der Server ist die Quelle der Wahr
 - [x] Gast-Erlebnis ohne leere Flächen (PR 54: Gast-Karte unter „Mehr“ mit Anmelden/Demo; PR 78: Konto-Werkzeuge wie Import, Export, Sicherung, Tracker für Gäste ausgeblendet)
 
 ## Landingpage (nach Phase 2, parallel zu Phase 3, ca. 2–3 Tage)
-- [ ] 3D-Hero mit Gelände und animierter Demo-Tour beim Scrollen
-- [ ] Scroll-Story: Importieren → Karte → Tage → Statistik/Rückblick → Teilen
-- [ ] Datenschutz-Abschnitt, Formate, FAQ
-- [ ] Handlungsaufrufe „Demo ansehen“, „Anmelden“
+- [x] 3D-Hero: echte 3D-Karte mit animierten GPS-Tracks der Demo-Woche (3D-Stadt, Wiedergabe, Woche, Heatmap) (PR 82)
+- [x] Abschnitte: Zeitachse → Touren in 3D → 3 Schritte → iPhone-App → Datenschutz → Pro-Hinweis (PR 82)
+- [x] Datenschutz-Abschnitt, Formate, FAQ (PR 82)
+- [x] Handlungsaufrufe „Demo ansehen“, „Anmelden“ (PR 82)
 - [ ] Hell/Dunkel, Standbild-Fallback, LCP < 2,5 s mobil, SEO + Open-Graph
 
 ## Phase 3 · 3D und Animation
