@@ -48,10 +48,10 @@ Entscheidung Sebastian, 18.12.2026: Die Kontoverwaltung kommt in Phase 4. Bis da
 ## Phase 1 · Daten vollständig verarbeiten
 - [x] Statistik und Rückblick auf dem Server: lokale Tage, Wochen, Wochentage, Rekorde, Serien, Quellen, Aktivitäten, Regionen; geteilter Rückblick nutzt dieselbe Engine (#52)
 - [x] Formate: KML/KMZ, GeoJSON, FIT, TCX, gz, Apple-Health-Export (Workout-Routen), Strava-Massenexport (#50)
-- [ ] Google `Timeline.json` vom Handy (`semanticSegments`) mit echten Testdateien absichern
+- [x] Google `Timeline.json` (Android, iOS) und `Records.json` mit formatgetreuen Testdateien abgesichert (Fixtures in backend/tests/fixtures)
 - [x] Fotos ins Webkonto, per EXIF-Zeit an Strecken hängen (#56)
 - [x] Lieblingsorte (Clustering der Aufenthalte, ~120 m) und Verkehrsmittel-Erkennung für GPS-Strecken nach Geschwindigkeit (#62)
-- [ ] Ortsnamen für unbenannte Orte über selbst gehostetes Photon (Server-Dienst, ca. 10 GB Index Deutschland/Europa)
+- [x] Ortsnamen für unbenannte Orte über selbst gehostetes Photon (vorhandener Deutschland-Index, Migration 023, Timer)
 - [x] Export GPX/KML/GeoJSON pro Zeitraum (im Browser aus Webkonto-Daten, Privatzonen beachtet) (#50)
 - [x] Import-Checkpoints und Fortsetzen nach Abbruch (siehe Punkt 6) (#63)
 
@@ -60,10 +60,10 @@ Tracker-App, eigenes Modul. Beide Richtungen, der Server ist die Quelle der Wahr
 - [x] Backend: Änderungsfeed mit Löschmarkern, Upload von Strecken, Fotos mit Ort, Privatzonen, Einstellungen, Statistik für die App, Schalter pro Gerät (#58)
 - [x] Caddy-Freigabe `/api/v1/sync/*` (live 18.12.2026, Backend 1210535)
 - [x] Höheres Limit für den ersten Abgleich (#67)
-- [ ] iOS: lokaler Speicher, Warteschlange offline, Abgleich beim Öffnen, per Knopf und im Hintergrund; große Mengen nur im WLAN, Mobilfunk als Einstellung
-- [ ] iOS: Fotos in der App aufnehmen, auf der Karte am Aufnahmeort, Ebene ein- und ausschaltbar
-- [ ] iOS: Statistik aus dem Webkonto anzeigen
-- [ ] Website: App-Fotos auf der Karte am Aufnahmeort (Ebene schaltbar)
+- [x] iOS: lokaler Speicher, Warteschlange offline, Abgleich beim Öffnen, per Knopf und im Hintergrund; große Mengen nur im WLAN, Mobilfunk als Einstellung (iOS PR 57, 58)
+- [x] iOS: Fotos in der App aufnehmen, auf der Karte am Aufnahmeort, Ebene ein- und ausschaltbar (iOS PR 57, 58)
+- [x] iOS: Statistik aus dem Webkonto anzeigen (iOS PR 57, 58)
+- [x] Website: App-Fotos auf der Karte am Aufnahmeort (Ebene schaltbar) (PR 74)
 
 ## Phase 2 · Einheitliche UI/UX
 - [x] Design-Tokens aus iOS-Designsystem „Gelände“ als CSS-Variablen (PR 51)
@@ -90,6 +90,23 @@ Tracker-App, eigenes Modul. Beide Richtungen, der Server ist die Quelle der Wahr
 - [ ] Jahresrückblick als 3D-Story (H3-Hexagon-Heatmap, Höhenprofil als 3D-Band)
 - [ ] Übergänge mit View Transitions API
 - [ ] Geräte-Stufen: volle Effekte nur auf starken Geräten
+
+### Plan Phase 3 (Stand 18.12.2026, noch nicht umgesetzt)
+
+Rahmen: nur kostenlose Quellen, Cesium ion ausgeschlossen (nicht kommerziell). Phase 3 startet erst, wenn Phase 2 MapLibre v6 + ES-Module in `mapx.js` gemergt hat (heute v5.24.2), sonst bauen beide an derselben Datei. Die Foto-Ebene des Sync-Threads bleibt eine eigene MapLibre-Ebene (Symbol/HTML-Marker) oberhalb aller 3D-Ebenen; jede neue Ebene wird mit `beforeId` darunter einsortiert. Neue Kachel-Hosts brauchen jeweils eine CSP-Erweiterung per Sudo-Skript (wie `deploy/apply-csp-*.sh`).
+
+| # | Punkt | Ansatz | Quelle / Lizenz | Aufwand | Risiken |
+|---|---|---|---|---|---|
+| 1 | Geräte-Stufen | `tier.js`: WebGL2, `deviceMemory`, `hardwareConcurrency`, `prefers-reduced-motion`, Spar-Modus, kurze FPS-Messung → Stufe 0 (2D), 1 (3D ohne Effekte), 2 (alles). Manuelle Umschaltung in Kartenstil. | – | 1 Tag | Safari meldet kaum Gerätedaten → FPS-Messung entscheidet |
+| 2 | Himmel, Nebel, Schummerung | MapLibre `setSky` (Himmel, Horizont-Nebel, `atmosphere-blend`), `hillshade` aus vorhandenem DEM, Farben aus `tokens.css` hell/dunkel; Tageszeit-Licht optional über `light`. | DEM wie bisher (AWS Terrain Tiles, frei) | 1–2 Tage | Teilweise schon in `mapx.js`; Kontrast der Strecke auf Schummerung prüfen |
+| 3 | TripsLayer-Wiedergabe | `@deck.gl/maplibre` `MapLibreOverlay` `interleaved: true` (laut deck.gl-Doku für MapLibre v5/v6 inkl. Globus), `TripsLayer` mit Zeitstempeln aus `/api/v1/records`, Farbe nach Tempo/Höhe, Steuerung über die bestehende Zeitachse. deck.gl als ES-Modul vendoren (nur core+layers+geo-layers+maplibre, ~300 kB gz) und nur bei Stufe ≥ 1 nachladen. | deck.gl MIT | 3–4 Tage | Größe; Terrain wird im interleaved-Modus nicht berücksichtigt → Höhe selbst als z setzen oder Terrain während Wiedergabe flach; große Tage vorher vereinfachen |
+| 4 | Globus angleichen | `atlas.js` durch MapLibre-Globus (`projection: globe`) mit gleichem Himmel/Stil ersetzen statt eigenem WebGL; Übergang Globus → Region per `flyTo`. | OpenFreeMap (frei, OSM ODbL) | 1–2 Tage | Kleines Risiko; altes `atlas.js` danach löschen |
+| 5 | Realistische Karte Niedersachsen | DOP20 als Rasterquelle (WMS/WMTS des LGLN) ab Zoom 14 nur in NI-Grenze; LoD2: CityGML aus OpenGeoData.NI einmalig auf dem Server zu PMTiles mit Gebäudehöhen konvertieren (`fill-extrusion`), später optional echte Dachformen als 3D Tiles über deck.gl `Tile3DLayer`. Außerhalb NI: OpenFreeMap-Gebäude wie heute. | LGLN OpenGeoData.NI, CC BY 4.0, Namensnennung „LGLN (Jahr)“; DOP20-Verfügbarkeit, Endpunkt und Abrufgrenzen vor Start prüfen | 4–6 Tage | Datenmenge (Kreise Oldenburg/Umland zuerst), WMS-Last → eigener Kachel-Cache auf dem Server; CSP; Konverter-Pipeline pflegen |
+| 6 | Kameraflüge + Video | Kamerapfad aus vereinfachter Strecke (Peilung geglättet, Höhe nach Tempo), `jumpTo` pro Frame im festen Takt; Export: Canvas-Frames → WebCodecs → MP4 mit `mediabunny` (MPL-2.0). Fallback ohne WebCodecs: `MediaRecorder` (WebM) oder Knopf ausblenden. | mediabunny MPL-2.0 | 3–4 Tage | Kacheln müssen vor jedem Frame geladen sein (`idle` abwarten → langsamer als Echtzeit); iOS Safari Encoder-Grenzen; Namensnennung im Video einblenden |
+| 7 | 3D-Rückblick | Scroll-Story aus `/stats/{year}`: H3-Hexagon-Heatmap (`H3HexagonLayer`, `h3-js` Apache-2.0, Aggregation serverseitig), Höhenprofil als 3D-Band (`PathLayer` mit z), Kameraflug pro Monat, Export über Punkt 6. | eigene Daten | 4–5 Tage | Hängt an 3 + 6; Datenschutz: Privatzonen auch in Hexagons ausblenden |
+| 8 | Übergänge | View Transitions API (same-document) zwischen Tabs/Ansichten, `prefers-reduced-motion` respektieren, ohne Unterstützung einfach sofort umschalten. | – | 1–2 Tage | WebGL-Canvas kann nicht weich überblendet werden → Karte per Screenshot-Standbild überblenden |
+
+Reihenfolge: 1 Geräte-Stufen → 2 Himmel/Nebel → 4 Globus → 3 TripsLayer → 6 Kameraflüge/Video → 7 3D-Rückblick → 5 LGLN (parallel ab 3 möglich, braucht Server-Pipeline + CSP) → 8 Übergänge (jederzeit, unabhängig). Gesamt ca. 18–26 Tage. Vor 5 und vor Bezahlfunktionen: Lizenzen und Namensnennungen in Phase 4 „Lizenzen“ eintragen.
 
 ## Phase 4 · Betrieb und Sicherheit
 - [ ] Fehler-Monitoring: technischer Entwurf #70, nur erlaubte Fehlerkategorien und bekannte Codepositionen; CI/Release-Abnahme vor Aktivierung.

@@ -13,7 +13,7 @@ Vor der Vereinheitlichung lief die Website mit 3b325be (PR #32 und #35, Cache ma
 
 ## Release auf dem bestehenden Host
 
-Vorausgesetzt sind rootless Podman mit Quadlet, der getrennte Anmeldedienst, die vorhandenen Podman-Secrets, Storage Box, private Socket- und Datenvolumes, web1-hba.conf und eine initialisierte Web1-Datenbank mit allen Migrationen bis 022 (Stand 18.12.2026). Die Datenbank- und Staging-Basisimages sind in den Quadlets per Digest festgelegt. Sie müssen ebenso wie das Python-Basisimage vor dem Build lokal vorliegen. Kontodaten, Rasterdateien, Schlüssel und Backups gehören nicht ins Repository.
+Vorausgesetzt sind rootless Podman mit Quadlet, der getrennte Anmeldedienst, die vorhandenen Podman-Secrets, Storage Box, private Socket- und Datenvolumes, web1-hba.conf und eine initialisierte Web1-Datenbank mit allen Migrationen bis 023 (Stand 18.12.2026). Die Datenbank- und Staging-Basisimages sind in den Quadlets per Digest festgelegt. Sie müssen ebenso wie das Python-Basisimage vor dem Build lokal vorliegen. Kontodaten, Rasterdateien, Schlüssel und Backups gehören nicht ins Repository.
 
 Nach grüner CI den vollständigen SHA von main prüfen. In einem sauberen Archiv dieses Commits als Dienstbenutzer ausführen. Die Befehle setzen ein Wartungsfenster für den kurzen API-Ausfall voraus. Der statische Webserver läuft weiter.
 
@@ -62,3 +62,7 @@ systemd-run --user --wait --pipe --quiet podman exec --user postgres systemd-lh2
 
 ## Live-Notifications (Migration 022)
 Ein dedizierter LISTEN-Kanal je API-Prozess, begrenzte Abonnements (3 je Konto/32 gesamt), keine GPS-Daten in NOTIFY, nur gehashter Routing-Schlüssel. SSE liefert den aktuellen sichtbaren Standort mit deduplizierten Updates, Auth-/Privatsphärenprüfung bei jedem Abruf und Heartbeat; bei LISTEN-Ausfall 4-Sekunden-Reconciliation. Reconnect mit Backoff. Migration 022 vor Merge anwenden; alte Clients erhalten unverändert JSON-Array/null.
+
+## Ortsnamen (Photon)
+
+`backend/ops/geonames.sh` (Timer alle 15 Minuten, `deploy/enable-geonames.sh`) fragt für neue Aufenthaltsorte (auf ~100 m gerundet) den lokalen Photon-Container `dawarich-photon` (Deutschland-Extrakt) und speichert den Namen in `web1.geonames` (Migration 023, ohne Nutzerbezug). Die Statistik nimmt für Lieblingsorte ohne Namen oder mit reinem Typ (HOME, UNKNOWN …) den nächsten Namen im Umkreis von ~150 m. Es gehen keine Koordinaten an Dritte.

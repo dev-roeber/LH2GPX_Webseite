@@ -1,0 +1,44 @@
+[
+  {
+    "endTime": "2024-05-01T08:10:00.000+02:00",
+    "startTime": "2024-05-01T07:30:00.000+02:00",
+    "visit": {
+      "hierarchyLevel": "0",
+      "topCandidate": {
+        "probability": "0.880000",
+        "semanticType": "Home",
+        "placeID": "ChIJ_fixture_home",
+        "placeLocation": "geo:53.143000,8.214000"
+      },
+      "probability": "0.920000"
+    }
+  },
+  {
+    "endTime": "2024-05-01T08:40:00.000+02:00",
+    "startTime": "2024-05-01T08:10:00.000+02:00",
+    "activity": {
+      "probability": "0.970000",
+      "end": "geo:53.162000,8.251000",
+      "topCandidate": { "type": "cycling", "probability": "0.810000" },
+      "distanceMeters": "3412.700000",
+      "start": "geo:53.143000,8.214000"
+    }
+  },
+  {
+    "endTime": "2024-05-01T10:00:00.000+02:00",
+    "startTime": "2024-05-01T08:00:00.000+02:00",
+    "timelinePath": [
+      { "point": "geo:53.144000,8.215000", "durationMinutesOffsetFromStartTime": "12" },
+      { "point": "geo:53.153000,8.233000", "durationMinutesOffsetFromStartTime": "24" },
+      { "point": "geo:53.161000,8.250000", "durationMinutesOffsetFromStartTime": "38" }
+    ]
+  },
+  {
+    "endTime": "2024-05-02T00:00:00.000+02:00",
+    "startTime": "2024-05-01T00:00:00.000+02:00",
+    "timelineMemory": {
+      "destinations": [ { "identifier": "ChIJ_fixture_work" } ],
+      "distanceFromOriginKms": "0"
+    }
+  }
+]

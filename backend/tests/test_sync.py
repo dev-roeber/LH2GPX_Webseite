@@ -85,6 +85,8 @@ def test_sync(client, monkeypatch):
     assert shot["duplicate"] is False
     assert client.post(url, params=params, content=jpeg.getvalue(), headers=app).json()["duplicate"]
     assert client.get("/api/v1/sync/photos/"+shot["id"], headers=app).headers["content-type"] == "image/jpeg"
+    located = client.get("/api/v1/photos", params={"located": True}).json()
+    assert [(p["id"], p["lat"], p["lon"]) for p in located] == [(shot["id"], 53.1, 8.2)]
 
     # Settings and a privacy zone made in the app.
     assert client.put("/api/v1/sync/settings", headers=app, json={"units": "km"}).status_code == 200

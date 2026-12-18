@@ -1,0 +1,9 @@
+[Unit]
+Description=LH2GPX Web 1 place names from local Photon
+After=lh2gpx-web1-db.service
+[Service]
+Type=oneshot
+ExecStart=/bin/bash %h/.config/lh2gpx-web1/geonames.sh
+Nice=15
+MemoryMax=256M
+CPUQuota=50%
