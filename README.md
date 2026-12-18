@@ -9,7 +9,11 @@ LH2GPX zeigt deine Wege auf einer Karte. Seit 18.12.2026 kommen alle Daten der A
 - **Webkonto** — Importe (Google Takeout JSON/ZIP, GPX) gehen direkt auf den Server. Der Upload ist fortsetzbar (tus) und zeigt für Hochladen, Prüfen und Speichern einen Live-Fortschritt mit Prozent, Rate und Restzeit. Nach der Prüfung wird automatisch gespeichert, eine hängende Vorschau lässt sich in der Importliste speichern. Doppelte Strecken werden kontoweit beim Speichern erkannt. Das kostenlose Konto umfasst 1 GiB und drei Geräte. Unter Meine Daten → Speicher steht die Belegung nach Quelle.
 - **Tracker und GPS** — Die iOS-Tracker-App wird per QR- oder Einmalcode gekoppelt und im Browser bestätigt. Ihre Punkte landen im Webkonto, Pakete mit weniger als 10 Minuten Abstand werden zu einer zusammenhängenden Strecke verbunden. Die Live-Karte zeigt die letzte Position per Server-Sent Events. Auch die GPS-Aufnahme im Browser speichert ins Webkonto.
 - **Statistik** — Tageswerte rechnet der Server exakt; Abschnitte enden in der eingestellten Zeitzone um Mitternacht. Vereinfachte Linien für die Karte erzeugt der Server, Strecken über Privatzonen werden getrennt, das neueste Jahr lädt zuerst.
-- **Teilen und Demo** — `demo.html` zeigt eine fiktive Woche in Oldenburg als Tour. Teil-Links (`share.html`, Token im #-Teil der Adresse) zeigen einzelne Strecken ohne Konto und werden unter `freigaben.html` verwaltet und widerrufen.
+- **Formate und Export** — Import von GPX, Google Takeout/Timeline, KML/KMZ, GeoJSON, FIT, TCX, gz sowie Strava- und Apple-Health-Exporten; große Importe setzen nach Abbruch am letzten Checkpoint fort (bis 10 Mio. Punkte). Export als GPX, KML oder GeoJSON pro Zeitraum.
+- **Fotos und Orte** — Tagesfotos liegen im Webkonto (verkleinert, ohne Metadaten) und hängen per EXIF-Zeit an Strecken. Die Statistik zeigt Lieblingsorte und erkannte Verkehrsmittel; „Alle Daten“ fasst alle Jahre zusammen.
+- **iOS-App-Sync** — Gekoppelte Geräte können nach Freigabe pro Gerät über `/api/v1/sync/*` abgleichen (Vertrag: [docs/SYNC-API.md](docs/SYNC-API.md)). Der Server ist die Quelle der Wahrheit.
+- **Wetter** — kommt über den eigenen Server (`/api/v1/weather/day`, auf ~1 km gerundet, gecacht); Open-Meteo sieht nur den Server.
+- **Teilen und Demo** — `demo.html` zeigt eine fiktive Woche in Oldenburg als Tour. Teil-Links (`share.html`, Token im #-Teil der Adresse) zeigen einzelne Strecken ohne Konto, werden per „Teilen“ in Karte und Tage erstellt und unter `freigaben.html` verwaltet und widerrufen.
 - **Datenschutz** — Unter Meine Daten lassen sich alle Kontodaten einschließlich genauer Standorte als JSON herunterladen, einzelne Importe entfernen oder das Webkonto löschen. Kartenanbieter (OpenFreeMap u. a.) sehen IP-Adresse und angeforderte Kartenbereiche.
 
 ## Architektur und Betrieb
@@ -30,7 +34,7 @@ Mit Python 3 im Projektordner `python3 -m http.server 8080 --bind 127.0.0.1 --di
 
 ## Funktionen
 
-Hinweis: Punkt 1 und Teile von 4 und 7 beschreiben noch die frühere lokale Verarbeitung im Browser. Der aktuelle Import läuft über das Webkonto (siehe oben); Fotos und die verschlüsselte Sicherung sind noch lokal.
+Hinweis: Punkt 1 und Teile von 4 und 7 beschreiben noch die frühere lokale Verarbeitung im Browser. Import, Fotos, Statistik und Export laufen inzwischen über das Webkonto (siehe oben); nur die verschlüsselte Sicherung ist noch lokal.
 
 1. **Import und Wiederaufnahme.** JSON- und ZIP-Dateien werden im Worker gelesen, GPX per DOMParser im Tab. Der Browser speichert Originaldateien vor der Prüfung in IndexedDB als 4-MiB-Binärblöcke; damit entfällt das direkte Speichern von File-Objekten (WebKit-Blockade). JSON/ZIP liest der Worker diese Blöcke bedarfsgerecht; GPX bis 32 MiB wird weiterhin vollständig im Tab gelesen. Wird das Sichern vor Abschluss abgebrochen, muss die unvollständige Vorschau verworfen und die Datei erneut gewählt werden. Bereits vollständig gesicherte Dateien können wie bisher fortgesetzt werden. Ein Prüfpunkt umfasst Vorschau, Geometrie und Datensatzzähler in einer Transaktion. Bei Abbruch unter „Importieren“ fortsetzen. Die angefangene Datei wird erneut gelesen und bestätigte Datensätze werden übersprungen. Erst Zusammenführen oder Ersetzen übernimmt die Daten. Dabei werden Datensätze mit sichtbarem Fortschritt in einer atomaren IndexedDB-Transaktion gebündelt übernommen; bei einem Transaktionsfehler bleiben Sammlung und Vorschau erhalten. Verwerfen entfernt Quelldateien und Vorschau. Die Sammlung wird durch Ersetzen einschließlich Fotos gelöscht. Exakte gleiche Datensätze erkennt SHA-256 anhand von Typ, Zeit und Punkten sowie ggf. Besuchsname oder Aktivitätsdistanz. Ähnliche Treffer bleiben erhalten.
 2. **Karte.** MapLibre GL JS zeigt standardmäßig 30 erfasste Tage oder einen gewählten Tag. Kartenfilter für Zeitraum, Typ und Quelle sowie Trackfarben sind verfügbar. Zeitraum-Auswahl (7/30/90 Tage, 1 Jahr, Alle, eigener Zeitraum) gilt für Karte und Liste und bleibt gespeichert. Lokale Ansicht, OpenStreetMap, Sentinel-2 2016, Hybrid oder OpenTopoMap im Kartenstil-Sheet wählen (Vorschaukarten). Optionale Höhenlinien aus Terrarium-Rasterdaten ab Zoom 7 (offline gesperrt). Eigene Tracks aus dem Player im 3D-Streckenlabor öffnen; die Strecke bleibt dort bis „Vergessen“ erhalten. Die Beispieltouren im Labor sind fiktiv. Die Heatmap schätzt Punktzahl, Dauer oder Wege pro Zelle aus einer geräteabhängigen Stichprobe. Die Wiedergabe in der Hauptkarte folgt aufsteigenden Zeitstempeln und markiert Lücken. Ohne durchgängige Zeitstempel wird die Punktfolge simuliert. Die separate 3D-Tour folgt der Strecke.
@@ -87,26 +91,24 @@ npm ci; npm run check; npm test; npm run benchmark; npx playwright install chrom
 
 Die [Betriebsanleitung](deploy/WEB1.md) beschreibt Voraussetzungen, Veröffentlichung, Tests und Rückkehr zum vorherigen Stand. Für eine lokale Vorschau ohne Konto reicht ein statischer Webserver. Der produktive Betrieb benötigt zusätzlich die API, Datenbank, Hintergrunddienste und den Anmeldedienst.
 
-## Offene Punkte (Stand main 85900f6, 18.12.2026)
+## Offene Punkte (Stand main 2ed455f, 18.12.2026)
 
-Als Nächstes:
+Erledigt seit 85900f6 (Details in [CHANGELOG](CHANGELOG.md) und [ROADMAP](ROADMAP.md)): Phase 0 (Stabilität, Rate-Limits, DB-Pool, Teilen-Knopf in Karte/Tage, Wetter über den Server), weitere Formate und Export, Server-Statistik mit „Alle Daten“, Fotos im Webkonto, Lieblingsorte und Verkehrsmittel, Import-Checkpoints (Batches à 100 000, bis 10 Mio. Punkte, Fortschritt in der Datenbank), Sync-Schnittstelle für die iOS-App, Google-Linien als Schalter, Point-in-Time-Recovery, Phase 2a–d (Design-Tokens, Barrierefreiheit, Gast-Einstieg, Lighthouse im CI).
 
-- **Fotos im Webkonto.** Tagesfotos (EXIF-Zuordnung) liegen noch im Browser. Entscheidung und Umsetzung offen.
-- **Import-Checkpoints für sehr große Dateien.** Der Import-Worker hat eine Zeitgrenze von 540 s pro Auftrag und eine Obergrenze von 4 Mio. Punkten. Für Exporte mit Millionen Punkten fehlen Prüfpunkte zum Fortsetzen.
-- **Teilen-Knopf in Karte und Tage.** Teil-Links gibt es, aber nur über `freigaben.html`; ein Knopf direkt in der App fehlt.
-- **Website-Redesign** (High-End-Animationen, 3D, realistische 3D-Karte mit LGLN-Daten) steht aus.
-- Restliche lokale Stellen (verschlüsselte Sicherung/Wiederherstellung) auf den Server umstellen.
+Als Nächstes (siehe ROADMAP):
+
+- iOS-App: Sync-Client (Offline-Warteschlange, Fotos, Statistik aus dem Webkonto); Website: App-Fotos auf der Karte.
+- Live-Stream per `LISTEN/NOTIFY` statt Polling; Google `Timeline.json` vom Handy mit echten Dateien prüfen; Ortsnamen über Photon.
+- Phase 2 Rest (Barrierefreiheit manuell prüfen, Gast-Leerflächen), Landingpage, Phase 3 (3D, realistische Karte), Phase 4 (Monitoring, Staging, Kontoverwaltung mit Google/Apple-Login).
+- Verschlüsselte Sicherung/Wiederherstellung ist noch lokal.
 
 Abnahme und Grenzen:
 
-- Echte Abnahme auf Mobilgeräten (iPhone Safari, Konto, Tracker) steht aus; automatische Tests nutzen synthetische Daten.
-- Der Speicherfortschritt wird im Speicher des API-Prozesses gehalten. Läuft die API einmal mit mehreren Workern, muss er in die Datenbank.
-- `/stats` und `/map/tiles` der API sind in Caddy nicht freigegeben. Caddy-Änderungen brauchen ein sudo-Skript des Betreibers.
-- Google- und Apple-Login sind nicht eingerichtet (OAuth-Clients fehlen), kein Zahlungsanbieter angebunden.
-- Der Globus ist optisch noch nicht an die 3D-Dioramen angeglichen.
-- GPS im Browser zeichnet nur im sichtbaren Tab auf.
-- KI-Funktionen sind bewusst zurückgestellt.
-- Das Repository hat keine Lizenzdatei. `main` hat keinen Branch-Schutz: jeder Push mit grüner CI geht automatisch live (Deploy-Timer alle 10 Minuten).
+- Echte Abnahme auf Mobilgeräten (iPhone Safari, Konto, Tracker, App-Sync) steht aus; automatische Tests nutzen synthetische Daten.
+- `/map/tiles` der API ist in Caddy nicht freigegeben. Caddy-Änderungen brauchen ein sudo-Skript des Betreibers.
+- Google- und Apple-Login sind nicht eingerichtet, kein Zahlungsanbieter angebunden.
+- Der Globus ist optisch noch nicht an die 3D-Dioramen angeglichen. GPS im Browser zeichnet nur im sichtbaren Tab auf. KI-Funktionen sind bewusst zurückgestellt.
+- Keine Lizenzdatei. `main` hat keinen Branch-Schutz: jeder Push mit grüner CI geht automatisch live (Deploy-Timer alle 10 Minuten).
 
 ## Live-Modus
 
@@ -120,4 +122,4 @@ Der Knopf „Live“ auf der Karte zeigt die neuesten Standort-Updates. Quellen 
 Unter **Meine Daten → Speicher** stehen Serverbelegung nach Quelle, Restkontingent, Tarif und Geräteplätze.
 
 ## Webkonto
-Importe, Export und Löschung laufen unter Meine Daten (siehe oben). Datenbank-Migrationen bis 016 sind auf dem Server angewendet. Siehe [Betrieb und Tests](docs/WEB1.md).
+Importe, Export und Löschung laufen unter Meine Daten (siehe oben). Datenbank-Migrationen bis 019 sind auf dem Server angewendet. Siehe [Betrieb und Tests](docs/WEB1.md).

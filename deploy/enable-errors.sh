@@ -23,6 +23,7 @@ cat > "$tmp/block" <<'BLOCK'
             max_size 4KiB
         }
         reverse_proxy 127.0.0.1:18761 {
+            header_up -Cookie
             header_up -Authorization
             header_down Cache-Control no-store
         }

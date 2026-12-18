@@ -9,7 +9,7 @@ Vor der Vereinheitlichung lief die Website mit 3b325be (PR #32 und #35, Cache ma
 - Migrationen vor dem Merge anwenden: `main` geht automatisch live, die Aktivierung führt keine Migrationen aus.
 - In einer Shell ohne Benutzersitzung Podman über `systemd-run --user --wait --pipe --quiet podman …` aufrufen.
 - Skripte aus einem Archiv mit `bash deploy/…` starten (kein Ausführungsrecht im Archiv).
-- Der Speicherfortschritt liegt im Speicher des einzelnen API-Prozesses; bei mehreren Workern in die Datenbank verlegen.
+- Der Speicherfortschritt wird seit #63 in der Datenbank geführt.
 
 ## Release auf dem bestehenden Host
 
@@ -54,7 +54,7 @@ Wiederherstellung auf einen Zeitpunkt: wie `pitr.sh test`, zusätzlich `-c recov
 
 ## Fehler-Monitoring
 
-`web1.errors` sammelt Browser- (`client`) und API-Fehler (`api`) zusammengefasst je Fingerabdruck, ohne Personendaten. Übersicht der letzten 7 Tage:
+`web1.errors` sammelt Browser- (`client`) und API-Fehler (`api`) zusammengefasst je Fingerabdruck aus festgelegten Fehlerkategorien und bekannten Codepositionen. Keine rohen Fehlermeldungen oder konkreten Request-Pfade, keine Konto-/GPS-Daten; Client-IP nur temporär im Prozessspeicher zur Ratenbegrenzung. Übersicht der letzten 7 Tage:
 
 ```sh
 systemd-run --user --wait --pipe --quiet podman exec --user postgres systemd-lh2gpx-web1-db psql -d web1 -c "SELECT kind,count,last::timestamp(0),release,left(message,80),place FROM web1.errors WHERE last>now()-interval '7 days' ORDER BY last DESC LIMIT 30"

@@ -486,22 +486,31 @@ def test_import_resumes_after_crash(client, monkeypatch):
     assert info["state"] == "preview" and info["points"] == 5
 
 
-def test_error_scrub():
-    from app.errors import clean
-    text = clean("x a@b.de 6f9619ff-8b86-d011-b42d-00cf4fc964ff 53.14321 /p?token=abc", 500)
-    assert "a@b.de" not in text and "<id>" in text and "53.14" not in text and "token" not in text
+def test_error_metadata():
+    from app.errors import category, client_place, release_id
+    assert category("TypeError: password=private token abc") == "TypeError"
+    assert category("arbitrary secret or coordinate") == "UnknownError"
+    assert client_place("web.js:42:2") == "web.js:42:2"
+    assert client_place("https://example.test/secret?token=abc") == "unknown"
+    assert client_place("private_file.js:42:2") == "unknown"
+    assert release_id("ui-32") == "ui-32"
+    assert release_id("user@example.test") == "unknown"
 
 
 @pytest.mark.skipif(not os.getenv("WEB1_TEST_DB"), reason="requires disposable PostGIS")
 def test_error_reports(client):
     from pathlib import Path
     import psycopg
-    body = {"message": "TypeError: x is null", "place": "core.js:10:2", "release": "ui-32"}
+    body = {"message": "TypeError: private password or location", "place": "core.js:10:2", "release": "ui-32"}
     assert client.post("/api/v1/errors", json=body).status_code == 403
     client.headers.update({"X-Web1": "1", "Origin": accounts.ORIGIN})
     for _ in range(2):
         assert client.post("/api/v1/errors", json=body).status_code == 204
+    malicious = {"message": "arbitrary private text", "place": "https://x.test/private?token=secret", "release":"private"}
+    assert client.post("/api/v1/errors", json=malicious).status_code == 204
     with psycopg.connect(host=os.environ["WEB1_HOST"],dbname="web1",user="web1_api",
                          password=Path(os.environ["WEB1_PASSWORD"]).read_text().strip()) as db:
-        row = db.execute("SELECT kind,count FROM web1.errors WHERE message='TypeError: x is null'").fetchone()
-    assert row == ("client", 2)
+        row = db.execute("SELECT kind,count FROM web1.errors WHERE message='TypeError' AND place='core.js:10:2'").fetchone()
+        assert row == ("client", 2)
+        assert db.execute("SELECT message,place,release FROM web1.errors WHERE message='UnknownError'").fetchone() == ("UnknownError","unknown","unknown")
+        assert not db.execute("SELECT FROM web1.errors WHERE message LIKE '%private%' OR place LIKE '%secret%' OR release LIKE '%private%'").fetchone()
