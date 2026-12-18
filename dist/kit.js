@@ -28,3 +28,9 @@
  const api={btn,toast,empty,error,skeleton,sheet}
  if(typeof module==='object'&&module.exports)module.exports=api;else root.LH2GPXKit=api
 })(typeof self!=='undefined'?self:globalThis)
+/* Skip-Link: springt zum sichtbaren <main> (index.html hat mehrere, nur eins sichtbar) */
+if(typeof document!=='undefined')document.addEventListener('click',e=>{
+ const a=e.target.closest?.('.ui-skip');if(!a)return
+ const m=document.querySelector('main:not([hidden])')||document.querySelector(a.getAttribute('href'));if(!m)return
+ e.preventDefault();if(!m.hasAttribute('tabindex'))m.setAttribute('tabindex','-1');m.focus()
+})
