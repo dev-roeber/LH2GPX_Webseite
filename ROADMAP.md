@@ -45,7 +45,7 @@ Entscheidung Sebastian, 18.12.2026: Die Kontoverwaltung kommt in Phase 4. Bis da
 - Keine Annahmen über das alte Datei-Login (feste Nutzerliste, Passwort in Konfig) in neuem Code.
 
 ## Phase 1 · Daten vollständig verarbeiten
-- [ ] Statistik und Rückblick komplett auf dem Server (Tage, Wochen, Jahre, Rekorde, Serien, Regionen)
+- [x] Statistik und Rückblick auf dem Server: lokale Tage, Wochen, Wochentage, Rekorde, Serien, Quellen, Aktivitäten, Regionen; geteilter Rückblick nutzt dieselbe Engine (#51)
 - [x] Formate: KML/KMZ, GeoJSON, FIT, TCX, gz, Apple-Health-Export (Workout-Routen), Strava-Massenexport (#50)
 - [ ] Google `Timeline.json` vom Handy (`semanticSegments`) mit echten Testdateien absichern
 - [ ] Fotos ins Webkonto, per EXIF-Zeit an Strecken hängen

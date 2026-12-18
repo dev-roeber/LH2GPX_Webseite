@@ -1,5 +1,6 @@
 from datetime import date
 from app.shares import review, snapshot, trim, metres
+from app.stats import summarize
 
 
 def line(n, step=0.001, start=0):
@@ -30,8 +31,23 @@ def test_snapshot_limits_points():
 def test_review_numbers_only():
     rows = [(date(2025, 12, 31), 5000, 600), (date(2026, 1, 1), 1000, 100),
             (date(2026, 1, 2), 3000, 300), (date(2026, 3, 5), 500, 50)]
-    data = review(rows, 2026)
+    data = review(summarize(rows, 2026))
     assert data["active_days"] == 3 and data["metres"] == 4500 and data["streak"] == 2
     assert data["longest_day"] == {"day": "2026-01-02", "metres": 3000}
     assert data["months"][0] == 4000 and len(data["months"]) == 12
-    assert review(rows, 2024) is None
+    assert "days" not in data and "weeks" not in data
+    assert review(summarize(rows, 2024)) is None
+
+
+def test_engine_local_days_weeks_streaks():
+    rows = [(date(2026, 1, 1), 1000, 100, 10, 5, "gpx"), (date(2026, 1, 2), 2000, 200, 30, 5, "google"),
+            (date(2026, 1, 2), 500, 50, 0, 2, "tracker"), (date(2025, 6, 1), 9000, 900, 0, 9, "gpx")]
+    data = summarize(rows, 2026, [(date(2026, 1, 1), "visit", "visit", 0), (date(2026, 1, 2), "activity", "WALKING", 1200)],
+                     today=date(2026, 1, 3))
+    assert data["metres"] == 3500 and data["climb"] == 40 and data["delta_metres"] == -5500
+    assert data["streak"] == 2 and data["current_streak"] == 2
+    assert data["weeks"] == {"2026-W01": 3500} and data["weekdays"][3] == 1000
+    assert data["sources"] == {"gpx": 1000, "google": 2000, "tracker": 500}
+    assert data["modes"] == {"WALKING": 1200} and data["visits"] == 1
+    assert data["steepest_day"] == {"day": "2026-01-02", "climb": 30} and data["best_month"] == 1
+    assert summarize(rows, 2026, today=date(2026, 2, 1))["current_streak"] == 0

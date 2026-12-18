@@ -1,5 +1,9 @@
 # Änderungen
 
+## Phase 1b · Statistik auf dem Server · 18.12.2026 (PR 51)
+
+`/api/v1/stats/{year}?tz=` rechnet pro lokalem Tag (wie Karte und Tage, mit Privatzonen): Summe, Aufstieg, aktive Tage, Monate, ISO-Wochen, Wochentage, längster und steilster Tag, längste und aktuelle Serie, Quellen, Aktivitäten, Regionen. Der geteilte Jahresrückblick nutzt dieselbe Engine in der Zeitzone des Nutzers (vorher UTC). Statistik zeigt eine Webkonto-Auswertung. Caddy-Route für `/stats` (sudo). Cache webkonto-11.
+
 ## Phase 1a · Formate und Export · 18.12.2026 (PR 50)
 
 Import im Webkonto jetzt auch für KML/KMZ (gx:Track, Orte), TCX, FIT (Garmin, Wahoo, Coros), GeoJSON und gz-Dateien; ZIP-Exporte von Strava und Apple Health (Workout-Routen) mit bis zu 20 000 Dateien. Export als GPX, KML oder GeoJSON pro Zeitraum. Neue Abhängigkeit `fitdecode`. Cache webkonto-10.
