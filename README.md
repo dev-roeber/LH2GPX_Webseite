@@ -2,14 +2,15 @@
 
 [Website](https://lh2gpx.devroeber.de/) · [Datenschutz](https://lh2gpx.devroeber.de/datenschutz.html) · [Betrieb und Rollback](deploy/WEB1.md) · [Roadmap](docs/SERVER-ARCHITECTURE-ROADMAP.md)
 
-LH2GPX zeigt deine Wege auf einer Karte. Du kannst Dateien lokal im Browser öffnen oder einzelne Dateien bewusst in dein Webkonto hochladen. Deine bestehende Sammlung wird bei der Anmeldung nicht übertragen.
+LH2GPX zeigt deine Wege auf einer Karte. Seit 18.12.2026 kommen alle Daten der App aus deinem Webkonto auf dem Server: Karte, Zeitachse, Tage und Statistik lesen nur noch Serverdaten. Ohne Anmeldung zeigt die App nur Demodaten. Die frühere lokale Sammlung im Browser (IndexedDB) wird nicht mehr als Datenquelle genutzt.
 
 ## Wo die Daten liegen
 
-- **Browser** — Die normale Importfunktion, die lokale Sammlung in IndexedDB, Kartenansicht, Zeitachse und viele Auswertungen laufen weiterhin auf deinem Gerät. Die Karte nutzt unter anderem MapLibre und OpenFreeMap. Kartenanbieter können die IP-Adresse und angeforderte Kartenbereiche sehen.
-- **Webkonto** — Melde dich erneut an und verknüpfe dein Konto. Wähle unter „Meine Daten“ eine Datei für das Webkonto. Der Server prüft sie nach deiner Zustimmung. Erst nach der Vorschau entscheidest du, ob die Strecke gespeichert wird. Unbestätigte Importe verfallen nach sieben Tagen ohne Aktivität. Das kostenlose Konto umfasst 1 GiB und drei Geräte.
-- **Tracker** — Verbinde dein Gerät per QR- oder Einmalcode und bestätige es im Browser. Erlaube im Konto den Empfang und aktiviere das Senden in der App. Die Live-Karte zeigt den letzten freigegebenen Standort über Server-Sent Events.
-- **Datenschutz** — Unter „Meine Daten“ kannst du deine Kontodaten einschließlich genauer Standorte als JSON herunterladen, einzelne Importe entfernen oder dein Webkonto löschen. Die separate Anmeldung und die lokale Sammlung bleiben erhalten. Sicherungskopien sind getrennt zu behandeln.
+- **Webkonto** — Importe (Google Takeout JSON/ZIP, GPX) gehen direkt auf den Server. Der Upload ist fortsetzbar (tus) und zeigt für Hochladen, Prüfen und Speichern einen Live-Fortschritt mit Prozent, Rate und Restzeit. Nach der Prüfung wird automatisch gespeichert, eine hängende Vorschau lässt sich in der Importliste speichern. Doppelte Strecken werden kontoweit beim Speichern erkannt. Das kostenlose Konto umfasst 1 GiB und drei Geräte. Unter Meine Daten → Speicher steht die Belegung nach Quelle.
+- **Tracker und GPS** — Die iOS-Tracker-App wird per QR- oder Einmalcode gekoppelt und im Browser bestätigt. Ihre Punkte landen im Webkonto, Pakete mit weniger als 10 Minuten Abstand werden zu einer zusammenhängenden Strecke verbunden. Die Live-Karte zeigt die letzte Position per Server-Sent Events. Auch die GPS-Aufnahme im Browser speichert ins Webkonto.
+- **Statistik** — Tageswerte rechnet der Server exakt; Abschnitte enden in der eingestellten Zeitzone um Mitternacht. Vereinfachte Linien für die Karte erzeugt der Server, Strecken über Privatzonen werden getrennt, das neueste Jahr lädt zuerst.
+- **Teilen und Demo** — `demo.html` zeigt eine fiktive Woche in Oldenburg als Tour. Teil-Links (`share.html`, Token im #-Teil der Adresse) zeigen einzelne Strecken ohne Konto und werden unter `freigaben.html` verwaltet und widerrufen.
+- **Datenschutz** — Unter Meine Daten lassen sich alle Kontodaten einschließlich genauer Standorte als JSON herunterladen, einzelne Importe entfernen oder das Webkonto löschen. Kartenanbieter (OpenFreeMap u. a.) sehen IP-Adresse und angeforderte Kartenbereiche.
 
 ## Architektur und Betrieb
 
@@ -19,11 +20,7 @@ Der Deploy-Timer veröffentlicht den statischen Teil aus `main` nach bestandener
 
 ## Mehr → Meine Daten
 
-Die Übersicht zählt lokale Einträge, GPS-Punkte, aktive Tage und Quellen. Tippe auf eine Kategorie oder suche nach Name, Datum (JJJJ-MM-TT) und Quelle. Die Trefferliste lädt jeweils 25 Einträge. Mehrtägige Tracks werden für Tageswerte aufgeteilt. Aufenthalte und Aktivitäten zählen zum Starttag.
-
-GPX und CSV verwenden wahlweise die gesamte Sammlung oder den Kartenzeitraum. Für die Wiederherstellung dient die verschlüsselte Sicherung. Der angezeigte Browserspeicher ist eine Schätzung für diese Website. Speicherschutz ersetzt kein Backup.
-
-Tracker koppeln ruft erst beim Öffnen die Geräteübersicht ab. Die Kopplung ist seit 17.12.2026 freigeschaltet. Erneut anmelden, das angezeigte Konto ausdrücklich verknüpfen und im Tracker ab TestFlight 2.0 (354) den Code scannen oder eingeben. Danach Geräte aktualisieren und nur das eigene Gerät bestätigen. „Gerät entfernen“ widerruft den Schlüssel. Bei verfügbarer Webkonto-Sitzung verwenden wir einen einmaligen QR- oder Textcode für höchstens zwei Minuten. Das Gerät muss im Browser bestätigt werden. Das Verbinden startet keine Aufnahme. Keine automatische Übertragung lokaler Daten.
+Übersicht, Filter, Importverlauf, Speicher nach Quelle, Export (GPX/CSV, Gesamtbestand oder Kartenzeitraum), Kopplung von Trackern und der Löschbereich arbeiten auf den Webkonto-Daten. Geräte koppeln: erneut anmelden, Konto ausdrücklich verknüpfen, im Tracker ab TestFlight 2.0 (354) den Code scannen oder eingeben, dann nur das eigene Gerät bestätigen. „Gerät entfernen“ widerruft den Schlüssel. Das Verbinden startet keine Aufnahme.
 
 [Plan für fehlende Standort-Höhen](docs/ELEVATION.md)
 
@@ -31,7 +28,9 @@ Tracker koppeln ruft erst beim Öffnen die Geräteübersicht ab. Die Kopplung is
 
 Mit Python 3 im Projektordner `python3 -m http.server 8080 --bind 127.0.0.1 --directory dist` starten und http://localhost:8080/ öffnen. Auf anderen Geräten HTTPS verwenden. Der Browser muss IndexedDB, Web Crypto und Worker unterstützen. Für ZIP sind DecompressionStream und deflate-raw erforderlich. Für die automatisierten Kerntests mit Node 22 oder neuer `node --test check.cjs` ausführen.
 
-## Funktionen der lokalen Sammlung
+## Funktionen
+
+Hinweis: Punkt 1 und Teile von 4 und 7 beschreiben noch die frühere lokale Verarbeitung im Browser. Der aktuelle Import läuft über das Webkonto (siehe oben); Fotos und die verschlüsselte Sicherung sind noch lokal.
 
 1. **Import und Wiederaufnahme.** JSON- und ZIP-Dateien werden im Worker gelesen, GPX per DOMParser im Tab. Der Browser speichert Originaldateien vor der Prüfung in IndexedDB als 4-MiB-Binärblöcke; damit entfällt das direkte Speichern von File-Objekten (WebKit-Blockade). JSON/ZIP liest der Worker diese Blöcke bedarfsgerecht; GPX bis 32 MiB wird weiterhin vollständig im Tab gelesen. Wird das Sichern vor Abschluss abgebrochen, muss die unvollständige Vorschau verworfen und die Datei erneut gewählt werden. Bereits vollständig gesicherte Dateien können wie bisher fortgesetzt werden. Ein Prüfpunkt umfasst Vorschau, Geometrie und Datensatzzähler in einer Transaktion. Bei Abbruch unter „Importieren“ fortsetzen. Die angefangene Datei wird erneut gelesen und bestätigte Datensätze werden übersprungen. Erst Zusammenführen oder Ersetzen übernimmt die Daten. Dabei werden Datensätze mit sichtbarem Fortschritt in einer atomaren IndexedDB-Transaktion gebündelt übernommen; bei einem Transaktionsfehler bleiben Sammlung und Vorschau erhalten. Verwerfen entfernt Quelldateien und Vorschau. Die Sammlung wird durch Ersetzen einschließlich Fotos gelöscht. Exakte gleiche Datensätze erkennt SHA-256 anhand von Typ, Zeit und Punkten sowie ggf. Besuchsname oder Aktivitätsdistanz. Ähnliche Treffer bleiben erhalten.
 2. **Karte.** MapLibre GL JS zeigt standardmäßig 30 erfasste Tage oder einen gewählten Tag. Kartenfilter für Zeitraum, Typ und Quelle sowie Trackfarben sind verfügbar. Zeitraum-Auswahl (7/30/90 Tage, 1 Jahr, Alle, eigener Zeitraum) gilt für Karte und Liste und bleibt gespeichert. Lokale Ansicht, OpenStreetMap, Sentinel-2 2016, Hybrid oder OpenTopoMap im Kartenstil-Sheet wählen (Vorschaukarten). Optionale Höhenlinien aus Terrarium-Rasterdaten ab Zoom 7 (offline gesperrt). Eigene Tracks aus dem Player im 3D-Streckenlabor öffnen; die Strecke bleibt dort bis „Vergessen“ erhalten. Die Beispieltouren im Labor sind fiktiv. Die Heatmap schätzt Punktzahl, Dauer oder Wege pro Zelle aus einer geräteabhängigen Stichprobe. Die Wiedergabe in der Hauptkarte folgt aufsteigenden Zeitstempeln und markiert Lücken. Ohne durchgängige Zeitstempel wird die Punktfolge simuliert. Die separate 3D-Tour folgt der Strecke.
@@ -88,27 +87,26 @@ npm ci; npm run check; npm test; npm run benchmark; npx playwright install chrom
 
 Die [Betriebsanleitung](deploy/WEB1.md) beschreibt Voraussetzungen, Veröffentlichung, Tests und Rückkehr zum vorherigen Stand. Für eine lokale Vorschau ohne Konto reicht ein statischer Webserver. Der produktive Betrieb benötigt zusätzlich die API, Datenbank, Hintergrunddienste und den Anmeldedienst.
 
-## Offene Punkte (am Code von main und am Server geprüft, 17.12.2026)
+## Offene Punkte (Stand main 85900f6, 18.12.2026)
 
-Abnahme und Tests:
+Als Nächstes:
 
-- Abnahme auf echten Mobilgeräten (insbesondere iPhone Safari) mit Speicherknappheit, GPS, Sperrbildschirm, Fotos, Netzabbrüchen und repräsentativen Originalexporten steht aus. Die automatischen Prüfungen nutzen ausschließlich synthetische Daten.
-- Die sechs Entwicklungspakete aus 0.5.0 (Geometrie/Privatsphäre, strikter JSON-Stream, Zeitintervalle, GPS-Sperre, Sicherung/Export, Visualisierungen) sind implementiert, aber nicht vollständig abgenommen. Ein Abnahmeprotokoll gibt es nicht.
-- Die CI prüft den Merge mit 12.001 vorbereiteten Einträgen. Ein größerer Lauf mit 68.001 Einträgen wurde nur einmal lokal in Chromium ausgeführt und ist nicht Teil der CI.
+- **Fotos im Webkonto.** Tagesfotos (EXIF-Zuordnung) liegen noch im Browser. Entscheidung und Umsetzung offen.
+- **Import-Checkpoints für sehr große Dateien.** Der Import-Worker hat eine Zeitgrenze von 540 s pro Auftrag und eine Obergrenze von 4 Mio. Punkten. Für Exporte mit Millionen Punkten fehlen Prüfpunkte zum Fortsetzen.
+- **Teilen-Knopf in Karte und Tage.** Teil-Links gibt es, aber nur über `freigaben.html`; ein Knopf direkt in der App fehlt.
+- **Website-Redesign** (High-End-Animationen, 3D, realistische 3D-Karte mit LGLN-Daten) steht aus.
+- Restliche lokale Stellen (verschlüsselte Sicherung/Wiederherstellung) auf den Server umstellen.
 
-Bekannte Grenzen im Code:
+Abnahme und Grenzen:
 
-- Die aktive Browserdatenbank `lh2gpx-web-v1` ist unverschlüsselt. AES-GCM/PBKDF2 gilt nur für die Sammlungssicherung, die PIN ist nur ein Sichtschutz.
-- ZIP64 wird nicht unterstützt. Der Leser erkennt nur das normale ZIP-Verzeichnisende.
-- Der Globus zeigt ein schematisches Gradnetz ohne Kartentextur und ist optisch noch nicht an die neuen 3D-Dioramen angeglichen. Gelände gibt es nur abschnittsweise über Terrarium-Kacheln (AWS), kein weltweites texturiertes Terrain.
-- Google- und Apple-Login sind nicht eingerichtet (OAuth-Clients fehlen). Bezahlte Freischaltungen: kein Zahlungsanbieter angebunden.
-- GPS zeichnet nur im sichtbaren Tab auf. Hintergrund und gesperrter Bildschirm sind im Browser nicht zuverlässig möglich.
-- KI-Funktionen sind bewusst zurückgestellt. Die Web-App enthält keinen KI-Code.
-
-Technische Nacharbeiten:
-
-- Das Repository ist öffentlich, hat aber keine Lizenzdatei. `main` hat keinen Branch-Schutz, deshalb geht jeder Push mit erfolgreicher CI automatisch live.
-- `dist/guest-expiry.js` ist bislang nicht in die App eingebunden (nur per Unit-Test geprüft). `dist/tour-ui.js` und `dist/terrain-gpu.js` werden seit 0.6.0-beta.5 von keiner Seite mehr geladen (Altbestand des früheren Labors).
+- Echte Abnahme auf Mobilgeräten (iPhone Safari, Konto, Tracker) steht aus; automatische Tests nutzen synthetische Daten.
+- Der Speicherfortschritt wird im Speicher des API-Prozesses gehalten. Läuft die API einmal mit mehreren Workern, muss er in die Datenbank.
+- `/stats` und `/map/tiles` der API sind in Caddy nicht freigegeben. Caddy-Änderungen brauchen ein sudo-Skript des Betreibers.
+- Google- und Apple-Login sind nicht eingerichtet (OAuth-Clients fehlen), kein Zahlungsanbieter angebunden.
+- Der Globus ist optisch noch nicht an die 3D-Dioramen angeglichen. `dist/guest-expiry.js`, `dist/tour-ui.js` und `dist/terrain-gpu.js` werden nicht geladen.
+- GPS im Browser zeichnet nur im sichtbaren Tab auf.
+- KI-Funktionen sind bewusst zurückgestellt.
+- Das Repository hat keine Lizenzdatei. `main` hat keinen Branch-Schutz: jeder Push mit grüner CI geht automatisch live (Deploy-Timer alle 10 Minuten).
 
 ## Live-Modus
 
@@ -119,7 +117,7 @@ Der Knopf „Live“ auf der Karte zeigt die neuesten Standort-Updates. Quellen 
 - **Eigener JSON-Feed** optional unter Feed-Adresse auf derselben Website. Format: `{"points":[{"lat":53.1,"lon":8.2,"time":"2026-12-17T08:00:00Z","acc":12,"speed":1.4,"device":"iPhone"}]}` oder GeoJSON mit Point-Features. Gedacht für die künftige GPS-Tracker-App oder einen Proxy vor Dawarich; der Server-Endpunkt ist noch nicht eingerichtet (am 17.12.2026 geprüft: 404 → Hinweis „Noch kein Feed eingerichtet“). Fremde Herkünfte sind gesperrt, damit Standortdaten nicht an Dritte gehen.
 - **Simulation**: bewegter Punkt entlang der Beispielroute.
 
-Unter **Meine Daten → Speicher** stehen persönliche Serverbelegung, Restkontingent, Tarif und Geräteplätze aus GET /api/v1/auth/me. Browserdaten sind Schätzungen pro Website. Die Aufschlüsselung hängt vom Browser ab. Das Löschen der lokalen Sammlung betrifft keine Serverdaten.
+Unter **Meine Daten → Speicher** stehen Serverbelegung nach Quelle, Restkontingent, Tarif und Geräteplätze.
 
 ## Webkonto
-Unter Meine Daten kannst du Dateien einzeln hochladen, prüfen und speichern. Dort kannst du auch Kontodaten herunterladen oder löschen. Siehe [Betrieb und Tests](docs/WEB1.md).
+Importe, Export und Löschung laufen unter Meine Daten (siehe oben). Datenbank-Migrationen bis 016 sind auf dem Server angewendet. Siehe [Betrieb und Tests](docs/WEB1.md).

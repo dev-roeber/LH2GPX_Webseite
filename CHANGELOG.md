@@ -1,5 +1,9 @@
 # Änderungen
 
+## Nur noch Webkonto · 18.12.2026 (PRs 38–47, live ab 85900f6)
+
+Die App liest Karte, Zeitachse, Tage und Statistik nur noch aus dem Webkonto; Gäste sehen Demodaten. Importe gehen direkt auf den Server: fortsetzbarer Upload, automatisches Speichern nach der Prüfung, Live-Fortschritt für Hochladen, Prüfen und Speichern mit Prozent, Rate und Restzeit (Migration 016). Kontoweite Duplikaterkennung, Tracker-Pakete mit < 10 min Abstand werden zu einer Strecke verbunden, GPS-Aufnahme im Browser speichert ins Webkonto. Exakte Server-Statistik mit Tagesgrenze in der eigenen Zeitzone, Speicher nach Quelle, Dateinamen im Importverlauf (Migration 015). Serverseitige Vereinfachung korrigiert, Privatzonen trennen Strecken, neuestes Jahr lädt zuerst. Demo-Tour (`demo.html`) und widerrufbare Teil-Links (`share.html`, `freigaben.html`, Migration 014). Zeitachse minimierbar, Legende einklappbar. Caddy gibt die Webkonto-Lese-API frei.
+
 ## Karte neu gestaltet · 17.12.2026
 
 Neue Kartenstile „Modern“ und „Nacht“ (OpenFreeMap, Vektor), Hybrid mit scharfer deutscher Beschriftung. 3D-Modus mit Gebäuden, Geländeüberhöhung, Neigung, Licht nach Sonnenstand und Himmel. Wege mit Leuchten, Richtungspfeilen, Start/Ziel, Färbung nach Tempo/Höhe/Zeit und Wiedergabe-Fortschritt. Heatmap mit Paletten, Radius, Intensität, Legende und 3D-Hexsäulen. Wetterkarte statt Browser-Dialog, folgt der Zeitachse; Tageswetter mit Stundenverlauf. Kartenstil-Seite in Tabs. Zeitachse startet eingeklappt. Braucht CSP-Freigabe für tiles.openfreemap.org (deploy/apply-csp-openfreemap.sh).
