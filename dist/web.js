@@ -171,7 +171,7 @@ function wire(el){el.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>det
 function numbers(ds){return '<div class="numbers">'+[[dist(sum(ds,'m')),'Strecke'],[ds.some(d=>d.ele!==false)?num(sum(ds,'up'),0)+' m':'–','Aufstieg'],[ds.length,ds.length===1?'Tag':'Tage'],[sum(ds,'visits'),'Aufenthalte']].map(([n,k])=>'<div><strong>'+n+'</strong><small>'+k+'</small></div>').join('')+'</div>'}
 function side(){
  const ds=scope?days.filter(d=>d.day===scope):period(),shownItems=active.filter(r=>!tiny(r)),hidden=active.length-shownItems.length
- $('#side').innerHTML=(!records.length?'<div class="hero"><div class="relief"><canvas data-scene="side" aria-hidden="true"></canvas></div><span class="tag">Beispieldaten</span><h2>Deine Wege.<br>In 3D.</h2><p>Melde dich an und lade deine Google-Zeitachse oder GPX-Datei in dein Webkonto.</p><button class="primary" data-action="import">Daten importieren</button></div>':'<div class="tag">Webkonto</div><h2>'+(scope?date(scope):'Meine Wege')+'</h2>'+(scope?'':periodBar())+'<p>'+(scope?'Ausgewählter Tag':periodNote(ds))+'</p><div class="relief-card"><div class="relief"><canvas data-scene="side" aria-hidden="true"></canvas></div><div class="caption"><b data-scene-name></b><span>'+icon('cube')+'3D · ziehen</span></div></div>')+
+ $('#side').innerHTML=(!records.length?'<div class="hero"><div class="relief"><canvas data-scene="side" aria-hidden="true"></canvas></div><span class="tag">Beispieldaten</span><h2>Deine Wege.<br>In 3D.</h2><p>Melde dich an und lade deine Google-Zeitachse, GPX-, FIT- oder KML-Datei in dein Webkonto.</p><button class="primary" data-action="import">Daten importieren</button></div>':'<div class="tag">Webkonto</div><h2>'+(scope?date(scope):'Meine Wege')+'</h2>'+(scope?'':periodBar())+'<p>'+(scope?'Ausgewählter Tag':periodNote(ds))+'</p><div class="relief-card"><div class="relief"><canvas data-scene="side" aria-hidden="true"></canvas></div><div class="caption"><b data-scene-name></b><span>'+icon('cube')+'3D · ziehen</span></div></div>')+
  (scope?'<button id="unscope" class="full">Alle Tage auf der Karte</button>':'')+numbers(ds)+
  (records.length&&!cfg.online?'<button class="full" id="tiles">Hintergrundkarte wählen</button>':'')+
  '<div class="row spread"><h3>Wege & Orte</h3><button class="mini" id="mapFilters">Filter</button><button class="mini" id="exportMap">GPX</button><button class="mini" data-share>Teilen</button></div><div class="list">'+(shownItems.length?list(shownItems.slice(0,visibleCount)):'<p class="empty">Keine Einträge in diesem Zeitraum.</p>')+'</div>'+(shownItems.length>visibleCount?'<button id="loadMore" class="full">Weitere '+Math.min(50,shownItems.length-visibleCount)+' anzeigen'+(shownItems.length-visibleCount>50?' · noch '+(shownItems.length-visibleCount):'')+'</button>':'')+(hidden?'<small class="hint">'+hidden+' Zeitachsenpfade unter 20 m ausgeblendet (auf der Karte sichtbar).</small>':'')+
@@ -197,7 +197,7 @@ function detail(r){
 function download(blob,name){let link=document.createElement('a');link.download=name;link.href=URL.createObjectURL(blob);link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)}
 function exportDialog(items){
  const dates=items.map(r=>r.day).filter(d=>d!=='Undatiert').sort()
- show('GPX prüfen','<div class="grid"><label>Von<input type="date" id="from" value="'+(dates[0]||'')+'"></label><label>Bis<input type="date" id="to" value="'+(dates.at(-1)||'')+'"></label></div><label class="row"><input id="undated" type="checkbox" checked>Undatierte einbeziehen</label><label class="row"><input id="includeEstimates" type="checkbox">Geschätzte Höhen übernehmen</label><p>Endpunktschutz · '+cfg.radius+' m · '+cfg.zones.length+' Privatzonen</p><div id="preview"></div><div class="row wrap"><button class="primary" id="saveFile">Datei sichern</button><button id="share">Teilen</button><button id="protection">Schutz ändern</button></div>')
+ show('Export prüfen','<div class="grid"><label>Format<select id="format"><option value="gpx">GPX</option><option value="kml">KML (Google Earth)</option><option value="geojson">GeoJSON</option></select></label></div><div class="grid"><label>Von<input type="date" id="from" value="'+(dates[0]||'')+'"></label><label>Bis<input type="date" id="to" value="'+(dates.at(-1)||'')+'"></label></div><label class="row"><input id="undated" type="checkbox" checked>Undatierte einbeziehen</label><label class="row"><input id="includeEstimates" type="checkbox">Geschätzte Höhen übernehmen</label><p>Endpunktschutz · '+cfg.radius+' m · '+cfg.zones.length+' Privatzonen</p><div id="preview"></div><div class="row wrap"><button class="primary" id="saveFile">Datei sichern</button><button id="share">Teilen</button><button id="protection">Schutz ändern</button></div>')
  let file,generation=0
  async function preview(){
   const id=++generation,button=$('#saveFile');button.disabled=true;$('#share').hidden=true;$('#preview').textContent='Originalpunkte werden geladen …'
@@ -223,16 +223,19 @@ function exportDialog(items){
   if(carry)emit(carry)
   parts.push('</gpx>')
   $('#preview').innerHTML='<div class="card"><strong>'+num(out.count)+' Punkte</strong> · '+num(out.dropped)+' ausgelassen<p>'+(out.protect?'Orte, Namen, Zeiten und Höhen entfernt. Übrige Koordinaten bleiben sichtbar.':'Ohne Schutz. Genaue Koordinaten, Namen, Zeiten und Höhen können enthalten sein.')+'</p><small>Einzelne Punkte und Verbindungen ohne aufgezeichneten Weg lassen wir aus.</small></div><br>'
-  file=new File(parts,'LH2GPX.gpx',{type:'application/gpx+xml'})
+  const fmt=$('#format').value
+  file=fmt==='gpx'?new File(parts,'LH2GPX.gpx',{type:'application/gpx+xml'})
+   :new File([C.convertGPX(await new Blob(parts).text(),fmt)],'LH2GPX.'+fmt,{type:fmt==='kml'?'application/vnd.google-earth.kml+xml':'application/geo+json'})
+  if(id!==generation)return
   $('#saveFile').disabled=!out.count;$('#share').hidden=!out.count||!navigator.canShare?.({files:[file]})
  }
- body.querySelectorAll('input').forEach(i=>i.onchange=preview);preview()
+ body.querySelectorAll('input,select').forEach(i=>i.onchange=preview);preview()
  $('#saveFile').onclick=()=>download(file,file.name)
  $('#share').onclick=()=>navigator.share({files:[file]}).catch(e=>{if(e.name!=='AbortError')fail(e)})
  $('#protection').onclick=()=>{close();location.hash='mehr'}
 }
 function dayView(){
- $('#tage').innerHTML='<div class="row spread"><h1>Deine Tage</h1><button id="rangeExport" class="primary">GPX-Export</button></div><div class="filters"><label>Ort, Aktivität oder Titel<input type="search" id="query" placeholder="Suchen" value="'+esc(filter.q)+'"></label><label>Von<input id="since" type="date" value="'+esc(filter.s)+'"></label><label>Bis<input type="date" id="until" value="'+esc(filter.u)+'"></label><button id="reset">Zurücksetzen</button></div><div class="grid"><section><div id="results"></div></section><section id="dayDetail" class="card"></section></div>'
+ $('#tage').innerHTML='<div class="row spread"><h1>Deine Tage</h1><button id="rangeExport" class="primary">Export</button></div><div class="filters"><label>Ort, Aktivität oder Titel<input type="search" id="query" placeholder="Suchen" value="'+esc(filter.q)+'"></label><label>Von<input id="since" type="date" value="'+esc(filter.s)+'"></label><label>Bis<input type="date" id="until" value="'+esc(filter.u)+'"></label><button id="reset">Zurücksetzen</button></div><div class="grid"><section><div id="results"></div></section><section id="dayDetail" class="card"></section></div>'
  function search(){
   filter={q:$('#query').value,s:$('#since').value,u:$('#until').value}
   const list=days.filter(d=>(!filter.s||d.day>='0'&&d.day!=='Undatiert'&&d.day>=filter.s)&&(!filter.u||d.day<=filter.u)&&(!filter.q||d.items.some(r=>[d.day,r.name,r.mode,r.source].join(' ').toLowerCase().includes(filter.q.toLowerCase()))))

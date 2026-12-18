@@ -353,9 +353,9 @@ const MyData=(()=>{
    if(!probe.ok||!me.ok){state.textContent='Kommt bald: Das Speichern von Importen im Webkonto ist auf dem Server noch nicht freigeschaltet. Bis dahin bleiben Importe nur auf diesem Gerät. Erstelle am besten eine Sicherung.';return}
   }catch{state.textContent='Server gerade nicht erreichbar. Bitte später erneut versuchen.';return}
   state.textContent=''
-  box.insertAdjacentHTML('beforeend','<p><b>So funktioniert es:</b> Du wählst eine Datei aus (Google-Zeitachse, GPX oder ZIP). Sie wird an den LH2GPX-Server geschickt und geprüft. Nach der Prüfung wird sie direkt in deinem Webkonto gespeichert.</p>'+
+  box.insertAdjacentHTML('beforeend','<p><b>So funktioniert es:</b> Du wählst eine Datei aus (Google-Zeitachse, GPX, KML/KMZ, TCX, FIT, GeoJSON oder ZIP, z. B. Strava- oder Apple-Health-Export). Sie wird an den LH2GPX-Server geschickt und geprüft. Nach der Prüfung wird sie direkt in deinem Webkonto gespeichert.</p>'+
    '<p class="md-warn"><b>Gut zu wissen:</b> Standortdaten verraten viel über dich, zum Beispiel wo du wohnst und arbeitest. Gesendet wird nur die Datei, die du hier auswählst. Nicht bestätigte Uploads löscht der Server nach 7 Tagen. Deine Daten auf diesem Gerät bleiben unverändert.</p>'+
-   '<input type="file" id="mdCloudFile" accept=".gpx,.json,.zip" aria-label="Datei auswählen"><label><input type="checkbox" id="mdCloudOk"> Ich möchte diese Datei hochladen und in meinem Webkonto speichern.</label>'+
+   '<input type="file" id="mdCloudFile" accept=".gpx,.json,.zip,.kml,.kmz,.tcx,.fit,.geojson,.gz" aria-label="Datei auswählen"><label><input type="checkbox" id="mdCloudOk"> Ich möchte diese Datei hochladen und in meinem Webkonto speichern.</label>'+
    '<progress id="mdCloudBar" max="1" value="0" hidden></progress><button id="mdCloudGo" disabled>Hochladen und speichern</button><button id="mdCloudStop" hidden>Abbrechen</button>')
   const file=$('#mdCloudFile'),ok=$('#mdCloudOk'),go=$('#mdCloudGo'),stop=$('#mdCloudStop'),bar=$('#mdCloudBar')
   let job=null,stopped=false
@@ -444,7 +444,7 @@ const MyData=(()=>{
  }
  const meta=name=>'filename '+btoa(String.fromCharCode(...new TextEncoder().encode(String(name).slice(0,200))))
  function reason(code){
-  return ({format:'Dateiformat nicht erkannt. Möglich sind Google-Zeitachse (JSON), GPX oder ZIP.',corrupt:'Die Datei ist beschädigt oder unvollständig.',
+  return ({format:'Dateiformat nicht erkannt. Möglich sind Google-Zeitachse (JSON), GPX, KML/KMZ, TCX, FIT, GeoJSON oder ZIP.',corrupt:'Die Datei ist beschädigt oder unvollständig.',
    zip:'Das ZIP-Archiv ist beschädigt, verschlüsselt, zu groß oder enthält zu viele Dateien.',empty:'In der Datei wurden keine Wege, Orte oder Zeitstempel gefunden.',
    too_many:'Zu viele Punkte in einer Datei (höchstens 4 Mio.). Bitte aufteilen.',attempts:'Die Verarbeitung ist mehrfach abgebrochen. Bitte später erneut versuchen.'})[code]||'Unerwarteter Fehler beim Verarbeiten. Bitte später erneut versuchen.'
  }

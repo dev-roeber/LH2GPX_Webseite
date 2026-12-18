@@ -1,5 +1,9 @@
 # Änderungen
 
+## Phase 1a · Formate und Export · 18.12.2026 (PR 50)
+
+Import im Webkonto jetzt auch für KML/KMZ (gx:Track, Orte), TCX, FIT (Garmin, Wahoo, Coros), GeoJSON und gz-Dateien; ZIP-Exporte von Strava und Apple Health (Workout-Routen) mit bis zu 20 000 Dateien. Export als GPX, KML oder GeoJSON pro Zeitraum. Neue Abhängigkeit `fitdecode`. Cache webkonto-10.
+
 ## Phase 0 Stabilität · 18.12.2026 (PR 49)
 
 Desktop-Karte blieb leer (`mapBase is not defined`, App startete vor `mapx.js`), jetzt Start nach `DOMContentLoaded` plus Smoke-Test im CI. Rate-Limits pro echter Client-IP statt einer gemeinsamen Proxy-Adresse, Freigabe-Limiter räumt auf, Tracker-Ingest pro Gerät begrenzt, gebündelt und ohne doppelte Punkte. Datenbank-Verbindungspool (`psycopg-pool`). Jahresgrenzen in lokaler Zeitzone, Jahresliste ohne Privatzonen-Punkte, `/tracks` mit Paging. Ladefehler älterer Jahre werden angezeigt. HSTS in Caddy. Teilen-Knopf in Karte und Tage, Importieren auf schmalen Handys nur als Symbol. Toter Code entfernt, Cache webkonto-9. Plan und Stand: [ROADMAP.md](ROADMAP.md).
