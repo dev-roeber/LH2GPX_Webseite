@@ -19,7 +19,7 @@ $('#list').onclick=async e=>{const b=e.target.closest('button[data-id]');if(!b)r
 $('#form').onsubmit=async e=>{
  e.preventDefault()
  const v=$('#what').value,body={kind:v[0]==='y'?'wrapped':'track',days:+$('#days').value,title:$('#title').value.trim()}
- if(v[0]==='y')body.year=+v.slice(1);else body.track=v.slice(1)
+ if(v[0]==='y'){body.year=+v.slice(1);body.tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}else body.track=v.slice(1)
  try{
   const r=await api('shares',{method:'POST',body:JSON.stringify(body)})
   const url=new URL(r.url,location.href).href
