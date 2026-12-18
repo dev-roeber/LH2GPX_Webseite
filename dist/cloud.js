@@ -7,7 +7,7 @@ const Cloud=(()=>{
  const tz=()=>typeof cfg!=='undefined'&&cfg.timezone==='local'?Intl.DateTimeFormat().resolvedOptions().timeZone:'UTC'
  async function get(path,timeout=90000){
   const res=await fetch('/api/v1/'+path,{...opts,signal:AbortSignal.timeout(timeout)})
-  if(res.status===401){state='guest';throw Object.assign(Error('Bitte im Webkonto anmelden.'),{guest:true})}
+  if(res.status===401){state='guest';if(typeof LH2GPX!=='undefined'&&LH2GPX.user)setTimeout(retry);throw Object.assign(Error('Bitte im Webkonto anmelden.'),{guest:true})}
   if(!res.ok)throw Error('Webkonto-Daten konnten nicht geladen werden ('+res.status+').')
   return res.json()
  }
@@ -58,5 +58,12 @@ const Cloud=(()=>{
   const pts=await get('tracks/'+encodeURIComponent(c.track)+'/points?segment='+c.segment+'&first='+c.first+'&last='+c.last)
   return {...r,pts,packed:false}
  }
- return {records,full,clear:()=>{pending=loaded=null},onupdate:null,state:()=>state}
+ const api={records,full,clear:()=>{pending=loaded=null},onupdate:null,state:()=>state}
+ /* Anmeldung erst nach dem ersten Abruf erkannt (401 vorher): einmal neu laden statt leer bleiben */
+ if(typeof document!=='undefined')document.addEventListener('lh2gpx:account',e=>{
+  if(state==='guest'&&e.detail?.user)retry()
+ })
+ let retried=false
+ function retry(){if(retried)return;retried=true;state='unknown';api.clear();setTimeout(()=>api.onupdate?.(),400)}
+ return api
 })()
