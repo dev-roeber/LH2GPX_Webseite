@@ -133,9 +133,14 @@ def stats_routes(connect, account):
         zone(tz)
         async with await connect() as db:
             await account(request, db)
-            result = await compute(db, year, tz, datetime.now(ZoneInfo(tz)).date())
-            result["zone"] = tz
-            result["regions"] = await (await db.execute(REGIONS, {"y": year, "tz": tz})).fetchall()
-        return result
+            return await report(db, year, tz)
 
     return router
+
+
+async def report(db, year, tz):
+    """Full yearly statistics as the website shows them; also served to the iOS app."""
+    result = await compute(db, year, tz, datetime.now(ZoneInfo(tz)).date())
+    result["zone"] = tz
+    result["regions"] = await (await db.execute(REGIONS, {"y": year, "tz": tz})).fetchall()
+    return result

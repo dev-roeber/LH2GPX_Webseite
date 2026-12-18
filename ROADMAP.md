@@ -53,6 +53,15 @@ Entscheidung Sebastian, 18.12.2026: Die Kontoverwaltung kommt in Phase 4. Bis da
 - [x] Export GPX/KML/GeoJSON pro Zeitraum (im Browser aus Webkonto-Daten, Privatzonen beachtet) (#50)
 - [ ] Import-Checkpoints und Fortsetzen nach Abbruch (siehe Punkt 6)
 
+## iOS-App-Sync mit dem Webkonto (entschieden 18.12.2026)
+Tracker-App, eigenes Modul. Beide Richtungen, der Server ist die Quelle der Wahrheit. Anmeldung über das QR-Pairing (Sync pro Gerät auf der Website erlauben), ab Phase 4 über das Konto. iCloud vorerst nicht, später möglich. Vertrag: `docs/SYNC-API.md`.
+- [x] Backend: Änderungsfeed mit Löschmarkern, Upload von Strecken, Fotos mit Ort, Privatzonen, Einstellungen, Statistik für die App, Schalter pro Gerät (#58)
+- [ ] Caddy-Freigabe `/api/v1/sync/*` (`sudo bash deploy/enable-sync.sh`)
+- [ ] iOS: lokaler Speicher, Warteschlange offline, Abgleich beim Öffnen, per Knopf und im Hintergrund; große Mengen nur im WLAN, Mobilfunk als Einstellung
+- [ ] iOS: Fotos in der App aufnehmen, auf der Karte am Aufnahmeort, Ebene ein- und ausschaltbar
+- [ ] iOS: Statistik aus dem Webkonto anzeigen
+- [ ] Website: App-Fotos auf der Karte am Aufnahmeort (Ebene schaltbar)
+
 ## Phase 2 · Einheitliche UI/UX
 - [x] Design-Tokens aus iOS-Designsystem „Gelände“ als CSS-Variablen (PR 51)
 - [x] Komponenten-Basis: Buttons, Sheets, Toasts, leere Zustände, Ladeskelette, Fehlerkarten (PR 51, Umstellung bestehender Ansichten folgt)
