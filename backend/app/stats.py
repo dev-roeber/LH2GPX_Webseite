@@ -17,16 +17,16 @@ WITH p AS (
 ), d AS (
  SELECT *,ST_Distance(pp::geography,position::geography) metres,extract(epoch FROM recorded_at-pt) secs FROM p
 ), b AS (
- SELECT track_id,(recorded_at AT TIME ZONE %(tz)s::text)::date day,metres,secs,alt,pa,
+ SELECT track_id,(recorded_at AT TIME ZONE %(tz)s::text)::date AS on_day,metres,secs,alt,pa,
   CASE WHEN pt IS NULL OR seq<>ps+1 OR secs<0 OR secs>300 OR metres/greatest(secs,1)>1200/3.6
   OR (recorded_at AT TIME ZONE %(tz)s::text)::date<>(pt AT TIME ZONE %(tz)s::text)::date
   OR EXISTS(SELECT FROM web1.zones z WHERE ST_DWithin(z.center,ST_MakeLine(pp,position)::geography,z.radius))
   THEN 0 ELSE 1 END ok FROM d
 )
-SELECT day,sum(metres*ok),sum(secs*ok),sum(CASE WHEN ok=1 AND alt>pa THEN alt-pa ELSE 0 END),count(*),
+SELECT on_day,sum(metres*ok),sum(secs*ok),sum(CASE WHEN ok=1 AND alt>pa THEN alt-pa ELSE 0 END),count(*),
  coalesce(i.source,'tracker')
 FROM b LEFT JOIN web1.imports i ON i.id=b.track_id
-GROUP BY day,i.source ORDER BY day
+GROUP BY on_day,i.source ORDER BY on_day
 """
 
 REGIONS = """
@@ -75,7 +75,7 @@ def summarize(rows, year, events=(), today=None):
         item["points"] += int(row[4]) if len(row) > 4 else 0
         if len(row) > 5 and day.year == year:
             sources[row[5]] = sources.get(row[5], 0.0)+m
-    this = {d: v for d, v in days.items() if d.year == year and (v["metres"] > 0 or v["points"])}
+    this = {d: v for d, v in days.items() if d.year == year and v["metres"] > 0}
     last = {d: v for d, v in days.items() if d.year == year-1}
     months, weeks, weekdays, legacy = [0.0]*12, {}, [0.0]*7, {}
     for d, v in this.items():
