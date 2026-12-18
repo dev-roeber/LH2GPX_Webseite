@@ -55,7 +55,7 @@ function session(increment){
   if(start||!gpsLine){gpsLon=p[1];gpsLine=[[gpsLon,p[0]]];liveParts.push(gpsLine)}
   else{gpsLon+=Engine.wrap(p[1]-gpsLon);gpsLine.push([gpsLon,p[0]])}
  }
- drawLive();b.innerHTML='<button id="signal">'+(watch==null?'Pausiert':document.hidden?'Unterbrochen':auto?'Auto-Pause':'GPS')+' · '+draft.n+'</button><button id="pause">'+(watch==null?'Fortsetzen':'Pause')+'</button><button id="finish">Sichern</button><button id="dropGPS" aria-label="Aufnahme verwerfen">×</button>'
+ drawLive();b.innerHTML='<button id="signal">'+(watch==null?'Pausiert':document.hidden?'Unterbrochen':auto?'Auto-Pause':'GPS')+' · '+draft.n+'</button><button id="pause">'+(watch==null?'Fortsetzen':'Pause')+'</button><button class="ui-btn ui-btn--secondary" id="finish">Sichern</button><button class="ui-btn ui-btn--secondary" id="dropGPS" aria-label="Aufnahme verwerfen">×</button>'
  $('#signal').onclick=()=>show('GPS-Journal',facts([['Punkte',draft.n],['Abschnitte',draft.segs.length],['Verworfen',draft.skips],['Tabwechsel',draft.breaks],['Genauigkeit',draft.accuracy!=null?'± '+num(draft.accuracy)+' m':'–'],['Display aktiv',wake&&!wake.released?'Ja':'Nicht zugesichert']])+'<p>'+esc(draft.status||'Warte auf GPS')+'</p><p>Lass die Seite geöffnet und den Bildschirm an. Wir überspringen alte Messungen, große Sprünge und Punkte mit mindestens 80 m Ungenauigkeit. Nach einer Pause beginnt ein neuer Abschnitt.</p>')
  $('#pause').onclick=()=>watch==null?startWatch():pauseGPS()
  $('#finish').onclick=()=>finishGPS(false)
@@ -115,7 +115,7 @@ document.addEventListener('visibilitychange',()=>{
 })
 $('#record').onclick=()=>{
  if(draft)return $('#signal').click()
- show('GPS-Aufnahme','<p>Der Browser fragt nach deinem Standort und hält das Display nach Möglichkeit aktiv. Bei Bildschirmsperre oder Tabwechsel entstehen Lücken. Nach einem Neustart kannst du die lokal gesicherten Punkte fortsetzen oder speichern.</p><button id="startGPS" class="primary">Aufnahme starten</button>')
+ show('GPS-Aufnahme','<p>Der Browser fragt nach deinem Standort und hält das Display nach Möglichkeit aktiv. Bei Bildschirmsperre oder Tabwechsel entstehen Lücken. Nach einem Neustart kannst du die lokal gesicherten Punkte fortsetzen oder speichern.</p><button id="startGPS" class="ui-btn ui-btn--primary">Aufnahme starten</button>')
  $('#startGPS').onclick=()=>{close();startWatch()}
 }
 async function finishGPS(discard){

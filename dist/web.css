@@ -472,9 +472,9 @@ html.is-live #geo{--player-h:var(--live-h,0px)}
 #liveHud{position:absolute;z-index:620;left:16px;bottom:16px;width:min(440px,calc(100% - 32px));padding:12px 14px;border-radius:22px;animation:sheetIn .45s var(--ease) both}
 #liveHud>.row{gap:10px}
 #liveHud b.grow{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#liveHud .mini{background:color-mix(in srgb,var(--chrome) 85%,var(--chrome-ink) 15%);color:var(--chrome-ink);gap:6px}
-#liveHud .mini svg{width:16px;height:16px}
-#liveHud .mini[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+#liveHud .ui-btn--sm{background:color-mix(in srgb,var(--chrome) 85%,var(--chrome-ink) 15%);color:var(--chrome-ink);gap:6px}
+#liveHud .ui-btn--sm svg{width:16px;height:16px}
+#liveHud .ui-btn--sm[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
 #liveStop{width:34px;padding:0}
 .live-badge{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;letter-spacing:.12em;padding:4px 9px;border-radius:999px;background:color-mix(in srgb,var(--chrome-ink) 12%,transparent);color:var(--chrome-muted)}
 .live-badge::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
@@ -611,4 +611,4 @@ label.row>span{display:flex;flex-direction:column}
 }
 
 /* Schmale Handys: Importieren nur als Symbol, damit die Kopfzeile nicht überläuft */
-@media(max-width:430px){header .primary[data-action=import]{font-size:0;gap:0;width:44px;padding:0;justify-content:center}header .primary[data-action=import] svg{width:20px;height:20px}}
+@media(max-width:430px){header .ui-btn--primary[data-action=import]{font-size:0;gap:0;width:44px;padding:0;justify-content:center}header .ui-btn--primary[data-action=import] svg{width:20px;height:20px}}
