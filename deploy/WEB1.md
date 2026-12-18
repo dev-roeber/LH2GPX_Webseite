@@ -4,9 +4,16 @@
 
 Vor der Vereinheitlichung lief die Website mit 3b325be (PR #32 und #35, Cache map-3), die API und der Import mit 0e67cde, der Export mit ba3b327. Die private Vorschau enthielt noch redesign-9. Die API verarbeitet auch Tiles. Der Anmeldedienst und der öffentliche Caddy laufen außerhalb der fünf Web1-Container. Die vorherigen Web1-PRs #13–21, #23–27 und #31 bilden eine zusammenhängende Historie bis 58dc95a. #22 war bereits gemergt. #34 enthält deren Backend samt Korrekturen und Migration 012. Das frühere dist/web1.js war ein Prototyp. Die aktuelle Oberfläche bleibt erhalten. Der Gast-Prototyp ist nicht öffentlich aktiviert.
 
+## Hinweise aus dem Betrieb (18.12.2026)
+
+- Migrationen vor dem Merge anwenden: `main` geht automatisch live, die Aktivierung führt keine Migrationen aus.
+- In einer Shell ohne Benutzersitzung Podman über `systemd-run --user --wait --pipe --quiet podman …` aufrufen.
+- Skripte aus einem Archiv mit `bash deploy/…` starten (kein Ausführungsrecht im Archiv).
+- Der Speicherfortschritt liegt im Speicher des einzelnen API-Prozesses; bei mehreren Workern in die Datenbank verlegen.
+
 ## Release auf dem bestehenden Host
 
-Vorausgesetzt sind rootless Podman mit Quadlet, der getrennte Anmeldedienst, die vorhandenen Podman-Secrets, Storage Box, private Socket- und Datenvolumes, web1-hba.conf und eine initialisierte Web1-Datenbank mit Migration 012. Die Datenbank- und Staging-Basisimages sind in den Quadlets per Digest festgelegt. Sie müssen ebenso wie das Python-Basisimage vor dem Build lokal vorliegen. Kontodaten, Rasterdateien, Schlüssel und Backups gehören nicht ins Repository.
+Vorausgesetzt sind rootless Podman mit Quadlet, der getrennte Anmeldedienst, die vorhandenen Podman-Secrets, Storage Box, private Socket- und Datenvolumes, web1-hba.conf und eine initialisierte Web1-Datenbank mit allen Migrationen bis 016 (Stand 18.12.2026). Die Datenbank- und Staging-Basisimages sind in den Quadlets per Digest festgelegt. Sie müssen ebenso wie das Python-Basisimage vor dem Build lokal vorliegen. Kontodaten, Rasterdateien, Schlüssel und Backups gehören nicht ins Repository.
 
 Nach grüner CI den vollständigen SHA von main prüfen. In einem sauberen Archiv dieses Commits als Dienstbenutzer ausführen. Die Befehle setzen ein Wartungsfenster für den kurzen API-Ausfall voraus. Der statische Webserver läuft weiter.
 
