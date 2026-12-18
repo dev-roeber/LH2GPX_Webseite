@@ -374,7 +374,7 @@ def test_simplified_spans_and_zone_crossing(client, monkeypatch):
     imports.BATCH = 100  # several save batches
     assert client.post("/api/v1/imports/"+job+"/commit").status_code == 200
     imports.BATCH = 50000
-    assert not imports.SAVING
+    assert client.get("/api/v1/imports/"+job+"/status").json()["phase"] is None
     (track,) = client.get("/api/v1/records/2022").json()["tracks"]
     assert track[8] == 360 and len(track[10]) <= 202
     # Zone between point 100 and 101 (no point inside): the line crossing it must split the stretch.
@@ -428,3 +428,42 @@ def test_photos(client, monkeypatch):
     assert client.get(api+"/"+item).content[:2] == b"\xff\xd8"
     assert client.delete(api+"/"+item).is_success
     assert client.get(api+"?day=2026-05-01").json() == []
+
+
+@pytest.mark.skipif(not os.getenv("WEB1_TEST_DB"), reason="requires disposable PostGIS")
+def test_import_resumes_after_crash(client, monkeypatch):
+    from pathlib import Path
+    import psycopg
+    from app import worker
+    class Crash(BaseException):
+        pass
+    async def verify(token, since):
+        return "password", os.urandom(16).hex(), os.urandom(32)
+    monkeypatch.setattr(accounts, "identity", verify)
+    client.headers.update({"Origin": accounts.ORIGIN, "X-Web1": "1", "Tus-Resumable": "1.0.0"})
+    client.post("/api/v1/auth/challenge")
+    assert client.post("/api/v1/auth/link", json={"confirm": True}).is_success
+    points = [{"lat": 53.1+i*.001, "lon": 8.2, "timestamp": "2026-06-01T10:%02d:00Z" % i} for i in range(5)]
+    data = json.dumps(points).encode()+b" "*1024
+    job = client.post("/api/v1/uploads", headers={"Upload-Length": str(len(data))}).json()["id"]
+    client.patch("/api/v1/uploads/"+job, content=data,
+                 headers={"Content-Type": "application/offset+octet-stream", "Upload-Offset": "0"})
+    monkeypatch.setattr(worker, "BATCH", 2)
+    calls = []
+    def crash(lat, lon, alt):
+        calls.append(lat)
+        if len(calls) == 3:
+            raise Crash
+        return None, None
+    with psycopg.connect(host=os.environ["WEB1_HOST"], dbname="web1", user="web1_api",
+                         password=Path(os.environ["WEB1_PASSWORD"]).read_text().strip(), autocommit=True) as db:
+        claim = db.execute("SELECT * FROM web1.claim()").fetchone()
+        monkeypatch.setattr(worker, "sample", crash)
+        with pytest.raises(Crash):
+            worker.run(db, None, *claim)
+        calls.clear()
+        monkeypatch.setattr(worker, "sample", lambda lat, lon, alt: calls.append(lat) or (None, None))
+        worker.run(db, None, *claim)
+    assert len(calls) == 3  # the first batch of two points was not processed again
+    info = client.get("/api/v1/imports/"+job+"/status").json()
+    assert info["state"] == "preview" and info["points"] == 5
