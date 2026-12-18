@@ -54,8 +54,8 @@ Entscheidung Sebastian, 18.12.2026: Die Kontoverwaltung kommt in Phase 4. Bis da
 - [ ] Import-Checkpoints und Fortsetzen nach Abbruch (siehe Punkt 6)
 
 ## Phase 2 · Einheitliche UI/UX
-- [ ] Design-Tokens aus iOS-Designsystem „Gelände“ als CSS-Variablen
-- [ ] Komponenten-Basis: Buttons, Sheets, Toasts, leere Zustände, Ladeskelette, Fehlerkarten
+- [x] Design-Tokens aus iOS-Designsystem „Gelände“ als CSS-Variablen (PR 51)
+- [x] Komponenten-Basis: Buttons, Sheets, Toasts, leere Zustände, Ladeskelette, Fehlerkarten (PR 51, Umstellung bestehender Ansichten folgt)
 - [ ] Build-Schritt (esbuild): ES-Module statt Globals, Minify, Cache-Busting
 - [ ] MapLibre v6 (ESM) nach Build-Schritt
 - [ ] Barrierefreiheit WCAG 2.2 AA, `prefers-reduced-motion` überall
