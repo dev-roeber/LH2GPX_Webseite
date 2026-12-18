@@ -152,6 +152,21 @@ def upload_routes(connect, account, guard):
                      WHERE p.user_id=v.user_id AND p.recorded_at=v.recorded_at
                      AND ST_X(p.position)=ST_X(v.position) AND ST_Y(p.position)=ST_Y(v.position))""",
                     (job,start,start+BATCH))).rowcount
+                # Link duplicate positions to their actual stored owner; do not
+                # double-charge. If the owner is later deleted, another import
+                # holding this reference can receive the point.
+                await db.execute("""INSERT INTO web1.point_refs
+                    (user_id,import_id,source_segment,source_seq,point_track,point_segment,point_seq)
+                    SELECT v.user_id,v.id,v.segment,v.seq,p.track_id,p.segment_no,p.seq
+                    FROM web1.preview v
+                    CROSS JOIN LATERAL (
+                        SELECT track_id,segment_no,seq FROM web1.points p
+                        WHERE p.user_id=v.user_id AND p.recorded_at=v.recorded_at
+                          AND ST_X(p.position)=ST_X(v.position) AND ST_Y(p.position)=ST_Y(v.position)
+                        ORDER BY (p.track_id=v.id) DESC,p.track_id,p.segment_no,p.seq LIMIT 1
+                    ) p
+                    WHERE v.id=%s AND v.seq>=%s AND v.seq<%s AND p.track_id<>v.id
+                    ON CONFLICT DO NOTHING""",(job,start,start+BATCH))
                 start += BATCH
                 await report(uid, job, .95*min(1,start/(last+1)))
             # Keep genuinely different events: a common start alone does not identify a

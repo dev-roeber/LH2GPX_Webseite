@@ -86,6 +86,8 @@ def routes(connect, account, guard):
                     ("points","""SELECT track_id,segment_no,seq,recorded_at,ST_Y(position) AS lat,
                         ST_X(position) AS lon,altitude_m,estimate,dem_source FROM web1.points
                         ORDER BY track_id,segment_no,seq"""),
+                    ("point_references","""SELECT import_id,source_segment,source_seq,point_track,point_segment,point_seq
+                        FROM web1.point_refs ORDER BY import_id,source_segment,source_seq"""),
                     ("events","""SELECT track_id,seq,kind,started,ended,ST_Y(position) AS lat,ST_X(position) AS lon,
                         ST_Y(finish) AS end_lat,ST_X(finish) AS end_lon,name,mode,metres FROM web1.events
                         ORDER BY track_id,seq"""),

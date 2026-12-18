@@ -32,14 +32,27 @@ new points and does not increase quota. Import events compare the complete repre
 event including destination and metadata, and de-duplicate identical rows in one
 statement. Import/sync deletion shares the lock. Existing points remain unchanged.
 
-This is deliberately migration-free while the separate monitoring PR uses 020.sql.
-The lock serialises supported API writers; it is not a universal unique database
-constraint for arbitrary SQL inserts. The first stored track retains ownership;
-deleting a duplicate-only import does not delete the original point. Detailed source
-provenance, global database key enforcement covering pre-existing duplicates and
-historical dedup review remain open; do not silently reassign or delete existing data.
-No automatic change of retention rules. Exact duplicates are covered by regression
-tests in backend/tests/test_dedup.py, including simultaneous ingress across all three
-API routes, intra-batch duplicates, exact distinct measurements, event destination
-distinctions and quota/refund/retry checks. Tests require disposable PostGIS;
-results must be recorded separately after CI execution.
+## Package 02 — overlapping import references (user decision, 18.12.2026)
+
+If file A and file B contain the same point, deleting A must not delete that point while
+B refers to it. Migration 021 (reserved after open monitoring PR #70 / migration 020)
+introduces RLS-protected per-import point references, and a partial exact unique index on
+new points. Legacy rows remain unchanged; all supported ingress paths check both legacy
+and new points under the shared account lock. The partial index is a second guard for
+new rows, not a fully backfilled uniqueness constraint. Existing historical duplicate
+relationships cannot be reconstructed if their original upload data was discarded.
+
+When deleting the owning import or tracker track, a remaining import reference receives
+the point at its corresponding segment/sequence position. This is a move, not a copy:
+its import count and the account quota stay consistent; the last reference deletion
+releases the physical point's quota. The moved-to track is queued for sync reload,
+removed track gets its existing tombstone; existing destination share snapshots remain frozen.
+Account export includes reference metadata. Tests include original import deletion with
+an overlapping remaining import and deletion of a tracker-owned point referenced by
+an import. The existing event dedup identity is separate; the user's reference-retention
+decision concerns GPS points, not historical events.
+
+**Deployment dependency:** #70 reserves 020.sql. Do not deploy 021 before resolving
+that branch/migration and release-script version gates. Integration applies the additive
+021 on an isolated test schema. Main and production remain unchanged until checks and
+the deployment dependency are resolved. No automatic retroactive deduplication. Reference metadata adds physical database storage; logical quota still counts unique points once. Physical-size accounting and reference-abuse limits need separate load/quotas review before production.

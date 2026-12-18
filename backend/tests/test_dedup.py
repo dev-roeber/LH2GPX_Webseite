@@ -156,3 +156,45 @@ def test_events_duplicates_and_different_destination(client):
     assert client.delete("/api/v1/imports/"+repeated, headers={"X-Confirm-Delete": repeated}).is_success
     assert used(client) == 512
     assert client.get("/api/v1/records").json() == [[2023, 0, 2]]
+
+
+
+@DB
+def test_overlapping_import_survives_original_deletion(client):
+    second_fix = {**F, "time": "2023-02-01T10:01:00Z"}
+    first = prepare(client, [F])
+    assert client.post("/api/v1/imports/"+first+"/commit").json()["points"] == 1
+    second = prepare(client, [F, second_fix])
+    result = client.post("/api/v1/imports/"+second+"/commit").json()
+    assert (result["points"], result["duplicates"]) == (1, 1)
+    assert used(client) == 512
+    refs = client.get("/api/v1/account/export").json()["point_references"]
+    assert len(refs) == 1 and refs[0]["import_id"] == second and refs[0]["point_track"] == first
+
+    # Delete the source which physically stored the overlap. Its reference in
+    # the second file must retain the point, in the slot from that second file.
+    assert client.delete("/api/v1/imports/"+first, headers={"X-Confirm-Delete":first}).is_success
+    assert used(client) == 512
+    rows = client.get("/api/v1/imports").json()
+    assert [(r[0],r[3]) for r in rows] == [(second,2)]
+    assert client.get("/api/v1/records").json() == [[2023,2,0]]
+    assert len(client.get(f"/api/v1/tracks/{second}/points?segment=0&first=0&last=1").json()) == 2
+
+    assert client.delete("/api/v1/imports/"+second, headers={"X-Confirm-Delete":second}).is_success
+    assert used(client) == 0
+    assert client.get("/api/v1/records").json() == []
+
+
+@DB
+def test_reference_becomes_import_owned_on_tracker_deletion(client):
+    token = pair(client)
+    original = live(client, token, F)["track"]
+    job = prepare(client, [F])
+    assert client.post("/api/v1/imports/"+job+"/commit").json()["duplicates"] == 1
+    assert used(client) == 256
+    assert client.delete("/api/v1/sync/tracks/"+original, headers=token).json()["deleted"]
+    assert used(client) == 256
+    assert client.get("/api/v1/records").json() == [[2023,1,0]]
+    assert client.get("/api/v1/imports").json()[0][3] == 1
+    assert client.delete("/api/v1/imports/"+job, headers={"X-Confirm-Delete":job}).is_success
+    assert used(client) == 0
