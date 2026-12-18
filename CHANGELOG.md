@@ -1,6 +1,6 @@
 # Änderungen
 
-## Phase 1b · Statistik auf dem Server · 18.12.2026 (PR 51)
+## Phase 1b · Statistik auf dem Server · 18.12.2026 (PR 52)
 
 `/api/v1/stats/{year}?tz=` rechnet pro lokalem Tag (wie Karte und Tage, mit Privatzonen): Summe, Aufstieg, aktive Tage, Monate, ISO-Wochen, Wochentage, längster und steilster Tag, längste und aktuelle Serie, Quellen, Aktivitäten, Regionen. Der geteilte Jahresrückblick nutzt dieselbe Engine in der Zeitzone des Nutzers (vorher UTC). Statistik zeigt eine Webkonto-Auswertung. Caddy-Route für `/stats` (sudo). Cache webkonto-11.
 
