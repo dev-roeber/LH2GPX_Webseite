@@ -18,7 +18,7 @@ const server=createServer(async(req,res)=>{
   page.on('pageerror',e=>errors.push(e.message))
   page.on('dialog',d=>d.accept())
   const url='http://127.0.0.1:'+server.address().port
-  await page.goto(url);await page.locator('#side .hero').waitFor()
+  await page.goto(url+'/#karte');await page.locator('#side .hero').waitFor()
   if(!isWebKit){await page.locator('#atlasMap').click();await page.locator('#atlasCanvas').waitFor()
   await page.waitForFunction(()=>document.querySelector('#atlasInfo').textContent.includes('Liniensegmente'))
   await page.locator('#atlasSpin').click();await page.locator('#atlasIn').click();await page.locator('#close').click()}
