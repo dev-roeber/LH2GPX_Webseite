@@ -58,7 +58,7 @@ def test_session(client, monkeypatch):
     data = dict(lat=1.234,lon=2.345,consent=False)
     assert client.post("/api/v1/weather",json=data).status_code==403
     assert not seen
-    for i in range(2):
+    for _i in range(2):
         assert client.post("/api/v1/weather",json={**data,"consent":True}).status_code==200
     assert seen==["1.2"]
     assert client.post("/api/v1/auth/logout").status_code == 200

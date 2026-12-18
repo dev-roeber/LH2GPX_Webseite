@@ -53,7 +53,7 @@ def terrain(data, tile):
                     a,b = heights[i-1],heights[i]
                     if (a<=level<b) or (b<=level<a):
                         f = (level-a)/(b-a)
-                        crossings.append(coordinates(*(v+f*(w-v) for v,w in zip(pts[i-1],pts[i]))))
+                        crossings.append(coordinates(*(v+f*(w-v) for v,w in zip(pts[i-1],pts[i], strict=False))))
                 for i in range(0,len(crossings),2):
                     lines.append([level,*crossings[i:i+2]])
                     if len(lines)>6000:

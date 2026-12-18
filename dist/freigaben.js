@@ -8,7 +8,7 @@ const day=t=>new Date(t).toLocaleDateString('de-DE')
 const say=t=>{$('#state').textContent=t}
 async function load(){
  let tracks
- try{tracks=await api('tracks')}catch(e){say(e===401?'Bitte zuerst anmelden.':'Der Dienst ist gerade nicht erreichbar.');$('#form').hidden=true;if(e===401)location.href='login.html?next='+encodeURIComponent('/freigaben.html');return}
+ try{tracks=[];const seen=new Set();for(;;){const page=(await api('tracks?offset='+tracks.length)).filter(t=>!seen.has(t[0]));page.forEach(t=>seen.add(t[0]));tracks.push(...page);if(page.length<100||tracks.length>=5000)break}}catch(e){say(e===401?'Bitte zuerst anmelden.':'Der Dienst ist gerade nicht erreichbar.');$('#form').hidden=true;if(e===401)location.href='login.html?next='+encodeURIComponent('/freigaben.html');return}
  const years=[...new Set(tracks.map(t=>new Date(t[1]).getFullYear()))]
  $('#what').innerHTML=years.map(y=>'<option value="y'+y+'">Jahresrückblick '+y+'</option>').join('')+tracks.map(t=>'<option value="t'+t[0]+'">Strecke vom '+day(t[1])+' ('+t[2]+' Punkte)</option>').join('')
  if(!tracks.length){$('#form').hidden=true;say('Noch keine Strecken im Webkonto.')}

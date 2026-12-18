@@ -79,6 +79,10 @@ psycopg-binary==3.3.10
     # via
     #   -c requirements.txt
     #   psycopg
+psycopg-pool==3.3.4
+    # via
+    #   -c requirements.txt
+    #   -r requirements.in
 pydantic==2.14.4
     # via
     #   -c requirements.txt

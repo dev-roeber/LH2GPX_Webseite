@@ -1,6 +1,6 @@
 # LH2GPX Web
 
-[Website](https://lh2gpx.devroeber.de/) · [Datenschutz](https://lh2gpx.devroeber.de/datenschutz.html) · [Betrieb und Rollback](deploy/WEB1.md) · [Roadmap](docs/SERVER-ARCHITECTURE-ROADMAP.md)
+[Website](https://lh2gpx.devroeber.de/) · [Datenschutz](https://lh2gpx.devroeber.de/datenschutz.html) · [Betrieb und Rollback](deploy/WEB1.md) · [Roadmap](ROADMAP.md) · [Server-Architektur](docs/SERVER-ARCHITECTURE-ROADMAP.md)
 
 LH2GPX zeigt deine Wege auf einer Karte. Seit 18.12.2026 kommen alle Daten der App aus deinem Webkonto auf dem Server: Karte, Zeitachse, Tage und Statistik lesen nur noch Serverdaten. Ohne Anmeldung zeigt die App nur Demodaten. Die frühere lokale Sammlung im Browser (IndexedDB) wird nicht mehr als Datenquelle genutzt.
 
@@ -103,7 +103,7 @@ Abnahme und Grenzen:
 - Der Speicherfortschritt wird im Speicher des API-Prozesses gehalten. Läuft die API einmal mit mehreren Workern, muss er in die Datenbank.
 - `/stats` und `/map/tiles` der API sind in Caddy nicht freigegeben. Caddy-Änderungen brauchen ein sudo-Skript des Betreibers.
 - Google- und Apple-Login sind nicht eingerichtet (OAuth-Clients fehlen), kein Zahlungsanbieter angebunden.
-- Der Globus ist optisch noch nicht an die 3D-Dioramen angeglichen. `dist/guest-expiry.js`, `dist/tour-ui.js` und `dist/terrain-gpu.js` werden nicht geladen.
+- Der Globus ist optisch noch nicht an die 3D-Dioramen angeglichen.
 - GPS im Browser zeichnet nur im sichtbaren Tab auf.
 - KI-Funktionen sind bewusst zurückgestellt.
 - Das Repository hat keine Lizenzdatei. `main` hat keinen Branch-Schutz: jeder Push mit grüner CI geht automatisch live (Deploy-Timer alle 10 Minuten).
