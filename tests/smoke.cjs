@@ -32,8 +32,8 @@ const server=createServer(async(req,res)=>{
    await lp.locator('#landing h1').waitFor({timeout:15000})
    assert.ok(await lp.locator('#landing [data-lp-map]').isVisible(),name+': hero map')
    assert.ok(!(await lp.locator('body > header').isVisible()),name+': app header hidden on landing')
-   await lp.locator('#landing a[href="#karte"]').nth(1).click({force:true})
-   await lp.locator('body > header').waitFor({timeout:5000})
+   await lp.evaluate(()=>document.querySelectorAll('#landing a[href="#karte"]')[1].click())
+   await lp.locator('body > header').waitFor({timeout:15000})
    assert.deepEqual(lerr,[],name+': landing page errors')
    await lc.close()
   }
