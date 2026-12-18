@@ -16,7 +16,7 @@ let month='',compare=''
 async function serverStats(y){
  if(typeof Cloud==='undefined'||Cloud.state()!=='account')return
  const tz=cfg.timezone==='local'?Intl.DateTimeFormat().resolvedOptions().timeZone:'UTC'
- let s;try{const r=await fetch('/api/v1/stats/'+y+'?tz='+encodeURIComponent(tz),{headers:{'X-Web1':'1'},cache:'no-store'});if(!r.ok)return;s=await r.json()}catch{return}
+ let s;try{const r=await fetch('/api/v1/stats/'+(y==='Alle Daten'?'0000':y)+'?tz='+encodeURIComponent(tz),{headers:{'X-Web1':'1'},cache:'no-store'});if(!r.ok)return;s=await r.json()}catch{return}
  if(year!==y||!$('#statistik')||$('#serverStats'))return
  const modes=Object.entries(s.modes||{}).slice(0,3).map(([k,v])=>esc(k.toLowerCase())+' '+dist(v)).join(' · ')||'–'
  const weeks=Object.values(s.weeks||{}),bestWeek=weeks.length?Math.max(...weeks):0
@@ -27,26 +27,27 @@ async function serverStats(y){
 function stats(){
  const years=[...new Set(days.map(d=>d.day.slice(0,4)).filter(x=>/^\d{4}$/.test(x)))].sort().reverse()
  if(!years.length){$('#statistik').innerHTML='<h1>Undatierte Wege</h1>'+numbers(days)+details(days);return}
- if(!years.includes(year))year=years[0]
+ const whole=year==='Alle Daten'
+ if(!whole&&!years.includes(year))year=years[0]
  if(!years.includes(compare)||compare===year)compare=years.find(y=>y!==year)
- const ds=days.filter(d=>d.day.startsWith(year)),months=Array.from({length:12},(_,i)=>year+'-'+String(i+1).padStart(2,'0')),groups=months.map(m=>ds.filter(d=>d.day.startsWith(m)))
- const labels=months.map(m=>new Date(m+'-01T12:00Z').toLocaleString('de',{month:'short'}))
+ const ds=whole?days.filter(d=>/^\d{4}/.test(d.day)):days.filter(d=>d.day.startsWith(year)),months=whole?years.slice().reverse():Array.from({length:12},(_,i)=>year+'-'+String(i+1).padStart(2,'0')),groups=months.map(m=>ds.filter(d=>d.day.startsWith(m)))
+ const labels=whole?months:months.map(m=>new Date(m+'-01T12:00Z').toLocaleString('de',{month:'short'}))
  const total=sum(ds,'m'),max=Math.max(...groups.map(a=>sum(a,'m'))),best=ds.reduce((a,b)=>a.m>b.m?a:b)
- if(!month.startsWith(year)||!groups[months.indexOf(month)]?.length)month=ds[0].day.slice(0,7)
- const options=y=>years.map(x=>'<option '+(x===y?'selected':'')+'>'+x+'</option>').join('')
- const prev=days.filter(d=>compare&&d.day.startsWith(compare)),delta=total-sum(prev,'m')
+ if(whole?!groups[months.indexOf(month)]?.length:!month.startsWith(year)||!groups[months.indexOf(month)]?.length)month=whole?months.at(-1):ds[0].day.slice(0,7)
+ const options=(y,list=years)=>list.map(x=>'<option '+(x===y?'selected':'')+'>'+x+'</option>').join('')
+ const prev=whole?[]:days.filter(d=>compare&&d.day.startsWith(compare)),delta=total-sum(prev,'m')
  let streak=0,run=0,last,week=Array(7).fill(0)
  for(const d of ds){let t=Date.parse(d.day);run=last-t===86400000?run+1:1;streak=Math.max(streak,run);last=t;week[new Date(t).getUTCDay()]++}
  const winner=breakdown(ds)[0],top=groups.findIndex(a=>sum(a,'m')===max)
  const cards=[
-  ['Deine Wege '+year,dist(total),ds.length+' erfasste Tage · '+dist(total/ds.length)+' pro Tag'],
+  [(whole?'Deine Wege insgesamt':'Deine Wege '+year),dist(total),ds.length+' erfasste Tage · '+dist(total/ds.length)+' pro Tag'],
   ['Dein längster Tag',dist(best.m),date(best.day)+(best.ele!==false?' · '+num(best.up,0)+' m Aufstieg':'')],
-  ['Stärkster Monat',labels[top]+' '+year,dist(max)+' · '+groups[top].length+' Tage'],
+  [whole?'Stärkstes Jahr':'Stärkster Monat',whole?labels[top]:labels[top]+' '+year,dist(max)+' · '+groups[top].length+' Tage'],
   ['Deine Serie',streak+' Tage','Häufigster Wochentag · '+['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'][week.indexOf(Math.max(...week))]],
   ['Am weitesten unterwegs',winner?.[0].slice(2)||'Nur Aufenthalte',dist(winner?.[1].m||0)+' · '+hours(sum(ds,'moving'))+' in Bewegung'],
   ['Höhenmeter',ds.some(d=>d.ele!==false)?num(sum(ds,'up'),0)+' m ↑':'Keine Höhendaten',num(sum(ds,'down'),0)+' m bergab · '+sum(ds,'visits')+' Aufenthalte']
  ]
- $('#statistik').innerHTML='<div class="row spread"><h1>Statistik</h1><select aria-label="Jahr" id="year">'+options(year)+'</select></div><section class="recap"><div class="relief"><canvas data-scene="recap" data-year="'+year+'" aria-hidden="true"></canvas></div><span class="tag">LH2GPX Wrapped · '+(records.length?'Dein Jahr':'Beispieldaten')+'</span><div id="story" aria-live="polite"></div><div class="row wrap"><button id="prevSlide">←</button><button id="slide">Weiter →</button><button id="shareStory">Rückblick teilen</button><button id="storyImage">PNG</button><button id="storyVideo">Video</button></div></section>'+numbers(ds)+'<section class="card"><h2>Monate</h2><div class="bars">'+groups.map((a,i)=>'<button data-month="'+i+'" '+(!a.length?'disabled':'')+' aria-pressed="'+(month===months[i])+'">'+(a.length?num(sum(a,'m')/(cfg.unit==='mi'?1609.344:1000),0):'–')+'<i style="height:'+Math.round(sum(a,'m')/(max||1)*106)+'px"></i>'+labels[i]+'</button>').join('')+'</div><div id="month"></div></section><div class="grid gap"><section class="card"><h2>Jahresprofil '+year+'</h2>'+details(ds)+'</section><section class="card"><h2>Jahresvergleich</h2>'+(prev.length?'<select id="compare" aria-label="Vergleichsjahr">'+options(compare)+'</select><h3>'+(delta>0?'+':'')+dist(delta)+' gegenüber '+compare+'</h3>'+numbers(prev)+labels.map((l,i)=>'<div class="line spread">'+l+'<b>'+dist(sum(groups[i],'m'))+'</b>'+dist(sum(prev.filter(d=>d.day.slice(5,7)===months[i].slice(5)),'m'))+'</div>').join(''):'Du kannst Jahre vergleichen, sobald du Daten aus zwei Jahren hast.')+'</section></div>'
+ $('#statistik').innerHTML='<div class="row spread"><h1>Statistik</h1><select aria-label="Jahr" id="year">'+options(year,['Alle Daten',...years])+'</select></div><section class="recap"><div class="relief"><canvas data-scene="recap" data-year="'+(whole?'':year)+'" aria-hidden="true"></canvas></div><span class="tag">LH2GPX Wrapped · '+(records.length?(whole?'Alle Jahre':'Dein Jahr'):'Beispieldaten')+'</span><div id="story" aria-live="polite"></div><div class="row wrap"><button id="prevSlide">←</button><button id="slide">Weiter →</button><button id="shareStory">Rückblick teilen</button><button id="storyImage">PNG</button><button id="storyVideo">Video</button></div></section>'+numbers(ds)+'<section class="card"><h2>'+(whole?'Jahre':'Monate')+'</h2><div class="bars">'+groups.map((a,i)=>'<button data-month="'+i+'" '+(!a.length?'disabled':'')+' aria-pressed="'+(month===months[i])+'">'+(a.length?num(sum(a,'m')/(cfg.unit==='mi'?1609.344:1000),0):'–')+'<i style="height:'+Math.round(sum(a,'m')/(max||1)*106)+'px"></i>'+labels[i]+'</button>').join('')+'</div><div id="month"></div></section><div class="grid gap"><section class="card"><h2>'+(whole?'Gesamtprofil':'Jahresprofil '+year)+'</h2>'+details(ds)+'</section><section class="card"><h2>Jahresvergleich</h2>'+(prev.length?'<select id="compare" aria-label="Vergleichsjahr">'+options(compare)+'</select><h3>'+(delta>0?'+':'')+dist(delta)+' gegenüber '+compare+'</h3>'+numbers(prev)+labels.map((l,i)=>'<div class="line spread">'+l+'<b>'+dist(sum(groups[i],'m'))+'</b>'+dist(sum(prev.filter(d=>d.day.slice(5,7)===months[i].slice(5)),'m'))+'</div>').join(''):(whole?'Wähle ein Jahr, um Jahre zu vergleichen.':'Du kannst Jahre vergleichen, sobald du Daten aus zwei Jahren hast.'))+'</section></div>'
  let n=0
  function slide(){let [a,b,c]=cards[n];$('#story').innerHTML='<p>'+(n+1)+' / '+cards.length+' · '+esc(a)+'</p><h2>'+esc(b)+'</h2><p>'+esc(c)+'</p>'}
  slide();$('#slide').onclick=()=>{n=(n+1)%cards.length;slide()};$('#prevSlide').onclick=()=>{n=(n+cards.length-1)%cards.length;slide()}
@@ -96,7 +97,7 @@ function stats(){
  function monthView(i){
   month=months[i];const sub=groups[i]
   all('[data-month]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.month===i))
-  $('#month').innerHTML='<h3>'+labels[i]+' '+year+'</h3>'+numbers(sub)+details(sub)+sub.map(d=>'<button class="item" data-jump="'+d.day+'">'+date(d.day)+'<b class="end">'+dist(d.m)+'</b></button>').join('')
+  $('#month').innerHTML='<h3>'+(whole?labels[i]:labels[i]+' '+year)+'</h3>'+numbers(sub)+details(sub)+sub.map(d=>'<button class="item" data-jump="'+d.day+'">'+date(d.day)+'<b class="end">'+dist(d.m)+'</b></button>').join('')
   all('[data-jump]').forEach(b=>b.onclick=()=>{selectedDay=b.dataset.jump;filter={s:selectedDay,u:selectedDay};page=0;location.hash='tage'})
  }
  all('[data-month]').forEach(b=>b.onclick=()=>monthView(+b.dataset.month));monthView(months.indexOf(month));visualStats(ds)

@@ -1,5 +1,9 @@
 # Änderungen
 
+## Statistik „Alle Daten“ · 18.12.2026
+
+Die Jahresauswahl der Statistik hat oben die Option „Alle Daten“: Summen, Rekorde und Serien über alle Jahre, Balken pro Jahr statt pro Monat. `/api/v1/stats/0000` liefert dieselbe Auswertung über alle Jahre (mit `years`), ohne neue Caddy-Route. Cache ui-26.
+
 ## Phase 1c · Fotos im Webkonto · 18.12.2026 (PR 56)
 
 Tagesfotos liegen für Kontonutzer im Webkonto statt im Browser: Upload verkleinert auf max. 1600 px (ohne Metadaten), Zuordnung zu Tag und Strecke per EXIF-Zeit und GPS wie bisher, Anzeige und Entfernen pro Tag, Übertragung alter Browser-Fotos mit einem Klick. Migration 017 (`photos.day/name/taken/track/dist`), Kontoexport enthält die Felder. Caddy-Routen für `/photos` (sudo). Cache ui-25.
