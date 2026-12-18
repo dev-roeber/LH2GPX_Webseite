@@ -15,6 +15,7 @@ from psycopg.types.json import Jsonb
 from pydantic import AwareDatetime, BaseModel, Field
 
 from .accounts import digest
+from .dedup import lock_account, unseen_fixes
 from .elevation import sample
 from .geo import Circle
 from .ownership import AccountLimits
@@ -169,7 +170,7 @@ def sync_routes(connect, account, guard):
         guard(request)
         async with await connect() as db:
             uid = await device(request, db)
-            await db.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (str(uid),))
+            await lock_account(db, uid)
             row = await (await db.execute("SELECT track_id FROM web1.tracks WHERE client_id=%s", (client,))).fetchone()
             if row:
                 track = row[0]
@@ -177,29 +178,32 @@ def sync_routes(connect, account, guard):
                 track = (await (await db.execute("""INSERT INTO web1.tracks(user_id,client_id) VALUES(%s,%s)
                     RETURNING track_id""", (uid, client))).fetchone())[0]
                 await db.execute("INSERT INTO web1.segments VALUES(%s,%s,0)", (uid, track))
-            indexed = list(enumerate(data.points, data.start))
-            # Points already in the account (sent live before, or a resent part) are skipped.
-            times = [p.time for _, p in indexed]
-            stored = {(t, round(y, 7), round(x, 7)) for t, y, x in await (await db.execute("""SELECT recorded_at,
-                ST_Y(position),ST_X(position) FROM web1.points WHERE user_id=%s AND recorded_at BETWEEN %s AND %s""",
-                (uid, min(times), max(times)))).fetchall()}
-            indexed = [(i, p) for i, p in indexed if (p.time, round(p.lat, 7), round(p.lon, 7)) not in stored]
+            # A resent sequence slot is idempotent even if the client changed its
+            # payload. Exclude it before sampling heights or charging storage.
+            occupied = {i for (i,) in await (await db.execute("""SELECT seq FROM web1.points
+                WHERE user_id=%s AND track_id=%s AND segment_no=0 AND seq BETWEEN %s AND %s""",
+                (uid, track, data.start, data.start+len(data.points)-1))).fetchall()}
+            indexed = await unseen_fixes(db, uid, ((i,p) for i,p in enumerate(data.points,data.start)
+                                                   if i not in occupied))
+            inserted = 0
             if indexed:
-                if not (await (await db.execute("SELECT web1.reserve(%s)", (256*len(indexed),))).fetchone())[0]:
-                    raise HTTPException(413)
                 heights = await asyncio.to_thread(lambda: [sample(p.lat, p.lon, p.altitude) for _, p in indexed])
                 async with db.cursor() as cur:
                     await cur.executemany("""INSERT INTO web1.points VALUES(%s,%s,0,%s,%s,ST_Point(%s,%s,4326),%s,%s,%s)
                         ON CONFLICT DO NOTHING""",
                         [(uid, track, i, p.time, p.lon, p.lat, p.altitude, h, src)
                          for (i, p), (h, src) in zip(indexed, heights, strict=True)])
-            return {"track": track, "stored": len(indexed)}
+                    inserted = cur.rowcount
+                if inserted and not (await (await db.execute("SELECT web1.reserve(%s)", (256*inserted,))).fetchone())[0]:
+                    raise HTTPException(413)
+            return {"track": track, "stored": inserted}
 
     @router.delete("/sync/tracks/{track}")
     async def remove(request: Request, track: UUID):
         guard(request)
         async with await connect() as db:
-            await device(request, db)
+            uid = await device(request, db)
+            await lock_account(db, uid)
             found = (await (await db.execute("SELECT web1.remove_track(%s)", (track,))).fetchone())[0]
         return {"deleted": bool(found)}
 

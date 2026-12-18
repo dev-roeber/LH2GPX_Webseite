@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import StreamingResponse
 
 from .accounts import SESSION, cookie, digest
+from .dedup import lock_account
 
 
 class AccountLimits:
@@ -44,7 +45,8 @@ def routes(connect, account, guard):
         if request.headers.get("x-confirm-delete") != str(job):
             raise HTTPException(403)
         async with await connect() as db:
-            await account(request, db)
+            uid, _ = await account(request, db)
+            await lock_account(db, uid)
             if not (await (await db.execute("SELECT web1.remove_import(%s)",(job,))).fetchone())[0]:
                 raise HTTPException(404)
         return Response(status_code=204)
