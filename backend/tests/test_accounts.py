@@ -399,3 +399,28 @@ def test_simplified_spans_and_zone_crossing(client, monkeypatch):
     named = client.post("/api/v1/uploads", headers={"Upload-Length":"10","Upload-Metadata":meta}).json()["id"]
     assert [r[7] for r in client.get("/api/v1/imports").json() if r[0] == named] == ["Zeitachse.json"]
     assert client.get("/api/v1/auth/me").json()["parts"]["pending"] == 10
+
+
+@pytest.mark.skipif(not os.getenv("WEB1_TEST_DB"), reason="requires disposable PostGIS")
+def test_photos(client, monkeypatch):
+    import io
+    from PIL import Image
+    async def verify(token, since):
+        return "password", os.urandom(16).hex(), os.urandom(32)
+    monkeypatch.setattr(accounts, "identity", verify)
+    client.headers.update({"Origin": accounts.ORIGIN, "X-Web1": "1"})
+    client.post("/api/v1/auth/challenge")
+    assert client.post("/api/v1/auth/link", json={"confirm": True}).is_success
+    out = io.BytesIO()
+    Image.new("RGB", (40, 30), "red").save(out, format="JPEG")
+    api = "/api/v1/photos"
+    assert client.post(api+"?name="+"x"*201, content=out.getvalue()).status_code == 422
+    item = client.post(api+"?day=2026-05-01&name=a.jpg&taken=2026-05-01T10:00:00Z&track=t1&dist=12",
+                       content=out.getvalue()).json()["id"]
+    client.post(api, content=out.getvalue())
+    assert len(client.get(api).json()) == 2
+    day = client.get(api+"?day=2026-05-01").json()
+    assert [p["id"] for p in day] == [item] and day[0]["track"] == "t1" and day[0]["dist"] == 12
+    assert client.get(api+"/"+item).content[:2] == b"\xff\xd8"
+    assert client.delete(api+"/"+item).is_success
+    assert client.get(api+"?day=2026-05-01").json() == []

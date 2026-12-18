@@ -89,7 +89,7 @@ def routes(connect, account, guard):
                         ORDER BY track_id,seq"""),
                     ("zones","SELECT id,ST_Y(center::geometry) AS lat,ST_X(center::geometry) AS lon,radius FROM web1.zones"),
                     ("devices","SELECT slot,label,enabled FROM web1.devices"),
-                    ("photos","SELECT id,created,encode(content,'base64') AS content_base64 FROM web1.photos"),
+                    ("photos","SELECT id,created,day,name,taken,track,dist,encode(content,'base64') AS content_base64 FROM web1.photos"),
                 ):
                     yield ',"'+name+'":['
                     first = True

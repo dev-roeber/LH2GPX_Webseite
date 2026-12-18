@@ -2,6 +2,7 @@ from PIL import Image
 import asyncio
 import os
 import time
+from datetime import date, datetime
 from pathlib import Path
 from uuid import UUID
 
@@ -16,8 +17,11 @@ def routes(connect,account,guard):
     limit = asyncio.Semaphore(1)
 
     @router.post("/photos")
-    async def upload(request:Request):
+    async def upload(request:Request,day:date|None=None,name:str="",taken:datetime|None=None,
+                     track:str|None=None,dist:int|None=None):
         guard(request)
+        if len(name)>200 or (track and len(track)>80) or (dist is not None and not 0<=dist<=100000):
+            raise HTTPException(422)
         async with await connect() as db:
             await account(request,db)
         async with limit:
@@ -34,14 +38,18 @@ def routes(connect,account,guard):
             uid,_ = await account(request,db)
             if not (await (await db.execute("SELECT web1.reserve(%s)",(len(content),))).fetchone())[0]:
                 raise HTTPException(413)
-            row = await (await db.execute("INSERT INTO web1.photos(user_id,content) VALUES(%s,%s) RETURNING id",(uid,content))).fetchone()
+            row = await (await db.execute("""INSERT INTO web1.photos(user_id,content,day,name,taken,track,dist)
+                VALUES(%s,%s,%s,%s,%s,%s,%s) RETURNING id""",(uid,content,day,name or None,taken,track or None,dist))).fetchone()
         return {"id":row[0]}
 
     @router.get("/photos")
-    async def gallery(request:Request):
+    async def gallery(request:Request,day:date|None=None):
         async with await connect() as db:
             await account(request,db)
-            return await (await db.execute("SELECT id,created FROM web1.photos ORDER BY created DESC LIMIT 200")).fetchall()
+            rows = await (await db.execute("""SELECT id,created,day,name,taken,track,dist FROM web1.photos
+                WHERE %(d)s::date IS NULL OR day=%(d)s ORDER BY coalesce(taken,created) LIMIT 500""",{"d":day})).fetchall()
+        keys = ("id","created","day","name","taken","track","dist")
+        return [dict(zip(keys,row,strict=True)) for row in rows]
 
     @router.get("/photos/{item}")
     async def image(request:Request,item:UUID):

@@ -179,7 +179,7 @@ https://lh2gpx.devroeber.de {
         }
     }
     @imp_delete {
-        path_regexp imp_delete ^/api/v1/(uploads/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|imports/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|account)$
+        path_regexp imp_delete ^/api/v1/(uploads/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|imports/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|photos/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|account)$
         method DELETE
         header Origin https://lh2gpx.devroeber.de
         header X-Web1 1
@@ -193,8 +193,23 @@ https://lh2gpx.devroeber.de {
             header_down Cache-Control no-store
         }
     }
+    @photo_write {
+        path /api/v1/photos
+        method POST
+        header Origin https://lh2gpx.devroeber.de
+        header X-Web1 1
+    }
+    handle @photo_write {
+        request_body {
+            max_size 9MiB
+        }
+        reverse_proxy 127.0.0.1:18761 {
+            header_up -Authorization
+            header_down Cache-Control no-store
+        }
+    }
     @imp_read {
-        path_regexp imp_read ^/api/v1/(tracks|imports|imports/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/status|records|records/[0-9]{1,4}|stats/[0-9]{4}|tracks/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/points)$
+        path_regexp imp_read ^/api/v1/(tracks|imports|imports/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/status|records|records/[0-9]{1,4}|stats/[0-9]{4}|photos|photos/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|tracks/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/points)$
         method GET
         header X-Web1 1
     }
