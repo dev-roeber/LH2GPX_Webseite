@@ -172,3 +172,7 @@ test('ZIP-Parser lehnt ZIP64 und abgeschnittene Verzeichnisse sauber ab',async()
  tdv.setUint32(0,0x02014b50,true);tdv.setUint32(10,0x06054b50,true);tdv.setUint16(20,1,true);tdv.setUint32(22,10,true);tdv.setUint32(26,0,true)
  await assert.rejects(env.unpack(new File([trunc],'bad.zip')),/Ungültiges ZIP/)
 })
+
+test('Export als KML und GeoJSON',()=>{const t=C.record('track',[[53.1,8.2,Date.UTC(2021,0,1),5],[53.11,8.21,Date.UTC(2021,0,1,0,1),6]],'A & B','GPX'),v=C.record('visit',[[53,8,Date.UTC(2021,0,1),null]],'Café','GPX'),xml=C.exportXML([t,v]).xml
+ const g=JSON.parse(C.convertGPX(xml,'geojson'));assert.equal(g.features.length,2);const line=g.features.find(f=>f.geometry.type==='MultiLineString');assert.deepEqual(line.geometry.coordinates[0][0],[8.2,53.1,5]);assert.equal(line.properties.coordTimes[0].length,2)
+ const k=C.convertGPX(xml,'kml');assert.match(k,/<gx:Track><when>2021-01-01T00:00:00/);assert.match(k,/<gx:coord>8.21 53.11 6<\/gx:coord>/);assert.match(k,/<name>A &amp; B<\/name>/);assert.match(k,/<name>Café<\/name>/)})

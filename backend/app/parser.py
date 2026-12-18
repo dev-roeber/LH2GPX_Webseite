@@ -1,6 +1,10 @@
+import gzip
+import shutil
 from datetime import datetime, timedelta, timezone
+from tempfile import TemporaryFile
 from zipfile import BadZipFile, ZipFile
 
+import fitdecode
 import ijson
 from defusedxml.ElementTree import iterparse
 
@@ -83,6 +87,78 @@ CHILDREN = {"location","placeLocation","topCandidate","visit","activity","placeV
             "duration","startLocation","endLocation","start","end"}
 
 
+FILES = (".json", ".gpx", ".kml", ".tcx", ".fit", ".geojson", ".gz")
+SEMI = 180 / 2**31
+
+
+def fit(stream, extras):
+    """Garmin/Wahoo/Coros FIT activity: record messages with position in semicircles."""
+    extras.sources.add("gpx")
+    segment = 0
+    try:
+        with fitdecode.FitReader(stream, check_crc=fitdecode.CrcCheck.DISABLED,
+                                 error_handling=fitdecode.ErrorHandling.IGNORE) as reader:
+            for frame in reader:
+                if frame.frame_type != fitdecode.FIT_FRAME_DATA:
+                    continue
+                if frame.name == "lap":
+                    segment += 1
+                elif frame.name == "record":
+                    lat = frame.get_value("position_lat", fallback=None)
+                    lon = frame.get_value("position_long", fallback=None)
+                    when = frame.get_value("timestamp", fallback=None)
+                    if lat is None or lon is None or not isinstance(when, datetime):
+                        continue
+                    when = when if when.tzinfo else when.replace(tzinfo=timezone.utc)
+                    alt = frame.get_value("enhanced_altitude", fallback=None)
+                    alt = frame.get_value("altitude", fallback=None) if alt is None else alt
+                    try:
+                        yield point(lat*SEMI, lon*SEMI, when.isoformat(), alt, segment)
+                    except (TypeError, ValueError, OverflowError):
+                        extras.skipped += 1
+    except fitdecode.FitError:
+        raise Rejected("corrupt") from None
+
+
+def geojson(stream, limit, extras):
+    """GeoJSON FeatureCollection. Lines need times: properties.coordTimes / times (one per
+    point, as written by togeojson and many apps) or a 4th coordinate as epoch seconds."""
+    extras.sources.add("gpx")
+    segment = 0
+    with TemporaryFile() as copy:
+        shutil.copyfileobj(stream, copy)
+        if copy.tell() > limit:
+            raise Rejected("zip")
+        copy.seek(0)
+        for feature in ijson.items(copy, "features.item", use_float=True):
+            geometry, props = feature.get("geometry") or {}, feature.get("properties") or {}
+            kind, coords = geometry.get("type"), geometry.get("coordinates") or []
+            times = props.get("coordTimes", props.get("times"))
+            when = props.get("time", props.get("timestamp", props.get("date")))
+            if kind == "Point":
+                try:
+                    where = place({"lat": coords[1], "lon": coords[0]})
+                    first_ = stamp(when)
+                except (TypeError, ValueError, OverflowError, IndexError):
+                    where = None
+                if where:
+                    extras.add("visit", first_, first_, *where, None, None, text(props.get("name"), 240), None, None)
+                else:
+                    extras.skipped += 1
+                continue
+            lines = [coords] if kind == "LineString" else coords if kind == "MultiLineString" else []
+            times = [times] if times and kind == "LineString" else times or []
+            for n, line in enumerate(lines):
+                segment += 1
+                stamps = times[n] if n < len(times) and isinstance(times[n], list) else []
+                for i, c in enumerate(line):
+                    try:
+                        t = stamps[i] if i < len(stamps) else datetime.fromtimestamp(float(c[3]), timezone.utc).isoformat()
+                        yield point(c[1], c[0], t, c[2] if len(c) > 2 else None, segment)
+                    except (TypeError, ValueError, OverflowError, IndexError):
+                        extras.skipped += 1
+
+
 def text(v, size):
     return str(v)[:size] if isinstance(v, (str, int, float)) and str(v).strip() else None
 
@@ -130,7 +206,8 @@ def semantic(item, extras):
 
 def parse(stream, limit, nested=False, extras=None):
     extras = extras if extras is not None else Extras()
-    first = stream.read(1024).lstrip()[:2]
+    head = stream.read(1024)
+    first = head.lstrip()[:2]
     stream.seek(0)
     if first == b"PK":
         if nested:
@@ -140,23 +217,78 @@ def parse(stream, limit, nested=False, extras=None):
         except BadZipFile:
             raise Rejected("zip") from None
         with archive:
-            files = archive.infolist()
-            if len(files)>128 or sum(f.file_size for f in files)>limit:
+            # Only files we read count: Apple Health's huge export.xml is skipped, not rejected.
+            files = [f for f in archive.infolist() if f.filename.lower().endswith(FILES)]
+            # Strava and Apple Health exports hold thousands of small files.
+            if len(files)>20000 or sum(f.file_size for f in files)>limit:
                 raise Rejected("zip")
             for index, f in enumerate(files):
                 if f.flag_bits & 1 or f.file_size > 200 * max(1, f.compress_size):
                     raise Rejected("zip")
-                if f.filename.lower().endswith((".json", ".gpx")):
-                    with archive.open(f) as entry:
-                        for stamp_, x, y, z, segment in parse(entry, limit, True, extras):
-                            yield stamp_, x, y, z, index*10000000 + segment
+                with archive.open(f) as entry:
+                    for stamp_, x, y, z, segment in parse(entry, limit, True, extras):
+                        # 20000 files x 100000 segments stays below the int4 limit of segment_no.
+                        yield stamp_, x, y, z, index*100000 + min(segment, 99999)
+    elif head[:2] == b"\x1f\x8b":
+        # Single gzip member (Strava: *.gpx.gz, *.tcx.gz, *.fit.gz). Size-capped against bombs.
+        with TemporaryFile() as plain:
+            with gzip.GzipFile(fileobj=stream) as packed:
+                copied = 0
+                while chunk := packed.read(1 << 20):
+                    copied += len(chunk)
+                    if copied > limit:
+                        raise Rejected("zip")
+                    plain.write(chunk)
+            plain.seek(0)
+            yield from parse(plain, limit, nested, extras)
+    elif head[8:12] == b".FIT":
+        yield from fit(stream, extras)
     elif first.startswith(b"<"):
         extras.sources.add("gpx")
         segment = 0
         for _, el in iterparse(stream, forbid_dtd=True):
-            tag = el.tag.split("}")[-1]
-            if tag in ("trkseg","rte"):
+            space, _, tag = el.tag.rpartition("}")
+            if tag in ("trkseg","rte") or (tag == "Track" and "garmin" in space):
                 segment += 1
+                el.clear()
+            if tag == "Trackpoint":
+                # TCX (Garmin, Strava, Polar): Time, Position/LatitudeDegrees, AltitudeMeters
+                lat, lon = el.findtext("{*}Position/{*}LatitudeDegrees"), el.findtext("{*}Position/{*}LongitudeDegrees")
+                if lat is not None and lon is not None:
+                    try:
+                        yield point(lat, lon, el.findtext("{*}Time"), el.findtext("{*}AltitudeMeters"), segment)
+                    except (TypeError, ValueError, OverflowError):
+                        extras.skipped += 1
+                el.clear()
+            elif tag == "Track" and "kml/ext" in space:
+                # KML gx:Track (old Google "Location History.kml", many trackers): when + gx:coord "lon lat alt"
+                segment += 1
+                kml_when = [w.text for w in el.findall("{*}when")]
+                kml_coords = [c.text for c in el.findall("{http://www.google.com/kml/ext/2.2}coord")]
+                for when, coord in zip(kml_when, kml_coords, strict=False):
+                    try:
+                        lon, lat, *alt = (coord or "").split()
+                        yield point(lat, lon, when, alt[0] if alt else None, segment)
+                    except (TypeError, ValueError, OverflowError):
+                        extras.skipped += 1
+                extras.skipped += abs(len(kml_when)-len(kml_coords))
+                el.clear()
+            elif tag == "Placemark" and "kml" in space.lower():
+                # KML point with time = stay (Google My Maps, Komoot, Apple-Exporte)
+                coords = el.findtext("{*}Point/{*}coordinates")
+                when = el.findtext("{*}TimeStamp/{*}when") or el.findtext("{*}TimeSpan/{*}begin")
+                end = el.findtext("{*}TimeSpan/{*}end") or when
+                if coords:
+                    try:
+                        lon, lat, *_ = coords.strip().split(",")
+                        where = place({"lat": lat, "lon": lon})
+                        first_, last_ = stamp(when), stamp(end)
+                    except (TypeError, ValueError, OverflowError):
+                        where = None
+                    if where:
+                        extras.add("visit", first_, last_, *where, None, None, text(el.findtext("{*}name"), 240), None, None)
+                    else:
+                        extras.skipped += 1
                 el.clear()
             if tag in ("trkpt","rtept"):
                 try:
@@ -175,6 +307,8 @@ def parse(stream, limit, nested=False, extras=None):
                 else:
                     extras.skipped += 1
                 el.clear()
+    elif first[:1] in (b"{", b"[") and b'"FeatureCollection"' in head and b'"coordinates"' in head:
+        yield from geojson(stream, limit, extras)
     elif first[:1] in (b"{", b"["):
         stack, key = [], None
         for prefix, event, value in ijson.parse(stream):
