@@ -17,7 +17,7 @@ Regel: Jeder erledigte Punkt wird hier abgehakt (`- [x]`), mit PR-Nummer dahinte
 - [x] 5. Tracker-Ingest: Punkte gebündelt einfügen, Duplikate bei überlappenden Batches vermeiden (#49)
 - [ ] 6. (offen, braucht Umbau von Worker/Speichern) Import-Speichern mit Checkpoints pro Batch, Fortschritt in `imports.phase/progress` statt nur im RAM
 - [x] 7. `cloud.js`: Ladefehler älterer Jahre anzeigen, „Erneut laden“ (#49)
-- [x] 8. HSTS-Header in Caddy (#49, im Repo; wirkt erst nach Caddy-Neuladen mit sudo)
+- [x] 8. HSTS-Header in Caddy (#49, live seit 18.12.2026)
 - [ ] 9. (offen, braucht Entscheidung zur Datenschutzerklärung) Wetter über eigenen Server mit Cache statt direkt an Open-Meteo (429, Lizenz)
 - [x] 10. `/api/v1/tracks` mit Paging statt hartem Limit 100 (#49)
 
@@ -46,11 +46,11 @@ Entscheidung Sebastian, 18.12.2026: Die Kontoverwaltung kommt in Phase 4. Bis da
 
 ## Phase 1 · Daten vollständig verarbeiten
 - [ ] Statistik und Rückblick komplett auf dem Server (Tage, Wochen, Jahre, Rekorde, Serien, Regionen)
-- [ ] Formate: KML/KMZ, GeoJSON, FIT, TCX, Apple-Health-Export, Strava-Massenexport
+- [x] Formate: KML/KMZ, GeoJSON, FIT, TCX, gz, Apple-Health-Export (Workout-Routen), Strava-Massenexport (#50)
 - [ ] Google `Timeline.json` vom Handy (`semanticSegments`) mit echten Testdateien absichern
 - [ ] Fotos ins Webkonto, per EXIF-Zeit an Strecken hängen
 - [ ] Lieblingsorte (Clustering), Ortsnamen über selbst gehostetes Photon/Nominatim, Verkehrsmittel-Erkennung
-- [ ] Export GPX/KML/GeoJSON pro Zeitraum oder Auswahl (serverseitig)
+- [x] Export GPX/KML/GeoJSON pro Zeitraum (im Browser aus Webkonto-Daten, Privatzonen beachtet) (#50)
 - [ ] Import-Checkpoints und Fortsetzen nach Abbruch (siehe Punkt 6)
 
 ## Phase 2 · Einheitliche UI/UX

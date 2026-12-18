@@ -4,7 +4,7 @@ from zipfile import ZipFile
 import pytest
 from defusedxml.common import DTDForbidden
 
-from app.parser import parse
+from app.parser import Extras, parse
 
 
 def test_zip_gpx():
@@ -69,3 +69,37 @@ def test_invalid_points_are_skipped_and_reasons():
     with pytest.raises(Rejected) as e:
         run(b"PK broken")
     assert e.value.code == "zip"
+
+
+def test_tcx_kml_geojson_fit_gzip():
+    import gzip
+    from pathlib import Path
+    tcx = (b'<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"><Activities><Activity><Lap><Track>'
+           b'<Trackpoint><Time>2021-05-01T09:00:00Z</Time><Position><LatitudeDegrees>53.1</LatitudeDegrees><LongitudeDegrees>8.2</LongitudeDegrees></Position><AltitudeMeters>5</AltitudeMeters></Trackpoint>'
+           b'<Trackpoint><Time>2021-05-01T09:00:05Z</Time></Trackpoint></Track></Lap></Activity></Activities></TrainingCenterDatabase>')
+    rows = list(parse(BytesIO(tcx), 10**6))
+    assert [(r[1], r[2], r[3]) for r in rows] == [(8.2, 53.1, 5.0)]
+    kml = (b'<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2"><Document>'
+           b'<Placemark><name>Cafe</name><TimeStamp><when>2021-05-01T08:00:00Z</when></TimeStamp><Point><coordinates>8.2,53.1,0</coordinates></Point></Placemark>'
+           b'<Placemark><gx:Track><when>2021-05-01T09:00:00Z</when><when>2021-05-01T09:01:00Z</when>'
+           b'<gx:coord>8.2 53.1 4</gx:coord><gx:coord>8.21 53.11 5</gx:coord></gx:Track></Placemark></Document></kml>')
+    extras = Extras()
+    rows = list(parse(BytesIO(kml), 10**6, extras=extras))
+    assert [(r[1], r[2]) for r in rows] == [(8.2, 53.1), (8.21, 53.11)]
+    assert extras.events[0][0] == "visit" and extras.events[0][-3] == "Cafe"
+    geo = (b'{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"coordTimes":'
+           b'["2021-05-01T09:00:00Z","2021-05-01T09:01:00Z"]},"geometry":{"type":"LineString","coordinates":[[8.2,53.1],[8.21,53.11,7]]}}]}')
+    rows = list(parse(BytesIO(geo), 10**6))
+    assert [(r[1], r[2], r[3]) for r in rows] == [(8.2, 53.1, None), (8.21, 53.11, 7.0)]
+    fit = (Path(__file__).parent / "fixtures" / "ride.fit").read_bytes()
+    rows = list(parse(BytesIO(fit), 10**6))
+    assert len(rows) == 2 and round(rows[0][2], 3) == 53.1 and round(rows[0][3]) == 12
+    assert rows[0][0].isoformat() == "2021-12-31T00:00:00+00:00"
+    rows = list(parse(BytesIO(gzip.compress(tcx)), 10**6))
+    assert len(rows) == 1
+    s = BytesIO()
+    with ZipFile(s, "w") as archive:
+        archive.writestr("activities/1.tcx.gz", gzip.compress(tcx))
+        archive.writestr("doc.kml", kml)
+    s.seek(0)
+    assert len(list(parse(s, 10**6))) == 3
