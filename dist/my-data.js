@@ -260,10 +260,10 @@ const MyData=(()=>{
     return
    }
    if(!res.ok)throw Error()
-   const {used,quota,devices,device_limit,plan}=await res.json()
+   const {used,quota,devices,device_limit,plan,parts={}}=await res.json()
    if(![used,quota,device_limit].every(Number.isSafeInteger)||used<0||quota<=0||!Array.isArray(devices))throw Error()
    el.innerHTML=meter(used,quota,'Belegter Serverspeicher')+
-    '<dl><dt>Tarif</dt><dd>'+(plan==='free'?'Kostenlos':'Webkonto')+'</dd><dt>Gekoppelte Geräte</dt><dd>'+devices.length+' von '+device_limit+'</dd></dl>'
+    '<dl><dt>Tarif</dt><dd>'+(plan==='free'?'Kostenlos':'Webkonto')+'</dd><dt>Gekoppelte Geräte</dt><dd>'+devices.length+' von '+device_limit+'</dd>'+Object.entries({google:'Google-Zeitachse',gpx:'GPX',mixed:'Gemischte Importe',tracker:'Tracker',pending:'Unfertige Importe',other:'Sonstiges'}).filter(([k])=>parts[k]>0).map(([k,t])=>'<dt>'+t+'</dt><dd>'+capacity(parts[k])+'</dd>').join('')+'</dl>'
   }catch{el.textContent='Wir können deinen Speicher im Konto gerade nicht prüfen. Tippe später auf „Aktualisieren“.'}
  }
  async function refreshSpace(){
@@ -295,11 +295,11 @@ const MyData=(()=>{
     const rows=await (await call('imports'+(after?'?after='+encodeURIComponent(after):''))).json()
     rights.hidden=false
     info.textContent=rows.length||list.children.length?'Deine Importe im Webkonto':'Noch keine Importe im Webkonto.'
-    for(const [id,date,state,count,size,events,error] of rows){
+    for(const [id,date,state,count,size,events,error,name] of rows){
      const item=document.createElement('section'),button=document.createElement('button')
      const done=state==='done'
      item.className='card md-box'
-     item.textContent=new Date(date).toLocaleString('de-DE')+' · '+capacity(size)+' · '+num(count)+' Punkte'+(events?' · '+num(events)+' Aufenthalte/Aktivitäten':'')+' · '+({done:'Gespeichert',failed:'Fehlgeschlagen: '+reason(error),preview:'Vorschau',upload:'Unvollständig'}[state]||'Wird geprüft')
+     item.textContent=(name?name+' · ':'')+new Date(date).toLocaleString('de-DE')+' · '+capacity(size)+' · '+num(count)+' Punkte'+(events?' · '+num(events)+' Aufenthalte/Aktivitäten':'')+' · '+({done:'Gespeichert',failed:'Fehlgeschlagen: '+reason(error),preview:'Vorschau',upload:'Unvollständig'}[state]||'Wird geprüft')
      button.textContent=done?'Strecke löschen':'Import verwerfen'
      button.className='danger'
      button.onclick=async()=>{
@@ -353,9 +353,12 @@ const MyData=(()=>{
    const data=file.files[0]
    go.disabled=file.disabled=ok.disabled=true;bar.hidden=false
    try{
-    job=(await (await call('uploads','POST',null,{'Tus-Resumable':'1.0.0','Upload-Length':String(data.size)})).json()).id
-    stop.hidden=false
+    // Resume an interrupted upload of the same file (name, size, date) where the server stopped.
+    const key=[data.name,data.size,data.lastModified].join('|'),saved=JSON.parse(localStorage.getItem('lh2gpx-upload')||'null')
     let offset=0
+    if(saved?.key===key){try{const res=await api('uploads/'+saved.job,'HEAD',null,{'Tus-Resumable':'1.0.0'});if(res.ok){job=saved.job;offset=Number(res.headers.get('Upload-Offset'))||0;state.textContent='Upload wird fortgesetzt …'}}catch{}}
+    if(!job){job=(await (await call('uploads','POST',null,{'Tus-Resumable':'1.0.0','Upload-Length':String(data.size),'Upload-Metadata':meta(data.name)})).json()).id;localStorage.setItem('lh2gpx-upload',JSON.stringify({key,job}))}
+    stop.hidden=false
     bar.max=data.size||1
     while(offset<data.size){
      if(stopped||!box.isConnected)return
@@ -374,7 +377,7 @@ const MyData=(()=>{
       if(info.state==='done')break
       // Direct upload: save right after the server check, no extra confirmation.
       state.textContent='Geprüft: '+found(info)+'. Wird gespeichert …'
-      const save=async()=>{stop.hidden=go.disabled=true;try{const res=await (await call('imports/'+job+'/commit','POST')).json();job=null;stop.hidden=true;state.textContent='✓ Gespeichert: '+found({...info,points:res.points??info.points,events:res.events??info.events})+(res.duplicates?'. '+num(res.duplicates)+' bereits vorhandene Einträge übersprungen':'')+'. Die Daten liegen jetzt in deinem Webkonto.';refreshSpace();Cloud.clear();reload()}catch(e){state.textContent=e.message;go.textContent='Erneut speichern';go.disabled=false;go.onclick=save}}
+      const save=async()=>{stop.hidden=go.disabled=true;localStorage.removeItem('lh2gpx-upload');try{const res=await (await call('imports/'+job+'/commit','POST')).json();job=null;stop.hidden=true;state.textContent='✓ Gespeichert: '+found({...info,points:res.points??info.points,events:res.events??info.events})+(res.duplicates?'. '+num(res.duplicates)+' bereits vorhandene Einträge übersprungen':'')+'. Die Daten liegen jetzt in deinem Webkonto.';refreshSpace();Cloud.clear();reload()}catch(e){state.textContent=e.message;go.textContent='Erneut speichern';go.disabled=false;go.onclick=save}}
       await save()
       return
      }
@@ -415,6 +418,7 @@ const MyData=(()=>{
   $('#mdHistory').onclick=history
   storage()
  }
+ const meta=name=>'filename '+btoa(String.fromCharCode(...new TextEncoder().encode(String(name).slice(0,200))))
  function reason(code){
   return ({format:'Dateiformat nicht erkannt. Möglich sind Google-Zeitachse (JSON), GPX oder ZIP.',corrupt:'Die Datei ist beschädigt oder unvollständig.',
    zip:'Das ZIP-Archiv ist beschädigt, verschlüsselt, zu groß oder enthält zu viele Dateien.',empty:'In der Datei wurden keine Wege, Orte oder Zeitstempel gefunden.',
@@ -428,7 +432,7 @@ const MyData=(()=>{
    if(!res.ok)throw Error(({401:'Bitte erneut anmelden.',413:'Dein Speicher im Webkonto ist voll.',429:'Zu viele Uploads gleichzeitig. Bitte später erneut versuchen.'})[res.status]||'Server-Fehler '+res.status+'.')
    return res
   }
-  const job=(await (await api('uploads','POST',null,{'Upload-Length':String(blob.size)})).json()).id
+  const job=(await (await api('uploads','POST',null,{'Upload-Length':String(blob.size),'Upload-Metadata':meta(blob.name||'GPS-Aufnahme.gpx')})).json()).id
   let offset=0
   while(offset<blob.size){
    const res=await api('uploads/'+job,'PATCH',blob.slice(offset,offset+4194304),{'Content-Type':'application/offset+octet-stream','Upload-Offset':String(offset)})

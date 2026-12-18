@@ -133,3 +133,6 @@ Test mit sh integration.sh in backend nutzt ausschließlich eine Einwegdatenbank
 
 ## Migration 013: Aufenthalte, Aktivitäten, Fehlergründe, Jahres-API
 Additiv: neue Spalten `imports.error|events|skipped|source`, Tabellen `preview_events`/`events`, View `visible_events`, Index `point_time`, angepasste `settle_import`/`remove_import`. Reihenfolge: Importwarteschlange leer, 013 als postgres einspielen, dann Release (`web1-release.sh` erwartet Version 13). Neue Endpunkte: `GET /api/v1/records`, `GET /api/v1/records/{jahr}`, `GET /api/v1/tracks/{id}/points`. Die Website liest danach nur noch Webkonto-Daten. Importe gehen direkt ins Webkonto; Browser-Daten werden nicht mehr gelesen oder übertragen.
+
+## Migration 015: Dateinamen der Importe
+Additiv (`imports.name`). WICHTIG: Die bisherige API (vor diesem Release) bricht bei `/records` mit 015, weil `name` mehrdeutig wird. Deshalb 015 erst unmittelbar vor `web1-release.sh activate` einspielen (erwartet Version 15).

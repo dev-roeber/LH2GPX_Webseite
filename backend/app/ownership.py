@@ -35,7 +35,7 @@ def routes(connect, account, guard):
     async def imports(request: Request, after: UUID | None = None):
         async with await connect() as db:
             await account(request, db)
-            return await (await db.execute("""SELECT id,created,state,total,size,events,error FROM web1.imports
+            return await (await db.execute("""SELECT id,created,state,total,size,events,error,name FROM web1.imports
                 WHERE id > %s ORDER BY id LIMIT 100""", (after or UUID(int=0),))).fetchall()
 
     @router.delete("/imports/{job}", status_code=204)
@@ -79,7 +79,7 @@ def routes(connect, account, guard):
                 # Explicit allowlist. No credentials, device keys or session proofs.
                 for name, query in (
                     ("account","SELECT user_id,created_at FROM web1.users"),
-                    ("imports","SELECT id,created,state,total,size,events,skipped,error,source FROM web1.imports"),
+                    ("imports","SELECT id,created,state,total,size,events,skipped,error,source,name FROM web1.imports"),
                     ("tracks","SELECT track_id FROM web1.tracks"),
                     ("points","""SELECT track_id,segment_no,seq,recorded_at,ST_Y(position) AS lat,
                         ST_X(position) AS lon,altitude_m,estimate,dem_source FROM web1.points
