@@ -38,3 +38,16 @@ Der Publisher prüft den öffentlichen main-Stand und die Web-CI. Der Container-
 Vor Änderungen die aktive Konfiguration sichern. Mit dem installierten Caddy und dem Adapter caddyfile validieren. Nach Freigabe den öffentlichen Dienst aktualisieren und HTTPS, CSP, OPTIONS /api/v1/uploads (204) und GET /api/v1/tracks mit X-Web1 gleich 1 ohne Sitzung (401) prüfen. Im Fehlerfall nur die LH2GPX-Blöcke aus der Sicherung zurücksetzen, erneut validieren und den Dienst aktualisieren.
 
 Für die Container im Release-Verzeichnis einmalig `bash deploy/web1-release.sh "$sha" rollback` ausführen. Das stellt die vorherigen Quadlets und Staging-Dateien aus ~/.local/share/lh2gpx-web1-stage/before-SHA wieder her. Frühere Images behalten. Eine neue Aktivierung desselben SHA bei vorhandenem Sicherungsordner wird abgelehnt. Für das öffentliche Frontend den Publisher-Timer pausieren, den Link current atomar auf den geprüften Vorgänger setzen und main mit einem geprüften Revert-PR korrigieren, bevor der Timer wieder startet.
+
+## Point-in-Time-Recovery
+
+Zusätzlich zum nächtlichen verschlüsselten `pg_dump` (`backend/ops/backup.sh`, jetzt 30 Tage aufbewahrt) archiviert Postgres jedes WAL-Segment zstd-komprimiert in das Volume `web1-wal` (`archive_mode=on`, spätestens alle 15 Minuten). `backend/ops/pitr.sh` läuft als Benutzerdienst:
+
+- `ship` alle 5 Minuten: verschlüsselt neue WAL-Dateien mit `recovery.pub` (age) nach `/mnt/storagebox/LH2GPX-Web/pitr/wal` und löscht sie erst danach lokal. Bricht ab, wenn sich über 300 Dateien stauen.
+- `base` sonntags 03:10: `pg_basebackup` (tar, zstd, age) nach `pitr/base`, mit `.start`-Marke.
+- `prune` sonntags 05:10: behält 5 Basissicherungen und alle WAL-Dateien seit der ältesten.
+- `test KEY`: stellt die neueste Basis plus WAL in einem isolierten Wegwerf-Container wieder her (ohne Netz, ohne Zugriff auf die Live-Datenbank) und zählt Nutzer, Punkte und Migrationen. Der private Schlüssel `recovery.agekey` wird nur dafür angegeben.
+
+Einrichtung als Dienstbenutzer: `bash deploy/enable-pitr.sh install` vor `web1-release.sh … activate` (kopiert die erweiterte `web1-hba.conf` mit lokaler Replikation für `postgres`, das Skript und die Units), danach `bash deploy/enable-pitr.sh start`.
+
+Wiederherstellung auf einen Zeitpunkt: wie `pitr.sh test`, zusätzlich `-c recovery_target_time='2026-12-18 17:00:00+01'`; danach den Datenordner des Testcontainers in ein neues `web1-db-data`-Volume übernehmen und erst dann die Dienste starten.

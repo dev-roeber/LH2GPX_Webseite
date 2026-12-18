@@ -91,7 +91,7 @@ Tracker-App, eigenes Modul. Beide Richtungen, der Server ist die Quelle der Wahr
 
 ## Phase 4 · Betrieb und Sicherheit
 - [ ] Fehler-Monitoring (z. B. GlitchTip selbst gehostet)
-- [ ] Postgres-Backups mit Point-in-Time-Recovery
+- [ ] Postgres-Backups mit Point-in-Time-Recovery (PR offen: WAL-Archiv + wöchentliche Basis, age-verschlüsselt auf Storage Box, Restore-Test)
 - [ ] Staging-Umgebung vor main
 - [ ] Lizenzen (Open-Meteo, Kartendienste) vor Bezahlfunktionen klären
 

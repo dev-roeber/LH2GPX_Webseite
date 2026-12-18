@@ -1,0 +1,8 @@
+[Unit]
+Description=LH2GPX Web 1 PITR base
+[Timer]
+Unit=lh2gpx-web1-pitr@base.service
+OnCalendar=Sun *-*-* 03:10:00
+Persistent=true
+[Install]
+WantedBy=timers.target
