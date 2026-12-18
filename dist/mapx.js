@@ -29,7 +29,7 @@ Object.assign(paths,{
 })
 const MX=(()=>{
  const OFM='https://tiles.openfreemap.org/',OFM_ATTR='<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> · Daten © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
- const D={density:'Punkten',trackMode:'solid',trackWidth:1,arrows:true,glow:true,googleLines:false,heatMode:'2d',heatPalette:'glut',heatRadius:1,heatIntensity:1,buildings:true,exag:1.4,pitch:62,light:'auto',wxConsent:false}
+ const D={appPhotos:true,density:'Punkten',trackMode:'solid',trackWidth:1,arrows:true,glow:true,googleLines:false,heatMode:'2d',heatPalette:'glut',heatRadius:1,heatIntensity:1,buildings:true,exag:1.4,pitch:62,light:'auto',wxConsent:false}
  const opt=k=>cfg[k]??D[k],rad=Math.PI/180,root=document.documentElement
  const calm=()=>!cfg.motion||matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.webdriver
  const dark=()=>root.dataset.theme==='dark'||(root.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)
@@ -452,6 +452,23 @@ const MX=(()=>{
  $('#style').insertAdjacentHTML('afterend','<button id="sky" data-icon="cloud" aria-pressed="false" title="Wetter am Streckenpunkt" aria-label="Wetter am Streckenpunkt">'+icon('cloud')+'Wetter</button>')
  $('#sky').onclick=()=>{const d=selected&&days.find(x=>x.day===selected.day);d?weather(d,true):say('Wähle zuerst einen Weg.')}
 
+ /* ---------- Fotos aus der App am Aufnahmeort ---------- */
+ let photoMarks=[]
+ async function appPhotos(){
+  for(const m of photoMarks)m.remove();photoMarks=[]
+  if(!opt('appPhotos'))return
+  let list=[]
+  try{const r=await fetch('/api/v1/photos?located=true',{headers:{'X-Web1':'1'},cache:'no-store'});if(r.ok)list=await r.json()}catch{}
+  if(!opt('appPhotos'))return
+  for(const p of list){
+   const el=mk('mx-photo',icon('pin'));el.title=p.name||'Foto';el.setAttribute('role','button');el.tabIndex=0;el.setAttribute('aria-label','Foto ansehen'+(p.taken?' vom '+new Date(p.taken).toLocaleString('de-DE'):''))
+   const open=async()=>{const r=await fetch('/api/v1/photos/'+p.id,{headers:{'X-Web1':'1'}});if(!r.ok)return;const url=URL.createObjectURL(await r.blob())
+    show(esc(p.name||'Foto'),'<img class="bigPhoto" alt="Foto am Aufnahmeort" src="'+url+'"><p class="muted">'+(p.taken?new Date(p.taken).toLocaleString('de-DE'):'')+'</p>')}
+   el.onclick=open;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}}
+   photoMarks.push(new maplibregl.Marker({element:el,anchor:'center'}).setLngLat([p.lon,p.lat]).addTo(map))
+  }
+ }
+ setTimeout(appPhotos,1500)
  /* ---------- Seite „Kartenstil“ ---------- */
  let tab='karte'
  const sw=(k,t,d,on,dis)=>'<label class="switch"><span><b>'+t+'</b><small>'+d+'</small></span><input type="checkbox" role="switch" data-mx="'+k+'" '+(on?'checked':'')+(dis?' disabled':'')+'></label>'
@@ -471,7 +488,7 @@ const MX=(()=>{
    seg('light','Licht und Himmel',[['auto','Sonnenstand'],['day','Mittag'],['golden','Abend'],['night','Nacht']])+sw('realTerrain','Echtes Gelände in 3D-Ansichten','Reliefs und Streckenlabor laden Höhenkacheln (Amazon S3)',cfg.realTerrain!==false)+'</div><button class="primary mx-wide" id="mx3d">'+icon('cube')+(tilted?'3D-Karte ausschalten':'3D-Karte einschalten')+'</button></section>'+
   '<section class="mx-pane" data-pane="wege"><div class="settings-list">'+seg('trackMode','Farbe des gewählten Wegs',[['solid','Einfarbig'],['speed','Tempo'],['ele','Höhe'],['time','Zeit']])+
    '<div class="setting"><span><b>Farbe der übrigen Wege</b></span><div class="mx-swatches" role="radiogroup" aria-label="Wegfarbe">'+['',...COLORS].map(c=>'<button role="radio" data-color="'+c+'" aria-checked="'+((cfg.trackColor||'')===c)+'" aria-label="'+(c||'Automatisch')+'" style="--c:'+(c||'conic-gradient(#3f78a8 0 50%,#8fc1ea 0)')+'"></button>').join('')+'</div></div>'+
-   rng('trackWidth','Linienstärke',.6,2,.1,FMT.trackWidth)+sw('arrows','Richtungspfeile','Zeigen die Laufrichtung des gewählten Wegs',opt('arrows'))+sw('glow','Leuchteffekt','Weicher Schein um den gewählten Weg',opt('glow'))+sw('googleLines','Grobe Google-Fahrten','Gestrichelte Linien: Fahrten laut Google-Zeitachse ohne GPS-Punkte, Start und Ziel nur grob verbunden',opt('googleLines'))+'</div></section>'+
+   rng('trackWidth','Linienstärke',.6,2,.1,FMT.trackWidth)+sw('arrows','Richtungspfeile','Zeigen die Laufrichtung des gewählten Wegs',opt('arrows'))+sw('glow','Leuchteffekt','Weicher Schein um den gewählten Weg',opt('glow'))+sw('googleLines','Grobe Google-Fahrten','Gestrichelte Linien: Fahrten laut Google-Zeitachse ohne GPS-Punkte, Start und Ziel nur grob verbunden',opt('googleLines'))+sw('appPhotos','Fotos aus der App','Fotos aus der iOS-App am Aufnahmeort',opt('appPhotos'))+'</div></section>'+
   '<section class="mx-pane" data-pane="heat"><div class="settings-list">'+seg('heatMode','Darstellung',[['2d','Fläche'],['3d','3D-Säulen']])+
    '<div class="setting"><span><b>Farbpalette</b></span><div class="mx-pals" role="radiogroup" aria-label="Farbpalette">'+Object.entries(PAL).map(([k,[n,c]])=>'<button role="radio" data-pal="'+k+'" aria-checked="'+(opt('heatPalette')===k)+'"><i style="background:'+grad(c.slice(1))+'"></i>'+n+'</button>').join('')+'</div></div>'+
    rng('heatRadius','Radius',.5,2,.1,FMT.heatRadius)+rng('heatIntensity','Intensität',.4,2.5,.1,FMT.heatIntensity)+seg('density','Gewichten nach',[['Punkten','Punkten'],['Dauer','Dauer'],['Wegen','Wegen']])+'</div><button class="primary mx-wide" id="mxHeat">'+icon('heat')+(heat?'Heatmap ausblenden':'Heatmap anzeigen')+'</button></section>'+
@@ -488,6 +505,7 @@ const MX=(()=>{
    else if(['trackWidth','arrows','glow','trackColor','googleLines'].includes(k))paintTracks()
    else if(['heatPalette','heatRadius','heatIntensity','heatMode'].includes(k)){applyHeat();hexUpdate(true);if(k==='heatMode'&&!heat)$('#heat').click()}
    else if(k==='density')drawMap(false)
+   else if(k==='appPhotos')appPhotos()
    else if(k==='weather3d'||k==='realTerrain'){syncLocal();for(const c of [...Scene3D.live])c.dispose();render()}
    else if(k==='wxConsent'&&!cfg.wxConsent)closeCard()
   }

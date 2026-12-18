@@ -60,10 +60,10 @@ Tracker-App, eigenes Modul. Beide Richtungen, der Server ist die Quelle der Wahr
 - [x] Backend: Änderungsfeed mit Löschmarkern, Upload von Strecken, Fotos mit Ort, Privatzonen, Einstellungen, Statistik für die App, Schalter pro Gerät (#58)
 - [x] Caddy-Freigabe `/api/v1/sync/*` (live 18.12.2026, Backend 1210535)
 - [x] Höheres Limit für den ersten Abgleich (#67)
-- [ ] iOS: lokaler Speicher, Warteschlange offline, Abgleich beim Öffnen, per Knopf und im Hintergrund; große Mengen nur im WLAN, Mobilfunk als Einstellung
-- [ ] iOS: Fotos in der App aufnehmen, auf der Karte am Aufnahmeort, Ebene ein- und ausschaltbar
-- [ ] iOS: Statistik aus dem Webkonto anzeigen
-- [ ] Website: App-Fotos auf der Karte am Aufnahmeort (Ebene schaltbar)
+- [x] iOS: lokaler Speicher, Warteschlange offline, Abgleich beim Öffnen, per Knopf und im Hintergrund; große Mengen nur im WLAN, Mobilfunk als Einstellung (iOS PR 57, 58)
+- [x] iOS: Fotos in der App aufnehmen, auf der Karte am Aufnahmeort, Ebene ein- und ausschaltbar (iOS PR 57, 58)
+- [x] iOS: Statistik aus dem Webkonto anzeigen (iOS PR 57, 58)
+- [x] Website: App-Fotos auf der Karte am Aufnahmeort (Ebene schaltbar) (PR folgt)
 
 ## Phase 2 · Einheitliche UI/UX
 - [x] Design-Tokens aus iOS-Designsystem „Gelände“ als CSS-Variablen (PR 51)
