@@ -63,7 +63,7 @@ Tracker-App, eigenes Modul. Beide Richtungen, der Server ist die Quelle der Wahr
 - [x] iOS: lokaler Speicher, Warteschlange offline, Abgleich beim Öffnen, per Knopf und im Hintergrund; große Mengen nur im WLAN, Mobilfunk als Einstellung (iOS PR 57, 58)
 - [x] iOS: Fotos in der App aufnehmen, auf der Karte am Aufnahmeort, Ebene ein- und ausschaltbar (iOS PR 57, 58)
 - [x] iOS: Statistik aus dem Webkonto anzeigen (iOS PR 57, 58)
-- [x] Website: App-Fotos auf der Karte am Aufnahmeort (Ebene schaltbar) (PR folgt)
+- [x] Website: App-Fotos auf der Karte am Aufnahmeort (Ebene schaltbar) (PR 74)
 
 ## Phase 2 · Einheitliche UI/UX
 - [x] Design-Tokens aus iOS-Designsystem „Gelände“ als CSS-Variablen (PR 51)
