@@ -60,7 +60,7 @@ Entscheidung Sebastian, 18.12.2026: Die Kontoverwaltung kommt in Phase 4. Bis da
 - [ ] MapLibre v6 (ESM) nach Build-Schritt
 - [ ] Barrierefreiheit WCAG 2.2 AA, `prefers-reduced-motion` überall (PR phase2-a11y: axe im CI, Skip-Links, Fokus nicht verdeckt, JS-Animationen; offen: manuelle Tastatur-/Screenreader-Prüfung der Karte)
 - [ ] Leistungsbudget mit Lighthouse im CI
-- [ ] Gast-Erlebnis ohne leere Flächen
+- [ ] Gast-Erlebnis ohne leere Flächen (PR phase2-gast: Gast-Karte unter „Mehr“ mit Anmelden/Demo; weitere Leerflächen folgen)
 
 ## Landingpage (nach Phase 2, parallel zu Phase 3, ca. 2–3 Tage)
 - [ ] 3D-Hero mit Gelände und animierter Demo-Tour beim Scrollen
