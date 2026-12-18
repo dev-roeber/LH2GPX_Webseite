@@ -1,6 +1,6 @@
 # Änderungen
 
-## iOS-App-Sync · Backend · 18.12.2026 (PR #PR)
+## iOS-App-Sync · Backend · 18.12.2026 (PR 58)
 
 Neue Schnittstelle `/api/v1/sync/*` für die iOS-App (Vertrag in `docs/SYNC-API.md`): Änderungsfeed mit Löschmarkern und Cursor, idempotenter Upload von Strecken (fortsetzbar) und Fotos mit Aufnahmeort, Privatzonen, Einstellungen, Jahresstatistik. Zugriff nur mit Geräte-Token und nachdem der Abgleich für das Gerät auf der Website erlaubt wurde (neuer Schalter „App-Abgleich erlauben“). Migration 018. Caddy-Routen per `sudo bash deploy/enable-sync.sh`. Cache ui-23.
 
