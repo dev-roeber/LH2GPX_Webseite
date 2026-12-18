@@ -1,0 +1,98 @@
+{
+  "semanticSegments": [
+    {
+      "startTime": "2024-05-01T07:30:00.000+02:00",
+      "endTime": "2024-05-01T08:10:00.000+02:00",
+      "startTimeTimezoneUtcOffsetMinutes": 120,
+      "endTimeTimezoneUtcOffsetMinutes": 120,
+      "visit": {
+        "hierarchyLevel": 0,
+        "probability": 0.92,
+        "topCandidate": {
+          "placeId": "ChIJ_fixture_home",
+          "semanticType": "HOME",
+          "probability": 0.88,
+          "placeLocation": { "latLng": "53.1430000°, 8.2140000°" }
+        }
+      }
+    },
+    {
+      "startTime": "2024-05-01T08:10:00.000+02:00",
+      "endTime": "2024-05-01T08:40:00.000+02:00",
+      "startTimeTimezoneUtcOffsetMinutes": 120,
+      "endTimeTimezoneUtcOffsetMinutes": 120,
+      "activity": {
+        "start": { "latLng": "53.1430000°, 8.2140000°" },
+        "end": { "latLng": "53.1620000°, 8.2510000°" },
+        "distanceMeters": 3412.7,
+        "probability": 0.97,
+        "topCandidate": { "type": "CYCLING", "probability": 0.81 }
+      }
+    },
+    {
+      "startTime": "2024-05-01T08:00:00.000+02:00",
+      "endTime": "2024-05-01T10:00:00.000+02:00",
+      "timelinePath": [
+        { "point": "53.1440000°, 8.2150000°", "time": "2024-05-01T08:12:00.000+02:00" },
+        { "point": "53.1530000°, 8.2330000°", "time": "2024-05-01T08:24:00.000+02:00" },
+        { "point": "53.1610000°, 8.2500000°", "time": "2024-05-01T08:38:00.000+02:00" }
+      ]
+    },
+    {
+      "startTime": "2024-05-01T00:00:00.000+02:00",
+      "endTime": "2024-05-02T00:00:00.000+02:00",
+      "timelineMemory": {
+        "trip": {
+          "distanceFromOriginKms": 0,
+          "destinations": [ { "identifier": { "placeId": "ChIJ_fixture_work" } } ]
+        }
+      }
+    },
+    {
+      "startTime": "2024-12-24T18:00:00.000-03:00",
+      "endTime": "2024-12-24T19:00:00.000-03:00",
+      "startTimeTimezoneUtcOffsetMinutes": -180,
+      "endTimeTimezoneUtcOffsetMinutes": -180,
+      "visit": {
+        "hierarchyLevel": 0,
+        "probability": 0.7,
+        "topCandidate": {
+          "placeId": "ChIJ_fixture_south",
+          "semanticType": "UNKNOWN",
+          "probability": 0.5,
+          "placeLocation": { "latLng": "-22.9068000°, -43.1729000°" }
+        }
+      }
+    }
+  ],
+  "rawSignals": [
+    {
+      "position": {
+        "LatLng": "53.1431000°, 8.2141000°",
+        "accuracyMeters": 12,
+        "altitudeMeters": 6.4,
+        "source": "WIFI",
+        "timestamp": "2024-05-01T07:31:00.000+02:00",
+        "speedMetersPerSecond": 0.0
+      }
+    },
+    {
+      "wifiScan": {
+        "deliveryTime": "2024-05-01T07:31:00.000+02:00",
+        "devicesRecords": [ { "mac": 123456789, "rawRssi": -60 } ]
+      }
+    },
+    {
+      "activityRecord": {
+        "probableActivities": [ { "type": "STILL", "confidence": 0.95 } ],
+        "timestamp": "2024-05-01T07:31:00.000+02:00"
+      }
+    }
+  ],
+  "userLocationProfile": {
+    "frequentPlaces": [
+      { "placeId": "ChIJ_fixture_home", "placeLocation": "53.1430000°, 8.2140000°", "label": "HOME" }
+    ],
+    "persona": { "travelModeAffinities": [ { "mode": "CYCLING", "affinity": 0.6 } ] }
+  }
+}

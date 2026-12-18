@@ -56,6 +56,27 @@ GROUP BY cluster ORDER BY count(*) DESC,5 DESC LIMIT 12
 """
 
 
+SEMANTIC = {"HOME": "Zuhause", "WORK": "Arbeit", "INFERRED_HOME": "Zuhause", "INFERRED_WORK": "Arbeit"}
+NEAREST = """
+SELECT DISTINCT ON (q.i) q.i,g.name FROM unnest(%s::float8[],%s::float8[]) WITH ORDINALITY q(lat,lon,i)
+JOIN web1.geonames g ON g.name<>'' AND g.lat BETWEEN q.lat-0.0015 AND q.lat+0.0015
+ AND g.lon BETWEEN q.lon-0.0025 AND q.lon+0.0025
+ORDER BY q.i,(g.lat-q.lat)^2+((g.lon-q.lon)*cos(radians(q.lat)))^2
+"""
+
+
+async def name_places(db, places):
+    """Fill missing or semantic-only names (HOME, UNKNOWN …) from the local Photon cache (nearest within ~150 m)."""
+    wanted = [p for p in places if not p["name"] or p["name"].upper() == p["name"]]
+    if not wanted:
+        return
+    rows = await (await db.execute(NEAREST, ([p["lat"] for p in wanted], [p["lon"] for p in wanted]))).fetchall()
+    for i, label in rows:
+        p = wanted[i-1]
+        prefix = SEMANTIC.get((p["name"] or "").upper(), "")
+        p["name"] = f"{prefix} · {label}" if prefix else label
+
+
 def zone(tz):
     try:
         ZoneInfo(tz)
@@ -178,4 +199,5 @@ async def report(db, year, tz):
     keys = ("name", "lat", "lon", "visits", "hours", "first", "last")
     result["places"] = [dict(zip(keys, row, strict=True))
                         for row in await (await db.execute(PLACES, {**span(year), "tz": tz})).fetchall()]
+    await name_places(db, result["places"])
     return result

@@ -1,5 +1,9 @@
 # Änderungen
 
+## Phase 1 · Timeline-Fixtures und Ortsnamen · 18.12.2026
+
+Realistische Testdateien für alle drei Google-Formate (Android `Timeline.json` mit `semanticSegments`/`rawSignals`/`userLocationProfile`, iOS `location-history.json` mit `geo:` und Minuten-Offsets, Takeout `Records.json` mit E7-Überlauf und negativen Koordinaten). Lieblingsorte ohne Namen bekommen Namen vom selbst gehosteten Photon (Migration 023 `web1.geonames`, Timer `geonames.sh`), z. B. „Zuhause · Lappan, Oldenburg“.
+
 ## P0 · Live-Tracking · 18.12.2026
 
 Migration 022: PostgreSQL LISTEN/NOTIFY statt 2-Sekunden-Polling im Normalbetrieb, ein separater Listener pro API-Prozess, kontogebundene Wakeups ohne GPS- oder rohe Konto-ID im Notify-Payload. SSE-Snapshots dedupliziert, Heartbeat mit Auth- und Privatzonenprüfung, begrenzte Verbindungen, Fallback und Browser-Reconnect mit Backoff. Cache ui-33. Geräte- und Langzeitabnahme separat.
