@@ -1,0 +1,55 @@
+/* LH2GPX Web · Komponenten-Basis (nur Tokens aus tokens.css)
+   Präfix ui- hält sie getrennt von älteren Seitenklassen. JS-Helfer: kit.js (window.LH2GPXKit). */
+.ui-btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);min-height:var(--target);min-width:var(--target);padding:0 var(--s4);border:1px solid transparent;border-radius:var(--r-control);font:700 var(--fs-m)/1 var(--font);cursor:pointer;text-decoration:none;transition:background var(--t-fast) var(--ease),transform var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease)}
+.ui-btn:active{transform:scale(.97)}
+.ui-btn:disabled,.ui-btn[aria-disabled=true]{opacity:.5;cursor:not-allowed;transform:none}
+.ui-btn--primary{background:var(--accent);color:var(--on-accent);box-shadow:var(--shadow-1)}
+.ui-btn--primary:hover{background:var(--accent-2)}
+.ui-btn--secondary{background:var(--surface);color:var(--ink);border-color:var(--line)}
+.ui-btn--secondary:hover{background:var(--surface-2)}
+.ui-btn--ghost{background:transparent;color:var(--accent)}
+.ui-btn--ghost:hover{background:var(--accent-soft)}
+.ui-btn--danger{background:var(--danger-soft);color:var(--danger)}
+.ui-btn--chrome{background:var(--chrome);color:var(--chrome-ink);border-color:var(--chrome-line);box-shadow:var(--shadow-1)}
+.ui-btn--icon{padding:0;border-radius:var(--r-pill)}
+
+.ui-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:var(--s4);box-shadow:var(--shadow-1)}
+
+/* Sheet: <dialog class="ui-sheet">, unten auf Mobil, mittig ab 720px */
+.ui-sheet{border:none;padding:var(--s5);background:var(--surface);color:var(--ink);box-shadow:var(--shadow-3);max-height:88dvh;overflow:auto;width:100%;max-width:100%;margin:auto 0 0;border-radius:var(--r-sheet) var(--r-sheet) 0 0;padding-bottom:calc(var(--s5) + env(safe-area-inset-bottom))}
+.ui-sheet::backdrop{background:color-mix(in srgb,#000 40%,transparent)}
+.ui-sheet[open]{animation:uiSheetIn var(--t-mid) var(--ease) both}
+@media(min-width:720px){.ui-sheet{margin:auto;max-width:560px;border-radius:var(--r-sheet)}}
+@keyframes uiSheetIn{from{transform:translateY(24px);opacity:0}}
+
+/* Toast: ein Bereich je Seite, aria-live */
+.ui-toasts{position:fixed;left:50%;bottom:calc(var(--s6) + var(--nav-h) + env(safe-area-inset-bottom));translate:-50% 0;z-index:var(--z-toast);display:grid;gap:var(--s2);width:max-content;max-width:min(92vw,480px);pointer-events:none}
+.ui-toast{pointer-events:auto;display:flex;align-items:center;gap:var(--s3);background:var(--ink);color:var(--bg);border-radius:var(--r-card);padding:var(--s3) var(--s4);box-shadow:var(--shadow-3);font-weight:700;font-size:var(--fs-m);animation:uiToastIn var(--motion-enter) var(--ease-spring) both}
+.ui-toast--error{background:var(--danger);color:#fff}
+.ui-toast button{all:unset;cursor:pointer;text-decoration:underline;min-height:24px}
+@keyframes uiToastIn{from{opacity:0;transform:translateY(16px) scale(.94)}}
+
+/* Leerer Zustand */
+.ui-empty{display:grid;justify-items:center;gap:var(--s2);padding:var(--s6) var(--s4);text-align:center;background:var(--surface-2);border-radius:var(--r-card);color:var(--ink-2)}
+.ui-empty__icon{font-size:32px;line-height:1}
+.ui-empty__title{color:var(--ink);font-size:var(--fs-l);font-weight:700}
+.ui-empty p{margin:0;max-width:42ch}
+
+/* Ladeskelett */
+.ui-skeleton{display:block;border-radius:var(--r-control);min-height:1em;background:linear-gradient(90deg,var(--surface-2) 0%,color-mix(in srgb,var(--surface-2) 60%,var(--surface)) 50%,var(--surface-2) 100%) 0 0/200% 100%;animation:uiShimmer 1.4s linear infinite}
+.ui-skeleton--line{height:14px;margin:var(--s2) 0}
+.ui-skeleton--card{height:120px;border-radius:var(--r-card)}
+@keyframes uiShimmer{to{background-position:-200% 0}}
+
+/* Fehlerkarte */
+.ui-error{display:grid;gap:var(--s2);padding:var(--s4);border-radius:var(--r-card);background:var(--danger-soft);color:var(--ink);border:1px solid color-mix(in srgb,var(--danger) 30%,transparent)}
+.ui-error__title{color:var(--danger);font-weight:700}
+.ui-error p{margin:0}
+.ui-error .ui-btn{justify-self:start}
+
+/* Zugänglichkeit */
+.ui-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ui-skip{position:fixed;left:var(--s3);top:var(--s3);z-index:calc(var(--z-toast) + 1);transform:translateY(-200%)}
+.ui-skip:focus{transform:none}
+@media(prefers-reduced-motion:reduce){.ui-skeleton{animation:none}.ui-sheet[open],.ui-toast{animation:none}}
+@media(forced-colors:active){.ui-btn,.ui-card,.ui-toast,.ui-empty,.ui-error{border:1px solid CanvasText}}
