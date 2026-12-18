@@ -1,0 +1,9 @@
+{
+  "locations": [
+    { "latitudeE7": 531430000, "longitudeE7": 82140000, "accuracy": 14, "altitude": 6, "verticalAccuracy": 3, "source": "WIFI", "deviceTag": -1234567, "platformType": "ANDROID", "timestamp": "2023-01-01T07:00:00.123Z" },
+    { "latitudeE7": 531530000, "longitudeE7": 82330000, "accuracy": 8, "activity": [ { "activity": [ { "type": "ON_BICYCLE", "confidence": 80 } ], "timestamp": "2023-01-01T07:05:00Z" } ], "source": "GPS", "timestamp": "2023-01-01T07:05:00Z" },
+    { "latitudeE7": 531610000, "longitudeE7": 82500000, "accuracy": 5, "timestampMs": "1672556700000" },
+    { "latitudeE7": 4294967295, "longitudeE7": 82500000, "timestamp": "2023-01-01T07:10:00Z" },
+    { "latitudeE7": -229068000, "longitudeE7": -431729000, "timestamp": "2023-01-02T21:00:00-03:00" }
+  ]
+}

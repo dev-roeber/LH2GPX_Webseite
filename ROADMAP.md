@@ -48,10 +48,10 @@ Entscheidung Sebastian, 18.12.2026: Die Kontoverwaltung kommt in Phase 4. Bis da
 ## Phase 1 · Daten vollständig verarbeiten
 - [x] Statistik und Rückblick auf dem Server: lokale Tage, Wochen, Wochentage, Rekorde, Serien, Quellen, Aktivitäten, Regionen; geteilter Rückblick nutzt dieselbe Engine (#52)
 - [x] Formate: KML/KMZ, GeoJSON, FIT, TCX, gz, Apple-Health-Export (Workout-Routen), Strava-Massenexport (#50)
-- [ ] Google `Timeline.json` vom Handy (`semanticSegments`) mit echten Testdateien absichern
+- [x] Google `Timeline.json` (Android, iOS) und `Records.json` mit formatgetreuen Testdateien abgesichert (Fixtures in backend/tests/fixtures)
 - [x] Fotos ins Webkonto, per EXIF-Zeit an Strecken hängen (#56)
 - [x] Lieblingsorte (Clustering der Aufenthalte, ~120 m) und Verkehrsmittel-Erkennung für GPS-Strecken nach Geschwindigkeit (#62)
-- [ ] Ortsnamen für unbenannte Orte über selbst gehostetes Photon (Server-Dienst, ca. 10 GB Index Deutschland/Europa)
+- [x] Ortsnamen für unbenannte Orte über selbst gehostetes Photon (vorhandener Deutschland-Index, Migration 023, Timer)
 - [x] Export GPX/KML/GeoJSON pro Zeitraum (im Browser aus Webkonto-Daten, Privatzonen beachtet) (#50)
 - [x] Import-Checkpoints und Fortsetzen nach Abbruch (siehe Punkt 6) (#63)
 

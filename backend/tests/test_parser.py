@@ -103,3 +103,54 @@ def test_tcx_kml_geojson_fit_gzip():
         archive.writestr("doc.kml", kml)
     s.seek(0)
     assert len(list(parse(s, 10**6))) == 3
+
+
+FIX = __import__("pathlib").Path(__file__).parent / "fixtures"
+
+
+def utc(when):
+    from datetime import timezone
+    return when.astimezone(timezone.utc).replace(tzinfo=None).isoformat()
+
+
+def test_android_timeline_export():
+    points, extras = run((FIX / "timeline-android.json").read_bytes())
+    # timelinePath (3) + rawSignals position (1); memories, wifi scans and profile are ignored
+    assert len(points) == 4
+    assert {utc(p[0]) for p in points} >= {"2024-05-01T06:12:00", "2024-05-01T05:31:00"}
+    kinds = [e[0] for e in extras.events]
+    assert kinds.count("visit") == 2 and kinds.count("activity") == 1
+    south = [e for e in extras.events if e[0] == "visit" and e[3] < 0][0]
+    assert south[3:5] == (-22.9068, -43.1729)
+
+
+def test_ios_timeline_export():
+    points, extras = run((FIX / "location-history-ios.json").read_bytes())
+    assert [utc(p[0]) for p in points] == ["2024-05-01T06:12:00", "2024-05-01T06:24:00", "2024-05-01T06:38:00"]
+    assert [e[0] for e in extras.events] == ["visit", "activity"]
+    assert extras.events[1][8:] == ("cycling", 3412.7)
+
+
+def test_takeout_records():
+    points, _ = run((FIX / "records.json").read_bytes())
+    lats = sorted(round(p[2], 4) for p in points)
+    assert lats == [-22.9068, 53.143, 53.153, 53.161]  # overflowed E7 value is skipped, not misplaced
+
+
+def test_place_names_from_photon_cache():
+    import asyncio
+    from app.stats import name_places
+
+    class Db:
+        async def execute(self, sql, args):
+            self.args = args
+            return self
+
+        async def fetchall(self):
+            return [(1, "Lappan, Oldenburg"), (2, "Schlossplatz, Oldenburg")]
+    places = [{"name": "HOME", "lat": 53.143, "lon": 8.214}, {"name": None, "lat": 53.139, "lon": 8.214},
+              {"name": "Café Extrablatt", "lat": 53.14, "lon": 8.21}]
+    db = Db()
+    asyncio.run(name_places(db, places))
+    assert [p["name"] for p in places] == ["Zuhause · Lappan, Oldenburg", "Schlossplatz, Oldenburg", "Café Extrablatt"]
+    assert db.args == ([53.143, 53.139], [8.214, 8.214])
