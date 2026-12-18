@@ -1,40 +1,141 @@
+"""Statistics engine: per local day (tz), split like library.SPANS and the web app
+(segment changes, removed private points, gaps over 5 min, jumps over 1200 km/h,
+lines through privacy zones, local midnight). Numbers only, no coordinates."""
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+
 from fastapi import APIRouter, HTTPException, Request
 
+# Rows: local day, metres, seconds, climb, points, source. Covers the year before for comparisons.
+DAYS = """
+WITH p AS (
+ SELECT track_id,segment_no,seq,recorded_at,position,coalesce(altitude_m,estimate) alt,
+  lag(recorded_at) OVER w pt,lag(seq) OVER w ps,lag(position) OVER w pp,lag(coalesce(altitude_m,estimate)) OVER w pa
+ FROM web1.visible WHERE recorded_at>=make_timestamptz(%(y)s-1,1,1,0,0,0,%(tz)s::text)
+  AND recorded_at<make_timestamptz(%(y)s+1,1,1,0,0,0,%(tz)s::text)
+ WINDOW w AS (PARTITION BY track_id,segment_no ORDER BY seq)
+), d AS (
+ SELECT *,ST_Distance(pp::geography,position::geography) metres,extract(epoch FROM recorded_at-pt) secs FROM p
+), b AS (
+ SELECT track_id,(recorded_at AT TIME ZONE %(tz)s::text)::date AS on_day,metres,secs,alt,pa,
+  CASE WHEN pt IS NULL OR seq<>ps+1 OR secs<0 OR secs>300 OR metres/greatest(secs,1)>1200/3.6
+  OR (recorded_at AT TIME ZONE %(tz)s::text)::date<>(pt AT TIME ZONE %(tz)s::text)::date
+  OR EXISTS(SELECT FROM web1.zones z WHERE ST_DWithin(z.center,ST_MakeLine(pp,position)::geography,z.radius))
+  THEN 0 ELSE 1 END ok FROM d
+)
+SELECT on_day,sum(metres*ok),sum(secs*ok),sum(CASE WHEN ok=1 AND alt>pa THEN alt-pa ELSE 0 END),count(*),
+ coalesce(i.source,'tracker')
+FROM b LEFT JOIN web1.imports i ON i.id=b.track_id
+GROUP BY on_day,i.source ORDER BY on_day
+"""
 
-def summarize(rows,year):
-    days,months,years = {},{},{}
-    for day,m,s in rows:
-        key = day.isoformat()
-        for table,label in ((days,key),(months,key[:7]),(years,key[:4])):
-            item = table.setdefault(label,dict(metres=0,seconds=0))
-            item["metres"] += m
-            item["seconds"] += s
-    selected = [k for k in days if k.startswith(str(year)+"-")]
-    totals = [years.get(str(y),{}).get("metres",0) for y in (year,year-1)]
-    return dict(days=days,months=months,years=years,delta_metres=totals[0]-totals[1],
-                wrapped=dict(active_days=len(selected),longest_day=max(selected,
-                key=lambda k:days[k]["metres"],default=None)),zone="UTC")
+REGIONS = """
+SELECT floor(ST_X(position)),floor(ST_Y(position)),count(*) FROM web1.visible
+WHERE recorded_at>=make_timestamptz(%(y)s,1,1,0,0,0,%(tz)s::text) AND recorded_at<make_timestamptz(%(y)s+1,1,1,0,0,0,%(tz)s::text)
+GROUP BY 1,2 ORDER BY 3 DESC LIMIT 10
+"""
+
+EVENTS = """
+SELECT (started AT TIME ZONE %(tz)s::text)::date,kind,coalesce(nullif(mode,''),kind),coalesce(metres,0)
+FROM web1.visible_events WHERE started>=make_timestamptz(%(y)s,1,1,0,0,0,%(tz)s::text)
+ AND started<make_timestamptz(%(y)s+1,1,1,0,0,0,%(tz)s::text)
+"""
 
 
-def stats_routes(connect,account):
+def zone(tz):
+    try:
+        ZoneInfo(tz)
+    except Exception:
+        raise HTTPException(422) from None
+
+
+def streaks(days, today=None):
+    """Longest run of consecutive active days and the run that ends today (or yesterday)."""
+    best = run = 0
+    previous = None
+    for day in sorted(days):
+        run = run+1 if previous and day-previous == timedelta(days=1) else 1
+        best, previous = max(best, run), day
+    current = 0
+    if today and previous and today-previous <= timedelta(days=1):
+        current = run
+    return best, current
+
+
+def summarize(rows, year, events=(), today=None):
+    """rows: (day, metres, seconds[, climb, points, source]). Old 3-column rows still work."""
+    days, sources = {}, {}
+    for row in rows:
+        day, m, s = row[0], float(row[1] or 0), float(row[2] or 0)
+        climb = float(row[3] or 0) if len(row) > 3 else 0.0
+        item = days.setdefault(day, dict(metres=0.0, seconds=0.0, climb=0.0, points=0))
+        item["metres"] += m
+        item["seconds"] += s
+        item["climb"] += climb
+        item["points"] += int(row[4]) if len(row) > 4 else 0
+        if len(row) > 5 and day.year == year:
+            sources[row[5]] = sources.get(row[5], 0.0)+m
+    this = {d: v for d, v in days.items() if d.year == year and v["metres"] > 0}
+    last = {d: v for d, v in days.items() if d.year == year-1}
+    months, weeks, weekdays, legacy = [0.0]*12, {}, [0.0]*7, {}
+    for d, v in this.items():
+        months[d.month-1] += v["metres"]
+        iso = d.isocalendar()
+        key = f"{iso[0]}-W{iso[1]:02d}"
+        weeks[key] = weeks.get(key, 0.0)+v["metres"]
+        weekdays[d.weekday()] += v["metres"]
+    for d, v in days.items():
+        for label in (d.isoformat(), d.isoformat()[:7], d.isoformat()[:4]):
+            item = legacy.setdefault(label, dict(metres=0, seconds=0))
+            item["metres"] += v["metres"]
+            item["seconds"] += v["seconds"]
+    total = sum(v["metres"] for v in this.values())
+    longest = max(this, key=lambda d: this[d]["metres"], default=None)
+    steepest = max(this, key=lambda d: this[d]["climb"], default=None)
+    best, current = streaks([d for d, v in this.items() if v["metres"] > 0], today)
+    modes, visits = {}, 0
+    for row in events:
+        if row[1] == "visit":
+            visits += 1
+        else:
+            modes[row[2]] = modes.get(row[2], 0.0)+float(row[3] or 0)
+    return dict(
+        year=year, metres=round(total), seconds=round(sum(v["seconds"] for v in this.values())),
+        climb=round(sum(v["climb"] for v in this.values())), active_days=len(this),
+        per_active_day=round(total/len(this)) if this else 0,
+        delta_metres=round(total-sum(v["metres"] for v in last.values())),
+        longest_day=dict(day=longest.isoformat(), metres=round(this[longest]["metres"])) if longest else None,
+        steepest_day=dict(day=steepest.isoformat(), climb=round(this[steepest]["climb"])) if steepest and this[steepest]["climb"] else None,
+        streak=best, current_streak=current,
+        months=[round(m) for m in months], weeks={k: round(v) for k, v in sorted(weeks.items())},
+        weekdays=[round(v) for v in weekdays],
+        best_month=max(range(12), key=lambda i: months[i])+1 if total else None,
+        sources={k: round(v) for k, v in sources.items()},
+        modes={k: round(v) for k, v in sorted(modes.items(), key=lambda x: -x[1])}, visits=visits,
+        # Kept for older clients of /stats.
+        days=legacy, wrapped=dict(active_days=len(this), longest_day=longest.isoformat() if longest else None))
+
+
+async def compute(db, year, tz, today=None):
+    await db.execute("SET LOCAL statement_timeout='30s'")
+    rows = await (await db.execute(DAYS, {"y": year, "tz": tz})).fetchall()
+    events = await (await db.execute(EVENTS, {"y": year, "tz": tz})).fetchall()
+    return summarize(rows, year, events, today)
+
+
+def stats_routes(connect, account):
     router = APIRouter(prefix="/api/v1")
 
     @router.get("/stats/{year}")
-    async def stats(request: Request,year:int):
-        if not 1001<=year<=9998:
+    async def stats(request: Request, year: int, tz: str = "UTC"):
+        if not 1971 <= year <= 9998:
             raise HTTPException(422)
+        zone(tz)
         async with await connect() as db:
-            await account(request,db)
-            await db.execute("SET LOCAL statement_timeout='15s'")
-            await db.execute("SELECT web1.refresh_daily()")
-            rows = await (await db.execute("""SELECT day,metres,seconds FROM web1.daily
-               WHERE day>=make_date(%s,1,1) AND day<make_date(%s,1,1)
-               ORDER BY day""",(year-1,year+1))).fetchall()
-            result = summarize(rows,year)
-            result["regions"] = await (await db.execute("""SELECT floor(ST_X(position)),floor(ST_Y(position)),count(*)
-               FROM web1.visible WHERE recorded_at>=make_timestamptz(%s,1,1,0,0,0,'UTC')
-               AND recorded_at<make_timestamptz(%s,1,1,0,0,0,'UTC')
-               GROUP BY 1,2 ORDER BY 3 DESC LIMIT 10""",(year,year+1))).fetchall()
+            await account(request, db)
+            result = await compute(db, year, tz, datetime.now(ZoneInfo(tz)).date())
+            result["zone"] = tz
+            result["regions"] = await (await db.execute(REGIONS, {"y": year, "tz": tz})).fetchall()
         return result
 
     return router

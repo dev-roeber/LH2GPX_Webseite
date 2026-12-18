@@ -127,7 +127,7 @@ def test_import(client, monkeypatch):
                           password=Path(os.environ["WEB1_PASSWORD"]).read_text().strip()) as db:
         db.execute("SELECT set_config('web1.user_id',%s,true)",(str(claim[0]),))
         db.execute("""INSERT INTO web1.points
-            SELECT user_id,track_id,segment_no,100,recorded_at+interval '60 seconds',
+            SELECT user_id,track_id,segment_no,1,recorded_at+interval '60 seconds',
             ST_Point(2.01,1,4326),NULL FROM web1.points""")
     assert client.post(path,json={}).json()["days"]["2020-01-01"]["metres"] > 1000
     from app.media import process as export_one
@@ -138,7 +138,7 @@ def test_import(client, monkeypatch):
     assert b"<trkpt" in client.get("/api/v1/exports/"+job_id).content
     stats = client.get("/api/v1/stats/2020").json()
     assert stats["wrapped"]["active_days"]==1
-    assert stats["months"]["2020-01"]["metres"]>1000
+    assert stats["months"][0]>1000 and stats["days"]["2020-01"]["metres"]>1000
     assert stats["regions"][0][2]==2
     client.post("/api/v1/privacy",json={**circle,"lon":2.005})
     assert client.post(path,json={}).json()["days"] == {}

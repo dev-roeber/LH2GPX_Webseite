@@ -10,7 +10,6 @@ import json
 import math
 import re
 import time
-from datetime import date, timedelta
 from secrets import token_urlsafe
 from typing import Literal
 from uuid import UUID
@@ -19,7 +18,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from .accounts import peer
-from .stats import summarize
+from .stats import compute, zone
 
 TRIM = 300
 MAX_POINTS = 4000
@@ -32,6 +31,7 @@ class Create(BaseModel):
     year: int | None = Field(default=None, ge=1001, le=9998)
     days: Literal[1, 7, 30, 365] = 30
     title: str = Field(default="", max_length=80)
+    tz: str = Field(default="UTC", max_length=64)
 
 
 def metres(a, b):
@@ -84,25 +84,12 @@ def snapshot(groups):
     return dict(day=day, segments=out, metres=round(distance), seconds=round(seconds), climb=round(climb))
 
 
-def review(rows, year):
-    data = summarize(rows, year)
-    days = {k: v for k, v in data["days"].items() if k.startswith(f"{year}-")}
-    if not days:
+def review(data):
+    """Numbers only for the public yearly review, from the statistics engine."""
+    if not data["active_days"]:
         return None
-    longest = data["wrapped"]["longest_day"]
-    ordered = sorted(days)
-    streak = best = 0
-    previous = None
-    for key in ordered:
-        current = date.fromisoformat(key)
-        streak = streak+1 if previous and current-previous == timedelta(days=1) else 1
-        best = max(best, streak)
-        previous = current
-    months = [round(data["months"].get(f"{year}-{m:02d}", {}).get("metres", 0)) for m in range(1, 13)]
-    return dict(year=year, metres=round(sum(v["metres"] for v in days.values())),
-                seconds=round(sum(v["seconds"] for v in days.values())), active_days=len(days),
-                longest_day=dict(day=longest, metres=round(days[longest]["metres"])) if longest else None,
-                streak=best, months=months)
+    return {k: data[k] for k in ("year", "metres", "seconds", "climb", "active_days", "longest_day",
+                                  "steepest_day", "streak", "months", "best_month", "modes")}
 
 
 def routes(connect, account, guard, key):
@@ -147,11 +134,8 @@ def routes(connect, account, guard, key):
                     groups[-1].append([y, x, float(t), h])
                 payload = snapshot(groups)
             else:
-                await db.execute("SELECT web1.refresh_daily()")
-                rows = await (await db.execute("""SELECT day,metres,seconds FROM web1.daily
-                   WHERE day>=make_date(%s,1,1) AND day<make_date(%s,1,1) ORDER BY day""",
-                   (body.year-1, body.year+1))).fetchall()
-                payload = review(rows, body.year)
+                zone(body.tz)
+                payload = review(await compute(db, body.year, body.tz))
             if not payload:
                 raise HTTPException(404)
             token = token_urlsafe(24)
