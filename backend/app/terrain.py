@@ -2,13 +2,16 @@ import asyncio
 import math
 import time
 from collections import OrderedDict
+from datetime import date, datetime, timedelta, timezone
 from io import BytesIO
 from uuid import UUID
 
 import httpx
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from PIL import Image
 from pydantic import BaseModel, Field, StrictBool
+
+from .accounts import peer
 
 
 class Weather(BaseModel):
@@ -105,6 +108,61 @@ def terrain_routes(connect, account, guard):
         if len(cache)>12:
             cache.popitem(last=False)
         return result
+
+    hourly_cache = OrderedDict()
+    HOURLY = ("temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,wind_speed_10m,"
+              "wind_direction_10m,cloud_cover,weather_code")
+
+    @router.get("/weather/day")
+    async def weather_day(request: Request, lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-180, le=180),
+                          day: date = Query()):
+        """Hourly model values for one UTC day, fetched by the server so Open-Meteo never sees the visitor.
+        Coordinates are rounded to 0.01° (about 1 km); answers are shared and cached."""
+        if request.headers.get("x-web1") != "1":
+            raise HTTPException(403)
+        today = datetime.now(timezone.utc).date()
+        if day > today+timedelta(days=14) or day < date(1940, 1, 1):
+            raise HTTPException(422)
+        key = (round(lat, 2), round(lon, 2), day)
+        cached = hourly_cache.get(key)
+        if cached and cached[0] > time.monotonic():
+            hourly_cache.move_to_end(key)
+            return cached[1]
+        limit(request)
+        archive = day < today-timedelta(days=6)
+        url = ("https://archive-api.open-meteo.com/v1/archive" if archive else "https://api.open-meteo.com/v1/forecast")
+        params = dict(latitude=key[0], longitude=key[1], start_date=day.isoformat(), end_date=day.isoformat(),
+                      timezone="GMT", hourly=HOURLY)
+        try:
+            async with httpx.AsyncClient(timeout=12, trust_env=False) as client:
+                response = await client.get(url, params=params)
+                response.raise_for_status()
+                hourly = response.json()["hourly"]
+        except (httpx.HTTPError, ValueError, KeyError):
+            raise HTTPException(502) from None
+        # Past days do not change any more; recent and future ones are refreshed hourly.
+        hourly_cache[key] = (time.monotonic()+(30*86400 if archive else 3600), hourly)
+        if len(hourly_cache) > 5000:
+            hourly_cache.popitem(last=False)
+        return hourly
+
+    calls = {}
+
+    def limit(request):
+        # Upstream calls per client IP (cache hits are free): 60 a minute.
+        now = time.monotonic()
+        source = peer(request)
+        if len(calls) >= 4096 and source not in calls:
+            for k in [k for k, v in calls.items() if v[1] <= now]:
+                del calls[k]
+            if len(calls) >= 4096:
+                raise HTTPException(429)
+        count, expiry = calls.get(source, (0, 0))
+        if now >= expiry:
+            count, expiry = 0, now+60
+        if count >= 60:
+            raise HTTPException(429)
+        calls[source] = (count+1, expiry)
 
     @router.post("/weather")
     async def weather(request:Request, query:Weather):

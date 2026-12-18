@@ -33,7 +33,7 @@ async function drawMap(fit=true){
  mapBase();side()
  const budget=device().budget,per=Math.max(2,Math.floor(budget/Math.max(1,active.length)))
  let tick=performance.now(),flushed=tick
- const feats=[],singles=[],flush=()=>{setData('tracks',feats.slice());setData('pts',singles.slice())}
+ const feats=[],singles=[],flush=()=>{setData('tracks',feats.slice());setData('pts',singles.slice());const d=feats.some(f=>f.properties.dash);if(d!==window.lhDash){window.lhDash=d;window.lhLegend?.()}}
  for(const r of active){
   const full=r===selected&&!$('#player').hidden?replay:heat||r.packed&&!r.preview?await loadRoute(r):r
   if(epoch!==revisionMap)return
