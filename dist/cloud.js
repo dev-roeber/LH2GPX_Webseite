@@ -26,7 +26,7 @@ const Cloud=(()=>{
   return Object.assign(Engine.metrics(r),{m:r.m,id:'cloud:'+id+':e'+seq,cloud:{track:id,event:seq}})
  }
  async function fetchAll(first){
-  const years=await get('records',30000)
+  const years=await get('records?tz='+encodeURIComponent(zone),30000)
   state='account'
   const out=[]
   for(const [i,[year]] of years.entries()){
@@ -45,7 +45,10 @@ const Cloud=(()=>{
   pending??=new Promise((ok,no)=>{
    let sent=false
    fetchAll(part=>{sent=true;ok(part)}).then(all=>{loaded=all;if(sent)Cloud.onupdate?.();else ok(all)})
-    .catch(e=>{pending=null;if(sent)return;if(e.guest)ok([]);else no(e)})
+    .catch(e=>{pending=null
+     // Neuestes Jahr wird schon angezeigt: fehlende ältere Jahre nicht still verschlucken.
+     if(sent){if(typeof say==='function')say('Ältere Jahre konnten nicht geladen werden. '+e.message+' Bitte Seite neu laden.');return}
+     if(e.guest)ok([]);else no(e)})
   })
   return pending
  }

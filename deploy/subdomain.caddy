@@ -8,6 +8,7 @@ https://lh2gpx.devroeber.de {
     root * /var/www/lh2gpx/current
     encode zstd gzip
     header {
+        Strict-Transport-Security "max-age=31536000"
         X-Content-Type-Options nosniff
         Referrer-Policy strict-origin-when-cross-origin
         Permissions-Policy "geolocation=(self), microphone=(), camera=()"

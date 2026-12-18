@@ -1,5 +1,9 @@
 # Änderungen
 
+## Phase 0 Stabilität · 18.12.2026 (PR 49)
+
+Desktop-Karte blieb leer (`mapBase is not defined`, App startete vor `mapx.js`), jetzt Start nach `DOMContentLoaded` plus Smoke-Test im CI. Rate-Limits pro echter Client-IP statt einer gemeinsamen Proxy-Adresse, Freigabe-Limiter räumt auf, Tracker-Ingest pro Gerät begrenzt, gebündelt und ohne doppelte Punkte. Datenbank-Verbindungspool (`psycopg-pool`). Jahresgrenzen in lokaler Zeitzone, Jahresliste ohne Privatzonen-Punkte, `/tracks` mit Paging. Ladefehler älterer Jahre werden angezeigt. HSTS in Caddy. Teilen-Knopf in Karte und Tage, Importieren auf schmalen Handys nur als Symbol. Toter Code entfernt, Cache webkonto-9. Plan und Stand: [ROADMAP.md](ROADMAP.md).
+
 ## Nur noch Webkonto · 18.12.2026 (PRs 38–47, live ab 85900f6)
 
 Die App liest Karte, Zeitachse, Tage und Statistik nur noch aus dem Webkonto; Gäste sehen Demodaten. Importe gehen direkt auf den Server: fortsetzbarer Upload, automatisches Speichern nach der Prüfung, Live-Fortschritt für Hochladen, Prüfen und Speichern mit Prozent, Rate und Restzeit (Migration 016). Kontoweite Duplikaterkennung, Tracker-Pakete mit < 10 min Abstand werden zu einer Strecke verbunden, GPS-Aufnahme im Browser speichert ins Webkonto. Exakte Server-Statistik mit Tagesgrenze in der eigenen Zeitzone, Speicher nach Quelle, Dateinamen im Importverlauf (Migration 015). Serverseitige Vereinfachung korrigiert, Privatzonen trennen Strecken, neuestes Jahr lädt zuerst. Demo-Tour (`demo.html`) und widerrufbare Teil-Links (`share.html`, `freigaben.html`, Migration 014). Zeitachse minimierbar, Legende einklappbar. Caddy gibt die Webkonto-Lese-API frei.

@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 import hmac
 import json
@@ -7,6 +8,7 @@ from pathlib import Path
 from secrets import token_urlsafe
 
 import psycopg
+from psycopg_pool import AsyncConnectionPool
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, StrictBool
 
@@ -21,6 +23,13 @@ GUEST = "__Host-guest"
 
 def digest(value):
     return hashlib.sha256(value.encode()).digest()
+
+
+def peer(req):
+    """Client IP. The API port is published on 127.0.0.1 only, so every request comes
+    through Caddy, which replaces X-Forwarded-For with the real client address."""
+    forwarded = req.headers.get("x-forwarded-for", "").split(",")[-1].strip()
+    return forwarded or req.client.host
 
 
 def cookie(response, name, value, ttl):
@@ -51,8 +60,8 @@ def routes(app):
         # Authenticated writes are limited by verified user ID below.
         if req.url.path.startswith(("/api/v1/uploads", "/api/v1/imports/", "/api/v1/account")):
             return
-        # Direct peer only. Behind a proxy the bucket is deliberately shared.
-        source = hmac.digest(key, req.client.host.encode(), "sha256")
+        # One bucket per client IP (from Caddy), not one for all users behind the proxy.
+        source = hmac.digest(key, peer(req).encode(), "sha256")
         now = time.time()
         count, expiry = attempts.get(source, (0, 0))
         if now >= expiry:
@@ -62,13 +71,25 @@ def routes(app):
         attempts[source] = (count+1, expiry)
         return source
 
+    pools = app.state.pools = {}
+
     async def connect():
+        """Pooled connection, used as `async with await connect() as db`. Like a plain
+        connection it commits on success and rolls back on error; all settings the
+        routes make are transaction-local (SET LOCAL, set_config(..., true))."""
         if not os.getenv("WEB1_HOST"):
             raise HTTPException(503)
-        return await psycopg.AsyncConnection.connect(
-            host=os.environ["WEB1_HOST"], dbname="web1", user="web1_api",
-            password=Path(os.environ["WEB1_PASSWORD"]).read_text().strip(),
-            connect_timeout=3, options="-c statement_timeout=3000")
+        loop = asyncio.get_running_loop()
+        pool = pools.get(loop)
+        if pool is None:
+            pool = AsyncConnectionPool(kwargs=dict(
+                host=os.environ["WEB1_HOST"], dbname="web1", user="web1_api",
+                password=Path(os.environ["WEB1_PASSWORD"]).read_text().strip(),
+                connect_timeout=3, options="-c statement_timeout=3000"),
+                min_size=1, max_size=12, timeout=5, open=False, name="web1")
+            pools[loop] = pool
+        await pool.open()  # idempotent and locked: safe for concurrent first requests
+        return pool.connection()
 
     async def account(req, db):
         session = digest(req.cookies.get(SESSION, ""))

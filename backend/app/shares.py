@@ -18,6 +18,7 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from .accounts import peer
 from .stats import summarize
 
 TRIM = 300
@@ -46,13 +47,13 @@ def trim(groups, cut=TRIM):
     if len(flat) < 2:
         return []
     along, total = [0.0], 0.0
-    for (g, a), (h, b) in zip(flat, flat[1:]):
+    for (g, a), (h, b) in zip(flat, flat[1:], strict=False):
         total += metres(a, b) if g == h else 0
         along.append(total)
     if total <= 2*cut:
         return []
     out = {}
-    for (g, p), d in zip(flat, along):
+    for (g, p), d in zip(flat, along, strict=True):
         if cut <= d <= total-cut:
             out.setdefault(g, []).append(p)
     return [seg for _, seg in sorted(out.items()) if len(seg) > 1]
@@ -70,7 +71,7 @@ def snapshot(groups):
     distance = climb = 0.0
     out = []
     for seg in groups:
-        for a, b in zip(seg, seg[1:]):
+        for a, b in zip(seg, seg[1:], strict=False):
             distance += metres(a, b)
             if a[3] is not None and b[3] is not None and b[3] > a[3]:
                 climb += b[3]-a[3]
@@ -109,8 +110,12 @@ def routes(connect, account, guard, key):
     seen = {}
 
     def throttle(request):
-        source = hmac.digest(key, request.client.host.encode(), "sha256")
+        source = hmac.digest(key, peer(request).encode(), "sha256")
         now = time.time()
+        if len(seen) >= 4096:
+            # Forget expired windows so new visitors are not locked out until restart.
+            for k in [k for k, v in seen.items() if v[1] <= now]:
+                del seen[k]
         count, expiry = seen.get(source, (0, 0))
         if now >= expiry:
             count, expiry = 0, now+60

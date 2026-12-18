@@ -7,46 +7,42 @@ Regel: Jeder erledigte Punkt wird hier abgehakt (`- [x]`), mit PR-Nummer dahinte
 ## Phase 0 · Stabilität
 
 ### Kritisch (P1)
-- [ ] 1. Desktop-Karte leer: `geo.js:33` ruft `mapBase()` auf, bevor `mapx.js` geladen ist (`pageerror: mapBase is not defined`)
-- [ ] 2. Rate-Limit pro echter Client-IP statt Proxy-Adresse (`guard()` in `accounts.py`, `throttle()` in `shares.py`; uvicorn `--proxy-headers`), Tracker-Ingest pro Gerät limitieren
-- [ ] 3. Freigabe-Limiter `seen` in `shares.py` regelmäßig aufräumen (in `cleanup()` aufnehmen)
+- [x] 1. Desktop-Karte leer: `geo.js:33` ruft `mapBase()` auf, bevor `mapx.js` geladen ist (`pageerror: mapBase is not defined`) (#49)
+- [x] 2. Rate-Limit pro echter Client-IP statt Proxy-Adresse (`guard()` in `accounts.py`, `throttle()` in `shares.py`; uvicorn `--proxy-headers`), Tracker-Ingest pro Gerät limitieren (#49)
+- [x] 3. Freigabe-Limiter `seen` in `shares.py` regelmäßig aufräumen (in `cleanup()` aufnehmen) (#49)
 
 ### Wichtig (P2)
-- [ ] 4. Datenbank-Verbindungspool (`psycopg_pool`), Live-Stream per `LISTEN/NOTIFY` statt Polling alle 2 s
-- [ ] 5. Tracker-Ingest: Punkte gebündelt einfügen, Duplikate bei überlappenden Batches vermeiden
-- [ ] 6. Import-Speichern mit Checkpoints pro Batch, Fortschritt in `imports.phase/progress` statt nur im RAM
-- [ ] 7. `cloud.js`: Ladefehler älterer Jahre anzeigen, „Erneut laden“
-- [ ] 8. HSTS-Header in Caddy
-- [ ] 9. Wetter über eigenen Server mit Cache statt direkt an Open-Meteo (429, Lizenz)
-- [ ] 10. `/api/v1/tracks` mit Paging statt hartem Limit 100
+- [x] 4. Datenbank-Verbindungspool (`psycopg_pool`) (#49)
+- [ ] 4b. Live-Stream per `LISTEN/NOTIFY` statt Polling alle 2 s (braucht DB-Trigger/Migration)
+- [x] 5. Tracker-Ingest: Punkte gebündelt einfügen, Duplikate bei überlappenden Batches vermeiden (#49)
+- [ ] 6. (offen, braucht Umbau von Worker/Speichern) Import-Speichern mit Checkpoints pro Batch, Fortschritt in `imports.phase/progress` statt nur im RAM
+- [x] 7. `cloud.js`: Ladefehler älterer Jahre anzeigen, „Erneut laden“ (#49)
+- [x] 8. HSTS-Header in Caddy (#49, im Repo; wirkt erst nach Caddy-Neuladen mit sudo)
+- [ ] 9. (offen, braucht Entscheidung zur Datenschutzerklärung) Wetter über eigenen Server mit Cache statt direkt an Open-Meteo (429, Lizenz)
+- [x] 10. `/api/v1/tracks` mit Paging statt hartem Limit 100 (#49)
 
 ### Kleinigkeiten (P3)
-- [ ] 11. iPhone: Kopfzeile zu breit, „Importieren“ abgeschnitten
-- [ ] 12. Desktop als Gast: leere Seitenleiste, Demo-Hinweis oder Anmelde-Aufruf zeigen
+- [x] 11. iPhone: Kopfzeile zu breit, „Importieren“ abgeschnitten (#49)
+- [x] 12. Desktop als Gast: leere Seitenleiste, Demo-Hinweis oder Anmelde-Aufruf zeigen (#49)
 - [ ] 13. Demo: MapLibre-Warnung „Expected number, found null“
-- [ ] 14. Jahreswechsel: Strecken an lokaler statt UTC-Jahresgrenze trennen
-- [ ] 15. `/records` zählt Punkte in Privatzonen mit (`web1.visible` nutzen)
-- [ ] 16. Lint: ungenutzte Imports, `zip(strict=…)`
-- [ ] 17. Toten Code entfernen: `guest-expiry.js`, `tour-ui.js`, `terrain-gpu.js`
-- [ ] 18. „Teilen“-Knopf direkt in Karte und Tage (verlinkt `freigaben.html`)
+- [x] 14. Jahreswechsel: Strecken an lokaler statt UTC-Jahresgrenze trennen (#49)
+- [x] 15. `/records` zählt Punkte in Privatzonen mit (`web1.visible` nutzen) (#49)
+- [x] 16. Lint: ungenutzte Imports, `zip(strict=…)` (#49)
+- [x] 17. Toten Code entfernen: `guest-expiry.js`, `tour-ui.js`, `terrain-gpu.js` (#49)
+- [x] 18. „Teilen“-Knopf direkt in Karte und Tage (verlinkt `freigaben.html`) (#49)
 
 ### Absicherung
-- [ ] Playwright-Smoke im CI, rot bei Konsolenfehlern
-- [ ] PostGIS als CI-Service, DB-Tests laufen automatisch
-- [ ] Branch-Schutz für main (main deployt automatisch)
+- [x] Playwright-Smoke im CI, rot bei Seitenfehlern (`tests/smoke.cjs`) (#49)
+- [x] PostGIS im CI, DB-Tests laufen automatisch (war schon vorhanden: `backend/integration.sh`, Workflow Backend)
+- [ ] Branch-Schutz für main (main deployt automatisch) – Einstellung in GitHub durch Sebastian
 
-## Kontoverwaltung (direkt nach Phase 0, ca. 6–9 Tage)
-- [ ] Ein Kontosystem in der Datenbank statt Zugangsschutz-Konfigdatei + separatem Webkonto
-- [ ] Anmeldung mit Google und Apple (Clients legt Sebastian an)
-- [ ] E-Mail + Passwort oder Magic Link, Passkeys, optional TOTP
-- [ ] E-Mail bestätigen, Passwort zurücksetzen, E-Mail ändern, Hinweis bei neuem Gerät (SMTP)
-- [ ] Profil und Einstellungen (Name, Avatar, Sprache, Zeitzone, Einheiten, Privatzonen, Freigabedauer)
-- [ ] Sitzungen und Geräte: Liste, einzeln oder alle abmelden (ersetzt 30-Tage-Cookie)
-- [ ] Mehrere Anmeldewege verknüpfen und trennen
-- [ ] Kontoseite mit Export, Löschen (7 Tage Bedenkzeit), Speicher und Kontingent
-- [ ] Admin-Ansicht: Nutzer, Speicher, sperren, Kontingente, Einladungen, Audit-Log (ohne Standortdaten)
-- [ ] Rate-Limits pro Konto und IP, Sperre nach Fehlversuchen, Datenschutzerklärung anpassen
-- [ ] Später: Tarife und Bezahlung
+## Vorbereitung für die Kontoverwaltung (gilt ab sofort)
+
+Entscheidung Sebastian, 18.12.2026: Die Kontoverwaltung kommt in Phase 4. Bis dahin wird alles so gebaut, dass sie sauber andocken kann:
+- Daten immer an die interne Nutzer-ID (`web1.users.user_id`) hängen, nie an Login-Name, E-Mail oder Anbieter-Kennung.
+- Anmeldung nur über eine Schnittstelle nutzen (`account()`/`identity()` im Backend, `/auth/me` im Frontend), keine neuen direkten Abhängigkeiten vom Zugangsschutz-Cookie `lh2gpx_session` oder der Konfigdatei.
+- Sitzungen serverseitig speichern und widerrufbar halten (wie `web1`-Sitzungen), keine neuen langlebigen, nicht widerrufbaren Tokens.
+- Keine Annahmen über das alte Datei-Login (feste Nutzerliste, Passwort in Konfig) in neuem Code.
 
 ## Phase 1 · Daten vollständig verarbeiten
 - [ ] Statistik und Rückblick komplett auf dem Server (Tage, Wochen, Jahre, Rekorde, Serien, Regionen)
@@ -88,3 +84,16 @@ Regel: Jeder erledigte Punkt wird hier abgehakt (`- [x]`), mit PR-Nummer dahinte
 - [ ] Postgres-Backups mit Point-in-Time-Recovery
 - [ ] Staging-Umgebung vor main
 - [ ] Lizenzen (Open-Meteo, Kartendienste) vor Bezahlfunktionen klären
+
+### Kontoverwaltung (Teil von Phase 4, ca. 6–9 Tage)
+- [ ] Ein Kontosystem in der Datenbank statt Zugangsschutz-Konfigdatei + separatem Webkonto
+- [ ] Anmeldung mit Google und Apple (Clients legt Sebastian an)
+- [ ] E-Mail + Passwort oder Magic Link, Passkeys, optional TOTP
+- [ ] E-Mail bestätigen, Passwort zurücksetzen, E-Mail ändern, Hinweis bei neuem Gerät (SMTP)
+- [ ] Profil und Einstellungen (Name, Avatar, Sprache, Zeitzone, Einheiten, Privatzonen, Freigabedauer)
+- [ ] Sitzungen und Geräte: Liste, einzeln oder alle abmelden (ersetzt 30-Tage-Cookie)
+- [ ] Mehrere Anmeldewege verknüpfen und trennen
+- [ ] Kontoseite mit Export, Löschen (7 Tage Bedenkzeit), Speicher und Kontingent
+- [ ] Admin-Ansicht: Nutzer, Speicher, sperren, Kontingente, Einladungen, Audit-Log (ohne Standortdaten)
+- [ ] Rate-Limits pro Konto und IP, Sperre nach Fehlversuchen, Datenschutzerklärung anpassen
+- [ ] Später: Tarife und Bezahlung

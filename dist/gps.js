@@ -134,4 +134,5 @@ async function finishGPS(discard){
   if(routes.length)say('GPS-Aufnahme im Webkonto gespeichert.')
  }finally{gpsBusy=false}
 }
-init()
+// Erst starten, wenn alle defer-Skripte (auch mapx.js) geladen sind.
+if(document.readyState==="complete")init();else addEventListener("DOMContentLoaded",init,{once:true})

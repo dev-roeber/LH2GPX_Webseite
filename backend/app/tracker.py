@@ -1,7 +1,6 @@
 from datetime import timedelta
 import asyncio
 import base64
-import hashlib
 import io
 import json
 import secrets
@@ -14,6 +13,7 @@ from pydantic import AwareDatetime,BaseModel,Field,StrictBool
 
 from .accounts import SESSION,digest
 from .elevation import sample
+from .ownership import AccountLimits
 
 
 class Claim(BaseModel):
@@ -35,6 +35,7 @@ class Batch(BaseModel):
 
 
 def routes(connect,account,guard):
+    per_device = AccountLimits()
     router = APIRouter(prefix="/api/v1")
 
     @router.post("/devices/pairings")
@@ -109,6 +110,7 @@ def routes(connect,account,guard):
         if not auth.startswith("Bearer ") or not data.consent:
             raise HTTPException(403)
         token = digest(auth[7:])
+        per_device.take(token,"ingest",60)
         async with await connect() as db:
             uid = (await (await db.execute("SELECT web1.receiver(%s)",(token,))).fetchone())[0]
             if not uid:
@@ -118,25 +120,32 @@ def routes(connect,account,guard):
             old = await (await db.execute("SELECT track_id FROM web1.receipts WHERE device=%s AND batch=%s",(token,data.batch))).fetchone()
             if old:
                 return {"track":old[0],"duplicate":True}
-            if not (await (await db.execute("SELECT web1.reserve(%s)",(256*len(data.points),))).fetchone())[0]:
-                raise HTTPException(413)
             points = sorted(data.points,key=lambda p:p.time)
+            # Skip fixes that are already stored (resent or overlapping batches).
+            stored = {(t,round(y,7),round(x,7)) for t,y,x in await (await db.execute("""SELECT recorded_at,ST_Y(position),ST_X(position)
+                FROM web1.points WHERE user_id=%s AND recorded_at BETWEEN %s AND %s""",
+                (uid,points[0].time,points[-1].time))).fetchall()}
+            points = [p for p in points if (p.time,round(p.lat,7),round(p.lon,7)) not in stored]
             # Continue the device's latest track when this batch follows within 10 minutes;
             # late or far-apart batches start a new track.
             last = await (await db.execute("""SELECT r.track_id,max(p.seq),max(p.recorded_at) FROM web1.receipts r
                 JOIN web1.points p ON p.user_id=r.user_id AND p.track_id=r.track_id AND p.segment_no=0
                 WHERE r.device=%s GROUP BY r.track_id ORDER BY 3 DESC LIMIT 1""",(token,))).fetchone()
+            if not points:
+                return {"track":last[0] if last else None,"duplicate":True}
+            if not (await (await db.execute("SELECT web1.reserve(%s)",(256*len(points),))).fetchone())[0]:
+                raise HTTPException(413)
             if points and last and last[2]<=points[0].time<=last[2]+timedelta(minutes=10):
                 track,start = last[0],last[1]+1
             else:
                 track,start = uuid4(),0
                 await db.execute("INSERT INTO web1.tracks VALUES(%s,%s)",(uid,track))
                 await db.execute("INSERT INTO web1.segments VALUES(%s,%s,0)",(uid,track))
-            for i,p in enumerate(points,start):
-                height,source = await asyncio.to_thread(sample,p.lat,p.lon,p.altitude)
-                await db.execute("""INSERT INTO web1.points VALUES(%s,%s,0,%s,%s,ST_Point(%s,%s,4326),%s,%s,%s)""",
-                                 (uid,track,i,p.time,p.lon,p.lat,p.altitude,height,source))
-            await db.execute("INSERT INTO web1.receipts VALUES(%s,%s,%s,%s,%s)",(uid,track,token,data.batch,len(data.points)))
+            heights = await asyncio.to_thread(lambda:[sample(p.lat,p.lon,p.altitude) for p in points])
+            async with db.cursor() as cur:
+                await cur.executemany("""INSERT INTO web1.points VALUES(%s,%s,0,%s,%s,ST_Point(%s,%s,4326),%s,%s,%s)""",
+                    [(uid,track,i,p.time,p.lon,p.lat,p.altitude,h,src) for i,(p,(h,src)) in enumerate(zip(points,heights,strict=True),start)])
+            await db.execute("INSERT INTO web1.receipts VALUES(%s,%s,%s,%s,%s)",(uid,track,token,data.batch,len(points)))
         return {"track":track,"duplicate":False}
 
     @router.get("/live/stream")

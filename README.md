@@ -103,7 +103,7 @@ Abnahme und Grenzen:
 - Der Speicherfortschritt wird im Speicher des API-Prozesses gehalten. Läuft die API einmal mit mehreren Workern, muss er in die Datenbank.
 - `/stats` und `/map/tiles` der API sind in Caddy nicht freigegeben. Caddy-Änderungen brauchen ein sudo-Skript des Betreibers.
 - Google- und Apple-Login sind nicht eingerichtet (OAuth-Clients fehlen), kein Zahlungsanbieter angebunden.
-- Der Globus ist optisch noch nicht an die 3D-Dioramen angeglichen. `dist/guest-expiry.js`, `dist/tour-ui.js` und `dist/terrain-gpu.js` werden nicht geladen.
+- Der Globus ist optisch noch nicht an die 3D-Dioramen angeglichen.
 - GPS im Browser zeichnet nur im sichtbaren Tab auf.
 - KI-Funktionen sind bewusst zurückgestellt.
 - Das Repository hat keine Lizenzdatei. `main` hat keinen Branch-Schutz: jeder Push mit grüner CI geht automatisch live (Deploy-Timer alle 10 Minuten).
