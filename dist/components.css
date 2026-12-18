@@ -53,3 +53,4 @@
 .ui-skip:focus{transform:none}
 @media(prefers-reduced-motion:reduce){.ui-skeleton{animation:none}.ui-sheet[open],.ui-toast{animation:none}}
 @media(forced-colors:active){.ui-btn,.ui-card,.ui-toast,.ui-empty,.ui-error{border:1px solid CanvasText}}
+main[tabindex="-1"]:focus{outline:none}
