@@ -23,6 +23,8 @@ async function serverStats(y){
  const rows=[['Aktuelle Serie',s.current_streak+' Tage','Längste: '+s.streak+' Tage'],['Bester Bergtag',s.steepest_day?num(s.steepest_day.climb,0)+' m ↑':'–',s.steepest_day?date(s.steepest_day.day):''],
   ['Stärkste Woche',dist(bestWeek),weeks.length+' aktive Wochen'],['Aktivitäten',modes,s.visits+' Aufenthalte']]
  $('#statistik').insertAdjacentHTML('beforeend','<section id="serverStats" class="card"><h3>Auswertung im Webkonto</h3><div class="grid">'+rows.map(([a,b,c])=>'<div><small>'+esc(a)+'</small><b>'+esc(b)+'</b><small>'+esc(c)+'</small></div>').join('')+'</div></section>')
+ const places=(s.places||[]).filter(p=>p.visits>1||p.hours>=1).slice(0,8)
+ if(places.length)$('#serverStats').insertAdjacentHTML('beforeend','<h3>Lieblingsorte</h3><div class="list">'+places.map(p=>'<div class="line spread"><span>'+esc(p.name||('Ort bei '+num(p.lat,3)+', '+num(p.lon,3)))+'</span><b>'+p.visits+'× · '+num(p.hours,0)+' h</b></div>').join('')+'</div><small>Aufenthalte im Umkreis von etwa 120 m, ohne Privatzonen.</small>')
 }
 function stats(){
  const years=[...new Set(days.map(d=>d.day.slice(0,4)).filter(x=>/^\d{4}$/.test(x)))].sort().reverse()

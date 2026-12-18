@@ -293,6 +293,8 @@ def test_import_events_and_reasons(client, monkeypatch):
     assert track[0] == job and track[2:4] == [0, 2] and track[8] == 3 and track[9] == "google"
     assert 1000 < track[6] < 2000 and len(track[10]) == 3
     assert [e[2] for e in year["events"]] == ["visit", "activity"] and year["events"][1][10] == "WALKING"
+    (place,) = client.get("/api/v1/stats/2021").json()["places"]
+    assert place["visits"] == 1 and place["hours"] == 1.0 and place["first"] == "2021-05-01" and abs(place["lat"]-53.1) < 1e-6
     full = client.get(f"/api/v1/tracks/{job}/points?segment=0&first=0&last=2").json()
     assert len(full) == 3 and full[0][:2] == [53.1, 8.2]
     assert client.get("/api/v1/tracks").json()[0][2] == 3

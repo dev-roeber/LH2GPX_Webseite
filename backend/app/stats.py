@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Request
 
-# Rows: local day, metres, seconds, climb, points, source. Covers the year before for comparisons.
+# Rows: local day, metres, seconds, climb, points, source, track. Covers the year before for comparisons.
 DAYS = """
 WITH p AS (
  SELECT track_id,segment_no,seq,recorded_at,position,coalesce(altitude_m,estimate) alt,
@@ -24,9 +24,9 @@ WITH p AS (
   THEN 0 ELSE 1 END ok FROM d
 )
 SELECT on_day,sum(metres*ok),sum(secs*ok),sum(CASE WHEN ok=1 AND alt>pa THEN alt-pa ELSE 0 END),count(*),
- coalesce(i.source,'tracker')
+ coalesce(i.source,'tracker'),b.track_id
 FROM b LEFT JOIN web1.imports i ON i.id=b.track_id
-GROUP BY on_day,i.source ORDER BY on_day
+GROUP BY on_day,i.source,b.track_id ORDER BY on_day
 """
 
 REGIONS = """
@@ -39,6 +39,20 @@ EVENTS = """
 SELECT (started AT TIME ZONE %(tz)s::text)::date,kind,coalesce(nullif(mode,''),kind),coalesce(metres,0)
 FROM web1.visible_events WHERE started>=make_timestamptz(%(a)s,1,1,0,0,0,%(tz)s::text)
  AND started<make_timestamptz(%(b)s,1,1,0,0,0,%(tz)s::text)
+"""
+
+# Favourite places: visits clustered within about 120 m (DBSCAN in Web Mercator, eps 200 m at ~53° N).
+# Rows: name (most frequent, may be null), lat, lon, visits, hours, first and last local day.
+PLACES = """
+SELECT mode() WITHIN GROUP (ORDER BY nullif(name,'')),ST_Y(ST_Centroid(ST_Collect(position))),
+ ST_X(ST_Centroid(ST_Collect(position))),count(*),
+ round((sum(greatest(extract(epoch FROM coalesce(ended,started)-started),0))/3600)::numeric,1)::float8,
+ min((started AT TIME ZONE %(tz)s::text)::date)::text,max((started AT TIME ZONE %(tz)s::text)::date)::text
+FROM (SELECT name,position,started,ended,
+  ST_ClusterDBSCAN(ST_Transform(position,3857),eps:=200,minpoints:=1) OVER () cluster
+ FROM web1.visible_events WHERE kind='visit' AND started>=make_timestamptz(%(a)s,1,1,0,0,0,%(tz)s::text)
+  AND started<make_timestamptz(%(b)s,1,1,0,0,0,%(tz)s::text)) v
+GROUP BY cluster ORDER BY count(*) DESC,5 DESC LIMIT 12
 """
 
 
@@ -67,12 +81,19 @@ def span(year):
     return {"a": 1971, "b": 9999} if year == 0 else {"a": year, "b": year+1}
 
 
+def mode(metres, seconds):
+    """Means of transport from average moving speed, for tracks without Google activities."""
+    kmh = metres/seconds*3.6
+    return ("WALKING" if kmh < 7 else "CYCLING" if kmh < 25 else
+            "IN_PASSENGER_VEHICLE" if kmh < 200 else "FLYING")
+
+
 def summarize(rows, year, events=(), today=None):
     """rows: (day, metres, seconds[, climb, points, source]). Old 3-column rows still work.
     year 0 means all years: no comparison year, plus metres per year."""
     def within(d):
         return year == 0 or d.year == year
-    days, sources = {}, {}
+    days, sources, guessed = {}, {}, {}
     for row in rows:
         day, m, s = row[0], float(row[1] or 0), float(row[2] or 0)
         climb = float(row[3] or 0) if len(row) > 3 else 0.0
@@ -83,6 +104,8 @@ def summarize(rows, year, events=(), today=None):
         item["points"] += int(row[4]) if len(row) > 4 else 0
         if len(row) > 5 and within(day):
             sources[row[5]] = sources.get(row[5], 0.0)+m
+            if len(row) > 6 and row[5] != "google" and m > 50 and s > 60:
+                guessed[mode(m, s)] = guessed.get(mode(m, s), 0.0)+m
     this = {d: v for d, v in days.items() if within(d) and v["metres"] > 0}
     last = {} if year == 0 else {d: v for d, v in days.items() if d.year == year-1}
     months, weeks, weekdays, legacy, years = [0.0]*12, {}, [0.0]*7, {}, {}
@@ -102,7 +125,7 @@ def summarize(rows, year, events=(), today=None):
     longest = max(this, key=lambda d: this[d]["metres"], default=None)
     steepest = max(this, key=lambda d: this[d]["climb"], default=None)
     best, current = streaks([d for d, v in this.items() if v["metres"] > 0], today)
-    modes, visits = {}, 0
+    modes, visits = dict(guessed), 0
     for row in events:
         if row[1] == "visit":
             visits += 1
@@ -152,4 +175,7 @@ async def report(db, year, tz):
     result = await compute(db, year, tz, datetime.now(ZoneInfo(tz)).date())
     result["zone"] = tz
     result["regions"] = await (await db.execute(REGIONS, {**span(year), "tz": tz})).fetchall()
+    keys = ("name", "lat", "lon", "visits", "hours", "first", "last")
+    result["places"] = [dict(zip(keys, row, strict=True))
+                        for row in await (await db.execute(PLACES, {**span(year), "tz": tz})).fetchall()]
     return result

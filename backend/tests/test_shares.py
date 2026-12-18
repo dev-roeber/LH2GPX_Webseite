@@ -51,3 +51,12 @@ def test_engine_local_days_weeks_streaks():
     assert data["modes"] == {"WALKING": 1200} and data["visits"] == 1
     assert data["steepest_day"] == {"day": "2026-01-02", "climb": 30} and data["best_month"] == 1
     assert summarize(rows, 2026, today=date(2026, 2, 1))["current_streak"] == 0
+
+
+def test_guessed_modes():
+    from datetime import date
+    from app.stats import summarize
+    rows = [(date(2026, 3, 1), 3000, 2400, 0, 10, "gpx", "a"),     # 4.5 km/h
+            (date(2026, 3, 1), 20000, 3600, 0, 10, "tracker", "b"),  # 20 km/h
+            (date(2026, 3, 2), 9000, 600, 0, 10, "google", "c")]     # Google has own activities
+    assert summarize(rows, 2026)["modes"] == {"CYCLING": 20000, "WALKING": 3000}

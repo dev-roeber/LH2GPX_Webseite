@@ -7,7 +7,7 @@ const api={
  'auth/me':{plan:'free',devices:[],device_limit:3,quota:2**30,used:0},
  'records':[[2021,4,2],[2020,0,1]],
  'stats/0000':{current_streak:0,streak:2,steepest_day:null,weeks:{},modes:{},visits:3},
- 'stats/2021':{current_streak:1,streak:1,steepest_day:{day:'2021-05-01',climb:3},weeks:{'2021-W17':1200},modes:{WALKING:1300},visits:1},
+ 'stats/2021':{current_streak:1,streak:1,steepest_day:{day:'2021-05-01',climb:3},weeks:{'2021-W17':1200},modes:{WALKING:1300},visits:1,places:[{name:'Café',lat:53.1,lon:8.2,visits:3,hours:2.5,first:'2021-05-01',last:'2021-05-09'}]},
  'photos':[{id:'p1',name:'Bild.jpg',day:'2021-05-01',track:'a1',dist:5}],
  'records/2020':{tracks:[],events:[['b2',0,'visit',Date.UTC(2020,1,1),Date.UTC(2020,1,1,1),52,8,null,null,'Alt','',null,'gpx']]},
  'records/2021':{tracks:[['a1',0,0,3,t0,t0+180000,1200,3,4,'google',pts]],
@@ -33,6 +33,7 @@ const server=createServer(async(req,res)=>{
   await page.locator('#side .tag',{hasText:'Webkonto'}).waitFor()
   await page.locator('nav a[href="#statistik"]').click()
   await page.locator('#serverStats',{hasText:'Bester Bergtag'}).waitFor()
+  await page.locator('#serverStats',{hasText:'Café'}).waitFor()
   await page.selectOption('#year','Alle Daten')
   await page.waitForFunction(()=>[...document.querySelectorAll('#statistik h2')].some(h=>h.textContent==='Jahre'))
   await page.locator('#serverStats',{hasText:'Längste: 2 Tage'}).waitFor()
