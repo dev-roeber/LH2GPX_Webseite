@@ -23,7 +23,10 @@ build(){
   base=$(sed -n 's/^Image=//p' backend/$dir/lh2gpx-web1-$role.container)
   [[ $base =~ @sha256:[0-9a-f]{64}$ ]]
   # Keep the existing upstream filesystem and entrypoint. Only add the release label.
-  printf 'FROM %s\n' "$base" | podman build --format docker --pull=never --network=none --label "$label" -t "$(image "$role")" -f - backend
+  extra=
+  # The WAL spool must belong to postgres before the named volume is first created from it.
+  [[ $role != db ]] || extra='RUN install -d -o 70 -g 70 -m 700 /var/lib/postgresql/wal'
+  printf 'FROM %s\n%s\n' "$base" "$extra" | podman build --format docker --pull=never --network=none --label "$label" -t "$(image "$role")" -f - backend
  done
  podman run --rm --network none "$(image api)" python -c 'from app import api, worker, media, tracker, tiles, ownership'
 }

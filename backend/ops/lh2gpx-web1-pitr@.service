@@ -1,0 +1,10 @@
+[Unit]
+Description=LH2GPX Web 1 point-in-time recovery: %i
+After=lh2gpx-web1-db.service
+[Service]
+Type=oneshot
+ExecStart=/bin/bash %h/.config/lh2gpx-web1/pitr.sh %i
+Nice=15
+UMask=0077
+MemoryMax=512M
+CPUQuota=50%

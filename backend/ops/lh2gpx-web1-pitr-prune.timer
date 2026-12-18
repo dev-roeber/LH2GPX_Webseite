@@ -1,0 +1,8 @@
+[Unit]
+Description=LH2GPX Web 1 PITR prune
+[Timer]
+Unit=lh2gpx-web1-pitr@prune.service
+OnCalendar=Sun *-*-* 05:10:00
+Persistent=true
+[Install]
+WantedBy=timers.target
