@@ -13,7 +13,7 @@ Vor der Vereinheitlichung lief die Website mit 3b325be (PR #32 und #35, Cache ma
 
 ## Release auf dem bestehenden Host
 
-Vorausgesetzt sind rootless Podman mit Quadlet, der getrennte Anmeldedienst, die vorhandenen Podman-Secrets, Storage Box, private Socket- und Datenvolumes, web1-hba.conf und eine initialisierte Web1-Datenbank mit allen Migrationen bis 021 (Stand 18.12.2026). Die Datenbank- und Staging-Basisimages sind in den Quadlets per Digest festgelegt. Sie müssen ebenso wie das Python-Basisimage vor dem Build lokal vorliegen. Kontodaten, Rasterdateien, Schlüssel und Backups gehören nicht ins Repository.
+Vorausgesetzt sind rootless Podman mit Quadlet, der getrennte Anmeldedienst, die vorhandenen Podman-Secrets, Storage Box, private Socket- und Datenvolumes, web1-hba.conf und eine initialisierte Web1-Datenbank mit allen Migrationen bis 022 (Stand 18.12.2026). Die Datenbank- und Staging-Basisimages sind in den Quadlets per Digest festgelegt. Sie müssen ebenso wie das Python-Basisimage vor dem Build lokal vorliegen. Kontodaten, Rasterdateien, Schlüssel und Backups gehören nicht ins Repository.
 
 Nach grüner CI den vollständigen SHA von main prüfen. In einem sauberen Archiv dieses Commits als Dienstbenutzer ausführen. Die Befehle setzen ein Wartungsfenster für den kurzen API-Ausfall voraus. Der statische Webserver läuft weiter.
 
@@ -59,3 +59,6 @@ Wiederherstellung auf einen Zeitpunkt: wie `pitr.sh test`, zusätzlich `-c recov
 ```sh
 systemd-run --user --wait --pipe --quiet podman exec --user postgres systemd-lh2gpx-web1-db psql -d web1 -c "SELECT kind,count,last::timestamp(0),release,left(message,80),place FROM web1.errors WHERE last>now()-interval '7 days' ORDER BY last DESC LIMIT 30"
 ```
+
+## Live-Notifications (Migration 022)
+Ein dedizierter LISTEN-Kanal je API-Prozess, begrenzte Abonnements (3 je Konto/32 gesamt), keine GPS-Daten in NOTIFY, nur gehashter Routing-Schlüssel. SSE liefert den aktuellen sichtbaren Standort mit deduplizierten Updates, Auth-/Privatsphärenprüfung bei jedem Abruf und Heartbeat; bei LISTEN-Ausfall 4-Sekunden-Reconciliation. Reconnect mit Backoff. Migration 022 vor Merge anwenden; alte Clients erhalten unverändert JSON-Array/null.
