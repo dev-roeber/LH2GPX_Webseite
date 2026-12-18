@@ -48,14 +48,15 @@ const MyData=(()=>{
   const years=[...perYear].sort(),peak=Math.max(1,...perYear.values())
   const spark=years.length>1?'<div class="md-years" role="img" aria-label="Aktive Tage pro Jahr">'+years.map(([y,n],i)=>'<i style="--h:'+(n/peak).toFixed(3)+';--i:'+i+'" title="'+y+': '+num(n)+' aktive Tage"><b>'+(i===0||i===years.length-1?y:'')+'</b></i>').join('')+'</div>':''
   const empty=!records.length,range=first?date(first)+(last===first?'':' – '+date(last)):empty?'Importiere deine erste Strecke':'Ohne Zeitangaben'
+  const guest=typeof Cloud!=='undefined'&&Cloud.state()==='guest'&&!(typeof LH2GPX!=='undefined'&&LH2GPX.user)
   const quick=(id,k,title)=>'<button '+(id?'id="'+id+'"':'data-action="import"')+' '+(id==='mdExport'&&empty?'disabled':'')+'>'+glyph(k)+title+'</button>'
   const breakdown=Object.entries(kind).map(([key,title],i)=>'<button data-md-kind="'+key+'" class="md-type md-t'+i+'" '+(!totals[key]?'disabled':'')+'><i></i>'+title+'<b>'+num(totals[key])+'</b>'+glyph('next')+'</button>').join('')
   return '<section class="md" aria-labelledby="mdHeading"><div class="md-title"><h1 id="mdHeading">Meine Daten</h1><button id="guide" aria-label="Kurzanleitung">'+glyph('help')+'</button></div>'+
-   (typeof Cloud!=='undefined'&&Cloud.state()==='guest'&&!(typeof LH2GPX!=='undefined'&&LH2GPX.user)?'<div class="ui-card md-guest" role="region" aria-labelledby="mdGuest"><h2 id="mdGuest">Du bist als Gast hier</h2><p>Karte, Tage und Statistik zeigen eine Beispieltour. Melde dich an, um deine Google-Zeitachse oder GPX-Dateien in dein Webkonto zu laden.</p><div class="md-guest-actions"><a class="ui-btn ui-btn--primary" href="login.html?next=%2F%23mehr">Anmelden</a><a class="ui-btn ui-btn--secondary" href="demo.html">Demo ansehen</a></div></div>':'')+
+   (guest?'<div class="ui-card md-guest" role="region" aria-labelledby="mdGuest"><h2 id="mdGuest">Du bist als Gast hier</h2><p>Karte, Tage und Statistik zeigen eine Beispieltour. Melde dich an, um deine Google-Zeitachse oder GPX-Dateien in dein Webkonto zu laden.</p><div class="md-guest-actions"><a class="ui-btn ui-btn--primary" href="login.html?next=%2F%23mehr">Anmelden</a><a class="ui-btn ui-btn--secondary" href="demo.html">Demo ansehen</a></div></div>':'')+
    '<div class="md-grid"><div class="md-main"><div class="md-cover">'+landscape()+'<div class="md-caption"><span id="mdWhere">'+glyph('disk')+' Im Webkonto</span><strong id="mdCount" data-count="'+records.length+'">'+num(records.length)+'</strong><span>Einträge</span><small>'+range+'</small>'+spark+'</div>'+
    '<div class="md-facts">'+[[points,'GPS-Punkte'],[empty?0:days.filter(d=>/^\d{4}-/.test(d.day)).length,'Aktive Tage'],[sources.size,'Quellen']].map(([n,t])=>'<span><b data-count="'+n+'">'+num(n)+'</b>'+t+'</span>').join('')+'</div></div>'+
-   '<div class="md-quick">'+quick('','import','Importieren')+quick('mdExport','export','Exportieren')+quick('backup','shield','Sicherung')+'</div>'+
-   row('mdTracker','qr','Tracker koppeln','QR-Code scannen oder Code eingeben')+
+   (guest?'':'<div class="md-quick">'+quick('','import','Importieren')+quick('mdExport','export','Exportieren')+quick('backup','shield','Sicherung')+'</div>'+
+   row('mdTracker','qr','Tracker koppeln','QR-Code scannen oder Code eingeben'))+
    '<div class="card md-box"><div class="md-head"><h2>Sammlung</h2><button id="mdSearch" class="mini" '+(empty?'disabled':'')+'>'+glyph('search')+'Suchen</button></div>'+
    (empty?'<p>Google-Zeitachse, ZIP oder GPX importieren. Du prüfst die Vorschau, bevor du Daten übernimmst.</p>':'<div class="md-bar" aria-hidden="true">'+Object.keys(kind).map((k,i)=>'<i class="md-t'+i+'" style="flex:'+totals[k]+'"></i>').join('')+'</div>'+breakdown)+
    '</div></div><div class="md-tools"><div class="card md-box">'+
@@ -438,7 +439,7 @@ const MyData=(()=>{
 
   $('#mdSearch').onclick=()=>archive()
   all('[data-md-kind]').forEach(b=>b.onclick=()=>archive(b.dataset.mdKind))
-  $('#mdTracker').onclick=()=>tracker()
+  if($('#mdTracker'))$('#mdTracker').onclick=()=>tracker()
   if(new URLSearchParams(location.search).get('tracker')==='link'&&$('#curtain').hidden){
    window.history.replaceState(null,'','/#mehr')
    tracker(true)

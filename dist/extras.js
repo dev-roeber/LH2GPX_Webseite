@@ -98,8 +98,8 @@ async function geoExport(kind){
  download(new Blob(['<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document>'+xml+'</Document></kml>'],{type:'application/vnd.google-earth.kml+xml'}),'LH2GPX.kml')
 }
 function extraSettings(){
- $('#backup').onclick=()=>MyData.manage();$('#openAtlas').onclick=atlasDialog
- $('#mdExport').onclick=()=>{
+ if($('#backup'))$('#backup').onclick=()=>MyData.manage();$('#openAtlas').onclick=atlasDialog
+ if($('#mdExport'))$('#mdExport').onclick=()=>{
   show('Daten exportieren','<div class="stack"><label>Zeitraum für GPX und CSV<select id="mdPeriod"><option value="all">Gesamte Sammlung</option><option value="map">Karte · '+esc(periodTitle())+'</option></select></label><p>Bei GeoJSON und KML speicherst du alle Wege mit genauen Standorten.</p><button id="allGPX">Zeitraum als GPX</button><button id="csvExport">Tagesstatistik als CSV</button><button id="geoExport">Sammlung als GeoJSON</button><button id="kmlExport">Sammlung als KML</button></div>')
   const selection=()=>$('#mdPeriod').value==='map'?period():days
   $('#allGPX').onclick=()=>exportDialog(selection().flatMap(d=>d.items))
