@@ -2,7 +2,7 @@
 (()=>{
  let sent=0;const seen=new Set();
  const codes=new Set(['Error','TypeError','ReferenceError','RangeError','SyntaxError','URIError','EvalError','AbortError','NetworkError','DOMException']);
- const files=new Set('web.js geo.js storage.js insights.js engine.js terrain.js my-data.js gps.js extras.js atlas.js kit.js core.js cloud.js import-worker.js maplibre-gl-csp.js maplibre-gl-csp-worker.js tour.js scene3d.js ui.js live.js weather3d.js login.js mapx.js report.js redirect.js'.split(' '));
+ const files=new Set('web.js geo.js storage.js insights.js engine.js terrain.js my-data.js gps.js extras.js atlas.js kit.js core.js cloud.js import-worker.js maplibre.js maplibre-gl.js maplibre-gl-worker.js tour.js scene3d.js ui.js live.js weather3d.js login.js mapx.js report.js redirect.js'.split(' '));
  const kind=name=>codes.has(name)?name:'UnknownError';
  const where=(file,line,col)=>{
   try{
