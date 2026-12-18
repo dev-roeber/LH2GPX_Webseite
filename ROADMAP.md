@@ -49,7 +49,7 @@ Entscheidung Sebastian, 18.12.2026: Die Kontoverwaltung kommt in Phase 4. Bis da
 - [x] Formate: KML/KMZ, GeoJSON, FIT, TCX, gz, Apple-Health-Export (Workout-Routen), Strava-Massenexport (#50)
 - [ ] Google `Timeline.json` vom Handy (`semanticSegments`) mit echten Testdateien absichern
 - [x] Fotos ins Webkonto, per EXIF-Zeit an Strecken hängen (#56)
-- [x] Lieblingsorte (Clustering der Aufenthalte, ~120 m) und Verkehrsmittel-Erkennung für GPS-Strecken nach Geschwindigkeit (#PR)
+- [x] Lieblingsorte (Clustering der Aufenthalte, ~120 m) und Verkehrsmittel-Erkennung für GPS-Strecken nach Geschwindigkeit (#62)
 - [ ] Ortsnamen für unbenannte Orte über selbst gehostetes Photon (Server-Dienst, ca. 10 GB Index Deutschland/Europa)
 - [x] Export GPX/KML/GeoJSON pro Zeitraum (im Browser aus Webkonto-Daten, Privatzonen beachtet) (#50)
 - [ ] Import-Checkpoints und Fortsetzen nach Abbruch (siehe Punkt 6)
