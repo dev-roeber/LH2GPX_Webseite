@@ -58,7 +58,7 @@ Entscheidung Sebastian, 18.12.2026: Die Kontoverwaltung kommt in Phase 4. Bis da
 - [x] Komponenten-Basis: Buttons, Sheets, Toasts, leere Zustände, Ladeskelette, Fehlerkarten (PR 51, Umstellung bestehender Ansichten folgt)
 - [ ] Build-Schritt (esbuild): ES-Module statt Globals, Minify, Cache-Busting
 - [ ] MapLibre v6 (ESM) nach Build-Schritt
-- [ ] Barrierefreiheit WCAG 2.2 AA, `prefers-reduced-motion` überall
+- [ ] Barrierefreiheit WCAG 2.2 AA, `prefers-reduced-motion` überall (PR phase2-a11y: axe im CI, Skip-Links, Fokus nicht verdeckt, JS-Animationen; offen: manuelle Tastatur-/Screenreader-Prüfung der Karte)
 - [ ] Leistungsbudget mit Lighthouse im CI
 - [ ] Gast-Erlebnis ohne leere Flächen
 
