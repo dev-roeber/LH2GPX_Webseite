@@ -57,3 +57,38 @@
 .lp-range{display:flex;align-items:center;gap:var(--s2);font-weight:700;font-size:var(--fs-s);flex:1 1 180px}
 .lp-range input{flex:1;accent-color:var(--accent);min-height:var(--target)}
 .lp-mini canvas,.lp-stage canvas{touch-action:none;cursor:grab}
+/* Hero: echte 3D-Karte mit GPS-Tracks */
+.lp-hero2{position:relative;display:grid;margin:var(--s2) 0 var(--s5);border-radius:var(--r-sheet);overflow:hidden;min-height:min(86vh,820px);box-shadow:var(--shadow-2);background:#0e1512;isolation:isolate}
+.lp-map{position:absolute;inset:0;z-index:0}
+.lp-veil{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,color-mix(in srgb,var(--bg) 92%,transparent) 0%,color-mix(in srgb,var(--bg) 70%,transparent) 34%,transparent 62%),linear-gradient(0deg,color-mix(in srgb,var(--bg) 55%,transparent),transparent 30%)}
+.lp-hero-text{position:relative;z-index:2;align-self:center;max-width:560px;padding:var(--s6) var(--s5);pointer-events:none}
+.lp-hero-text a,.lp-hero-text .ui-btn{pointer-events:auto}
+.lp-try{margin:var(--s3) 0 0}
+.lp-hud{position:absolute;z-index:2;left:var(--s4);right:var(--s4);bottom:var(--s4);display:flex;flex-wrap:wrap;gap:var(--s3);align-items:center;justify-content:space-between;pointer-events:none}
+.lp-hud>*{pointer-events:auto}
+.lp-hud .seg-group{background:color-mix(in srgb,var(--surface) 78%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:var(--shadow-1)}
+.lp-live{display:grid;padding:8px 14px;border-radius:var(--r-card);background:color-mix(in srgb,var(--surface) 78%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:var(--shadow-1);text-align:right}
+.lp-live b{font-size:var(--fs-l);font-variant-numeric:tabular-nums}
+.lp-live small{color:var(--ink-2)}
+.lp-hero2 .maplibregl-ctrl-top-right{top:var(--s3);right:var(--s3)}
+@media(max-width:760px){
+ .lp-hero2{min-height:92svh;margin:0 calc(-1*var(--s4)) var(--s5);border-radius:0 0 var(--r-sheet) var(--r-sheet)}
+ .lp-veil{background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 96%,transparent) 0%,color-mix(in srgb,var(--bg) 82%,transparent) 38%,transparent 58%),linear-gradient(0deg,color-mix(in srgb,var(--bg) 50%,transparent),transparent 22%)}
+ .lp-hero-text{align-self:start;padding:var(--s3) var(--s4)}
+ .lp-hero-text .lp-lead{font-size:var(--fs-m);margin-bottom:var(--s3)}
+ .lp-hero-text h1{font-size:clamp(30px,8.6vw,40px)}
+ .lp-hero-text .lp-cta .ui-btn{min-height:46px;flex:1 1 0;padding:0 10px;font-size:var(--fs-s)}
+ .lp-hud{bottom:var(--s3);left:var(--s3);right:var(--s3)}
+ .lp-hud .seg{padding:0 9px}
+ .lp-hero2 .maplibregl-ctrl-top-right,.lp-live{display:none}
+}
+/* iPhone-Modell: App-Ansicht mit sich zeichnenden Tracks */
+.lp-phone>div{display:grid;grid-template-rows:auto 1fr auto;background:linear-gradient(180deg,#14201a,#0b1310)}
+.lp-app-bar{display:grid;padding:22px 16px 10px;color:#eef4ee}
+.lp-app-bar small{color:#9fb7a6;font-variant-numeric:tabular-nums}
+.lp-phone svg{width:100%;height:100%}
+.lp-phone svg .grid{stroke:#ffffff10;stroke-width:1}
+.lp-phone svg path.t{fill:none;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px currentColor)}
+.lp-app-tabs{display:flex;justify-content:space-around;padding:12px 18px 18px}
+.lp-app-tabs i{width:26px;height:6px;border-radius:3px;background:#ffffff26}
+.lp-app-tabs i:first-child{background:var(--accent-2)}
