@@ -3,9 +3,13 @@ from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Request, Response
 
+from .dedup import lock_account
+
 TUS = "1.0.0"
 BATCH = 50000
-# Progress of running saves (job -> 0..1). The API runs as a single process.
+# Bound duplicate-source metadata separately from the unique GPS point quota.
+# 1 GiB / 256 bytes (the current free account's logical point capacity).
+MAX_POINT_REFERENCES = 2**30 // 256
 
 
 def upload_routes(connect, account, guard):
@@ -131,6 +135,8 @@ def upload_routes(connect, account, guard):
         guard(request)
         async with await connect() as db:
             uid, _ = await account(request, db)
+            # Imports, live ingestion, sync and deletion must serialize per account.
+            await lock_account(db, uid)
             size, _, state, total = await lookup(db,job,True)
             if state != "preview":
                 raise HTTPException(409)
@@ -141,20 +147,54 @@ def upload_routes(connect, account, guard):
             # Batches by sequence number so that the status endpoint can report progress.
             last = (await (await db.execute("SELECT coalesce(max(seq),-1) FROM web1.preview WHERE id=%s",(job,))).fetchone())[0]
             points, start = 0, 0
+            refs = (await (await db.execute(
+                "SELECT count(*) FROM web1.point_refs WHERE user_id=%s", (uid,))).fetchone())[0]
             await report(uid, job, 0.0)
             while start <= last:
                 points += (await db.execute("""INSERT INTO web1.points
                     SELECT v.user_id,v.id,v.segment,v.seq,v.recorded_at,v.position,v.altitude,v.estimate,v.dem_source
                     FROM web1.preview v WHERE v.id=%s AND v.seq>=%s AND v.seq<%s AND NOT EXISTS(SELECT FROM web1.points p
-                     WHERE p.user_id=v.user_id AND p.recorded_at=v.recorded_at AND p.position ~= v.position)""",
+                     WHERE p.user_id=v.user_id AND p.recorded_at=v.recorded_at
+                     AND ST_X(p.position)=ST_X(v.position) AND ST_Y(p.position)=ST_Y(v.position))""",
                     (job,start,start+BATCH))).rowcount
+                # Link duplicate positions to their actual stored owner; do not
+                # double-charge. If the owner is later deleted, another import
+                # holding this reference can receive the point.
+                refs += (await db.execute("""INSERT INTO web1.point_refs
+                    (user_id,import_id,source_segment,source_seq,point_track,point_segment,point_seq)
+                    SELECT v.user_id,v.id,v.segment,v.seq,p.track_id,p.segment_no,p.seq
+                    FROM web1.preview v
+                    CROSS JOIN LATERAL (
+                        SELECT track_id,segment_no,seq FROM web1.points p
+                        WHERE p.user_id=v.user_id AND p.recorded_at=v.recorded_at
+                          AND ST_X(p.position)=ST_X(v.position) AND ST_Y(p.position)=ST_Y(v.position)
+                        ORDER BY (p.track_id=v.id) DESC,p.track_id,p.segment_no,p.seq LIMIT 1
+                    ) p
+                    WHERE v.id=%s AND v.seq>=%s AND v.seq<%s AND p.track_id<>v.id
+                    ON CONFLICT DO NOTHING""",(job,start,start+BATCH))).rowcount
+                if refs > MAX_POINT_REFERENCES:
+                    raise HTTPException(413, detail="point_reference_limit")
                 start += BATCH
                 await report(uid, job, .95*min(1,start/(last+1)))
-            events = (await db.execute("""INSERT INTO web1.events(user_id,track_id,seq,kind,started,ended,position,finish,name,mode,metres)
+            # Keep genuinely different events: a common start alone does not identify a
+            # journey. DISTINCT ON also removes duplicates within this import statement.
+            events = (await db.execute("""WITH candidates AS (
+                SELECT DISTINCT ON (kind,started,ended,ST_X(position),ST_Y(position),
+                    ST_X(finish),ST_Y(finish),name,mode,metres) *
+                FROM web1.preview_events WHERE id=%s
+                ORDER BY kind,started,ended,ST_X(position),ST_Y(position),
+                    ST_X(finish),ST_Y(finish),name,mode,metres,seq
+                )
+                INSERT INTO web1.events(user_id,track_id,seq,kind,started,ended,position,finish,name,mode,metres)
                 SELECT v.user_id,v.id,v.seq,v.kind,v.started,v.ended,v.position,v.finish,v.name,v.mode,v.metres
-                FROM web1.preview_events v WHERE v.id=%s AND NOT EXISTS(SELECT FROM web1.events e
+                FROM candidates v WHERE NOT EXISTS(SELECT FROM web1.events e
                  WHERE e.user_id=v.user_id AND e.kind=v.kind AND e.started IS NOT DISTINCT FROM v.started
-                 AND e.ended IS NOT DISTINCT FROM v.ended AND e.position ~= v.position)""",(job,))).rowcount
+                 AND e.ended IS NOT DISTINCT FROM v.ended
+                 AND ST_X(e.position)=ST_X(v.position) AND ST_Y(e.position)=ST_Y(v.position)
+                 AND ST_X(e.finish) IS NOT DISTINCT FROM ST_X(v.finish)
+                 AND ST_Y(e.finish) IS NOT DISTINCT FROM ST_Y(v.finish)
+                 AND e.name IS NOT DISTINCT FROM v.name AND e.mode IS NOT DISTINCT FROM v.mode
+                 AND e.metres IS NOT DISTINCT FROM v.metres)""",(job,))).rowcount
             old_events = (await (await db.execute("SELECT events FROM web1.imports WHERE id=%s",(job,))).fetchone())[0]
             duplicates = total+old_events-points-events
             delta = (points+events)*256-size

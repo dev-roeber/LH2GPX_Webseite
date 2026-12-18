@@ -13,7 +13,7 @@ Vor der Vereinheitlichung lief die Website mit 3b325be (PR #32 und #35, Cache ma
 
 ## Release auf dem bestehenden Host
 
-Vorausgesetzt sind rootless Podman mit Quadlet, der getrennte Anmeldedienst, die vorhandenen Podman-Secrets, Storage Box, private Socket- und Datenvolumes, web1-hba.conf und eine initialisierte Web1-Datenbank mit allen Migrationen bis 020 (Stand 18.12.2026). Die Datenbank- und Staging-Basisimages sind in den Quadlets per Digest festgelegt. Sie müssen ebenso wie das Python-Basisimage vor dem Build lokal vorliegen. Kontodaten, Rasterdateien, Schlüssel und Backups gehören nicht ins Repository.
+Vorausgesetzt sind rootless Podman mit Quadlet, der getrennte Anmeldedienst, die vorhandenen Podman-Secrets, Storage Box, private Socket- und Datenvolumes, web1-hba.conf und eine initialisierte Web1-Datenbank mit allen Migrationen bis 021 (Stand 18.12.2026). Die Datenbank- und Staging-Basisimages sind in den Quadlets per Digest festgelegt. Sie müssen ebenso wie das Python-Basisimage vor dem Build lokal vorliegen. Kontodaten, Rasterdateien, Schlüssel und Backups gehören nicht ins Repository.
 
 Nach grüner CI den vollständigen SHA von main prüfen. In einem sauberen Archiv dieses Commits als Dienstbenutzer ausführen. Die Befehle setzen ein Wartungsfenster für den kurzen API-Ausfall voraus. Der statische Webserver läuft weiter.
 

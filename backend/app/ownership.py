@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import StreamingResponse
 
 from .accounts import SESSION, cookie, digest
+from .dedup import lock_account
 
 
 class AccountLimits:
@@ -44,7 +45,10 @@ def routes(connect, account, guard):
         if request.headers.get("x-confirm-delete") != str(job):
             raise HTTPException(403)
         async with await connect() as db:
-            await account(request, db)
+            uid, _ = await account(request, db)
+            # Rehoming overlapping imports can take longer than the ordinary 3s query budget.
+            await db.execute("SET LOCAL statement_timeout='300s'")
+            await lock_account(db, uid)
             if not (await (await db.execute("SELECT web1.remove_import(%s)",(job,))).fetchone())[0]:
                 raise HTTPException(404)
         return Response(status_code=204)
@@ -55,7 +59,9 @@ def routes(connect, account, guard):
         if request.headers.get("x-confirm-delete") != "account":
             raise HTTPException(403)
         async with await connect() as db:
-            await account(request, db)
+            uid, _ = await account(request, db)
+            await db.execute("SET LOCAL statement_timeout='300s'")
+            await lock_account(db, uid)
             key = digest(request.cookies[SESSION])
             if not (await (await db.execute("SELECT web1.remove_account(%s)",(key,))).fetchone())[0]:
                 raise HTTPException(401)
@@ -84,6 +90,8 @@ def routes(connect, account, guard):
                     ("points","""SELECT track_id,segment_no,seq,recorded_at,ST_Y(position) AS lat,
                         ST_X(position) AS lon,altitude_m,estimate,dem_source FROM web1.points
                         ORDER BY track_id,segment_no,seq"""),
+                    ("point_references","""SELECT import_id,source_segment,source_seq,point_track,point_segment,point_seq
+                        FROM web1.point_refs ORDER BY import_id,source_segment,source_seq"""),
                     ("events","""SELECT track_id,seq,kind,started,ended,ST_Y(position) AS lat,ST_X(position) AS lon,
                         ST_Y(finish) AS end_lat,ST_X(finish) AS end_lon,name,mode,metres FROM web1.events
                         ORDER BY track_id,seq"""),

@@ -1,5 +1,9 @@
 # Änderungen
 
+## P0 · Kontoweite GPS-Deduplizierung · 18.12.2026
+
+Exakte GPS-Punkte werden bei Import, Live und Sync kontoweit atomar dedupliziert. Migration 021 erhält weitere Dateireferenzen beim Löschen des ursprünglichen Imports; Quoten und Sync-Feed berücksichtigen physische Punkte. Referenzzahl pro Konto begrenzt, fehlgeschlagene Übernahme lässt Vorschau unverändert. Kein rückwirkendes Löschen von Bestandsdaten. Details: `docs/P0-PACKAGES.md`.
+
 ## Phase 4 · Fehler-Monitoring · 18.12.2026 (PR 70)
 
 Backend- und Browserfehler werden als technische Kategorien und zugelassene Codepositionen pro Fingerabdruck aggregiert. Keine rohen Fehlermeldungen, Stacktraces, konkreten Request-Pfade, Standortdaten oder Nutzerkennungen speichern. Browser sendet maximal fünf Meldungen je Seite, API begrenzt auf 20 je zehn Minuten und IP im Prozessspeicher. Migration 020, Cache ui-32. Öffentliche Caddy-Freigabe und Produktivabnahme separat.

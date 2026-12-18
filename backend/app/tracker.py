@@ -12,6 +12,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import AwareDatetime,BaseModel,Field,StrictBool
 
 from .accounts import SESSION,digest
+from .dedup import lock_account, unseen_fixes
 from .elevation import sample
 from .ownership import AccountLimits
 
@@ -116,16 +117,14 @@ def routes(connect,account,guard):
             if not uid:
                 raise HTTPException(401)
             await db.execute("SELECT set_config('web1.user_id',%s,true)",(str(uid),))
-            await db.execute("SELECT pg_advisory_xact_lock(hashtext(%s))",(str(uid),))
+            await lock_account(db, uid)
             old = await (await db.execute("SELECT track_id FROM web1.receipts WHERE device=%s AND batch=%s",(token,data.batch))).fetchone()
             if old:
                 return {"track":old[0],"duplicate":True}
-            points = sorted(data.points,key=lambda p:p.time)
-            # Skip fixes that are already stored (resent or overlapping batches).
-            stored = {(t,round(y,7),round(x,7)) for t,y,x in await (await db.execute("""SELECT recorded_at,ST_Y(position),ST_X(position)
-                FROM web1.points WHERE user_id=%s AND recorded_at BETWEEN %s AND %s""",
-                (uid,points[0].time,points[-1].time))).fetchall()}
-            points = [p for p in points if (p.time,round(p.lat,7),round(p.lon,7)) not in stored]
+            # Use exactly the same identity as imports and sync, including duplicates
+            # in this batch itself. Keep genuinely distinct coordinates.
+            points = [p for _, p in await unseen_fixes(db, uid,
+                       enumerate(sorted(data.points, key=lambda p:p.time)))]
             # Continue the device's latest track when this batch follows within 10 minutes;
             # late or far-apart batches start a new track.
             last = await (await db.execute("""SELECT r.track_id,max(p.seq),max(p.recorded_at) FROM web1.receipts r
@@ -133,8 +132,6 @@ def routes(connect,account,guard):
                 WHERE r.device=%s GROUP BY r.track_id ORDER BY 3 DESC LIMIT 1""",(token,))).fetchone()
             if not points:
                 return {"track":last[0] if last else None,"duplicate":True}
-            if not (await (await db.execute("SELECT web1.reserve(%s)",(256*len(points),))).fetchone())[0]:
-                raise HTTPException(413)
             if points and last and last[2]<=points[0].time<=last[2]+timedelta(minutes=10):
                 track,start = last[0],last[1]+1
             else:
@@ -145,7 +142,10 @@ def routes(connect,account,guard):
             async with db.cursor() as cur:
                 await cur.executemany("""INSERT INTO web1.points VALUES(%s,%s,0,%s,%s,ST_Point(%s,%s,4326),%s,%s,%s)""",
                     [(uid,track,i,p.time,p.lon,p.lat,p.altitude,h,src) for i,(p,(h,src)) in enumerate(zip(points,heights,strict=True),start)])
-            await db.execute("INSERT INTO web1.receipts VALUES(%s,%s,%s,%s,%s)",(uid,track,token,data.batch,len(points)))
+                inserted = cur.rowcount
+            if inserted and not (await (await db.execute("SELECT web1.reserve(%s)",(256*inserted,))).fetchone())[0]:
+                raise HTTPException(413)
+            await db.execute("INSERT INTO web1.receipts VALUES(%s,%s,%s,%s,%s)",(uid,track,token,data.batch,inserted))
         return {"track":track,"duplicate":False}
 
     @router.get("/live/stream")
