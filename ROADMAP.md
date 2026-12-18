@@ -70,7 +70,7 @@ Tracker-App, eigenes Modul. Beide Richtungen, der Server ist die Quelle der Wahr
 - [x] Komponenten-Basis: Buttons, Sheets, Toasts, leere Zustände, Ladeskelette, Fehlerkarten (PR 51, Umstellung bestehender Ansichten folgt)
 - [ ] Build-Schritt (esbuild): ES-Module statt Globals, Minify, Cache-Busting — zurückgestellt (18.12.): gemessen spart Minify nur 7 % (index-Skripte gzip 105 → 97 kB, Code ist schon kompakt), Cache-Busting läuft über die SW-Version. Eine Bündelung würde jeden Beitrag (Codex, Phase 1) zu einem Build-Schritt zwingen, da der Server-Publisher nur committete dist-Dateien ausliefert. ESM-Umstellung zusammen mit MapLibre v6.
 - [ ] MapLibre v6 (ESM) nach Build-Schritt
-- [x] Barrierefreiheit WCAG 2.2 AA, `prefers-reduced-motion` überall (PR 53: axe im CI, Skip-Links, Fokus nicht verdeckt, JS-Animationen; Tastaturprüfung der Karte: alle Bedienelemente und Orte per Tab erreichbar und benannt, Kartenfläche mit deutscher Beschreibung, PR phase2-map-a11y)
+- [x] Barrierefreiheit WCAG 2.2 AA, `prefers-reduced-motion` überall (PR 53: axe im CI, Skip-Links, Fokus nicht verdeckt, JS-Animationen; Tastaturprüfung der Karte: alle Bedienelemente und Orte per Tab erreichbar und benannt, Kartenfläche mit deutscher Beschreibung, PR 75)
 - [x] Leistungsbudget mit Lighthouse im CI (PR 55: A11y ≥ 0,95, Best Practices ≥ 0,9, CLS ≤ 0,1, JS ≤ 1,1 MB, CSS ≤ 200 kB als Fehler; Performance/LCP/TBT als Warnung)
 - [ ] Gast-Erlebnis ohne leere Flächen (PR 54: Gast-Karte unter „Mehr“ mit Anmelden/Demo; weitere Leerflächen folgen)
 
