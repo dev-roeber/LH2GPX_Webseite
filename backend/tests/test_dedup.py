@@ -198,3 +198,20 @@ def test_reference_becomes_import_owned_on_tracker_deletion(client):
     assert client.get("/api/v1/imports").json()[0][3] == 1
     assert client.delete("/api/v1/imports/"+job, headers={"X-Confirm-Delete":job}).is_success
     assert used(client) == 0
+
+
+@DB
+def test_duplicate_reference_budget_is_atomic(client, monkeypatch):
+    from app import imports
+    monkeypatch.setattr(imports, "MAX_POINT_REFERENCES", 1)
+    original = prepare(client, [F])
+    assert client.post("/api/v1/imports/"+original+"/commit").is_success
+    second = prepare(client, [F])
+    assert client.post("/api/v1/imports/"+second+"/commit").is_success
+    third = prepare(client, [F])
+    assert client.post("/api/v1/imports/"+third+"/commit").status_code == 413
+    assert client.get("/api/v1/imports/"+third+"/status").json()["state"] == "preview"
+    assert len(client.get("/api/v1/account/export").json()["point_references"]) == 1
+    assert client.delete("/api/v1/imports/"+second, headers={"X-Confirm-Delete":second}).is_success
+    assert client.post("/api/v1/imports/"+third+"/commit").is_success
+    assert len(client.get("/api/v1/account/export").json()["point_references"]) == 1

@@ -7,6 +7,9 @@ from .dedup import lock_account
 
 TUS = "1.0.0"
 BATCH = 50000
+# Bound duplicate-source metadata separately from the unique GPS point quota.
+# 1 GiB / 256 bytes (the current free account's logical point capacity).
+MAX_POINT_REFERENCES = 2**30 // 256
 
 
 def upload_routes(connect, account, guard):
@@ -144,6 +147,8 @@ def upload_routes(connect, account, guard):
             # Batches by sequence number so that the status endpoint can report progress.
             last = (await (await db.execute("SELECT coalesce(max(seq),-1) FROM web1.preview WHERE id=%s",(job,))).fetchone())[0]
             points, start = 0, 0
+            refs = (await (await db.execute(
+                "SELECT count(*) FROM web1.point_refs WHERE user_id=%s", (uid,))).fetchone())[0]
             await report(uid, job, 0.0)
             while start <= last:
                 points += (await db.execute("""INSERT INTO web1.points
@@ -155,7 +160,7 @@ def upload_routes(connect, account, guard):
                 # Link duplicate positions to their actual stored owner; do not
                 # double-charge. If the owner is later deleted, another import
                 # holding this reference can receive the point.
-                await db.execute("""INSERT INTO web1.point_refs
+                refs += (await db.execute("""INSERT INTO web1.point_refs
                     (user_id,import_id,source_segment,source_seq,point_track,point_segment,point_seq)
                     SELECT v.user_id,v.id,v.segment,v.seq,p.track_id,p.segment_no,p.seq
                     FROM web1.preview v
@@ -166,7 +171,9 @@ def upload_routes(connect, account, guard):
                         ORDER BY (p.track_id=v.id) DESC,p.track_id,p.segment_no,p.seq LIMIT 1
                     ) p
                     WHERE v.id=%s AND v.seq>=%s AND v.seq<%s AND p.track_id<>v.id
-                    ON CONFLICT DO NOTHING""",(job,start,start+BATCH))
+                    ON CONFLICT DO NOTHING""",(job,start,start+BATCH))).rowcount
+                if refs > MAX_POINT_REFERENCES:
+                    raise HTTPException(413, detail="point_reference_limit")
                 start += BATCH
                 await report(uid, job, .95*min(1,start/(last+1)))
             # Keep genuinely different events: a common start alone does not identify a

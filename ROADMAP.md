@@ -92,7 +92,7 @@ Tracker-App, eigenes Modul. Beide Richtungen, der Server ist die Quelle der Wahr
 - [ ] Geräte-Stufen: volle Effekte nur auf starken Geräten
 
 ## Phase 4 · Betrieb und Sicherheit
-- [ ] Fehler-Monitoring (z. B. GlitchTip selbst gehostet)
+- [ ] Fehler-Monitoring: technischer Entwurf #70, nur erlaubte Fehlerkategorien und bekannte Codepositionen; CI/Release-Abnahme vor Aktivierung.
 - [x] Postgres-Backups mit Point-in-Time-Recovery: WAL-Archiv + wöchentliche Basis, age-verschlüsselt auf Storage Box, Restore-Test (#68, #69)
 - [ ] Staging-Umgebung vor main
 - [ ] Lizenzen (Open-Meteo, Kartendienste) vor Bezahlfunktionen klären

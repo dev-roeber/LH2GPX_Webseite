@@ -35,7 +35,7 @@ statement. Import/sync deletion shares the lock. Existing points remain unchange
 ## Package 02 — overlapping import references (user decision, 18.12.2026)
 
 If file A and file B contain the same point, deleting A must not delete that point while
-B refers to it. Migration 021 (reserved after open monitoring PR #70 / migration 020)
+B refers to it. Migration 021 (after merged monitoring PR #70 / migration 020)
 introduces RLS-protected per-import point references, and a partial exact unique index on
 new points. Legacy rows remain unchanged; all supported ingress paths check both legacy
 and new points under the shared account lock. The partial index is a second guard for
@@ -52,7 +52,4 @@ an overlapping remaining import and deletion of a tracker-owned point referenced
 an import. The existing event dedup identity is separate; the user's reference-retention
 decision concerns GPS points, not historical events.
 
-**Deployment dependency:** #70 reserves 020.sql. Do not deploy 021 before resolving
-that branch/migration and release-script version gates. Integration applies the additive
-021 on an isolated test schema. Main and production remain unchanged until checks and
-the deployment dependency are resolved. No automatic retroactive deduplication. Reference metadata adds physical database storage; logical quota still counts unique points once. Physical-size accounting and reference-abuse limits need separate load/quotas review before production.
+**Deployment dependency:** #70 merged and migration 020 applied before this branch was integrated. Migration 021 is additive, and DB checks and release gates include both 020 and 021. No automatic retroactive deduplication. Reference metadata adds physical database storage; logical quota still counts unique points once. A separate per-account cap of 4,194,304 reference rows bounds repeated duplicate imports under the same account lock; exceeding it rejects the entire commit, preserves the preview, and frees capacity when an import is deleted. This cap is not a measurement of actual disk bytes; large synthetic-account benchmarking and physical-size accounting remain follow-up operating improvements.
