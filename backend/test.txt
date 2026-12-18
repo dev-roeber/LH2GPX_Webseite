@@ -31,6 +31,10 @@ fastapi==0.168.1
     # via
     #   -c requirements.txt
     #   -r requirements.in
+fitdecode==0.11.0
+    # via
+    #   -c requirements.txt
+    #   -r requirements.in
 h11==0.16.0
     # via
     #   -c requirements.txt

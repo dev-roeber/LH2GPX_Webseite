@@ -180,3 +180,7 @@ test('Design-Tokens zentral und Komponenten nur mit Tokens',()=>{
  for(const f of fs.readdirSync('dist').filter(f=>f.endsWith('.html')))if(fs.readFileSync('dist/'+f,'utf8').includes('href="web.css"'))assert.match(fs.readFileSync('dist/'+f,'utf8'),/tokens\.css.*components\.css.*web\.css/,f)
  const K=require('./dist/kit.js');assert.deepEqual(Object.keys(K).sort(),['btn','empty','error','sheet','skeleton','toast'])
 })
+
+test('Export als KML und GeoJSON',()=>{const t=C.record('track',[[53.1,8.2,Date.UTC(2021,0,1),5],[53.11,8.21,Date.UTC(2021,0,1,0,1),6]],'A & B','GPX'),v=C.record('visit',[[53,8,Date.UTC(2021,0,1),null]],'Café','GPX'),xml=C.exportXML([t,v]).xml
+ const g=JSON.parse(C.convertGPX(xml,'geojson'));assert.equal(g.features.length,2);const line=g.features.find(f=>f.geometry.type==='MultiLineString');assert.deepEqual(line.geometry.coordinates[0][0],[8.2,53.1,5]);assert.equal(line.properties.coordTimes[0].length,2)
+ const k=C.convertGPX(xml,'kml');assert.match(k,/<gx:Track><when>2021-01-01T00:00:00/);assert.match(k,/<gx:coord>8.21 53.11 6<\/gx:coord>/);assert.match(k,/<name>A &amp; B<\/name>/);assert.match(k,/<name>Café<\/name>/)})
