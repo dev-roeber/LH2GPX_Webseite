@@ -11,7 +11,8 @@ case ${1:-} in
  install)
   test -s "$cfg/recovery.pub"
   cp -p "$cfg/web1-hba.conf" "$cfg/web1-hba.conf.before-pitr.$(date -u +%Y%m%dT%H%M%SZ)"
-  install -m 600 backend/db/web1-hba.conf "$cfg/web1-hba.conf"
+  # postgres (uid 70 in the container) must read it: keep it world-readable like before.
+  install -m 444 backend/db/web1-hba.conf "$cfg/web1-hba.conf"
   install -m 700 backend/ops/pitr.sh "$cfg/pitr.sh"
   install -m 644 backend/ops/lh2gpx-web1-pitr@.service backend/ops/lh2gpx-web1-pitr-*.timer "$units/"
   systemctl --user daemon-reload
