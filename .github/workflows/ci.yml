@@ -22,3 +22,17 @@ jobs:
       - run: npm run test:browser
         env:
           LH2GPX_BROWSER: webkit
+  lighthouse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npx -y @lhci/cli@0.15.1 autorun --config=lighthouserc.cjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse
+          path: .lighthouseci
+          retention-days: 14

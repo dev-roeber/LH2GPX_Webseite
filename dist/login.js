@@ -27,7 +27,7 @@
   try{const r=await fetch('auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user,password,next}),credentials:'same-origin'})
    const d=await r.json().catch(()=>({}))
    if(!r.ok)throw Error(d.error||'Anmeldung fehlgeschlagen.')
-   b.textContent='Willkommen';document.body.animate([{opacity:1},{opacity:0,filter:'blur(8px)'}],{duration:420,fill:'forwards'}).finished.then(()=>location.replace(d.next||next))
+   b.textContent='Willkommen';(matchMedia('(prefers-reduced-motion: reduce)').matches?Promise.resolve():document.body.animate([{opacity:1},{opacity:0,filter:'blur(8px)'}],{duration:420,fill:'forwards'}).finished).then(()=>location.replace(d.next||next))
   }catch(x){err(x.message);b.removeAttribute('aria-busy');b.textContent='Anmelden';$('#password').select()}
  }
 })()

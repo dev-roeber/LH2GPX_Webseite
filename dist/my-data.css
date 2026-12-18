@@ -110,3 +110,6 @@
 @keyframes md-live{to{box-shadow:0 0 0 8px #e5484d00}}
 .md-space{grid-template-columns:minmax(0,1fr)}
 .to-cloud{margin:14px 0;padding:14px;border-radius:14px;background:var(--accent-soft);animation:md-in .4s ease-out}.to-cloud p{margin:0 0 10px}.to-cloud button{width:100%}@keyframes md-in{from{opacity:0;transform:translateY(6px)}}
+.md-guest{display:grid;gap:var(--s2);margin:0 0 var(--s4);border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
+.md-guest h2{font-size:var(--fs-l)}.md-guest p{margin:0}
+.md-guest-actions{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s2)}
