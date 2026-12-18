@@ -203,6 +203,71 @@ async function gallery(d,root,epoch){
  }
  await next.onclick()
 }
+const H={'X-Web1':'1'}
+async function shrink(f){
+ const bmp=await createImageBitmap(f,{imageOrientation:'from-image'}),k=Math.min(1,1600/Math.max(bmp.width,bmp.height))
+ const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k)
+ c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);bmp.close?.()
+ return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(Error('Bild')),'image/jpeg',.88))
+}
+async function sendPhoto(blob,day,name,match){
+ const q=new URLSearchParams({day,name:String(name||'Foto').slice(0,200)})
+ if(match?.id){q.set('track',String(match.id).slice(0,80));q.set('dist',Math.max(0,Math.min(100000,match.dist|0)))}
+ const r=await fetch('/api/v1/photos?'+q,{method:'POST',headers:{...H,'Content-Type':'image/jpeg'},body:await shrink(blob)})
+ if(!r.ok)throw Error(r.status===413?'Speicher voll oder Bild zu groß.':'Upload fehlgeschlagen ('+r.status+').')
+}
+async function cloudGallery(d,root,epoch){
+ let list=[]
+ try{const r=await fetch('/api/v1/photos?day='+d.day,{headers:H,cache:'no-store'});if(r.ok)list=await r.json()}catch{}
+ const prefix=d.day+'/',local=await tx('gallery',false,o=>o('gallery').getAllKeys(IDBKeyRange.bound(prefix,prefix+'￿')))
+ if(epoch!==dayEpoch)return
+ const blob=async p=>{const r=await fetch('/api/v1/photos/'+p.id,{headers:H});return r.ok?r.blob():null}
+ async function view(i){
+  const p=list[i],b=await blob(p)
+  if(!b||epoch!==dayEpoch)return
+  const r=p.track?d.items.find(r=>r.id===p.track||r.originalId===p.track):null
+  show('Foto '+(i+1)+' / '+list.length,'<img class="bigPhoto" alt="Tagesfoto" src="'+imageURL(b)+'"><p>'+esc(p.name||'Foto')+(r?' · '+esc(r.name)+' · '+p.dist+' m Abstand':' · manuell')+'</p><div class="row wrap"><button id="left">←</button><button id="right">→</button>'+(r?'<button id="way">Zum Weg</button>':'')+'<button id="delPhoto" class="danger">Entfernen</button></div>')
+  $('#left').onclick=()=>view((i+list.length-1)%list.length);$('#right').onclick=()=>view((i+1)%list.length)
+  if(r)$('#way').onclick=()=>{close();pick(r)}
+  $('#delPhoto').onclick=async()=>{if(!confirm('Dieses Foto aus dem Webkonto entfernen?'))return
+   const res=await fetch('/api/v1/photos/'+p.id,{method:'DELETE',headers:H});if(!res.ok)return say('Entfernen fehlgeschlagen.');close();displayDay(d)}
+ }
+ root.innerHTML='<h3>Fotos · '+list.length+'</h3><div class="gallery"></div><button id="nextPhotos">Weitere Fotos</button>'+(local.length?'<button id="movePhotos">'+local.length+' Fotos von diesem Gerät ins Webkonto übertragen</button>':'')+'<label class="row"><input id="assign" type="checkbox" checked>JPEG per GPS und Aufnahmezeit zuordnen</label><small>Wir suchen einen passenden Ort im Umkreis von 250 m. Sonst bleibt das Foto beim Tag. Das Bild wird verkleinert (max. 1600 px), ohne Metadaten im Webkonto gespeichert und zählt zum Speicher.</small><input type="file" id="pictures" multiple accept="image/jpeg,image/webp,image/png">'
+ const next=$('#nextPhotos'),grid=root.querySelector('.gallery')
+ let start=0
+ next.onclick=async()=>{
+  next.disabled=true
+  for(let end=Math.min(start+12,list.length);start<end;start++){
+   const i=start,b=await blob(list[i])
+   if(epoch!==dayEpoch)return
+   if(!b)continue
+   const el=document.createElement('button');el.innerHTML='<img loading="lazy" alt="Foto '+(i+1)+'" src="'+imageURL(b)+'">';el.onclick=()=>view(i);grid.append(el)
+  }
+  next.disabled=false;next.hidden=start>=list.length
+ }
+ const move=$('#movePhotos')
+ if(move)move.onclick=async()=>{
+  move.disabled=true;let n=0
+  try{for(const k of local){const a=await get(k,'gallery');if(a?.data){await sendPhoto(new Blob([a.data],{type:a.type||'image/jpeg'}),d.day,a.name,a.match);n++}await tx('gallery',true,o=>o('gallery').delete(k))}}
+  catch(e){say(e.message)}
+  say(n+' Fotos ins Webkonto übertragen.');if(epoch===dayEpoch)displayDay(d)
+ }
+ $('#pictures').onchange=async e=>{
+  const files=[...e.target.files],assign=$('#assign').checked
+  let saved=0,linked=0
+  e.target.disabled=true
+  try{for(const f of files){
+   if(!['image/jpeg','image/webp','image/png'].includes(f.type)||f.size>40e6)continue
+   const match=assign?await matchPhoto(f,d):null
+   if(epoch!==dayEpoch)return
+   if(match)linked++
+   await sendPhoto(f,match?.day||d.day,f.name,match);saved++
+  }}catch(err){say(err.message)}
+  say(saved+' Fotos im Webkonto gespeichert · '+linked+' GPS-Treffer · '+(files.length-saved)+' übersprungen.')
+  if(epoch===dayEpoch)displayDay(d)
+ }
+ await next.onclick()
+}
 async function dayExtras(d,el){
  releaseImages();const epoch=dayEpoch
  const panel=$('#photo')
@@ -222,6 +287,7 @@ async function dayExtras(d,el){
   }
   select.onchange()
  }
- await gallery(d,panel,epoch)
+ if(typeof Cloud!=='undefined'&&Cloud.state()==='account')await cloudGallery(d,panel,epoch)
+ else await gallery(d,panel,epoch)
 }
 let playFrom=null

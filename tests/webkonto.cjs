@@ -7,6 +7,7 @@ const api={
  'auth/me':{plan:'free',devices:[],device_limit:3,quota:2**30,used:0},
  'records':[[2021,4,2],[2020,0,1]],
  'stats/2021':{current_streak:1,streak:1,steepest_day:{day:'2021-05-01',climb:3},weeks:{'2021-W17':1200},modes:{WALKING:1300},visits:1},
+ 'photos':[{id:'p1',name:'Bild.jpg',day:'2021-05-01',track:'a1',dist:5}],
  'records/2020':{tracks:[],events:[['b2',0,'visit',Date.UTC(2020,1,1),Date.UTC(2020,1,1,1),52,8,null,null,'Alt','',null,'gpx']]},
  'records/2021':{tracks:[['a1',0,0,3,t0,t0+180000,1200,3,4,'google',pts]],
   events:[['a1',0,'visit',t0-3600000,t0,53.1,8.2,null,null,'Café','',null,'google'],['a1',1,'activity',t0,t0+180000,53.1,8.2,53.109,8.209,null,'WALKING',1300,'google']]},
@@ -31,6 +32,8 @@ const server=createServer(async(req,res)=>{
   await page.locator('#side .tag',{hasText:'Webkonto'}).waitFor()
   await page.locator('nav a[href="#statistik"]').click()
   await page.locator('#serverStats',{hasText:'Bester Bergtag'}).waitFor()
+  await page.locator('nav a[href="#tage"]').click()
+  await page.locator('#photo h3',{hasText:'Fotos · 1'}).waitFor()
   await page.locator('nav a[href="#mehr"]').click()
   await page.waitForFunction(()=>document.querySelector('#mdCount')?.dataset.count==='4')
   assert.match(await page.locator('.md-caption').innerText(),/Im Webkonto/)

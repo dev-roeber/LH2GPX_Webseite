@@ -1,5 +1,9 @@
 # Änderungen
 
+## Phase 1c · Fotos im Webkonto · 18.12.2026 (PR 53)
+
+Tagesfotos liegen für Kontonutzer im Webkonto statt im Browser: Upload verkleinert auf max. 1600 px (ohne Metadaten), Zuordnung zu Tag und Strecke per EXIF-Zeit und GPS wie bisher, Anzeige und Entfernen pro Tag, Übertragung alter Browser-Fotos mit einem Klick. Migration 017 (`photos.day/name/taken/track/dist`), Kontoexport enthält die Felder. Caddy-Routen für `/photos` (sudo). Cache webkonto-12.
+
 ## Phase 1b · Statistik auf dem Server · 18.12.2026 (PR 52)
 
 `/api/v1/stats/{year}?tz=` rechnet pro lokalem Tag (wie Karte und Tage, mit Privatzonen): Summe, Aufstieg, aktive Tage, Monate, ISO-Wochen, Wochentage, längster und steilster Tag, längste und aktuelle Serie, Quellen, Aktivitäten, Regionen. Der geteilte Jahresrückblick nutzt dieselbe Engine in der Zeitzone des Nutzers (vorher UTC). Statistik zeigt eine Webkonto-Auswertung. Caddy-Route für `/stats` (sudo). Cache webkonto-11.
