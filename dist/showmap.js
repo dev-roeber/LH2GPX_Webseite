@@ -7,8 +7,7 @@ const ShowMap=(()=>{
  const COLORS=['#2f7d50','#d2491a','#1d5fa8','#8a4fd1','#c2367d','#0f6e7a','#b8860b']
  const metres=(a,b)=>{const r=Math.PI/180,p1=a[0]*r,p2=b[0]*r,h=Math.sin((p2-p1)/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin((b[1]-a[1])*r/2)**2;return 12742000*Math.asin(Math.sqrt(Math.min(1,h)))}
  function create(el,center){
-  maplibregl.setWorkerUrl(new URL('maplibre-gl-csp-worker.js',location.href).href)
-  const map=new maplibregl.Map({container:el,locale:{'Map.Title':'Karte. Pfeiltasten verschieben, Plus und Minus zoomen'},style:'https://tiles.openfreemap.org/styles/'+(dark()?'dark':'liberty'),center:[center[1],center[0]],zoom:12.5,pitch:0,attributionControl:false,maxPitch:75})
+    const map=new maplibregl.Map({container:el,locale:{'Map.Title':'Karte. Pfeiltasten verschieben, Plus und Minus zoomen'},style:'https://tiles.openfreemap.org/styles/'+(dark()?'dark':'liberty'),center:[center[1],center[0]],zoom:12.5,pitch:0,attributionControl:false,maxPitch:75})
   map.addControl(new maplibregl.AttributionControl({compact:true}),'bottom-right')
   map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'top-right')
   const ready=new Promise(ok=>map.on('load',()=>{

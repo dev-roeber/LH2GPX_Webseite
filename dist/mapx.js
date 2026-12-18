@@ -104,7 +104,7 @@ const MX=(()=>{
    paintTracks();apply3D()
   })
  }
- map.on('styleimagemissing',e=>{if(!map.hasImage(e.id))map.addImage(e.id,{width:1,height:1,data:new Uint8Array(4)})})
+ map.setMissingStyleImageResolver(id=>{if(!map.hasImage(id))map.addImage(id,{width:1,height:1,data:new Uint8Array(4)})})
  map.on('error',e=>{if(e.sourceId==='ofm'||String(e.error?.message||'').includes('openfreemap'))ofmFail()})
 
  /* ---------- Eigene Ebenen ---------- */
