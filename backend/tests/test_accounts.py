@@ -383,3 +383,13 @@ def test_simplified_spans_and_zone_crossing(client, monkeypatch):
     res = client.post("/api/v1/imports/"+job2+"/commit").json()
     assert (res["points"], res["duplicates"]) == (0, 360)
     assert sum(t[8] for t in client.get("/api/v1/records/2022").json()["tracks"]) == 360
+    # Stretches end at local midnight; storage parts by origin; file names from tus metadata.
+    assert client.get("/api/v1/records/2022?tz=../etc").status_code == 422
+    assert len(client.get("/api/v1/records/2022?tz=Asia/Tokyo").json()["tracks"]) >= 2
+    me = client.get("/api/v1/auth/me").json()
+    assert me["parts"]["gpx"] == 360*256
+    import base64
+    meta = "filename "+base64.b64encode("Zeitachse.json".encode()).decode()
+    named = client.post("/api/v1/uploads", headers={"Upload-Length":"10","Upload-Metadata":meta}).json()["id"]
+    assert [r[7] for r in client.get("/api/v1/imports").json() if r[0] == named] == ["Zeitachse.json"]
+    assert client.get("/api/v1/auth/me").json()["parts"]["pending"] == 10

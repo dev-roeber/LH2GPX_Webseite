@@ -3,7 +3,8 @@
 // Loads simplified stretches year by year; full resolution only on demand.
 const Cloud=(()=>{
  const opts={headers:{'X-Web1':'1'},cache:'no-store',redirect:'error'}
- let pending=null,loaded=null,state='unknown'
+ let pending=null,loaded=null,state='unknown',zone=''
+ const tz=()=>typeof cfg!=='undefined'&&cfg.timezone==='local'?Intl.DateTimeFormat().resolvedOptions().timeZone:'UTC'
  async function get(path,timeout=90000){
   const res=await fetch('/api/v1/'+path,{...opts,signal:AbortSignal.timeout(timeout)})
   if(res.status===401){state='guest';throw Object.assign(Error('Bitte im Webkonto anmelden.'),{guest:true})}
@@ -29,7 +30,7 @@ const Cloud=(()=>{
   state='account'
   const out=[]
   for(const [i,[year]] of years.entries()){
-   const data=await get('records/'+year)
+   const data=await get('records/'+year+'?tz='+encodeURIComponent(zone))
    for(const row of data.tracks)out.push(track(row))
    for(const row of data.events)out.push(event(row))
    if(i===0&&years.length>1)first(out.slice())
@@ -39,6 +40,7 @@ const Cloud=(()=>{
  // Newest year first: the page renders as soon as it arrived, older years follow
  // in the background and trigger Cloud.onupdate. Cached; clear() after changes.
  function records(){
+  if(zone!==tz()){pending=loaded=null;zone=tz()}
   if(loaded)return Promise.resolve(loaded)
   pending??=new Promise((ok,no)=>{
    let sent=false

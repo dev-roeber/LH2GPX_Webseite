@@ -122,7 +122,12 @@ def routes(app):
         async with await connect() as db:
             _, used = await account(request, db)
             slots = await (await db.execute("SELECT slot FROM web1.devices ORDER BY slot")).fetchall()
-        return dict(plan="free", used=used, quota=2**30, device_limit=3, devices=[x[0] for x in slots])
+            # Storage by origin, in the units the quota counts (256 bytes per point or stay).
+            parts = dict(await (await db.execute("""SELECT kind,sum(bytes)::bigint FROM (
+                SELECT CASE WHEN state<>'done' THEN 'pending' ELSE coalesce(source,'other') END kind,
+                 CASE WHEN state='done' THEN (total::bigint+events)*256 ELSE size END bytes FROM web1.imports
+                UNION ALL SELECT 'tracker',points::bigint*256 FROM web1.receipts) s GROUP BY kind""")).fetchall())
+        return dict(plan="free", used=used, quota=2**30, device_limit=3, devices=[x[0] for x in slots], parts=parts)
 
     @router.post("/auth/logout")
     async def logout(request: Request, response: Response):

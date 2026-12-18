@@ -1,4 +1,5 @@
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter,HTTPException,Query,Request
 
@@ -16,6 +17,7 @@ WITH p AS (
  SELECT *,ST_Distance(pp::geography,position::geography) metres,extract(epoch FROM recorded_at-pt) secs FROM p
 ), b AS (
  SELECT *,CASE WHEN pt IS NULL OR seq<>ps+1 OR secs<0 OR secs>300 OR metres/greatest(secs,1)>1200/3.6
+  OR (recorded_at AT TIME ZONE %(tz)s::text)::date<>(pt AT TIME ZONE %(tz)s::text)::date
   OR EXISTS(SELECT FROM web1.zones z WHERE ST_DWithin(z.center,ST_MakeLine(pp,position)::geography,z.radius))
   THEN 1 ELSE 0 END brk FROM d
 ), s AS (
@@ -36,7 +38,7 @@ GROUP BY n.track_id,segment_no,span,i.source ORDER BY min(recorded_at)
 
 EVENTS = """
 SELECT e.track_id,seq,kind,extract(epoch FROM started)*1000,extract(epoch FROM ended)*1000,
- ST_Y(position),ST_X(position),ST_Y(finish),ST_X(finish),name,mode,metres,i.source
+ ST_Y(e.position),ST_X(e.position),ST_Y(e.finish),ST_X(e.finish),e.name,e.mode,e.metres,i.source
 FROM web1.visible_events e LEFT JOIN web1.imports i ON i.id=e.track_id
 WHERE {}
 ORDER BY started NULLS FIRST,seq
@@ -84,14 +86,19 @@ def routes(connect,account):
                 FROM web1.events GROUP BY 1) s GROUP BY y ORDER BY y DESC""")).fetchall()
 
     @router.get("/records/{year}")
-    async def year_records(request:Request,year:int):
+    async def year_records(request:Request,year:int,tz:str="UTC"):
         """Simplified stretches (max. 200 points each) and stays/activities of one UTC year."""
         if year != 0 and not 1970<=year<=9998:
             raise HTTPException(422)
+        # Stretches end at local midnight, so day, week and year totals use exact server distances.
+        try:
+            ZoneInfo(tz)
+        except Exception:
+            raise HTTPException(422) from None
         async with await connect() as db:
             await account(request,db)
             await db.execute("SET LOCAL statement_timeout='60s'")
-            tracks = [] if year==0 else await (await db.execute(SPANS,{"y":year})).fetchall()
+            tracks = [] if year==0 else await (await db.execute(SPANS,{"y":year,"tz":tz})).fetchall()
             events = await (await db.execute(EVENTS.format("started IS NULL" if year==0 else
                 "started>=make_timestamptz(%(y)s,1,1,0,0,0,'UTC') AND started<make_timestamptz(%(y)s+1,1,1,0,0,0,'UTC')"),
                 {"y":year})).fetchall()

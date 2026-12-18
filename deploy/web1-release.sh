@@ -34,10 +34,10 @@ start(){
  systemctl --user daemon-reload
  systemctl --user start "$(unit db)"
  for i in {1..30}; do
-  if [[ $(dbquery 'SELECT max(version) FROM web1.migrations') == 14 ]]; then break; fi
+  if [[ $(dbquery 'SELECT max(version) FROM web1.migrations') == 15 ]]; then break; fi
   sleep 1
  done
- [[ $(dbquery 'SELECT max(version) FROM web1.migrations') == 14 ]]
+ [[ $(dbquery 'SELECT max(version) FROM web1.migrations') == 15 ]]
  for role in api import export stage; do systemctl --user start "$(unit "$role")"; done
  curl --retry 10 --retry-all-errors --retry-delay 1 -fsS http://127.0.0.1:18762/api/v1/ready
  for role in "${roles[@]}"; do systemctl --user is-active --quiet "$(unit "$role")"; done
@@ -63,7 +63,7 @@ for role in api db stage; do
  [[ $(podman image inspect "$(image "$role")" --format '{{index .Labels "org.opencontainers.image.revision"}}') == "$sha" ]]
 done
 cmp backend/db/web1-hba.conf "$HOME/.config/lh2gpx-web1/web1-hba.conf"
-[[ $(dbquery 'SELECT max(version) FROM web1.migrations') == 14 ]]
+[[ $(dbquery 'SELECT max(version) FROM web1.migrations') == 15 ]]
 [[ $(dbquery "SELECT count(*) FROM web1.imports WHERE state IN ('running','queued')") == 0 ]]
 [[ $(dbquery "SELECT count(*) FROM web1.exports WHERE state IN ('running','queued')") == 0 ]]
 [[ -d $stage/dist && ! -L $stage/dist ]]

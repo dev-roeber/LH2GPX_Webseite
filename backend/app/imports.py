@@ -1,3 +1,4 @@
+import base64
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -34,13 +35,21 @@ def upload_routes(connect, account, guard):
         if not length.isascii() or not length.isdigit() or len(length)>10 or not 0<int(length)<=2**30:
             raise HTTPException(413)
         size = int(length)
+        name = None
+        for item in request.headers.get("upload-metadata","").split(",")[:8]:
+            key, _, value = item.strip().partition(" ")
+            if key == "filename":
+                try:
+                    name = base64.b64decode(value, validate=True).decode()[:200].strip() or None
+                except ValueError:
+                    pass
         async with await connect() as db:
             uid, _ = await account(request, db)
             if not (await (await db.execute("SELECT web1.reserve(%s)",(size,))).fetchone())[0]:
                 raise HTTPException(413)
             job = (await (await db.execute(
-                "INSERT INTO web1.imports(user_id,size) VALUES(%s,%s) RETURNING id",
-                (uid,size))).fetchone())[0]
+                "INSERT INTO web1.imports(user_id,size,name) VALUES(%s,%s,%s) RETURNING id",
+                (uid,size,name))).fetchone())[0]
             if (await (await db.execute("SELECT count(*) FROM web1.imports WHERE state<>'done'")).fetchone())[0]>3:
                 raise HTTPException(429)
         response.headers["Location"] = f"/api/v1/uploads/{job}"
