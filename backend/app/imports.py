@@ -6,7 +6,6 @@ from fastapi import APIRouter, HTTPException, Request, Response
 TUS = "1.0.0"
 BATCH = 50000
 # Progress of running saves (job -> 0..1). The API runs as a single process.
-SAVING = {}
 
 
 def upload_routes(connect, account, guard):
@@ -18,9 +17,12 @@ def upload_routes(connect, account, guard):
             raise HTTPException(412, headers={"Tus-Version": TUS})
 
     async def lookup(db, job, lock=False):
+        if lock:
+            # Advisory lock instead of FOR UPDATE: the save progress is written to the same row
+            # from a second connection while the save transaction runs.
+            await db.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (str(job),))
         row = await (await db.execute(
-            "SELECT size,received,state,total FROM web1.imports WHERE id=%s"
-            + (" FOR UPDATE" if lock else ""), (job,))).fetchone()
+            "SELECT size,received,state,total FROM web1.imports WHERE id=%s", (job,))).fetchone()
         if not row:
             raise HTTPException(404)
         return row
@@ -111,18 +113,19 @@ def upload_routes(connect, account, guard):
             size, received, state, total = await lookup(db,job)
             events, skipped, error, source, phase, progress = await (await db.execute(
                 "SELECT events,skipped,error,source,phase,progress FROM web1.imports WHERE id=%s",(job,))).fetchone()
-        if job in SAVING:
-            # Saving runs in this process: report its own progress.
-            phase, progress = "save", SAVING[job]
         return dict(size=size,received=received,state=state,points=total,events=events,
                     skipped=skipped,error=error,source=source,phase=phase,progress=progress)
 
     @router.post("/imports/{job}/commit")
     async def commit(job: UUID, request: Request):
-        try:
-            return await save(job, request)
-        finally:
-            SAVING.pop(job, None)
+        return await save(job, request)
+
+    async def report(uid, job, progress):
+        # Committed on its own connection, so every API process sees it while the save transaction runs.
+        async with await connect() as side:
+            await side.execute("SELECT set_config('web1.user_id',%s,true)", (str(uid),))
+            await side.execute("UPDATE web1.imports SET phase='save',progress=%s WHERE id=%s AND state='preview'",
+                               (progress, job))
 
     async def save(job, request):
         guard(request)
@@ -138,7 +141,7 @@ def upload_routes(connect, account, guard):
             # Batches by sequence number so that the status endpoint can report progress.
             last = (await (await db.execute("SELECT coalesce(max(seq),-1) FROM web1.preview WHERE id=%s",(job,))).fetchone())[0]
             points, start = 0, 0
-            SAVING[job] = 0.0
+            await report(uid, job, 0.0)
             while start <= last:
                 points += (await db.execute("""INSERT INTO web1.points
                     SELECT v.user_id,v.id,v.segment,v.seq,v.recorded_at,v.position,v.altitude,v.estimate,v.dem_source
@@ -146,7 +149,7 @@ def upload_routes(connect, account, guard):
                      WHERE p.user_id=v.user_id AND p.recorded_at=v.recorded_at AND p.position ~= v.position)""",
                     (job,start,start+BATCH))).rowcount
                 start += BATCH
-                SAVING[job] = .95*min(1,start/(last+1))
+                await report(uid, job, .95*min(1,start/(last+1)))
             events = (await db.execute("""INSERT INTO web1.events(user_id,track_id,seq,kind,started,ended,position,finish,name,mode,metres)
                 SELECT v.user_id,v.id,v.seq,v.kind,v.started,v.ended,v.position,v.finish,v.name,v.mode,v.metres
                 FROM web1.preview_events v WHERE v.id=%s AND NOT EXISTS(SELECT FROM web1.events e
@@ -157,7 +160,7 @@ def upload_routes(connect, account, guard):
             delta = (points+events)*256-size
             if delta>0 and not (await (await db.execute("SELECT web1.reserve(%s)",(delta,))).fetchone())[0]:
                 raise HTTPException(413)
-            await db.execute("UPDATE web1.imports SET total=%s,events=%s WHERE id=%s",(points,events,job))
+            await db.execute("UPDATE web1.imports SET total=%s,events=%s,phase=NULL,progress=1 WHERE id=%s",(points,events,job))
             await db.execute("DELETE FROM web1.preview WHERE id=%s",(job,))
             await db.execute("DELETE FROM web1.preview_events WHERE id=%s",(job,))
             await db.execute("SELECT web1.settle_import(%s)",(job,))

@@ -1,5 +1,9 @@
 # Änderungen
 
+## Phase 1e · Import-Checkpoints · 18.12.2026 (PR 63)
+
+Die Server-Prüfung speichert Punkte in Batches von 100 000 mit Checkpoint (Migration 019, `imports.checkpoint`). Bricht ein Import ab (Neustart, Zeitlimit, Absturz), setzt der nächste Versuch nach dem letzten Batch fort; das Zeitlimit von 540 s gilt pro Batch statt für den ganzen Import. Grenze von 4 auf 10 Mio. Punkte erhöht, bis zu 6 Versuche. Der Fortschritt beim Speichern steht jetzt in der Datenbank statt im Speicher des API-Prozesses (mehrere API-Worker möglich).
+
 ## Phase 1d · Lieblingsorte und Verkehrsmittel · 18.12.2026 (PR 62)
 
 Die Server-Statistik (`/stats/{year}`, auch „Alle Daten“) liefert `places`: Aufenthalte, die innerhalb von etwa 120 m liegen, werden zu Lieblingsorten zusammengefasst (Name, Besuche, Stunden, erster und letzter Tag, ohne Privatzonen). Die Statistik zeigt die wichtigsten Orte. GPS- und Tracker-Strecken ohne Google-Aktivität bekommen ein Verkehrsmittel aus der mittleren Geschwindigkeit (zu Fuß, Rad, Auto, Flug). Cache ui-28.
