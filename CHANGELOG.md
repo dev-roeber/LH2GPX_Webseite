@@ -1,5 +1,9 @@
 # Änderungen
 
+## Nachträge · 18.12.2026 (PRs 51–55, 66, 67, 69)
+
+Phase 2: Design-Tokens aus „Gelände“ und Komponenten-Basis (#51), Barrierefreiheit mit axe im CI, Skip-Links und Fokusführung (#53), Gast-Einstieg unter Meine Daten (#54), Lighthouse-Budget im CI (#55). Nach der Anmeldung verschwindet die Gast-Karte und Webkonto-Daten laden sofort (#66). App-Sync: höheres Limit für den ersten Abgleich (#67). PITR-Korrektur: `web1-hba.conf` bleibt lesbar (444), sonst startet Postgres nicht (#69).
+
 ## Phase 4 · Point-in-Time-Recovery · 18.12.2026
 
 Postgres archiviert WAL zstd-komprimiert (`archive_mode=on`, `archive_timeout=900`), `backend/ops/pitr.sh` schiebt sie alle 5 Minuten age-verschlüsselt auf die Storage Box, macht sonntags eine Basissicherung (`pg_basebackup`), räumt auf (5 Basen, Dumps 30 Tage) und kann in einem isolierten Wegwerf-Container wiederherstellen und prüfen. `web1-hba.conf` erlaubt lokale Replikation für `postgres`. Einrichtung: `deploy/enable-pitr.sh install|start` (ohne sudo).

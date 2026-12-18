@@ -1,6 +1,6 @@
 # LH2GPX Web · Roadmap
 
-Stand: 18.12.2026, geprüft auf main `dcee093` (0.6.0-beta.5). Ausführlicher Bericht mit Begründungen: Claude-Doc „LH2GPX Web: Prüfbericht und Ausbauplan“.
+Stand: 18.12.2026, aktualisiert auf main `2ed455f` (0.6.0-beta.5). Ausführlicher Bericht mit Begründungen: Claude-Doc „LH2GPX Web: Prüfbericht und Ausbauplan“.
 
 Regel: Jeder erledigte Punkt wird hier abgehakt (`- [x]`), mit PR-Nummer dahinter, z. B. `(#52)`.
 
@@ -18,6 +18,7 @@ Regel: Jeder erledigte Punkt wird hier abgehakt (`- [x]`), mit PR-Nummer dahinte
 - [x] 6. Import-Prüfung mit Checkpoints pro Batch (100 000 Punkte), Fortsetzen nach Abbruch, Grenze 10 Mio. Punkte; Speicher-Fortschritt in `imports.phase/progress` statt im RAM (#63)
 - [x] 7. `cloud.js`: Ladefehler älterer Jahre anzeigen, „Erneut laden“ (#49)
 - [x] 8. HSTS-Header in Caddy (#49, live seit 18.12.2026)
+- [x] 9b. Google-Linien (Timeline-Pfade) als Kartenschalter (#65)
 - [x] 9. Wetter über eigenen Server mit Cache (`/api/v1/weather/day`, ~1 km gerundet, 60 Abrufe/min je IP), Datenschutzerklärung ergänzt (#65)
 - [x] 10. `/api/v1/tracks` mit Paging statt hartem Limit 100 (#49)
 
@@ -58,6 +59,7 @@ Entscheidung Sebastian, 18.12.2026: Die Kontoverwaltung kommt in Phase 4. Bis da
 Tracker-App, eigenes Modul. Beide Richtungen, der Server ist die Quelle der Wahrheit. Anmeldung über das QR-Pairing (Sync pro Gerät auf der Website erlauben), ab Phase 4 über das Konto. iCloud vorerst nicht, später möglich. Vertrag: `docs/SYNC-API.md`.
 - [x] Backend: Änderungsfeed mit Löschmarkern, Upload von Strecken, Fotos mit Ort, Privatzonen, Einstellungen, Statistik für die App, Schalter pro Gerät (#58)
 - [x] Caddy-Freigabe `/api/v1/sync/*` (live 18.12.2026, Backend 1210535)
+- [x] Höheres Limit für den ersten Abgleich (#67)
 - [ ] iOS: lokaler Speicher, Warteschlange offline, Abgleich beim Öffnen, per Knopf und im Hintergrund; große Mengen nur im WLAN, Mobilfunk als Einstellung
 - [ ] iOS: Fotos in der App aufnehmen, auf der Karte am Aufnahmeort, Ebene ein- und ausschaltbar
 - [ ] iOS: Statistik aus dem Webkonto anzeigen
@@ -91,7 +93,7 @@ Tracker-App, eigenes Modul. Beide Richtungen, der Server ist die Quelle der Wahr
 
 ## Phase 4 · Betrieb und Sicherheit
 - [ ] Fehler-Monitoring (z. B. GlitchTip selbst gehostet)
-- [ ] Postgres-Backups mit Point-in-Time-Recovery (PR offen: WAL-Archiv + wöchentliche Basis, age-verschlüsselt auf Storage Box, Restore-Test)
+- [x] Postgres-Backups mit Point-in-Time-Recovery: WAL-Archiv + wöchentliche Basis, age-verschlüsselt auf Storage Box, Restore-Test (#68, #69)
 - [ ] Staging-Umgebung vor main
 - [ ] Lizenzen (Open-Meteo, Kartendienste) vor Bezahlfunktionen klären
 
