@@ -1,0 +1,268 @@
+"""Two-way sync with the iOS app. The server is the source of truth.
+
+The app authenticates with its paired device token (Bearer), and only after the owner
+allowed sync for that device on the website. It pulls /sync/changes (with tombstones)
+first, then pushes its own data. Uploads carry app-side ids, so retries are harmless.
+"""
+import asyncio
+import json
+from uuid import UUID
+
+from fastapi import APIRouter, HTTPException, Request, Response
+from PIL import Image
+from psycopg.types.json import Jsonb
+from pydantic import AwareDatetime, BaseModel, Field
+
+from .accounts import digest
+from .elevation import sample
+from .geo import Circle
+from .ownership import AccountLimits
+from .render import photo
+from .stats import report, zone
+from .tracker import Fix
+
+
+class Points(BaseModel):
+    start: int = Field(ge=0, le=10_000_000)
+    points: list[Fix] = Field(min_length=1, max_length=2000)
+    name: str | None = Field(default=None, max_length=200)
+
+
+KINDS = ("photo", "settings", "track", "zone")
+
+
+def cursor(value):
+    """Cursor "tx.kind.item" of the last delivered change; empty means from the start."""
+    if not value:
+        return 0, "", UUID(int=0)
+    try:
+        tx, kind, item = value.split(".")
+        if kind not in KINDS or not tx.isdigit():
+            raise ValueError
+        return int(tx), kind, UUID(item)
+    except ValueError:
+        raise HTTPException(422) from None
+
+
+def sync_routes(connect, account, guard):
+    router = APIRouter(prefix="/api/v1")
+    limits = AccountLimits()
+    one_photo = asyncio.Semaphore(1)
+
+    async def device(request, db, cost=1):
+        auth = request.headers.get("authorization", "")
+        if not auth.startswith("Bearer ") or len(auth) > 100:
+            raise HTTPException(401)
+        token = digest(auth[7:])
+        uid = (await (await db.execute("SELECT web1.syncer(%s)", (token,))).fetchone())[0]
+        if not uid:
+            raise HTTPException(401)
+        limits.take(token, "sync" if cost == 1 else "sync-heavy", 600 if cost == 1 else 60)
+        await db.execute("SELECT set_config('web1.user_id',%s,true)", (str(uid),))
+        return uid
+
+    @router.post("/devices/{slot}/sync")
+    async def allow(request: Request, slot: int, enabled: bool):
+        guard(request)
+        async with await connect() as db:
+            await account(request, db)
+            result = await db.execute("UPDATE web1.devices SET sync=%s WHERE slot=%s", (enabled, slot))
+            if not result.rowcount:
+                raise HTTPException(404)
+        return {"sync": enabled}
+
+    @router.get("/sync/changes")
+    async def changes(request: Request, after: str = "", limit: int = 500):
+        guard(request)
+        if not 1 <= limit <= 1000:
+            raise HTTPException(422)
+        tx, kind, item = cursor(after)
+        async with await connect() as db:
+            await device(request, db)
+            rows = await (await db.execute("""SELECT tx::text,kind,item,deleted FROM web1.changes
+                WHERE (tx,kind,item)>(%s::text::xid8,%s,%s) AND tx<pg_snapshot_xmin(pg_current_snapshot())
+                ORDER BY tx,kind,item LIMIT %s""", (tx, kind, item, limit))).fetchall()
+            wanted = {k: [r[2] for r in rows if r[1] == k and not r[3]] for k in KINDS}
+            data = {}
+            if wanted["track"]:
+                for r in await (await db.execute("""SELECT t.track_id,t.client_id,
+                    extract(epoch FROM min(v.recorded_at))*1000,extract(epoch FROM max(v.recorded_at))*1000,count(v.seq)
+                    FROM web1.tracks t LEFT JOIN web1.visible v USING(user_id,track_id)
+                    WHERE t.track_id=ANY(%s) GROUP BY t.track_id,t.client_id""", (wanted["track"],))).fetchall():
+                    data[r[0]] = dict(client=r[1], first=r[2], last=r[3], points=r[4])
+            if wanted["photo"]:
+                for r in await (await db.execute("""SELECT p.id,p.client_id,p.taken,p.day,p.name,p.track,
+                    CASE WHEN hidden THEN NULL ELSE ST_Y(p.place::geometry) END,
+                    CASE WHEN hidden THEN NULL ELSE ST_X(p.place::geometry) END
+                    FROM web1.photos p, LATERAL (SELECT EXISTS(SELECT FROM web1.zones z
+                     WHERE ST_DWithin(z.center,p.place,z.radius)) hidden) h
+                    WHERE p.id=ANY(%s)""", (wanted["photo"],))).fetchall():
+                    data[r[0]] = dict(client=r[1], taken=r[2], day=r[3], name=r[4], track=r[5], lat=r[6], lon=r[7])
+            if wanted["zone"]:
+                for r in await (await db.execute("""SELECT id,ST_Y(center::geometry),ST_X(center::geometry),radius
+                    FROM web1.zones WHERE id=ANY(%s)""", (wanted["zone"],))).fetchall():
+                    data[r[0]] = dict(lat=r[1], lon=r[2], radius=r[3])
+            if wanted["settings"]:
+                r = await (await db.execute("SELECT data,changed FROM web1.settings")).fetchone()
+                if r:
+                    data[wanted["settings"][0]] = dict(data=r[0], changed=r[1])
+        out = []
+        for t, k, i, gone in rows:
+            entry = dict(kind=k, id=i, deleted=gone)
+            if not gone:
+                if i not in data:  # removed between feed and detail read: next page has the tombstone
+                    continue
+                entry.update(data[i])
+            out.append(entry)
+        last = rows[-1] if rows else None
+        return dict(changes=out, more=len(rows) == limit,
+                    cursor=f"{last[0]}.{last[1]}.{last[2]}" if last else after)
+
+    @router.get("/sync/tracks/{track}/points")
+    async def points(request: Request, track: UUID):
+        guard(request)
+        async with await connect() as db:
+            await device(request, db, cost=2)
+            rows = await (await db.execute("""SELECT segment_no,seq,extract(epoch FROM recorded_at)*1000,
+                ST_Y(position),ST_X(position),coalesce(altitude_m,estimate) FROM web1.visible
+                WHERE track_id=%s ORDER BY segment_no,seq LIMIT 200001""", (track,))).fetchall()
+        if len(rows) > 200000:
+            raise HTTPException(413)
+        return rows
+
+    @router.put("/sync/tracks/{client}")
+    async def upload(request: Request, client: UUID, data: Points):
+        """Append points recorded in the app (seq = start + index); repeated parts are ignored."""
+        guard(request)
+        async with await connect() as db:
+            uid = await device(request, db)
+            await db.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (str(uid),))
+            row = await (await db.execute("SELECT track_id FROM web1.tracks WHERE client_id=%s", (client,))).fetchone()
+            if row:
+                track = row[0]
+            else:
+                track = (await (await db.execute("""INSERT INTO web1.tracks(user_id,client_id) VALUES(%s,%s)
+                    RETURNING track_id""", (uid, client))).fetchone())[0]
+                await db.execute("INSERT INTO web1.segments VALUES(%s,%s,0)", (uid, track))
+            indexed = list(enumerate(data.points, data.start))
+            # Points already in the account (sent live before, or a resent part) are skipped.
+            times = [p.time for _, p in indexed]
+            stored = {(t, round(y, 7), round(x, 7)) for t, y, x in await (await db.execute("""SELECT recorded_at,
+                ST_Y(position),ST_X(position) FROM web1.points WHERE user_id=%s AND recorded_at BETWEEN %s AND %s""",
+                (uid, min(times), max(times)))).fetchall()}
+            indexed = [(i, p) for i, p in indexed if (p.time, round(p.lat, 7), round(p.lon, 7)) not in stored]
+            if indexed:
+                if not (await (await db.execute("SELECT web1.reserve(%s)", (256*len(indexed),))).fetchone())[0]:
+                    raise HTTPException(413)
+                heights = await asyncio.to_thread(lambda: [sample(p.lat, p.lon, p.altitude) for _, p in indexed])
+                async with db.cursor() as cur:
+                    await cur.executemany("""INSERT INTO web1.points VALUES(%s,%s,0,%s,%s,ST_Point(%s,%s,4326),%s,%s,%s)
+                        ON CONFLICT DO NOTHING""",
+                        [(uid, track, i, p.time, p.lon, p.lat, p.altitude, h, src)
+                         for (i, p), (h, src) in zip(indexed, heights, strict=True)])
+            return {"track": track, "stored": len(indexed)}
+
+    @router.delete("/sync/tracks/{track}")
+    async def remove(request: Request, track: UUID):
+        guard(request)
+        async with await connect() as db:
+            await device(request, db)
+            found = (await (await db.execute("SELECT web1.remove_track(%s)", (track,))).fetchone())[0]
+        return {"deleted": bool(found)}
+
+    @router.post("/sync/photos/{client}")
+    async def add_photo(request: Request, client: UUID, taken: AwareDatetime,
+                        lat: float | None = None, lon: float | None = None, name: str = ""):
+        """A photo taken in the app, shown on the map where it was taken."""
+        guard(request)
+        if len(name) > 200 or (lat is None) != (lon is None) or (
+                lat is not None and not (-90 <= lat <= 90 and -180 <= lon <= 180)):
+            raise HTTPException(422)
+        async with await connect() as db:
+            await device(request, db, cost=2)
+            old = await (await db.execute("SELECT id FROM web1.photos WHERE client_id=%s", (client,))).fetchone()
+        if old:
+            return {"id": old[0], "duplicate": True}
+        async with one_photo:
+            body = bytearray()
+            async for block in request.stream():
+                if len(body)+len(block) > 8*1024**2:
+                    raise HTTPException(413)
+                body.extend(block)
+            try:
+                content = await asyncio.to_thread(photo, body)
+            except (ValueError, OSError, Image.DecompressionBombError):
+                raise HTTPException(422) from None
+        async with await connect() as db:
+            uid = await device(request, db)
+            await db.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (str(uid),))
+            old = await (await db.execute("SELECT id FROM web1.photos WHERE client_id=%s", (client,))).fetchone()
+            if old:
+                return {"id": old[0], "duplicate": True}
+            if not (await (await db.execute("SELECT web1.reserve(%s)", (len(content),))).fetchone())[0]:
+                raise HTTPException(413)
+            row = await (await db.execute("""INSERT INTO web1.photos(user_id,content,client_id,taken,day,name,place)
+                VALUES(%s,%s,%s,%s,%s,%s,CASE WHEN %s::float8 IS NULL THEN NULL
+                ELSE ST_Point(%s,%s,4326)::geography END) RETURNING id""",
+                (uid, content, client, taken, taken.date(), name or None, lat, lon, lat))).fetchone()
+        return {"id": row[0], "duplicate": False}
+
+    @router.get("/sync/photos/{item}")
+    async def get_photo(request: Request, item: UUID):
+        guard(request)
+        async with await connect() as db:
+            await device(request, db, cost=2)
+            row = await (await db.execute("SELECT content FROM web1.photos WHERE id=%s", (item,))).fetchone()
+        if not row:
+            raise HTTPException(404)
+        return Response(row[0], media_type="image/jpeg")
+
+    @router.delete("/sync/photos/{item}")
+    async def remove_photo(request: Request, item: UUID):
+        guard(request)
+        async with await connect() as db:
+            await device(request, db)
+            await db.execute("SELECT web1.remove_photo(%s)", (item,))
+        return {"deleted": True}
+
+    @router.post("/sync/zones")
+    async def add_zone(request: Request, circle: Circle):
+        guard(request)
+        async with await connect() as db:
+            uid = await device(request, db)
+            row = await (await db.execute("""INSERT INTO web1.zones(user_id,center,radius)
+                VALUES(%s,ST_Point(%s,%s,4326)::geography,%s) RETURNING id""",
+                (uid, circle.lon, circle.lat, circle.radius))).fetchone()
+        return {"id": row[0]}
+
+    @router.delete("/sync/zones/{item}")
+    async def remove_zone(request: Request, item: UUID):
+        guard(request)
+        async with await connect() as db:
+            await device(request, db)
+            await db.execute("DELETE FROM web1.zones WHERE id=%s", (item,))
+        return {"deleted": True}
+
+    @router.put("/sync/settings")
+    async def settings(request: Request, data: dict):
+        guard(request)
+        if len(json.dumps(data)) > 8000:
+            raise HTTPException(413)
+        async with await connect() as db:
+            uid = await device(request, db)
+            row = await (await db.execute("""INSERT INTO web1.settings(user_id,data) VALUES(%s,%s)
+                ON CONFLICT(user_id) DO UPDATE SET data=excluded.data,changed=now() RETURNING changed""",
+                (uid, Jsonb(data)))).fetchone()
+        return {"changed": row[0]}
+
+    @router.get("/sync/stats/{year}")
+    async def stats(request: Request, year: int, tz: str = "UTC"):
+        guard(request)
+        if year != 0 and not 1971 <= year <= 9998:
+            raise HTTPException(422)
+        zone(tz)
+        async with await connect() as db:
+            await device(request, db, cost=2)
+            return await report(db, year, tz)
+
+    return router

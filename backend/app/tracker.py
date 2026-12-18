@@ -68,8 +68,8 @@ def routes(connect,account,guard):
     async def devices(request:Request):
         async with await connect() as db:
             await account(request,db)
-            rows = await (await db.execute("""SELECT slot,label,enabled,coalesce(sum(points),0)
-                  FROM web1.devices LEFT JOIN web1.receipts ON device=token_digest GROUP BY slot,label,enabled""")).fetchall()
+            rows = await (await db.execute("""SELECT slot,label,enabled,coalesce(sum(points),0),sync
+                  FROM web1.devices LEFT JOIN web1.receipts ON device=token_digest GROUP BY slot,label,enabled,sync""")).fetchall()
             pending = await (await db.execute("""SELECT id,device_name FROM web1.pairings
                  WHERE expires>now() AND claim IS NOT NULL AND session_hash=%s""",
                  (digest(request.cookies[SESSION]),))).fetchall()
