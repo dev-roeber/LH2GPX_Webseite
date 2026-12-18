@@ -1,5 +1,9 @@
 # Änderungen
 
+## Phase 1d · Lieblingsorte und Verkehrsmittel · 18.12.2026 (PR #PR)
+
+Die Server-Statistik (`/stats/{year}`, auch „Alle Daten“) liefert `places`: Aufenthalte, die innerhalb von etwa 120 m liegen, werden zu Lieblingsorten zusammengefasst (Name, Besuche, Stunden, erster und letzter Tag, ohne Privatzonen). Die Statistik zeigt die wichtigsten Orte. GPS- und Tracker-Strecken ohne Google-Aktivität bekommen ein Verkehrsmittel aus der mittleren Geschwindigkeit (zu Fuß, Rad, Auto, Flug). Cache ui-28.
+
 ## Statistik „Alle Daten“ · 18.12.2026
 
 Die Jahresauswahl der Statistik hat oben die Option „Alle Daten“: Summen, Rekorde und Serien über alle Jahre, Balken pro Jahr statt pro Monat. `/api/v1/stats/0000` liefert dieselbe Auswertung über alle Jahre (mit `years`), ohne neue Caddy-Route. Cache ui-27.
