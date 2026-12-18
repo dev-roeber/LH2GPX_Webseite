@@ -15,7 +15,7 @@ Regel: Jeder erledigte Punkt wird hier abgehakt (`- [x]`), mit PR-Nummer dahinte
 - [x] 4. Datenbank-Verbindungspool (`psycopg_pool`) (#49)
 - [ ] 4b. Live-Stream per `LISTEN/NOTIFY` statt Polling alle 2 s (braucht DB-Trigger/Migration)
 - [x] 5. Tracker-Ingest: Punkte gebündelt einfügen, Duplikate bei überlappenden Batches vermeiden (#49)
-- [x] 6. Import-Prüfung mit Checkpoints pro Batch (100 000 Punkte), Fortsetzen nach Abbruch, Grenze 10 Mio. Punkte; Speicher-Fortschritt in `imports.phase/progress` statt im RAM (#PR)
+- [x] 6. Import-Prüfung mit Checkpoints pro Batch (100 000 Punkte), Fortsetzen nach Abbruch, Grenze 10 Mio. Punkte; Speicher-Fortschritt in `imports.phase/progress` statt im RAM (#63)
 - [x] 7. `cloud.js`: Ladefehler älterer Jahre anzeigen, „Erneut laden“ (#49)
 - [x] 8. HSTS-Header in Caddy (#49, live seit 18.12.2026)
 - [ ] 9. (offen, braucht Entscheidung zur Datenschutzerklärung) Wetter über eigenen Server mit Cache statt direkt an Open-Meteo (429, Lizenz)
@@ -52,7 +52,7 @@ Entscheidung Sebastian, 18.12.2026: Die Kontoverwaltung kommt in Phase 4. Bis da
 - [x] Lieblingsorte (Clustering der Aufenthalte, ~120 m) und Verkehrsmittel-Erkennung für GPS-Strecken nach Geschwindigkeit (#62)
 - [ ] Ortsnamen für unbenannte Orte über selbst gehostetes Photon (Server-Dienst, ca. 10 GB Index Deutschland/Europa)
 - [x] Export GPX/KML/GeoJSON pro Zeitraum (im Browser aus Webkonto-Daten, Privatzonen beachtet) (#50)
-- [x] Import-Checkpoints und Fortsetzen nach Abbruch (siehe Punkt 6) (#PR)
+- [x] Import-Checkpoints und Fortsetzen nach Abbruch (siehe Punkt 6) (#63)
 
 ## iOS-App-Sync mit dem Webkonto (entschieden 18.12.2026)
 Tracker-App, eigenes Modul. Beide Richtungen, der Server ist die Quelle der Wahrheit. Anmeldung über das QR-Pairing (Sync pro Gerät auf der Website erlauben), ab Phase 4 über das Konto. iCloud vorerst nicht, später möglich. Vertrag: `docs/SYNC-API.md`.
