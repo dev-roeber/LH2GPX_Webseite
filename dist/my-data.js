@@ -57,19 +57,19 @@ const MyData=(()=>{
    '<div class="md-facts">'+[[points,'GPS-Punkte'],[empty?0:days.filter(d=>/^\d{4}-/.test(d.day)).length,'Aktive Tage'],[sources.size,'Quellen']].map(([n,t])=>'<span><b data-count="'+n+'">'+num(n)+'</b>'+t+'</span>').join('')+'</div></div>'+
    (guest?'':'<div class="md-quick">'+quick('','import','Importieren')+quick('mdExport','export','Exportieren')+quick('backup','shield','Sicherung')+'</div>'+
    row('mdTracker','qr','Tracker koppeln','QR-Code scannen oder Code eingeben'))+
-   '<div class="card md-box"><div class="md-head"><h2>Sammlung</h2><button id="mdSearch" class="mini" '+(empty?'disabled':'')+'>'+glyph('search')+'Suchen</button></div>'+
+   '<div class="card md-box"><div class="md-head"><h2>Sammlung</h2><button id="mdSearch" class="ui-btn ui-btn--secondary ui-btn--sm" '+(empty?'disabled':'')+'>'+glyph('search')+'Suchen</button></div>'+
    (empty?'<p>Google-Zeitachse, ZIP oder GPX importieren. Du prüfst die Vorschau, bevor du Daten übernimmst.</p>':'<div class="md-bar" aria-hidden="true">'+Object.keys(kind).map((k,i)=>'<i class="md-t'+i+'" style="flex:'+totals[k]+'"></i>').join('')+'</div>'+breakdown)+
    '</div></div><div class="md-tools"><div class="card md-box">'+
    '<h2>Werkzeuge</h2>'+
    row('heightLookup','peaks','Geländehöhen ergänzen','Fehlende Höhen mit deiner Zustimmung',empty)+
    row('mdHistory','time','Importverlauf',log.length?num(log.length)+' gespeicherte Vorgänge':'Noch keine Importe')+
    row('openAtlas','pin','3D-Globus','Deine Wege weltweit ansehen')+'</div>'+
-   '</div></div><div class="md-head md-space-title"><h2>Speicher</h2><button class="mini" id="mdRefreshSpace">Aktualisieren</button></div>'+
-   '<div class="md-space"><section class="card md-box"><h3>Im Webkonto</h3><p class="md-explain">Online gespeichert. Bleibt erhalten, auch wenn du den Browser wechselst oder leerst.</p><div id="mdRemote" role="status"></div><div class="md-actions"><button id="mdCloud">Import im Webkonto speichern</button><button id="mdManage">Daten herunterladen oder löschen</button><a href="datenschutz.html">Datenschutz</a><button id="mdDevices">Geräte verwalten</button></div></section></div>'+
+   '</div></div><div class="md-head md-space-title"><h2>Speicher</h2><button class="ui-btn ui-btn--secondary ui-btn--sm" id="mdRefreshSpace">Aktualisieren</button></div>'+
+   '<div class="md-space"><section class="card md-box"><h3>Im Webkonto</h3><p class="md-explain">Online gespeichert. Bleibt erhalten, auch wenn du den Browser wechselst oder leerst.</p><div id="mdRemote" role="status"></div><div class="md-actions"><button class="ui-btn ui-btn--secondary" id="mdCloud">Import im Webkonto speichern</button><button class="ui-btn ui-btn--secondary" id="mdManage">Daten herunterladen oder löschen</button><a href="datenschutz.html">Datenschutz</a><button class="ui-btn ui-btn--secondary" id="mdDevices">Geräte verwalten</button></div></section></div>'+
    '</section>'
  }
  function history(){
-  show('Importverlauf','<div id="mdLogs"></div><button id="mdOlder">Weitere anzeigen</button>')
+  show('Importverlauf','<div id="mdLogs"></div><button class="ui-btn ui-btn--secondary" id="mdOlder">Weitere anzeigen</button>')
   let cursor=0
   const next=()=>{
    $('#mdLogs').insertAdjacentHTML('beforeend',log.slice(cursor,cursor+8).map(x=>{
@@ -85,7 +85,7 @@ const MyData=(()=>{
  }
  function archive(filter=''){
   const option=v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>'
-  show('Sammlung durchsuchen','<div class="stack"><label>Suchbegriff<input type="search" id="mdQuery" placeholder="Name, Ort oder Datum"></label><div class="grid"><label>Einträge<select id="mdKind"><option value="">Alle Arten</option>'+Object.entries(kind).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></label><label>Quelle<select id="mdSource"><option value="">Alle Quellen</option>'+Array.from(new Set(records.map(source))).sort().map(option).join('')+'</select></label></div><div class="row spread"><strong id="mdHits" role="status"></strong><button id="mdReset" class="mini">Zurücksetzen</button></div><div id="mdList"></div><button id="mdNext">Mehr anzeigen</button></div>')
+  show('Sammlung durchsuchen','<div class="stack"><label>Suchbegriff<input type="search" id="mdQuery" placeholder="Name, Ort oder Datum"></label><div class="grid"><label>Einträge<select id="mdKind"><option value="">Alle Arten</option>'+Object.entries(kind).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></label><label>Quelle<select id="mdSource"><option value="">Alle Quellen</option>'+Array.from(new Set(records.map(source))).sort().map(option).join('')+'</select></label></div><div class="row spread"><strong id="mdHits" role="status"></strong><button id="mdReset" class="ui-btn ui-btn--secondary ui-btn--sm">Zurücksetzen</button></div><div id="mdList"></div><button class="ui-btn ui-btn--secondary" id="mdNext">Mehr anzeigen</button></div>')
   const query=$('#mdQuery'),type=$('#mdKind'),src=$('#mdSource'),list=$('#mdList'),next=$('#mdNext')
   type.value=filter
   let hits=[],offset=0,timer
@@ -118,7 +118,7 @@ const MyData=(()=>{
   return res.json()
  }
  function tracker(returned=false){
-  show('LH2GPX Tracker','<div class="stack"><p>Du entscheidest, welche Geräte Standorte senden dürfen.</p><div class="stack" id="mdPair"></div><button id="mdRefresh">Geräte aktualisieren</button></div>')
+  show('LH2GPX Tracker','<div class="stack"><p>Du entscheidest, welche Geräte Standorte senden dürfen.</p><div class="stack" id="mdPair"></div><button class="ui-btn ui-btn--secondary" id="mdRefresh">Geräte aktualisieren</button></div>')
   const panel=$('#mdPair'),refresh=$('#mdRefresh')
   let timer
   function active(){return panel.isConnected&&modal.open}
@@ -170,7 +170,7 @@ const MyData=(()=>{
       if(enabled)return setEnabled(false)
       const ask=document.createElement('p'),allow=document.createElement('button'),cancel=document.createElement('button')
       ask.textContent='Neue Standorte von „'+name+'“ im Konto speichern und auf der Karte zeigen? Du entscheidest in der App, wann du sendest.'
-      allow.className='primary';allow.textContent='Ja, Empfang erlauben'
+      allow.className='ui-btn ui-btn--primary';allow.textContent='Ja, Empfang erlauben'
       allow.onclick=()=>setEnabled(true)
       cancel.textContent='Abbrechen'
       cancel.onclick=()=>{card.replaceChildren(line,stats,hint,toggle,share,revoke);toggle.focus()}
@@ -199,7 +199,7 @@ const MyData=(()=>{
     }
     if(data.devices.length<3){
      const b=document.createElement('button')
-     b.className='primary';b.textContent=data.devices.length?'Weiteres Gerät verbinden':'QR-Code erstellen'
+     b.className='ui-btn ui-btn--primary';b.textContent=data.devices.length?'Weiteres Gerät verbinden':'QR-Code erstellen'
      b.onclick=()=>run('/pairings','POST');panel.append(b)
     }
    }catch(e){
@@ -211,7 +211,7 @@ const MyData=(()=>{
    panel.innerHTML='<span>Melde dich an, um dein Gerät zu verbinden. Deine bisherigen Wege bleiben hier.</span>'
    const b=document.createElement('button')
    b.textContent=canLink?'Webkonto verknüpfen':'Erneut anmelden'
-   b.className='primary'
+   b.className='ui-btn ui-btn--primary'
    b.onclick=async()=>{
     b.disabled=refresh.disabled=true
     try{
@@ -275,7 +275,7 @@ const MyData=(()=>{
    const res=await fetch('/api/v1/auth/me',{headers:{'X-Web1':'1'},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)})
    if(!el.isConnected)return
    if(res.status===401){
-    el.innerHTML='<p>Noch nicht angemeldet. Mit einem kostenlosen Webkonto bekommst du 1 GiB Online-Speicher.</p><button>Webkonto verbinden</button>'
+    el.innerHTML='<p>Noch nicht angemeldet. Mit einem kostenlosen Webkonto bekommst du 1 GiB Online-Speicher.</p><button class="ui-btn ui-btn--secondary">Webkonto verbinden</button>'
     el.querySelector('button').onclick=()=>tracker()
     return
    }
@@ -302,7 +302,7 @@ const MyData=(()=>{
   refreshSpace()
  }
  async function manage(){
-  show('Daten im Webkonto','<div class="stack"><p id="mdInfo" role="status">Deine Importe werden geladen …</p><div id="mdList" class="stack"></div><button hidden id="mdMore">Weitere Importe</button><section hidden id="mdRights"><h3>Kopie herunterladen</h3><p>Die Datei enthält auch genaue Standorte in privaten Bereichen. Bewahre sie sicher auf.</p><a href="/api/v1/account/export" download>Kontodaten herunterladen (JSON)</a><h3>Webkonto löschen</h3><p>Alle Strecken, Fotos und Gerätekopplungen im Webkonto gehen verloren. Deine Anmeldung und die Daten im Browser bleiben erhalten.</p><button id="mdErase" class="danger">Webkonto löschen</button></section></div>')
+  show('Daten im Webkonto','<div class="stack"><p id="mdInfo" role="status">Deine Importe werden geladen …</p><div id="mdList" class="stack"></div><button class="ui-btn ui-btn--secondary" hidden id="mdMore">Weitere Importe</button><section hidden id="mdRights"><h3>Kopie herunterladen</h3><p>Die Datei enthält auch genaue Standorte in privaten Bereichen. Bewahre sie sicher auf.</p><a href="/api/v1/account/export" download>Kontodaten herunterladen (JSON)</a><h3>Webkonto löschen</h3><p>Alle Strecken, Fotos und Gerätekopplungen im Webkonto gehen verloren. Deine Anmeldung und die Daten im Browser bleiben erhalten.</p><button id="mdErase" class="ui-btn ui-btn--danger">Webkonto löschen</button></section></div>')
   const info=$('#mdInfo'),list=$('#mdList'),more=$('#mdMore'),rights=$('#mdRights')
   const call=async(path,method='GET',headers={})=>{
    const res=await fetch('/api/v1/'+path,{method,headers:{'X-Web1':'1',...headers},cache:'no-store',redirect:'error'})
@@ -321,7 +321,7 @@ const MyData=(()=>{
      item.className='card md-box'
      item.textContent=(name?name+' · ':'')+new Date(date).toLocaleString('de-DE')+' · '+capacity(size)+' · '+num(count)+' Punkte'+(events?' · '+num(events)+' Aufenthalte/Aktivitäten':'')+' · '+({done:'Gespeichert',failed:'Fehlgeschlagen: '+reason(error),preview:'Vorschau',upload:'Unvollständig'}[state]||'Wird geprüft')
      button.textContent=done?'Strecke löschen':'Import verwerfen'
-     button.className='danger'
+     button.className='ui-btn ui-btn--danger'
      button.onclick=async()=>{
       if(!confirm(item.textContent.slice(0,-button.textContent.length)+'\nDiesen Import endgültig aus dem Webkonto löschen?'))return
       button.disabled=true
@@ -331,7 +331,7 @@ const MyData=(()=>{
       }catch(e){button.disabled=false;info.textContent=e.message}
      }
      if(state==='preview'){
-      const keep=document.createElement('button');keep.textContent='Speichern';keep.className='primary'
+      const keep=document.createElement('button');keep.textContent='Speichern';keep.className='ui-btn ui-btn--primary'
       keep.onclick=async()=>{keep.disabled=button.disabled=true;try{await call('imports/'+encodeURIComponent(id)+'/commit','POST');keep.remove();button.remove();info.textContent='Import gespeichert. Zum Löschen die Liste neu öffnen.';refreshSpace();Cloud.clear();reload()}catch(e){keep.disabled=button.disabled=false;info.textContent=e.message}}
       item.append(keep)
      }
@@ -361,7 +361,7 @@ const MyData=(()=>{
   box.insertAdjacentHTML('beforeend','<p><b>So funktioniert es:</b> Du wählst eine Datei aus (Google-Zeitachse, GPX, KML/KMZ, TCX, FIT, GeoJSON oder ZIP, z. B. Strava- oder Apple-Health-Export). Sie wird an den LH2GPX-Server geschickt und geprüft. Nach der Prüfung wird sie direkt in deinem Webkonto gespeichert.</p>'+
    '<p class="md-warn"><b>Gut zu wissen:</b> Standortdaten verraten viel über dich, zum Beispiel wo du wohnst und arbeitest. Gesendet wird nur die Datei, die du hier auswählst. Nicht bestätigte Uploads löscht der Server nach 7 Tagen. Deine Daten auf diesem Gerät bleiben unverändert.</p>'+
    '<input type="file" id="mdCloudFile" accept=".gpx,.json,.zip,.kml,.kmz,.tcx,.fit,.geojson,.gz" aria-label="Datei auswählen"><label><input type="checkbox" id="mdCloudOk"> Ich möchte diese Datei hochladen und in meinem Webkonto speichern.</label>'+
-   '<progress id="mdCloudBar" max="1" value="0" hidden></progress><button id="mdCloudGo" disabled>Hochladen und speichern</button><button id="mdCloudStop" hidden>Abbrechen</button>')
+   '<progress id="mdCloudBar" max="1" value="0" hidden></progress><button class="ui-btn ui-btn--secondary" id="mdCloudGo" disabled>Hochladen und speichern</button><button class="ui-btn ui-btn--secondary" id="mdCloudStop" hidden>Abbrechen</button>')
   const file=$('#mdCloudFile'),ok=$('#mdCloudOk'),go=$('#mdCloudGo'),stop=$('#mdCloudStop'),bar=$('#mdCloudBar')
   let job=null,stopped=false
   const ready=()=>go.disabled=!(file.files.length&&ok.checked)

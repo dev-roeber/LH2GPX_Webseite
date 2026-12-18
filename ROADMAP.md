@@ -67,7 +67,7 @@ Tracker-App, eigenes Modul. Beide Richtungen, der Server ist die Quelle der Wahr
 
 ## Phase 2 · Einheitliche UI/UX
 - [x] Design-Tokens aus iOS-Designsystem „Gelände“ als CSS-Variablen (PR 51)
-- [x] Komponenten-Basis: Buttons, Sheets, Toasts, leere Zustände, Ladeskelette, Fehlerkarten (PR 51; leere Zustände in Karte und Freigaben umgestellt in PR 80, weitere Ansichten schrittweise)
+- [x] Komponenten-Basis: Buttons, Sheets, Toasts, leere Zustände, Ladeskelette, Fehlerkarten (PR 51; Ansichten umgestellt in PR 80 und PR 81: Buttons in Karte, Tage, Statistik, Import, Live, Tour, Login, Ladeskelette für Webkonto-Statistik und Freigabe)
 - [ ] Build-Schritt (esbuild): ES-Module statt Globals, Minify, Cache-Busting — zurückgestellt (18.12.): gemessen spart Minify nur 7 % (index-Skripte gzip 105 → 97 kB, Code ist schon kompakt), Cache-Busting läuft über die SW-Version. Eine Bündelung würde jeden Beitrag (Codex, Phase 1) zu einem Build-Schritt zwingen, da der Server-Publisher nur committete dist-Dateien ausliefert. ESM-Umstellung zusammen mit MapLibre v6.
 - [x] MapLibre v6 (ESM) — 6.22.0 als ES-Modul ohne Build-Schritt: maplibre.js lädt das Modul und stellt maplibregl global bereit, Worker selbst gehostet (PR 79)
 - [x] Barrierefreiheit WCAG 2.2 AA, `prefers-reduced-motion` überall (PR 53: axe im CI, Skip-Links, Fokus nicht verdeckt, JS-Animationen; Tastaturprüfung der Karte: alle Bedienelemente und Orte per Tab erreichbar und benannt, Kartenfläche mit deutscher Beschreibung, PR 75)

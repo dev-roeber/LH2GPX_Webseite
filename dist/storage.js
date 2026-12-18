@@ -44,7 +44,7 @@ async function importDialog(){
  if(working)return say('Import läuft. Bitte diesen Tab geöffnet lassen.')
  const job=await get('job','journal'),legacy=await get('pendingInfo')
  if(working)return
- show('Daten importieren','<div id="progress"></div><div id="chooser" '+(job||legacy?'hidden':'')+'><div class="drop" id="drop"><h3>Google-Zeitachse oder GPX</h3><p>JSON, Takeout-ZIP oder GPX. Mehrfachauswahl möglich.</p><input id="files" type="file" multiple hidden accept=".gpx,.json,.zip"><button id="choose" class="primary">Dateien wählen</button></div><p>Du kannst die Prüfung pausieren. Die Dateien bleiben im Browser, bis du den Import abschließt oder verwirfst.</p><div id="toCloud" class="to-cloud" hidden><p><b>Oder direkt ins Webkonto:</b> Die Datei wird an den LH2GPX-Server geschickt und ist danach auf allen deinen Geräten da.</p><button id="cloudUpload">Direkt ins Webkonto hochladen</button></div><a href="./#mehr">Anleitung zum Google-Export</a></div>')
+ show('Daten importieren','<div id="progress"></div><div id="chooser" '+(job||legacy?'hidden':'')+'><div class="drop" id="drop"><h3>Google-Zeitachse oder GPX</h3><p>JSON, Takeout-ZIP oder GPX. Mehrfachauswahl möglich.</p><input id="files" type="file" multiple hidden accept=".gpx,.json,.zip"><button id="choose" class="ui-btn ui-btn--primary">Dateien wählen</button></div><p>Du kannst die Prüfung pausieren. Die Dateien bleiben im Browser, bis du den Import abschließt oder verwirfst.</p><div id="toCloud" class="to-cloud" hidden><p><b>Oder direkt ins Webkonto:</b> Die Datei wird an den LH2GPX-Server geschickt und ist danach auf allen deinen Geräten da.</p><button class="ui-btn ui-btn--secondary" id="cloudUpload">Direkt ins Webkonto hochladen</button></div><a href="./#mehr">Anleitung zum Google-Export</a></div>')
  MyData.cloudReady().then(ok=>{const box=$('#toCloud');if(ok&&box?.isConnected){box.hidden=false;$('#cloudUpload').onclick=()=>MyData.cloud()}})
  $('#choose').onclick=()=>$('#files').click();$('#files').onchange=e=>{const list=[...e.target.files];e.target.value='';prepare(list)}
  let drop=$('#drop')
@@ -104,7 +104,7 @@ async function resumeImport(job){
  job=valid
  busy(true);halt=false
  $('#chooser').hidden=true
- $('#progress').innerHTML='<div class="stack"><b id="msg"></b><label>Aktuelle Datei<progress id="fileBar"></progress></label><label>Gesamt<progress id="allBar"></progress></label><div id="diag"></div><button id="abort">Pausieren</button></div>'
+ $('#progress').innerHTML='<div class="stack"><b id="msg"></b><label>Aktuelle Datei<progress id="fileBar"></progress></label><label>Gesamt<progress id="allBar"></progress></label><div id="diag"></div><button class="ui-btn ui-btn--secondary" id="abort">Pausieren</button></div>'
  let tick=Date.now(),abort=null,lastUi=0
  const ui=(p=0,force=false)=>{
   if(!force&&performance.now()-lastUi<160)return
@@ -179,7 +179,7 @@ async function resumeImport(job){
  return navigator.locks?navigator.locks.request('lh2gpx-import',{ifAvailable:true},task):task(true)
 }
 function staged(job){
- $('#progress').innerHTML='<section class="stack"><h3>'+(job.ready?'Importvorschau':job.copying?'Quelldateien unvollständig':'Import fortsetzen')+'</h3>'+(job.legacy?'<p>Gesicherte Vorschau der Vorversion</p>':diagnostics(job))+(job.ready?'<p>Ähnliche Einträge bleiben erhalten. Exakte Duplikate werden beim Zusammenführen ausgelassen.</p><button class="primary" id="merge">Zusammenführen</button><button id="replace">Sammlung ersetzen</button>':job.copying?'<p>Die Originaldateien wurden nicht vollständig gesichert. Bitte Vorschau verwerfen und Dateien erneut wählen.</p>':'<p>Wir lesen die letzte Datei noch einmal und überspringen alles, was schon gespeichert ist.</p><button id="resume" class="primary">Fortsetzen</button>')+'<button id="diagExport">Diagnose als JSON</button><button id="discard">Vorschau verwerfen</button></section>'
+ $('#progress').innerHTML='<section class="stack"><h3>'+(job.ready?'Importvorschau':job.copying?'Quelldateien unvollständig':'Import fortsetzen')+'</h3>'+(job.legacy?'<p>Gesicherte Vorschau der Vorversion</p>':diagnostics(job))+(job.ready?'<p>Ähnliche Einträge bleiben erhalten. Exakte Duplikate werden beim Zusammenführen ausgelassen.</p><button class="ui-btn ui-btn--primary" id="merge">Zusammenführen</button><button class="ui-btn ui-btn--secondary" id="replace">Sammlung ersetzen</button>':job.copying?'<p>Die Originaldateien wurden nicht vollständig gesichert. Bitte Vorschau verwerfen und Dateien erneut wählen.</p>':'<p>Wir lesen die letzte Datei noch einmal und überspringen alles, was schon gespeichert ist.</p><button id="resume" class="ui-btn ui-btn--primary">Fortsetzen</button>')+'<button class="ui-btn ui-btn--secondary" id="diagExport">Diagnose als JSON</button><button class="ui-btn ui-btn--secondary" id="discard">Vorschau verwerfen</button></section>'
  if($('#diagExport'))$('#diagExport').onclick=()=>extraJSON({...job,files:job.files.length,signatures:job.signatures},'LH2GPX-Importdiagnose.json')
  if($('#resume'))$('#resume').onclick=()=>resumeImport(job)
  const controls=Array.from($('#progress').querySelectorAll('button'))
@@ -305,7 +305,7 @@ async function heightsDialog(){
  if(records.length&&records.every(r=>r.cloud))return say('Im Webkonto werden fehlende Höhen beim Import automatisch ergänzt.')
  if(working||draft)return say('Import oder Aufnahme zuerst beenden.')
  if(!records.length)return say('Zuerst eigene Wege importieren.')
- show('Geländehöhen ergänzen','<p>Für fehlende Höhen senden wir die genauen Standorte an lh2gpx.devroeber.de. Auch Orte in deinen Privatzonen können dabei sein. Namen und Uhrzeiten bleiben auf dem Gerät.</p><p>Die Höhen stammen aus dem Geländemodell von Copernicus. Auf Brücken und in Tunneln können sie abweichen. Nach dem Neuladen siehst du wieder die Originaldaten.</p><button class="primary" id="allowHeight">Koordinaten senden und ergänzen</button><p id="heightStatus" role="status"></p>')
+ show('Geländehöhen ergänzen','<p>Für fehlende Höhen senden wir die genauen Standorte an lh2gpx.devroeber.de. Auch Orte in deinen Privatzonen können dabei sein. Namen und Uhrzeiten bleiben auf dem Gerät.</p><p>Die Höhen stammen aus dem Geländemodell von Copernicus. Auf Brücken und in Tunneln können sie abweichen. Nach dem Neuladen siehst du wieder die Originaldaten.</p><button class="ui-btn ui-btn--primary" id="allowHeight">Koordinaten senden und ergänzen</button><p id="heightStatus" role="status"></p>')
  $('#allowHeight').onclick=async e=>{
   const button=e.currentTarget,status=$('#heightStatus'),controller=new AbortController()
   busy(true);button.textContent='Abbrechen';button.onclick=()=>controller.abort()

@@ -165,7 +165,7 @@ const Live=(()=>{
   hud.hidden=false
   // Kopfzeile nur einmal bauen, damit die Buttons bei jedem Update stehen bleiben.
   if(!$('#liveStop')){
-   hud.innerHTML='<div class="row spread"><span class="live-badge">LIVE</span><b class="grow"></b><button id="liveFollow" class="mini">'+icon('target')+'Folgen</button><button id="liveStop" class="mini" aria-label="Live beenden">'+icon('close')+'</button></div><div id="liveBody"></div>'
+   hud.innerHTML='<div class="row spread"><span class="live-badge">LIVE</span><b class="grow"></b><button id="liveFollow" class="ui-btn ui-btn--secondary ui-btn--sm">'+icon('target')+'Folgen</button><button id="liveStop" class="ui-btn ui-btn--secondary ui-btn--sm" aria-label="Live beenden">'+icon('close')+'</button></div><div id="liveBody"></div>'
    $('#liveFollow').onclick=()=>{st.follow=!st.follow;paint()}
    $('#liveStop').onclick=end
   }
@@ -179,12 +179,12 @@ const Live=(()=>{
    if(p)$('#liveBody').innerHTML='<div class="live-facts live-account"><span><small>Letzter Punkt</small><b id="liveAgo">'+ago(p.time)+'</b></span><span><small>Ortszeit</small><b>'+new Date(p.time).toLocaleTimeString('de-DE')+'</b></span><span><small>'+(p.estimated?'Gelände':'Höhe')+'</small><b>'+(p.height==null?'–':num(p.height,0)+' m')+'</b></span></div>'
    if(st.status){const status=document.createElement('small');status.textContent=st.status;$('#liveBody').append(status)}
    const manage=document.createElement('button')
-   manage.className='mini';manage.textContent='Geräte verwalten'
+   manage.className='ui-btn ui-btn--secondary ui-btn--sm';manage.textContent='Geräte verwalten'
    manage.onclick=()=>{end();location.hash='mehr';MyData.tracker()}
    $('#liveBody').append(manage)
    if(p){
     const focus=document.createElement('button')
-    focus.className='mini';focus.textContent='Zentrieren'
+    focus.className='ui-btn ui-btn--secondary ui-btn--sm';focus.textContent='Zentrieren'
     focus.onclick=()=>map.easeTo({center:[p.lon,p.lat],zoom:Math.max(map.getZoom(),15)})
     $('#liveBody').append(focus)
    }
@@ -211,7 +211,7 @@ const Live=(()=>{
  function chooser(){
   const cur=cfg.liveSource==='feed'&&(!cfg.liveFeed||cfg.liveFeed==='live/latest.json')?'tracker':cfg.liveSource||'tracker'
   show('Live-Modus','<p>Welche Position möchtest du auf der Karte sehen?</p><div class="stack" role="radiogroup">'+Object.entries(sources).filter(([k])=>k!=='feed').map(([k,s])=>'<button class="source-card" role="radio" data-src="'+k+'" aria-checked="'+(k===cur)+'"><span class="src-ico">'+icon(k==='device'?'target':k==='feed'||k==='tracker'?'live':'spark')+'</span><span class="grow"><b>'+esc(s.name)+'</b><small>'+esc(s.note)+'</small></span></button>').join('')+'</div>'+
-   '<details class="live-more"><summary>Feed-Adresse</summary><label>Pfad auf '+esc(location.host)+'<input id="liveFeed" value="'+esc(cfg.liveFeed==='live/latest.json'?'':cfg.liveFeed||'')+'" spellcheck="false"></label><small>Erwartet JSON mit <code>points</code> (lat, lon, time) oder GeoJSON. Nur gleiche Herkunft.</small><button data-src="feed">Eigenen Feed öffnen</button></details>')
+   '<details class="live-more"><summary>Feed-Adresse</summary><label>Pfad auf '+esc(location.host)+'<input id="liveFeed" value="'+esc(cfg.liveFeed==='live/latest.json'?'':cfg.liveFeed||'')+'" spellcheck="false"></label><small>Erwartet JSON mit <code>points</code> (lat, lon, time) oder GeoJSON. Nur gleiche Herkunft.</small><button class="ui-btn ui-btn--secondary" data-src="feed">Eigenen Feed öffnen</button></details>')
   for(const b of all('[data-src]'))b.onclick=async()=>{const f=$('#liveFeed')?.value.trim();if(f!=null)cfg.liveFeed=f;close();start(b.dataset.src)}
  }
 new ResizeObserver(()=>$('#geo').style.setProperty('--live-h',hud.hidden?'0px':hud.offsetHeight+16+'px')).observe(hud)

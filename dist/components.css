@@ -12,6 +12,8 @@
 .ui-btn--danger{background:var(--danger-soft);color:var(--danger)}
 .ui-btn--chrome{background:var(--chrome);color:var(--chrome-ink);border-color:var(--chrome-line);box-shadow:var(--shadow-1)}
 .ui-btn--icon{padding:0;border-radius:var(--r-pill)}
+.ui-btn--sm{min-height:36px;min-width:36px;padding:0 12px;font-size:var(--fs-s);border-radius:10px}
+.ui-btn--block{width:100%}
 
 .ui-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:var(--s4);box-shadow:var(--shadow-1)}
 
