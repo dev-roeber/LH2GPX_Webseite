@@ -12,6 +12,18 @@ function details(ds){
  return facts([['Erfasste Zeit',hours(sum(ds,'seconds'))],['In Bewegung',hours(sum(ds,'moving'))],['Abstieg',num(sum(ds,'down'),0)+' m'],['Lücken',sum(ds,'gaps')],['Ohne Zeit',sum(ds,'untimed')],['Unplausibel',sum(ds,'rejected')]])+breakdown(ds).map(([k,v])=>'<div class="line spread"><b>'+esc(modeName(k.slice(2))||k.slice(2))+'</b><small>'+v.n+' × · '+hours(v.seconds)+'</small>'+dist(v.m)+'</div>').join('')+'<small>Bewegung aus Trackpunkten über 0,4 m/s. Sprünge über 1.200 km/h und GPS-Lücken über 5 min zählen nicht zur Trackdistanz. Google-Aktivitäten mit Distanz haben am selben Tag Vorrang.</small>'
 }
 let month='',compare=''
+// Webkonto: extra figures from the server statistics engine (local days, privacy zones applied).
+async function serverStats(y){
+ if(typeof Cloud==='undefined'||Cloud.state()!=='account')return
+ const tz=cfg.timezone==='local'?Intl.DateTimeFormat().resolvedOptions().timeZone:'UTC'
+ let s;try{const r=await fetch('/api/v1/stats/'+y+'?tz='+encodeURIComponent(tz),{headers:{'X-Web1':'1'},cache:'no-store'});if(!r.ok)return;s=await r.json()}catch{return}
+ if(year!==y||!$('#statistik')||$('#serverStats'))return
+ const modes=Object.entries(s.modes||{}).slice(0,3).map(([k,v])=>esc(k.toLowerCase())+' '+dist(v)).join(' · ')||'–'
+ const weeks=Object.values(s.weeks||{}),bestWeek=weeks.length?Math.max(...weeks):0
+ const rows=[['Aktuelle Serie',s.current_streak+' Tage','Längste: '+s.streak+' Tage'],['Bester Bergtag',s.steepest_day?num(s.steepest_day.climb,0)+' m ↑':'–',s.steepest_day?date(s.steepest_day.day):''],
+  ['Stärkste Woche',dist(bestWeek),weeks.length+' aktive Wochen'],['Aktivitäten',modes,s.visits+' Aufenthalte']]
+ $('#statistik').insertAdjacentHTML('beforeend','<section id="serverStats" class="card"><h3>Auswertung im Webkonto</h3><div class="grid">'+rows.map(([a,b,c])=>'<div><small>'+esc(a)+'</small><b>'+esc(b)+'</b><small>'+esc(c)+'</small></div>').join('')+'</div></section>')
+}
 function stats(){
  const years=[...new Set(days.map(d=>d.day.slice(0,4)).filter(x=>/^\d{4}$/.test(x)))].sort().reverse()
  if(!years.length){$('#statistik').innerHTML='<h1>Undatierte Wege</h1>'+numbers(days)+details(days);return}
@@ -79,6 +91,7 @@ function stats(){
   }catch(e){fail(e)}finally{if(rec?.state==='recording')rec.stop();stream?.getTracks().forEach(t=>t.stop());video.textContent=original;video.disabled=false}
  }
  $('#year').onchange=e=>{year=e.target.value;stats()}
+ serverStats(year)
  if($('#compare')){$('#compare').querySelectorAll('option').forEach(o=>o.disabled=o.value===year);$('#compare').onchange=e=>{compare=e.target.value;stats()}}
  function monthView(i){
   month=months[i];const sub=groups[i]
