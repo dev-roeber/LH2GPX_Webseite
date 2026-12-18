@@ -11,8 +11,8 @@ DAYS = """
 WITH p AS (
  SELECT track_id,segment_no,seq,recorded_at,position,coalesce(altitude_m,estimate) alt,
   lag(recorded_at) OVER w pt,lag(seq) OVER w ps,lag(position) OVER w pp,lag(coalesce(altitude_m,estimate)) OVER w pa
- FROM web1.visible WHERE recorded_at>=make_timestamptz(%(y)s-1,1,1,0,0,0,%(tz)s::text)
-  AND recorded_at<make_timestamptz(%(y)s+1,1,1,0,0,0,%(tz)s::text)
+ FROM web1.visible WHERE recorded_at>=make_timestamptz(%(a)s-1,1,1,0,0,0,%(tz)s::text)
+  AND recorded_at<make_timestamptz(%(b)s,1,1,0,0,0,%(tz)s::text)
  WINDOW w AS (PARTITION BY track_id,segment_no ORDER BY seq)
 ), d AS (
  SELECT *,ST_Distance(pp::geography,position::geography) metres,extract(epoch FROM recorded_at-pt) secs FROM p
@@ -31,14 +31,14 @@ GROUP BY on_day,i.source ORDER BY on_day
 
 REGIONS = """
 SELECT floor(ST_X(position)),floor(ST_Y(position)),count(*) FROM web1.visible
-WHERE recorded_at>=make_timestamptz(%(y)s,1,1,0,0,0,%(tz)s::text) AND recorded_at<make_timestamptz(%(y)s+1,1,1,0,0,0,%(tz)s::text)
+WHERE recorded_at>=make_timestamptz(%(a)s,1,1,0,0,0,%(tz)s::text) AND recorded_at<make_timestamptz(%(b)s,1,1,0,0,0,%(tz)s::text)
 GROUP BY 1,2 ORDER BY 3 DESC LIMIT 10
 """
 
 EVENTS = """
 SELECT (started AT TIME ZONE %(tz)s::text)::date,kind,coalesce(nullif(mode,''),kind),coalesce(metres,0)
-FROM web1.visible_events WHERE started>=make_timestamptz(%(y)s,1,1,0,0,0,%(tz)s::text)
- AND started<make_timestamptz(%(y)s+1,1,1,0,0,0,%(tz)s::text)
+FROM web1.visible_events WHERE started>=make_timestamptz(%(a)s,1,1,0,0,0,%(tz)s::text)
+ AND started<make_timestamptz(%(b)s,1,1,0,0,0,%(tz)s::text)
 """
 
 
@@ -62,8 +62,16 @@ def streaks(days, today=None):
     return best, current
 
 
+def span(year):
+    """Query bounds: one year, or all time for year 0."""
+    return {"a": 1971, "b": 9999} if year == 0 else {"a": year, "b": year+1}
+
+
 def summarize(rows, year, events=(), today=None):
-    """rows: (day, metres, seconds[, climb, points, source]). Old 3-column rows still work."""
+    """rows: (day, metres, seconds[, climb, points, source]). Old 3-column rows still work.
+    year 0 means all years: no comparison year, plus metres per year."""
+    def within(d):
+        return year == 0 or d.year == year
     days, sources = {}, {}
     for row in rows:
         day, m, s = row[0], float(row[1] or 0), float(row[2] or 0)
@@ -73,13 +81,14 @@ def summarize(rows, year, events=(), today=None):
         item["seconds"] += s
         item["climb"] += climb
         item["points"] += int(row[4]) if len(row) > 4 else 0
-        if len(row) > 5 and day.year == year:
+        if len(row) > 5 and within(day):
             sources[row[5]] = sources.get(row[5], 0.0)+m
-    this = {d: v for d, v in days.items() if d.year == year and v["metres"] > 0}
-    last = {d: v for d, v in days.items() if d.year == year-1}
-    months, weeks, weekdays, legacy = [0.0]*12, {}, [0.0]*7, {}
+    this = {d: v for d, v in days.items() if within(d) and v["metres"] > 0}
+    last = {} if year == 0 else {d: v for d, v in days.items() if d.year == year-1}
+    months, weeks, weekdays, legacy, years = [0.0]*12, {}, [0.0]*7, {}, {}
     for d, v in this.items():
         months[d.month-1] += v["metres"]
+        years[d.year] = years.get(d.year, 0.0)+v["metres"]
         iso = d.isocalendar()
         key = f"{iso[0]}-W{iso[1]:02d}"
         weeks[key] = weeks.get(key, 0.0)+v["metres"]
@@ -110,7 +119,7 @@ def summarize(rows, year, events=(), today=None):
         months=[round(m) for m in months], weeks={k: round(v) for k, v in sorted(weeks.items())},
         weekdays=[round(v) for v in weekdays],
         best_month=max(range(12), key=lambda i: months[i])+1 if total else None,
-        sources={k: round(v) for k, v in sources.items()},
+        sources={k: round(v) for k, v in sources.items()}, years={str(k): round(v) for k, v in sorted(years.items())},
         modes={k: round(v) for k, v in sorted(modes.items(), key=lambda x: -x[1])}, visits=visits,
         # Kept for older clients of /stats.
         days=legacy, wrapped=dict(active_days=len(this), longest_day=longest.isoformat() if longest else None))
@@ -118,8 +127,8 @@ def summarize(rows, year, events=(), today=None):
 
 async def compute(db, year, tz, today=None):
     await db.execute("SET LOCAL statement_timeout='30s'")
-    rows = await (await db.execute(DAYS, {"y": year, "tz": tz})).fetchall()
-    events = await (await db.execute(EVENTS, {"y": year, "tz": tz})).fetchall()
+    rows = await (await db.execute(DAYS, {**span(year), "tz": tz})).fetchall()
+    events = await (await db.execute(EVENTS, {**span(year), "tz": tz})).fetchall()
     return summarize(rows, year, events, today)
 
 
@@ -128,7 +137,7 @@ def stats_routes(connect, account):
 
     @router.get("/stats/{year}")
     async def stats(request: Request, year: int, tz: str = "UTC"):
-        if not 1971 <= year <= 9998:
+        if year != 0 and not 1971 <= year <= 9998:
             raise HTTPException(422)
         zone(tz)
         async with await connect() as db:
@@ -142,5 +151,5 @@ async def report(db, year, tz):
     """Full yearly statistics as the website shows them; also served to the iOS app."""
     result = await compute(db, year, tz, datetime.now(ZoneInfo(tz)).date())
     result["zone"] = tz
-    result["regions"] = await (await db.execute(REGIONS, {"y": year, "tz": tz})).fetchall()
+    result["regions"] = await (await db.execute(REGIONS, {**span(year), "tz": tz})).fetchall()
     return result

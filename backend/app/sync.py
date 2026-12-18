@@ -258,7 +258,7 @@ def sync_routes(connect, account, guard):
     @router.get("/sync/stats/{year}")
     async def stats(request: Request, year: int, tz: str = "UTC"):
         guard(request)
-        if not 1971 <= year <= 9998:
+        if year != 0 and not 1971 <= year <= 9998:
             raise HTTPException(422)
         zone(tz)
         async with await connect() as db:

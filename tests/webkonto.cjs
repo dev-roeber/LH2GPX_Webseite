@@ -6,6 +6,7 @@ const t0=Date.UTC(2021,4,1,9),pts=[0,1,2,3].map(i=>[53.1+i*.003,8.2+i*.003,t0+i*
 const api={
  'auth/me':{plan:'free',devices:[],device_limit:3,quota:2**30,used:0},
  'records':[[2021,4,2],[2020,0,1]],
+ 'stats/0000':{current_streak:0,streak:2,steepest_day:null,weeks:{},modes:{},visits:3},
  'stats/2021':{current_streak:1,streak:1,steepest_day:{day:'2021-05-01',climb:3},weeks:{'2021-W17':1200},modes:{WALKING:1300},visits:1},
  'photos':[{id:'p1',name:'Bild.jpg',day:'2021-05-01',track:'a1',dist:5}],
  'records/2020':{tracks:[],events:[['b2',0,'visit',Date.UTC(2020,1,1),Date.UTC(2020,1,1,1),52,8,null,null,'Alt','',null,'gpx']]},
@@ -32,6 +33,9 @@ const server=createServer(async(req,res)=>{
   await page.locator('#side .tag',{hasText:'Webkonto'}).waitFor()
   await page.locator('nav a[href="#statistik"]').click()
   await page.locator('#serverStats',{hasText:'Bester Bergtag'}).waitFor()
+  await page.selectOption('#year','Alle Daten')
+  await page.waitForFunction(()=>[...document.querySelectorAll('#statistik h2')].some(h=>h.textContent==='Jahre'))
+  await page.locator('#serverStats',{hasText:'Längste: 2 Tage'}).waitFor()
   await page.locator('nav a[href="#tage"]').click()
   await page.locator('#photo h3',{hasText:'Fotos · 1'}).waitFor()
   await page.locator('nav a[href="#mehr"]').click()

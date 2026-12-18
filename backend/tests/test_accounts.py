@@ -140,6 +140,8 @@ def test_import(client, monkeypatch):
     assert stats["wrapped"]["active_days"]==1
     assert stats["months"][0]>1000 and stats["days"]["2020-01"]["metres"]>1000
     assert stats["regions"][0][2]==2
+    total = client.get("/api/v1/stats/0000").json()
+    assert total["years"] == {"2020": stats["metres"]} and total["delta_metres"] == total["metres"]
     client.post("/api/v1/privacy",json={**circle,"lon":2.005})
     assert client.post(path,json={}).json()["days"] == {}
     assert client.get("/api/v1/stats/2020").json()["wrapped"]["active_days"]==0
