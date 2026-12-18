@@ -70,7 +70,7 @@ https://lh2gpx.devroeber.de {
         header Accept *text/event-stream*
     }
     @web_device_tracking {
-        path_regexp tracking ^/api/v1/devices/[1-3]/tracking$
+        path_regexp tracking ^/api/v1/devices/[1-3]/(tracking|sync)$
         method POST
         header Origin https://lh2gpx.devroeber.de
         header X-Web1 1
@@ -107,6 +107,22 @@ https://lh2gpx.devroeber.de {
         }
         reverse_proxy 127.0.0.1:18761 {
             header_up -Authorization
+            header_down Cache-Control "no-store"
+        }
+    }
+    # iOS app sync (device token, only after the owner allowed sync for that device).
+    @app_sync {
+        path_regexp app_sync ^/api/v1/sync/(changes|settings|zones|stats/[0-9]{4}|(tracks|photos|zones)/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|tracks/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/points)$
+        header Origin https://lh2gpx.devroeber.de
+        header X-Web1 1
+        header Authorization "Bearer *"
+    }
+    handle @app_sync {
+        request_body {
+            max_size 9MiB
+        }
+        reverse_proxy 127.0.0.1:18761 {
+            header_up -Cookie
             header_down Cache-Control "no-store"
         }
     }

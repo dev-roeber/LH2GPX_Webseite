@@ -155,7 +155,7 @@ const MyData=(()=>{
      b.onclick=()=>{if(confirm('Nur dein eigenes Gerät bestätigen. „'+name+'“ koppeln?'))run('/pairings/'+encodeURIComponent(id)+'/confirm','POST')}
      panel.append(b)
     }
-    for(const [slot,name,enabled,count] of data.devices){
+    for(const [slot,name,enabled,count,sync] of data.devices){
      const line=document.createElement('span')
      line.textContent=name+' · Empfang '+(enabled?'erlaubt':'aus')
      const revoke=document.createElement('button')
@@ -171,7 +171,7 @@ const MyData=(()=>{
       allow.className='primary';allow.textContent='Ja, Empfang erlauben'
       allow.onclick=()=>setEnabled(true)
       cancel.textContent='Abbrechen'
-      cancel.onclick=()=>{card.replaceChildren(line,stats,hint,toggle,revoke);toggle.focus()}
+      cancel.onclick=()=>{card.replaceChildren(line,stats,hint,toggle,share,revoke);toggle.focus()}
       card.replaceChildren(line,ask,allow,cancel)
       cancel.focus()
      }
@@ -181,7 +181,11 @@ const MyData=(()=>{
      stats.textContent=Number(count)===0?'Noch kein Standort angekommen.':Number(count)===1?'1 Standort gespeichert.':num(Number(count))+' Standorte gespeichert.'
      const hint=document.createElement('small')
      hint.textContent=enabled?'In der App startest und stoppst du das Senden.':'Erlaube den Empfang hier. Starte das Senden danach in der App.'
-     card.append(line,stats,hint,toggle)
+     const share=document.createElement('button')
+     share.textContent=sync?'App-Abgleich stoppen':'App-Abgleich erlauben'
+     share.title='Die App darf dann alle Strecken, Fotos, Privatzonen, Einstellungen und Statistiken dieses Kontos laden und ändern.'
+     share.onclick=()=>{if(sync||confirm('„'+name+'“ darf dann alle Daten dieses Kontos laden und ändern. Erlauben?'))run('/'+encodeURIComponent(slot)+'/sync?enabled='+!sync,'POST')}
+     card.append(line,stats,hint,toggle,share)
      if(enabled){
       const live=document.createElement('button')
       live.textContent='Live-Karte öffnen'
