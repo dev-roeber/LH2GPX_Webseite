@@ -150,6 +150,23 @@ function stitch(rows){
  }
  return out
 }
-return {record,point,google,gpx,hash,meters,summary,exportXML,stitch,valid,day,time,crossesZone}
+// Converts the GPX written by exportXML into KML (gx:Track with times) or GeoJSON.
+// Works on that known structure only, so it runs in the browser and in node tests.
+function convertGPX(xml,format){
+ const attr=(t,k)=>(t.match(new RegExp(' '+k+'="([^"]*)"'))||[])[1],tag=(t,k)=>(t.match(new RegExp('<'+k+'>([^<]*)</'+k+'>'))||[])[1]
+ const un=s=>s==null?s:s.replaceAll('&lt;','<').replaceAll('&gt;','>').replaceAll('&amp;','&'),xe=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+ const wpts=[...xml.matchAll(/<wpt [^>]*>[\s\S]*?<\/wpt>|<wpt [^>]*\/>/g)].map(m=>m[0]).map(t=>({lat:+attr(t,'lat'),lon:+attr(t,'lon'),name:un(tag(t,'name')),time:tag(t,'time'),ele:tag(t,'ele')}))
+ const trks=[...xml.matchAll(/<trk>([\s\S]*?)<\/trk>/g)].map(m=>({name:un(tag(m[1].split('<trkseg>')[0],'name')),segs:[...m[1].matchAll(/<trkseg>([\s\S]*?)<\/trkseg>/g)].map(s=>[...s[1].matchAll(/<trkpt [^>]*>[\s\S]*?<\/trkpt>|<trkpt [^>]*\/>/g)].map(q=>q[0]).map(t=>({lat:+attr(t,'lat'),lon:+attr(t,'lon'),ele:tag(t,'ele'),time:tag(t,'time')})))}))
+ const c=p=>[p.lon,p.lat,...(p.ele!=null?[+p.ele]:[])]
+ if(format==='geojson'){
+  const features=[...wpts.map(p=>({type:'Feature',properties:{...(p.name?{name:p.name}:{}),...(p.time?{time:p.time}:{})},geometry:{type:'Point',coordinates:c(p)}})),
+   ...trks.map(t=>({type:'Feature',properties:{...(t.name?{name:t.name}:{}),coordTimes:t.segs.map(s=>s.map(p=>p.time??null))},geometry:{type:'MultiLineString',coordinates:t.segs.map(s=>s.map(c))}}))]
+  return JSON.stringify({type:'FeatureCollection',features})
+ }
+ const pm=p=>'<Placemark>'+(p.name?'<name>'+xe(p.name)+'</name>':'')+(p.time?'<TimeStamp><when>'+p.time+'</when></TimeStamp>':'')+'<Point><coordinates>'+c(p).join(',')+'</coordinates></Point></Placemark>'
+ const seg=s=>s.every(p=>p.time)?'<gx:Track>'+s.map(p=>'<when>'+p.time+'</when>').join('')+s.map(p=>'<gx:coord>'+c(p).join(' ')+'</gx:coord>').join('')+'</gx:Track>':'<LineString><coordinates>'+s.map(p=>c(p).join(',')).join(' ')+'</coordinates></LineString>'
+ return '<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2"><Document><name>LH2GPX</name>'+wpts.map(pm).join('')+trks.map(t=>'<Placemark>'+(t.name?'<name>'+xe(t.name)+'</name>':'')+'<MultiGeometry>'+t.segs.map(seg).join('')+'</MultiGeometry></Placemark>').join('')+'</Document></kml>'
+}
+return {record,point,google,gpx,hash,meters,summary,exportXML,convertGPX,stitch,valid,day,time,crossesZone}
 })()
 if(typeof module!=='undefined')module.exports=Core

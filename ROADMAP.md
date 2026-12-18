@@ -46,11 +46,11 @@ Entscheidung Sebastian, 18.12.2026: Die Kontoverwaltung kommt in Phase 4. Bis da
 
 ## Phase 1 · Daten vollständig verarbeiten
 - [ ] Statistik und Rückblick komplett auf dem Server (Tage, Wochen, Jahre, Rekorde, Serien, Regionen)
-- [ ] Formate: KML/KMZ, GeoJSON, FIT, TCX, Apple-Health-Export, Strava-Massenexport
+- [x] Formate: KML/KMZ, GeoJSON, FIT, TCX, gz, Apple-Health-Export (Workout-Routen), Strava-Massenexport (#50)
 - [ ] Google `Timeline.json` vom Handy (`semanticSegments`) mit echten Testdateien absichern
 - [ ] Fotos ins Webkonto, per EXIF-Zeit an Strecken hängen
 - [ ] Lieblingsorte (Clustering), Ortsnamen über selbst gehostetes Photon/Nominatim, Verkehrsmittel-Erkennung
-- [ ] Export GPX/KML/GeoJSON pro Zeitraum oder Auswahl (serverseitig)
+- [x] Export GPX/KML/GeoJSON pro Zeitraum (im Browser aus Webkonto-Daten, Privatzonen beachtet) (#50)
 - [ ] Import-Checkpoints und Fortsetzen nach Abbruch (siehe Punkt 6)
 
 ## Phase 2 · Einheitliche UI/UX
