@@ -13,7 +13,7 @@ async function load(){
  $('#what').innerHTML=years.map(y=>'<option value="y'+y+'">Jahresrückblick '+y+'</option>').join('')+tracks.map(t=>'<option value="t'+t[0]+'">Strecke vom '+day(t[1])+' ('+t[2]+' Punkte)</option>').join('')
  if(!tracks.length){$('#form').hidden=true;say('Noch keine Strecken im Webkonto.')}
  const list=await api('shares')
- $('#list').innerHTML=list.length?list.map(s=>'<li><span><b>'+esc(s.title||(s.kind==='wrapped'?'Rückblick '+s.year:'Strecke'))+'</b><br><small>bis '+day(s.expires)+'</small></span><button type="button" data-id="'+s.id+'">Zurückziehen</button></li>').join(''):'<li>Keine aktiven Links.</li>'
+ $('#list').innerHTML=list.length?list.map(s=>'<li><span><b>'+esc(s.title||(s.kind==='wrapped'?'Rückblick '+s.year:'Strecke'))+'</b><br><small>bis '+day(s.expires)+'</small></span><button type="button" class="ui-btn ui-btn--secondary" data-id="'+s.id+'">Zurückziehen</button></li>').join(''):'<li class="ui-empty"><strong class="ui-empty__title">Keine aktiven Links</strong><p>Teile eine Strecke oder deinen Rückblick über „Teilen“ in Karte oder Tage.</p></li>'
 }
 $('#list').onclick=async e=>{const b=e.target.closest('button[data-id]');if(!b)return;b.disabled=true;try{await api('shares/'+b.dataset.id,{method:'DELETE'});say('Link zurückgezogen. Er funktioniert ab sofort nicht mehr.')}catch{say('Zurückziehen fehlgeschlagen.')}load()}
 $('#form').onsubmit=async e=>{
