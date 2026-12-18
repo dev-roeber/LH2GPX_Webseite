@@ -236,6 +236,20 @@ const MyData=(()=>{
   refresh.onclick=()=>run()
   if(returned)login(true);else run()
  }
+ // Live speed and remaining time from samples of the last 15 s: p = share done (0..1), n = amount done.
+ function pace(unit){
+  let s=[]
+  const dur=x=>x<60?Math.max(1,Math.round(x))+' s':x<3600?Math.round(x/60)+' min':Math.floor(x/3600)+' h '+Math.round(x%3600/60)+' min'
+  return (p,n)=>{
+   const t=performance.now();s.push([t,p,n]);s=s.filter(x=>t-x[0]<15000)
+   const a=s[0],dt=(t-a[0])/1000
+   if(dt<2)return ''
+   const rp=(p-a[1])/dt,rn=(n-a[2])/dt
+   return (rn>0?' · '+unit(rn):'')+(rp>0&&p<1?' · noch ca. '+dur((1-p)/rp):'')
+  }
+ }
+ const pct=p=>Math.floor(100*Math.min(1,Math.max(0,p||0)))+' %'
+ const PHASE={read:'Datei wird gelesen',parse:'Punkte werden geprüft',store:'Prüfergebnis wird abgelegt',save:'Wird gespeichert'}
  function capacity(bytes){
   const level=bytes<1024?0:Math.min(4,Math.floor(Math.log2(bytes)/10))
   return num(bytes/1024**level,2)+' '+['B','KiB','MiB','GiB','TiB'][level]
@@ -360,14 +374,17 @@ const MyData=(()=>{
     if(!job){job=(await (await call('uploads','POST',null,{'Tus-Resumable':'1.0.0','Upload-Length':String(data.size),'Upload-Metadata':meta(data.name)})).json()).id;localStorage.setItem('lh2gpx-upload',JSON.stringify({key,job}))}
     stop.hidden=false
     bar.max=data.size||1
+    const up=pace(b=>capacity(b)+'/s')
     while(offset<data.size){
      if(stopped||!box.isConnected)return
      const res=await call('uploads/'+job,'PATCH',data.slice(offset,offset+4194304),{'Tus-Resumable':'1.0.0','Content-Type':'application/offset+octet-stream','Upload-Offset':String(offset)})
      if(stopped)return
      const end=Number(res.headers.get('Upload-Offset'))
      if(!(end>offset))throw Error('Upload unterbrochen. Bitte erneut versuchen.')
-     bar.value=offset=end;state.textContent='Wird hochgeladen … '+capacity(offset)+' von '+capacity(data.size)
+     bar.value=offset=end;state.textContent='1/3 Hochladen: '+pct(offset/data.size)+' · '+capacity(offset)+' von '+capacity(data.size)+up(offset/data.size,offset)
     }
+    bar.max=1;bar.value=0
+    const check=pace(n=>num(Math.round(n))+' Punkte/s')
     for(;;){
      if(stopped||!box.isConnected)return
      const info=await (await call('imports/'+job+'/status')).json()
@@ -377,11 +394,17 @@ const MyData=(()=>{
       if(info.state==='done')break
       // Direct upload: save right after the server check, no extra confirmation.
       state.textContent='Geprüft: '+found(info)+'. Wird gespeichert …'
-      const save=async()=>{stop.hidden=go.disabled=true;localStorage.removeItem('lh2gpx-upload');try{const res=await (await call('imports/'+job+'/commit','POST')).json();job=null;stop.hidden=true;state.textContent='✓ Gespeichert: '+found({...info,points:res.points??info.points,events:res.events??info.events})+(res.duplicates?'. '+num(res.duplicates)+' bereits vorhandene Einträge übersprungen':'')+'. Die Daten liegen jetzt in deinem Webkonto.';refreshSpace();Cloud.clear();reload()}catch(e){state.textContent=e.message;go.textContent='Erneut speichern';go.disabled=false;go.onclick=save}}
+      const save=async()=>{stop.hidden=go.disabled=true;localStorage.removeItem('lh2gpx-upload');try{
+       // Show the server's save progress while the commit request runs.
+       let done=false;const pending=call('imports/'+job+'/commit','POST').finally(()=>done=true),sp=pace(n=>num(Math.round(n))+' Punkte/s');bar.value=0
+       ;(async()=>{while(!done&&box.isConnected){await new Promise(r=>setTimeout(r,1000));if(done)break;try{const i=await (await api('imports/'+job+'/status')).json();if(i.phase==='save'&&!done){bar.value=i.progress;state.textContent='3/3 Speichern: '+pct(i.progress)+sp(i.progress,i.progress*(info.points||0))}}catch{}}})()
+       const res=await (await pending).json();bar.value=1;job=null;stop.hidden=true;state.textContent='✓ Gespeichert: '+found({...info,points:res.points??info.points,events:res.events??info.events})+(res.duplicates?'. '+num(res.duplicates)+' bereits vorhandene Einträge übersprungen':'')+'. Die Daten liegen jetzt in deinem Webkonto.';refreshSpace();Cloud.clear();reload()}catch(e){state.textContent=e.message;go.textContent='Erneut speichern';go.disabled=false;go.onclick=save}}
       await save()
       return
      }
-     state.textContent='Datei wird geprüft …'+(info.points?' '+num(info.points)+' Punkte gelesen':'');await new Promise(resolve=>setTimeout(resolve,2500))
+     if(info.phase){bar.value=info.progress||0;state.textContent='2/3 Prüfen: '+pct(info.progress)+' · '+(PHASE[info.phase]||'Wird geprüft')+(info.points?' · '+num(info.points)+' Punkte':'')+check(info.progress||0,info.points||0)}
+     else state.textContent=info.state==='running'?'2/3 Prüfen: wird gestartet …':'2/3 Prüfen: wartet auf einen freien Platz …'
+     await new Promise(resolve=>setTimeout(resolve,1000))
     }
     job=null;stop.hidden=true;state.textContent='✓ Gespeichert.';refreshSpace()
    }catch(e){if(!stopped)state.textContent=e.message}

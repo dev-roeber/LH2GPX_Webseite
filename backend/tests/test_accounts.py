@@ -366,7 +366,11 @@ def test_simplified_spans_and_zone_crossing(client, monkeypatch):
     with psycopg.connect(host=os.environ["WEB1_HOST"],dbname="web1",user="web1_api",
                          password=Path(os.environ["WEB1_PASSWORD"]).read_text().strip(),autocommit=True) as db:
         assert process(db)
+    from app import imports
+    imports.BATCH = 100  # several save batches
     assert client.post("/api/v1/imports/"+job+"/commit").status_code == 200
+    imports.BATCH = 50000
+    assert not imports.SAVING
     (track,) = client.get("/api/v1/records/2022").json()["tracks"]
     assert track[8] == 360 and len(track[10]) <= 202
     # Zone between point 100 and 101 (no point inside): the line crossing it must split the stretch.
@@ -380,6 +384,8 @@ def test_simplified_spans_and_zone_crossing(client, monkeypatch):
     with psycopg.connect(host=os.environ["WEB1_HOST"],dbname="web1",user="web1_api",
                          password=Path(os.environ["WEB1_PASSWORD"]).read_text().strip(),autocommit=True) as db:
         assert process(db, db)
+    checked = client.get("/api/v1/imports/"+job2+"/status").json()
+    assert (checked["phase"], checked["progress"], checked["points"]) == (None, 1, 360)
     res = client.post("/api/v1/imports/"+job2+"/commit").json()
     assert (res["points"], res["duplicates"]) == (0, 360)
     assert sum(t[8] for t in client.get("/api/v1/records/2022").json()["tracks"]) == 360

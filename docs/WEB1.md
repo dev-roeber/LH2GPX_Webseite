@@ -136,3 +136,7 @@ Additiv: neue Spalten `imports.error|events|skipped|source`, Tabellen `preview_e
 
 ## Migration 015: Dateinamen der Importe
 Additiv (`imports.name`). WICHTIG: Die bisherige API (vor diesem Release) bricht bei `/records` mit 015, weil `name` mehrdeutig wird. Deshalb 015 erst unmittelbar vor `web1-release.sh activate` einspielen (erwartet Version 15).
+
+## Migration 016: Fortschritt der Prüfung
+
+Additiv: `imports.phase` und `imports.progress` (0–1). Der Worker schreibt sie über eine eigene Verbindung höchstens einmal pro Sekunde. Den Fortschritt beim Speichern hält die API im Speicher (ein Prozess). Vor `web1-release.sh <sha> activate` einspielen; die alte API läuft damit weiter.

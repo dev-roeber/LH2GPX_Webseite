@@ -36,24 +36,36 @@ def process(db, side=None):
         if attempt>3:
             raise Rejected("attempts")
         extras = Extras()
+        last = [0.0]
+        def note(phase, part, points=None, force=False):
+            # Progress for the user, committed outside the long import transaction, at most once a second.
+            if side is None or (not force and time.monotonic()-last[0] < 1):
+                return
+            last[0] = time.monotonic()
+            side.execute("SELECT set_config('web1.user_id',%s,false)",(str(uid),))
+            side.execute("""UPDATE web1.imports SET phase=%s,progress=%s,total=coalesce(%s,total),touched=now()
+                WHERE id=%s AND state='running'""",(phase,min(1,max(0,part)),points,job))
         with TemporaryFile() as tmp, db.transaction():
             db.execute("SELECT set_config('web1.user_id',%s,true)",(str(uid),))
+            total = db.execute("SELECT greatest(size,1) FROM web1.imports WHERE id=%s",(job,)).fetchone()[0]
             with db.cursor(name="download") as cur:
                 cur.itersize = 1
                 cur.execute("SELECT content FROM web1.chunks WHERE id=%s ORDER BY start_byte",(job,))
+                size = 0
                 for row in cur:
                     tmp.write(row[0])
+                    size += len(row[0])
+                    note("read", .1*size/total)
             tmp.seek(0)
             db.execute("CREATE TEMP TABLE stage(seq int, stamp timestamptz, lon float8, lat float8,alt real,segment int,estimate real,source text) ON COMMIT DROP")
             with db.cursor().copy("COPY stage FROM STDIN") as cp:
                 for seq, (stamp, lon, lat, alt, segment) in enumerate(parse(tmp,2**30,extras=extras)):
                     if seq>=4000000:
                         raise Rejected("too_many")
-                    if side is not None and seq and seq%100000==0:
-                        # Progress for the user, committed outside the long import transaction.
-                        side.execute("SELECT set_config('web1.user_id',%s,false)",(str(uid),))
-                        side.execute("UPDATE web1.imports SET total=%s,touched=now() WHERE id=%s AND state='running'",(seq,job))
+                    if seq%2000==0:
+                        note("parse", .1+.8*tmp.tell()/total, seq)
                     cp.write_row((seq,stamp,lon,lat,alt,segment,*sample(lat,lon,alt)))
+            note("store", .9, force=True)
             result = db.execute("""INSERT INTO web1.preview
               SELECT %s,%s,seq,stamp,ST_Point(lon,lat,4326),segment,alt,estimate,source FROM stage ORDER BY seq
               ON CONFLICT DO NOTHING""",(uid,job))
@@ -69,7 +81,7 @@ def process(db, side=None):
             if not result.rowcount and not extras.events:
                 raise Rejected("empty")
             source = "mixed" if len(extras.sources)>1 else next(iter(extras.sources), None)
-            if not db.execute("""UPDATE web1.imports SET touched=now(),state='preview',total=%s,events=%s,
+            if not db.execute("""UPDATE web1.imports SET touched=now(),state='preview',phase=NULL,progress=1,total=%s,events=%s,
                skipped=%s,source=%s,error=NULL WHERE id=%s AND attempts=%s AND state='running'""",
                (result.rowcount,len(extras.events),extras.skipped,source,job,attempt)).rowcount:
                 raise Rejected("internal")
