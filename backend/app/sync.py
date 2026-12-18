@@ -9,6 +9,7 @@ import json
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi.responses import StreamingResponse
 from PIL import Image
 from psycopg.types.json import Jsonb
 from pydantic import AwareDatetime, BaseModel, Field
@@ -29,6 +30,8 @@ class Points(BaseModel):
 
 
 KINDS = ("photo", "settings", "track", "zone")
+# Nil UUID in /sync/tracks/{id}/points: all tracks at once (same Caddy route).
+ALL = UUID(int=0)
 
 
 def cursor(value):
@@ -57,7 +60,7 @@ def sync_routes(connect, account, guard):
         uid = (await (await db.execute("SELECT web1.syncer(%s)", (token,))).fetchone())[0]
         if not uid:
             raise HTTPException(401)
-        limits.take(token, "sync" if cost == 1 else "sync-heavy", 600 if cost == 1 else 60)
+        limits.take(token, "sync" if cost == 1 else "sync-heavy", 600 if cost == 1 else 300)
         await db.execute("SELECT set_config('web1.user_id',%s,true)", (str(uid),))
         return uid
 
@@ -121,6 +124,8 @@ def sync_routes(connect, account, guard):
     @router.get("/sync/tracks/{track}/points")
     async def points(request: Request, track: UUID):
         guard(request)
+        if track == ALL:
+            return await everything(request)
         async with await connect() as db:
             await device(request, db, cost=2)
             rows = await (await db.execute("""SELECT segment_no,seq,extract(epoch FROM recorded_at)*1000,
@@ -129,6 +134,34 @@ def sync_routes(connect, account, guard):
         if len(rows) > 200000:
             raise HTTPException(413)
         return rows
+
+    async def everything(request):
+        """All visible points of every track in one streamed response (first sync):
+        one JSON line {"track": id, "points": [[segment, seq, ms, lat, lon, alt], ...]} per track."""
+        async with await connect() as db:
+            uid = await device(request, db, cost=2)
+
+        async def lines():
+            async with await connect() as db:
+                await db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+                await db.execute("SET LOCAL statement_timeout='120s'")
+                if await device(request, db) != uid:
+                    return
+                current, rows = None, []
+                async with db.cursor(name="everything") as cur:
+                    cur.itersize = 5000
+                    await cur.execute("""SELECT track_id,segment_no,seq,(extract(epoch FROM recorded_at)*1000)::float8,
+                        ST_Y(position),ST_X(position),coalesce(altitude_m,estimate) FROM web1.visible
+                        ORDER BY track_id,segment_no,seq""")
+                    async for track, *row in cur:
+                        if track != current:
+                            if rows:
+                                yield json.dumps({"track": str(current), "points": rows}) + "\n"
+                            current, rows = track, []
+                        rows.append(row)
+                if rows:
+                    yield json.dumps({"track": str(current), "points": rows}) + "\n"
+        return StreamingResponse(lines(), media_type="application/x-ndjson")
 
     @router.put("/sync/tracks/{client}")
     async def upload(request: Request, client: UUID, data: Points):

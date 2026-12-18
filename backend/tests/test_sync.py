@@ -1,4 +1,5 @@
 import io
+import json
 import os
 
 import pytest
@@ -71,6 +72,9 @@ def test_sync(client, monkeypatch):
     assert pull(feed["cursor"])["changes"] == []
     pts = client.get("/api/v1/sync/tracks/"+up["track"]+"/points", headers=app).json()
     assert [p[1] for p in pts] == [0, 1, 2, 3, 4]
+    bulk = client.get("/api/v1/sync/tracks/00000000-0000-0000-0000-000000000000/points", headers=app)
+    [line] = [json.loads(x) for x in bulk.text.splitlines()]
+    assert line["track"] == up["track"] and [p[1] for p in line["points"]] == [0, 1, 2, 3, 4]
 
     # Photo taken in the app, with its location; the website sees it too.
     jpeg = io.BytesIO()
