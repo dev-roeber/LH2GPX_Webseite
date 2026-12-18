@@ -373,3 +373,13 @@ def test_simplified_spans_and_zone_crossing(client, monkeypatch):
     client.post("/api/v1/privacy", json={"lat":0,"lon":100.5*0.009,"radius":100})
     tracks = client.get("/api/v1/records/2022").json()["tracks"]
     assert [t[8] for t in tracks] == [101, 259]
+    # Uploading the same file again stores nothing new.
+    job2 = client.post("/api/v1/uploads", headers={"Upload-Length":str(len(data))}).json()["id"]
+    client.patch("/api/v1/uploads/"+job2, content=data, headers={
+        "Content-Type":"application/offset+octet-stream","Upload-Offset":"0"})
+    with psycopg.connect(host=os.environ["WEB1_HOST"],dbname="web1",user="web1_api",
+                         password=Path(os.environ["WEB1_PASSWORD"]).read_text().strip(),autocommit=True) as db:
+        assert process(db, db)
+    res = client.post("/api/v1/imports/"+job2+"/commit").json()
+    assert (res["points"], res["duplicates"]) == (0, 360)
+    assert sum(t[8] for t in client.get("/api/v1/records/2022").json()["tracks"]) == 360

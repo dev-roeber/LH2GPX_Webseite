@@ -1,3 +1,4 @@
+from datetime import timedelta
 import asyncio
 import base64
 import hashlib
@@ -119,10 +120,19 @@ def routes(connect,account,guard):
                 return {"track":old[0],"duplicate":True}
             if not (await (await db.execute("SELECT web1.reserve(%s)",(256*len(data.points),))).fetchone())[0]:
                 raise HTTPException(413)
-            track = uuid4()
-            await db.execute("INSERT INTO web1.tracks VALUES(%s,%s)",(uid,track))
-            await db.execute("INSERT INTO web1.segments VALUES(%s,%s,0)",(uid,track))
-            for i,p in enumerate(data.points):
+            points = sorted(data.points,key=lambda p:p.time)
+            # Continue the device's latest track when this batch follows within 10 minutes;
+            # late or far-apart batches start a new track.
+            last = await (await db.execute("""SELECT r.track_id,max(p.seq),max(p.recorded_at) FROM web1.receipts r
+                JOIN web1.points p ON p.user_id=r.user_id AND p.track_id=r.track_id AND p.segment_no=0
+                WHERE r.device=%s GROUP BY r.track_id ORDER BY 3 DESC LIMIT 1""",(token,))).fetchone()
+            if points and last and last[2]<=points[0].time<=last[2]+timedelta(minutes=10):
+                track,start = last[0],last[1]+1
+            else:
+                track,start = uuid4(),0
+                await db.execute("INSERT INTO web1.tracks VALUES(%s,%s)",(uid,track))
+                await db.execute("INSERT INTO web1.segments VALUES(%s,%s,0)",(uid,track))
+            for i,p in enumerate(points,start):
                 height,source = await asyncio.to_thread(sample,p.lat,p.lon,p.altitude)
                 await db.execute("""INSERT INTO web1.points VALUES(%s,%s,0,%s,%s,ST_Point(%s,%s,4326),%s,%s,%s)""",
                                  (uid,track,i,p.time,p.lon,p.lat,p.altitude,height,source))
