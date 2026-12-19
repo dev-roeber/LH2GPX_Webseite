@@ -119,6 +119,10 @@ const MX=(()=>{
   map.addLayer({id:'selseg',type:'line',source:'selseg',layout:round,paint:{'line-color':'#fff','line-width':5}},R())
   map.addLayer({id:'prog-glow',type:'line',source:'prog',layout:round,paint:{'line-color':'#ffffff','line-width':14,'line-blur':10,'line-opacity':.55}},R())
   map.addLayer({id:'prog',type:'line',source:'prog',layout:round,paint:{'line-color':'#ffffff','line-width':3.2}},R())
+  // Kometenschweif der Wiedergabe (Phase 3, statt deck.gl TripsLayer: liegt auf dem Gelände, kein Zusatzpaket)
+  map.addSource('trail',{type:'geojson',lineMetrics:true,data:emptyFC})
+  map.addLayer({id:'trail-glow',type:'line',source:'trail',layout:round,paint:{'line-width':['interpolate',['linear'],['zoom'],8,10,16,22],'line-blur':8,'line-gradient':['interpolate',['linear'],['line-progress'],0,'rgba(255,170,60,0)',.6,'rgba(255,140,50,.25)',1,'rgba(255,220,120,.85)']}},R())
+  map.addLayer({id:'trail',type:'line',source:'trail',layout:round,paint:{'line-width':['interpolate',['linear'],['zoom'],8,3,16,7],'line-gradient':['interpolate',['linear'],['line-progress'],0,'rgba(255,122,61,0)',.5,'rgba(255,122,61,.6)',.9,'#ffb36b',1,'#fff6d8']}},R())
   map.addImage('mx-arrow',arrowImage(),{sdf:true,pixelRatio:2})
   map.addLayer({id:'trk-arrows',type:'symbol',source:'tracks',filter:['==',['get','sel'],1],layout:{'symbol-placement':'line','symbol-spacing':110,'icon-image':'mx-arrow','icon-size':['interpolate',['linear'],['zoom'],8,.55,16,.9],'icon-allow-overlap':true,'icon-ignore-placement':true,'icon-rotation-alignment':'map'},paint:{'icon-color':'#ffffff','icon-halo-color':'#0008','icon-halo-width':1}},R())
   map.addLayer({id:'loc-halo',type:'circle',source:'loc',paint:{'circle-radius':22,'circle-color':'#246ee3','circle-opacity':.18,'circle-stroke-color':'#246ee3','circle-stroke-opacity':.35,'circle-stroke-width':1}},'loc')
@@ -169,7 +173,7 @@ const MX=(()=>{
  const endM=new maplibregl.Marker({element:mk('mx-end mx-finish',icon('flag')),anchor:'center'})
  for(const m of [startM,endM])m.getElement().title=m===startM?'Start':'Ziel'
  let runnerOn=false
- function hideDeco(){cache.r=null;cache.seg=false;setData('prog',[]);setData('selseg',[]);runner.remove();startM.remove();endM.remove();runnerOn=false}
+ function hideDeco(){cache.r=null;cache.seg=false;setData('prog',[]);setData('trail',[]);setData('selseg',[]);runner.remove();startM.remove();endM.remove();runnerOn=false}
  function build(){
   const r=replay;cache.r=r;if(!r)return
   const pts=r.pts,n=pts.length,step=Math.max(1,Math.ceil(n/2500))
@@ -207,6 +211,9 @@ const MX=(()=>{
   if(a.p){
    const here=ll(nearMap(a.p))
    setData('prog',f>0?{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[...cache.c.slice(0,lo+1),here]}}:[])
+   const T=typeof Tier==='object'?Tier.level():2,tail=Math.max(6,Math.round(cache.c.length*.07))
+   setData('trail',f>0&&f<1&&T>0?{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[...cache.c.slice(Math.max(0,lo-tail),lo+1),here]}}:[])
+   if(map.getLayer('trail-glow'))map.setLayoutProperty('trail-glow','visibility',T>1?'visible':'none')
    const nx=cache.c[Math.min(lo+1,cache.c.length-1)],pv=cache.c[lo]
    runner.setLngLat(here);if(nx&&pv&&(nx[0]!==pv[0]||nx[1]!==pv[1]))runner.setRotation(bearing(pv,nx))
    if(!runnerOn){runner.addTo(map);runnerOn=true}

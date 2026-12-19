@@ -82,7 +82,7 @@ Tracker-App, eigenes Modul. Beide Richtungen, der Server ist die Quelle der Wahr
 - [ ] Hell/Dunkel, Standbild-Fallback, LCP < 2,5 s mobil, SEO + Open-Graph
 
 ## Phase 3 · 3D und Animation
-- [ ] Animierte Wiedergabe mit deck.gl `TripsLayer` (interleaved), Farbe nach Tempo oder Höhe
+- [x] Animierte Wiedergabe als Kometenschweif (MapLibre `line-gradient`, liegt auf dem Gelände; statt deck.gl `TripsLayer`, spart ~300 kB), Farbe nach Tempo/Höhe wie bisher (PR 85)
 - [ ] Realistische Karte: LGLN LoD2-Gebäude + DOP20 (Niedersachsen), weltweit OpenFreeMap-Gebäude
 - [x] Himmel, Nebel, Schummerung (Karte nach Sonnenstand, jetzt auch Demo/Landing/Freigaben-Karte) (PR 85)
 - [x] Globus (`atlas.js`) als MapLibre-Globus mit Atmosphäre und Flug zu den Wegen (PR 85)
