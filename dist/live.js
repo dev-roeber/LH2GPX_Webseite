@@ -150,7 +150,9 @@ const Live=(()=>{
     if(!st.marker){const el=document.createElement('div');el.className='live-dot';el.innerHTML='<i></i><i></i><b></b>';st.marker=new maplibregl.Marker({element:el}).setLngLat([now.lon,now.lat]).addTo(map)}
     else st.marker.setLngLat([now.lon,now.lat])
     st.marker.getElement().classList.toggle('stale',Date.now()-now.time>300000)
-    if(st.follow){const anim=cfg.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches;map.easeTo({center:[now.lon,now.lat],zoom:Math.max(map.getZoom(),15),duration:anim?800:0})}
+    // Neue Live-Daten: einmal hinfliegen, danach folgen
+    if(!st.flown){st.flown=true;const anim=cfg.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches;map.flyTo({center:[now.lon,now.lat],zoom:Math.max(map.getZoom(),15),duration:anim?2200:0,essential:true})}
+    else if(st.follow){const anim=cfg.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches;map.easeTo({center:[now.lon,now.lat],zoom:Math.max(map.getZoom(),15),duration:anim?800:0})}
    }
   })
   render()
@@ -193,7 +195,7 @@ const Live=(()=>{
  async function start(id){
   end(true)
   const src=sources[id];if(!src)return
-  st.on=true;st.id=id;st.pts=[];st.err='';st.status='';cfg.liveSource=id;save()
+  st.on=true;st.flown=false;st.id=id;st.pts=[];st.err='';st.status='';cfg.liveSource=id;save()
   btn.setAttribute('aria-pressed','true');document.documentElement.classList.add('is-live')
   stop()
   $('#player').hidden=true

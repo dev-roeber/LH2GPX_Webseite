@@ -39,7 +39,11 @@ makeDemo()
 const current=()=>records.length?records:demo
 Cloud.onupdate=()=>reload(true)
 async function recompute(){days=await cachedDays(current());if(!days.some(d=>d.day===selectedDay))selectedDay=days[0]?.day}
-async function reload(keepHeight=false){if(keepHeight!==true)heightView.clear();records=(await Cloud.records().catch(e=>{say(e.message);return []})).map(r=>heightView.get(r.id)||r);log=await get('history')||[];selected=null;scope=null;page=0;await recompute();render()}
+async function reload(keepHeight=false){if(keepHeight!==true)heightView.clear();records=(await Cloud.records().catch(e=>{say(e.message);return []})).map(r=>heightView.get(r.id)||r);log=await get('history')||[];selected=null;scope=null;page=0;await recompute()
+ // Erster Start: auf heute fokussieren (sonst den letzten Tag mit Daten) und hinfliegen.
+ if(!firstFocus){firstFocus=true;const t=new Date(),k=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'),ds=dated();const d=ds.find(x=>x.day===k)||ds.reduce((a,b)=>!a||b.day>a.day?b:a,null);if(d){scope=d.day;flyNext=true}}
+ render()}
+let firstFocus=false,flyNext=false
 const ll=p=>[p[1],p[0]],emptyFC={type:'FeatureCollection',features:[]},trackIndex=new Map()
 let viewSet=false,popup=null,liveParts=[],tileFail=false
 const map=new maplibregl.Map({container:'map',style:{version:8,sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#e7efe4'}}]},center:[10,51],zoom:4,minZoom:1,maxZoom:18,maxPitch:76,attributionControl:false,pixelRatio:typeof Tier==='object'?Tier.pixelRatio():undefined,maxTileCacheSize:matchMedia('(pointer:coarse)').matches?96:null,dragRotate:false,pitchWithRotate:false,locale:{'Map.Title':'Karte. Pfeiltasten verschieben, Plus und Minus zoomen','NavigationControl.ZoomIn':'Vergrößern','NavigationControl.ZoomOut':'Verkleinern'}})

@@ -5,7 +5,7 @@
    manuell über localStorage 'lh2gpx-fx' ('auto'|'0'|'1'|'2'), einstellbar unter Kartenstil → 3D. */
 const Tier=(()=>{
  const KEY='lh2gpx-fx',CACHE='lh2gpx-fx-auto',nav=navigator
- const pref=()=>{try{return localStorage.getItem(KEY)||'auto'}catch{return 'auto'}}
+ const pref=()=>{try{return localStorage.getItem(KEY)||'2'}catch{return '2'}}
  function guess(){
   if(nav.webdriver)return 2
   if(nav.connection?.saveData)return 1
