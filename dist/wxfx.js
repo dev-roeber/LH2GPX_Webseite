@@ -86,7 +86,7 @@ const WxFx=(()=>{
   if(mc)mc.style.transition='filter 1.6s ease'
   function grade(){
    if(!mc)return;const t=tgt
-   const br=1-t.night*.38-t.dark*.32+t.cover*.07+t.heat*.04-t.wet*.04,sa=1-.3*t.wet-.5*t.cover-.3*t.fog-.25*t.dark+.3*t.heat-.15*t.frost,ct=1+.1*t.dark-.18*t.fog+.04*t.cover
+   const br=1-t.night*.25-t.dark*.32+t.cover*.07+t.heat*.04-t.wet*.04,sa=1-.3*t.wet-.5*t.cover-.3*t.fog-.25*t.dark+.3*t.heat-.15*t.frost,ct=1+.1*t.dark-.18*t.fog+.04*t.cover
    const hue=t.frost*-10+t.heat*-6+t.night*12,sp=t.heat*.22
    mc.style.filter=t===null?'':'brightness('+br.toFixed(3)+') saturate('+clamp(sa,.25,1.4).toFixed(3)+') contrast('+ct.toFixed(3)+')'+(sp>.01?' sepia('+sp.toFixed(2)+')':'')+(Math.abs(hue)>.5?' hue-rotate('+hue.toFixed(1)+'deg)':'')
   }
@@ -137,7 +137,7 @@ const WxFx=(()=>{
    }
    const light=dark?'235,242,250':'40,58,80'
    const cell=cur.shower>.02?1-cur.shower*.55*(.5+.5*Math.sin(time*.22)):1
-   if(cur.night>.02){g.fillStyle='rgba(8,16,42,'+(cur.night*.38)+')';g.fillRect(0,0,W,H)}
+   if(cur.night>.02){g.fillStyle='rgba(8,16,42,'+(cur.night*.22)+')';g.fillRect(0,0,W,H)}
    // Sterne über dem Horizont bei klarer Nacht
    if(cur.stars>.02){for(const s of stars){const a=cur.stars*(.35+.45*Math.sin(time*2*s.s+s.p));if(a<=0)continue;g.fillStyle='rgba(255,255,255,'+a.toFixed(3)+')';g.fillRect(s.x*W,s.y*top*1.3,1.8*s.s,1.8*s.s)}}
    // Sonnenstrahlen durch Wolkenlücken

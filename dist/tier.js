@@ -37,6 +37,6 @@ const Tier=(()=>{
  const level=()=>{const p=pref();return p==='auto'?auto:Math.max(0,Math.min(2,+p||0))}
  function set(v){try{localStorage.setItem(KEY,String(v))}catch{};dispatchEvent(new CustomEvent('lh2gpx-tier',{detail:level()}))}
  // Pixeldichte deckeln: spart auf Stufe 0/1 viel GPU, sieht auf Handys kaum anders aus.
- const pixelRatio=()=>Math.min(devicePixelRatio||1,[1,1.5,3][level()])
+ const pixelRatio=()=>Math.min(devicePixelRatio||1,[1,1.5,2][level()])
  return {level,ready,set,pref,auto:()=>auto,pixelRatio,LABELS:{auto:'Automatisch',2:'Alle Effekte',1:'Reduziert',0:'Flach (2D)'}}
 })()
