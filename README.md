@@ -95,11 +95,11 @@ Die [Betriebsanleitung](deploy/WEB1.md) beschreibt Voraussetzungen, Veröffentli
 - **Tagesleiste** (`dist/daybar.js`): wischbare Leiste über der Karte mit allen Tagen mit Daten, Kalendersymbol öffnet einen Monatskalender (nur Tage mit Daten wählbar).
 - **Landingpage** (Gäste): echte Karte als Bühne mit Globus-Anflug, Scroll-Kapiteln und einer Wetter-Weltreise über 9 Orte (Strecken vorberechnet in `dist/demo-world.json`, `scripts/build-demo-world.cjs`). Standbild bei Stufe 0 oder ohne WebGL 2. Der Publisher liefert nur feste Dateitypen aus (z. B. kein `.jpg`/`.xml`), daher `og.png` und keine `sitemap.xml`.
 
-## Offene Punkte (Stand main bde63a1, 19.12.2026)
+## Offene Punkte (Stand main fac684e, 19.12.2026)
 
 Erledigt seit 85900f6 (Details in [CHANGELOG](CHANGELOG.md) und [ROADMAP](ROADMAP.md)): Phase 0 (Stabilität, Rate-Limits, DB-Pool, Teilen-Knopf in Karte/Tage, Wetter über den Server), weitere Formate und Export, Server-Statistik mit „Alle Daten“, Fotos im Webkonto, Lieblingsorte und Verkehrsmittel, Import-Checkpoints (Batches à 100 000, bis 10 Mio. Punkte, Fortschritt in der Datenbank), Sync-Schnittstelle für die iOS-App, Google-Linien als Schalter, Point-in-Time-Recovery, Phase 2a–d (Design-Tokens, Barrierefreiheit, Gast-Einstieg, Lighthouse im CI), Tagesleiste mit Kalender, Landingpage 2.0 mit Wetter-Weltreise, Phase 3 (3D-Karte als Standard, Wetter in 3D, 3D-Wald, Jahresrückblick in 3D).
 
-In Arbeit (PR 98): Neuladen-Fehler der Karte, Wasser mit Wellen und Glanz, Lichter bei Nacht.
+Seit PR 98 und 100: kein Neuladen der Karte mehr, Wasser mit Wellen und Glanz, Lichter bei Nacht, Kartenstil neu gegliedert, Effekte standardmäßig „Alle“, Anflug auf den heutigen Tag.
 
 Als Nächstes (siehe ROADMAP):
 

@@ -1,8 +1,12 @@
 # Änderungen
 
-## In Arbeit · 19.12.2026
+## Karte · Kartenstil verständlich, Effekte „Alle“, Anflug · 19.12.2026 (PR 100)
 
-PR 98 (offen): Die Grundkarte wird nicht mehr bei jedem Neuzeichnen neu geladen (behebt das Neuladen, weniger Speicher auf iOS), der 3D-Wald verschwindet beim Ausschalten von 3D. Neu: Wasser mit Wellen und Glanz, Lichter bei Nacht.
+Der 3D-Tab im Kartenstil ist neu gegliedert (3D-Knopf oben, dann Ansicht und Leistung, Gelände, Gebäude und Natur, Licht und Himmel, Kameraflug), jede Option mit kurzer Erklärung. Wetter-Optionen gebündelt im Wetter-Tab. Effekte stehen standardmäßig auf „Alle“. Beim ersten Laden fliegt die Karte zum heutigen Tag (sonst zum neuesten), im Live-Modus zum ersten Live-Punkt. Cache ux1.
+
+## Karte · Kein Neuladen, Wasser, Stadtlichter · 19.12.2026 (PR 98)
+
+Die Grundkarte wird nicht mehr bei jedem Neuzeichnen neu geladen (behebt das Neuladen der Karte, weniger Speicher auf iOS). Der 3D-Wald verschwindet beim Ausschalten von 3D. Neu: Wasser mit Wellen und Glanz, Lichter bei Nacht.
 
 ## Landingpage · Weltreise durch alle Wetterlagen · 19.12.2026 (PR 97)
 
