@@ -86,7 +86,7 @@ Tracker-App, eigenes Modul. Beide Richtungen, der Server ist die Quelle der Wahr
 - [ ] Realistische Karte: LGLN LoD2-Gebäude + DOP20 (Niedersachsen), weltweit OpenFreeMap-Gebäude
 - [x] Himmel, Nebel, Schummerung (Karte nach Sonnenstand, jetzt auch Demo/Landing/Freigaben-Karte) (PR 85)
 - [x] Globus (`atlas.js`) als MapLibre-Globus mit Atmosphäre und Flug zu den Wegen (PR 85)
-- [ ] Kamera-Flüge über Touren, Video-Export (WebCodecs)
+- [x] Kamera-Flüge über Touren (Knopf „Flug“ in der Zeitachse), Video-Export als MP4 (WebCodecs + mediabunny, Namensnennung im Bild) (PR 85)
 - [ ] Jahresrückblick als 3D-Story (H3-Hexagon-Heatmap, Höhenprofil als 3D-Band)
 - [ ] Übergänge mit View Transitions API
 - [x] Geräte-Stufen: `tier.js` (Auto/Alle/Reduziert/Flach unter Kartenstil → 3D), Pixeldichte gedeckelt (PR 85)

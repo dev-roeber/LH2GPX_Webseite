@@ -178,3 +178,7 @@ html[data-theme=dark] .mx-hero{background:linear-gradient(180deg,#0c1a24,#24413a
 .mx-legend.compact span,.mx-legend.compact .mx-lg-set{display:none}
 @media(max-width:840px){.mx-chip{left:10px;bottom:calc(var(--nav-h) + 32px)}}
 .mx-photo{width:30px;height:30px;display:grid;place-items:center;border-radius:50%;border:2px solid #fff;background:var(--accent,#7fcf9a);color:#10241a;box-shadow:0 2px 8px #0006;cursor:pointer}.mx-photo svg{width:16px;height:16px}.mx-photo:focus-visible{outline:3px solid #fff}
+
+/* Phase 3: Kameraflug/Video im Zeitachsen-Kopf, schmal nur Symbol */
+#player .fx-btn svg{width:18px;height:18px}
+@media(max-width:560px){#player .fx-btn{padding-inline:10px;min-width:40px}#player .fx-btn span{display:none}#player .fx-btn svg{margin:0}}
