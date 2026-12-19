@@ -183,8 +183,20 @@ html[data-theme=dark] .mx-hero{background:linear-gradient(180deg,#0c1a24,#24413a
 #player .fx-btn svg{width:18px;height:18px}
 @media(max-width:560px){#player .fx-btn{padding-inline:10px;min-width:40px}#player .fx-btn span{display:none}#player .fx-btn svg{margin:0}}
 /* Phase 3: echtes Wetter im 3D-Modus */
-.mx-wx3{position:absolute;left:12px;top:calc(var(--mx-top,72px) + 64px);z-index:3;display:flex;gap:8px;align-items:center;padding:6px 12px 6px 8px;border-radius:999px;background:color-mix(in srgb,var(--surface,#fff) 88%,transparent);backdrop-filter:blur(10px);box-shadow:0 4px 18px #0002;font-size:13px;pointer-events:none}
-.mx-wx3 svg{width:28px;height:28px}.mx-wx3 span{display:grid;line-height:1.15}.mx-wx3 small{opacity:.75;font-size:11px}
+.mx-wx3{position:absolute;left:12px;top:calc(var(--mx-top,72px) + 64px);z-index:3;display:grid;gap:10px;width:max-content;max-width:min(360px,calc(100% - 76px));padding:6px 12px 6px 8px;border:0;border-radius:22px;background:color-mix(in srgb,var(--surface,#fff) 86%,transparent);backdrop-filter:blur(12px) saturate(1.2);-webkit-backdrop-filter:blur(12px) saturate(1.2);box-shadow:0 6px 24px #0003;font:inherit;font-size:13px;color:inherit;text-align:left;cursor:pointer}
+.mx-wx3[aria-expanded="true"]{padding:10px 12px 12px;border-radius:18px}
+.wx3-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.wx3-row>span{display:grid;line-height:1.15}.mx-wx3 small{opacity:.75;font-size:11px}
+.mx-wx3 .wx-ico{width:28px;height:28px}
+.wx3-warn{font-style:normal;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:#d9480f;color:#fff;animation:wx3p 2s ease-in-out infinite}
+@keyframes wx3p{50%{opacity:.65}}
+.wx3-card{display:grid;grid-template-columns:auto 1fr;gap:10px 12px;align-items:start}
+.wx-wind{width:56px;height:56px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.wx-wind circle{opacity:.3}.wx-wind text{font-size:6px;fill:currentColor;stroke:none;text-anchor:middle;opacity:.7}.wx-wind g{transform-origin:20px 20px;transition:transform .6s}.wx-wind path{stroke:var(--accent,#3f78a8);stroke-width:2.4}
+.wx3-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}.wx3-grid>span{display:grid;line-height:1.2}.wx3-grid b{font-size:14px}
+.wx3-clouds{grid-column:1/-1;display:grid;grid-template-columns:auto repeat(3,1fr);gap:8px;align-items:center}
+.wx3-bar{display:grid;gap:2px}.wx3-bar i{display:block;height:5px;border-radius:3px;background:linear-gradient(90deg,#8796a8 var(--v),color-mix(in srgb,currentColor 12%,transparent) 0)}
+.mx-wx3 .wx-chart{grid-column:1/-1;width:100%;height:auto}.wx3-src{grid-column:1/-1}
+@media (prefers-reduced-motion:reduce){.wx3-warn{animation:none}}
 .mx-wx3-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 /* Phase 3: Jahresrückblick in 3D (Vollbild) */
 .y3d{position:fixed;inset:0;z-index:2147483000;background:#050b18;color:#fff;outline:none}

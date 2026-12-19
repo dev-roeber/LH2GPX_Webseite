@@ -110,7 +110,8 @@ def terrain_routes(connect, account, guard):
         return result
 
     hourly_cache = OrderedDict()
-    HOURLY = ("temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,wind_speed_10m,"
+    HOURLY = ("temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,rain,snowfall,snow_depth,"
+              "wind_speed_10m,wind_gusts_10m,cloud_cover_low,cloud_cover_mid,cloud_cover_high,pressure_msl,visibility,"
               "wind_direction_10m,cloud_cover,weather_code")
 
     @router.get("/weather/day")
