@@ -6,7 +6,8 @@ const Landing=(()=>{
  const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
  const scenes={}
  function leave(){if(!root.classList.contains('landing-mode'))return;root.classList.remove('landing-mode');for(const k in scenes)scenes[k]?.dispose?.();spinId++;clearTimeout(cycle);try{map?.remove()}catch{};map=null;scrollTo(0,0);dispatchEvent(new Event('resize'))}
- addEventListener('hashchange',()=>{if(location.hash)leave()})
+ const leaveVT=()=>document.startViewTransition&&root.classList.contains('landing-mode')&&!matchMedia('(prefers-reduced-motion: reduce)').matches?document.startViewTransition(leave):leave()
+ addEventListener('hashchange',()=>{if(location.hash)leaveVT()})
  document.addEventListener('lh2gpx:account',e=>{if(e.detail?.user)leave()})
  // Fiktive Runden (gleiche Form wie Login-Szene, je Szene leicht variiert)
  function route(seed){const pts=[],k=[[.32,.16],[.27,.23],[.25,.31],[.29,.36],[.23,.4],[.27,.51],[.31,.57],[.28,.6],[.34,.66],[.44,.68],[.48,.75],[.56,.74],[.62,.81],[.71,.78],[.72,.72],[.78,.66],[.7,.58],[.72,.51],[.63,.47],[.65,.39],[.57,.35],[.54,.27],[.46,.26],[.41,.2],[.32,.16]]

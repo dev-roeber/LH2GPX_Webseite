@@ -12,7 +12,9 @@
  tbtn.onclick=async()=>{
   cfg.theme=themes[(themes.indexOf(cfg.theme||'system')+1)%3]
   const go=()=>{applyTheme();paintTheme();Scene3D.sweep()}
-  if(document.startViewTransition&&!calm())document.startViewTransition(go);else go()
+  // Kreis-Enthüllung vom Knopf aus (Phase 3, View Transitions)
+  if(document.startViewTransition&&!calm()){const b=tbtn.getBoundingClientRect(),r=document.documentElement;r.style.setProperty('--vt-x',b.left+b.width/2+'px');r.style.setProperty('--vt-y',b.top+b.height/2+'px');r.classList.add('vt-theme')
+   document.startViewTransition(go).finished.finally(()=>r.classList.remove('vt-theme'))}else go()
   await save();if(location.hash==='#mehr')more();say(labels[cfg.theme])
  }
  const origApply=applyTheme
