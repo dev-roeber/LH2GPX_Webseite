@@ -29,7 +29,7 @@ async function drawMap(fit=true){
   const r=await loadRoute(selected);if(epoch!==revisionMap)return
   setupReplay(r)
  }
- if(fit||!viewSet)fitBounds()
+ if(fit||!viewSet){fitBounds(flyNext);flyNext=false}
  mapBase();side()
  const budget=device().budget,per=Math.max(2,Math.floor(budget/Math.max(1,active.length)))
  let tick=performance.now(),flushed=tick

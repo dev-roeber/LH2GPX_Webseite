@@ -598,8 +598,6 @@ label.row>span{display:flex;flex-direction:column}
 #player #foldTime{flex:1;min-width:0;justify-content:flex-start;background:none;padding:0;border:0;color:inherit;box-shadow:none}
 #foldTime::before{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 6px 4px 3px;flex:none}
 #foldTime[aria-expanded=false]::before{transform:rotate(225deg);margin-block:5px 0}
-#player #followTime{background:none;color:var(--chrome-ink);padding:0 9px;border:1px solid #ffffff42;box-shadow:none;font-size:13px;border-radius:20px}
-#player #followTime[aria-pressed=true]{background:#78dfa6;color:#10271d}
 #player #followTime,#player #open3,#player #foldTime{min-height:36px}
 #player .profile{height:44px;min-width:0}
 #player .profile input{touch-action:pan-y;cursor:ew-resize}
