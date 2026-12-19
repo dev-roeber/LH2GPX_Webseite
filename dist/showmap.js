@@ -7,17 +7,18 @@ const ShowMap=(()=>{
  const COLORS=['#2f7d50','#d2491a','#1d5fa8','#8a4fd1','#c2367d','#0f6e7a','#b8860b']
  const metres=(a,b)=>{const r=Math.PI/180,p1=a[0]*r,p2=b[0]*r,h=Math.sin((p2-p1)/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin((b[1]-a[1])*r/2)**2;return 12742000*Math.asin(Math.sqrt(Math.min(1,h)))}
  const tier=()=>typeof Tier==='object'?Tier.level():2
- const sky=()=>dark()?{'sky-color':'#0b1622','horizon-color':'#23384a','fog-color':'#0e1a24','sky-horizon-blend':.6,'horizon-fog-blend':.7,'fog-ground-blend':.35,'atmosphere-blend':['interpolate',['linear'],['zoom'],0,1,6,1,9,0]}:{'sky-color':'#7fb5e6','horizon-color':'#eaf1ee','fog-color':'#eef2ec','sky-horizon-blend':.55,'horizon-fog-blend':.65,'fog-ground-blend':.4,'atmosphere-blend':['interpolate',['linear'],['zoom'],0,1,6,1,9,0]}
- function create(el,center){
-    const map=new maplibregl.Map({container:el,locale:{'Map.Title':'Karte. Pfeiltasten verschieben, Plus und Minus zoomen'},style:'https://tiles.openfreemap.org/styles/'+(dark()?'dark':'liberty'),center:[center[1],center[0]],zoom:12.5,pitch:0,attributionControl:false,maxPitch:75,pixelRatio:tier()<2?Math.min(devicePixelRatio||1,1.5):undefined})
+ const sky=(dk=dark())=>dk?{'sky-color':'#0b1622','horizon-color':'#23384a','fog-color':'#0e1a24','sky-horizon-blend':.6,'horizon-fog-blend':.7,'fog-ground-blend':.35,'atmosphere-blend':['interpolate',['linear'],['zoom'],0,1,6,1,9,0]}:{'sky-color':'#7fb5e6','horizon-color':'#eaf1ee','fog-color':'#eef2ec','sky-horizon-blend':.55,'horizon-fog-blend':.65,'fog-ground-blend':.4,'atmosphere-blend':['interpolate',['linear'],['zoom'],0,1,6,1,9,0]}
+ function create(el,center,o={}){
+  const dk=o.dark??dark()
+    const map=new maplibregl.Map({container:el,locale:{'Map.Title':'Karte. Pfeiltasten verschieben, Plus und Minus zoomen'},style:'https://tiles.openfreemap.org/styles/'+(dk?'dark':'liberty'),center:[center[1],center[0]],zoom:12.5,pitch:0,attributionControl:false,maxPitch:75,pixelRatio:tier()<2?Math.min(devicePixelRatio||1,1.5):undefined})
   map.addControl(new maplibregl.AttributionControl({compact:true}),'bottom-right')
   map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'top-right')
   const ready=new Promise(ok=>map.on('load',()=>{
    const src=Object.keys(map.getStyle().sources).find(k=>map.getStyle().sources[k].type==='vector')
    for(const l of map.getStyle().layers)if(l.type==='fill-extrusion')map.removeLayer(l.id)
    // Himmel mit Horizont-Nebel: wirkt bei geneigter Karte wie echte Ferne (Phase 3, Stufe ≥ 1).
-   if(tier()>0)try{map.setSky(sky())}catch{}
-   if(src&&tier()>0)map.addLayer({id:'b3d',type:'fill-extrusion',source:src,'source-layer':'building',minzoom:14,paint:{'fill-extrusion-color':dark()?'#394856':'#ddd4c5','fill-extrusion-height':['coalesce',['get','render_height'],8],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':['interpolate',['linear'],['zoom'],14,0,15,.9]}})
+   if(tier()>0)try{map.setSky(sky(dk))}catch{}
+   if(src&&tier()>0)map.addLayer({id:'b3d',type:'fill-extrusion',source:src,'source-layer':'building',minzoom:14,paint:{'fill-extrusion-color':dk?'#394856':'#ddd4c5','fill-extrusion-height':['coalesce',['get','render_height'],8],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':['interpolate',['linear'],['zoom'],14,0,15,.9]}})
    map.addSource('routes',{type:'geojson',data:empty()})
    map.addSource('run',{type:'geojson',data:empty()})
    map.addSource('trail',{type:'geojson',lineMetrics:true,data:empty()})

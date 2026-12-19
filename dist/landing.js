@@ -1,80 +1,136 @@
 'use strict'
-// Landingpage: interaktive 3D-Szenen, Einblenden beim Scrollen, 3D-Neigung, Zähler.
-// Wechsel in die App per #-Link oder sobald eine Anmeldung erkannt wird.
+// Landingpage: eine echte Karte ist die Bühne. Beim Scrollen steuern Kapitel Kamera und Ebenen:
+// Globus → Anflug mit Wiedergabe → Woche → Leuchtschweif → Heatmap → 3D-Stadt → Luftbilder → Reisen auf dem Globus.
+// Geräte-Stufe 0 oder ohne WebGL 2: Standbild. Reduzierte Bewegung: Kamera springt, nichts läuft von selbst.
 const Landing=(()=>{
  const root=document.documentElement,$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)]
  const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
- const scenes={}
- function leave(){if(!root.classList.contains('landing-mode'))return;root.classList.remove('landing-mode');for(const k in scenes)scenes[k]?.dispose?.();spinId++;clearTimeout(cycle);try{map?.remove()}catch{};map=null;scrollTo(0,0);dispatchEvent(new Event('resize'))}
- const leaveVT=()=>document.startViewTransition&&root.classList.contains('landing-mode')&&!matchMedia('(prefers-reduced-motion: reduce)').matches?document.startViewTransition(leave):leave()
+ const calm=()=>still()||navigator.webdriver
+ const wide=()=>innerWidth>860
+ let map=null,tok={},spinId=0,cur='',introDone=false,chIO=null
+ function leave(){if(!root.classList.contains('landing-mode'))return;root.classList.remove('landing-mode');tok.off=true;spinId++;chIO?.disconnect();try{map?.remove()}catch{};map=null;scrollTo(0,0);dispatchEvent(new Event('resize'))}
+ const leaveVT=()=>document.startViewTransition&&root.classList.contains('landing-mode')&&!still()?document.startViewTransition(leave):leave()
  addEventListener('hashchange',()=>{if(location.hash)leaveVT()})
  document.addEventListener('lh2gpx:account',e=>{if(e.detail?.user)leave()})
- // Fiktive Runden (gleiche Form wie Login-Szene, je Szene leicht variiert)
- function route(seed){const pts=[],k=[[.32,.16],[.27,.23],[.25,.31],[.29,.36],[.23,.4],[.27,.51],[.31,.57],[.28,.6],[.34,.66],[.44,.68],[.48,.75],[.56,.74],[.62,.81],[.71,.78],[.72,.72],[.78,.66],[.7,.58],[.72,.51],[.63,.47],[.65,.39],[.57,.35],[.54,.27],[.46,.26],[.41,.2],[.32,.16]]
-  for(let i=0;i<=480;i++){const j=Math.min(23,Math.floor(i/20)),f=i/20-j,[x,y]=k[j].map((v,n)=>v*(1-f)+k[j+1][n]*f)
-   pts.push([47.4+seed*.3+y*.076,11+seed*.5+x*.133,0,1130+455*Math.sin(i/480*Math.PI+seed)**2+40*Math.sin(i/(19-seed*4))])}return pts}
- function mount(name,seed,interactive){if(scenes[name]||typeof Scene3D==='undefined')return
-  const c=$('[data-lp-scene="'+name+'"]');if(!c)return
-  try{scenes[name]=Scene3D.mount(c,route(seed),{interactive,key:'lp-'+name})}catch(e){console.warn(e)}}
+
+ /* ---------- kleine Effekte ---------- */
  function reveal(){const els=$$('#landing .lp-rv');if(still()||!('IntersectionObserver' in window)){els.forEach(e=>e.classList.add('in'));return}
-  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px'});els.forEach(e=>io.observe(e))}
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -10% 0px'});els.forEach(e=>io.observe(e))}
  function counters(){const fmt=new Intl.NumberFormat('de-DE')
   const run=el=>{const to=+el.dataset.lpCount,suf=el.dataset.lpSuffix||'';if(still()||!to){el.textContent=fmt.format(to)+suf;return}
-   const t0=performance.now(),d=1400;const step=t=>{const p=Math.min(1,(t-t0)/d),e=1-Math.pow(1-p,3);el.textContent=fmt.format(Math.round(to*e))+suf;if(p<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
+   const t0=performance.now(),d=1600,step=t=>{const p=Math.min(1,(t-t0)/d),e=1-Math.pow(1-p,4);el.textContent=fmt.format(Math.round(to*e))+suf;if(p<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
   const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){run(e.target);io.unobserve(e.target)}}),{threshold:.6});$$('[data-lp-count]').forEach(e=>io.observe(e))}
- function tilt(){if(still()||!matchMedia('(hover:hover)').matches)return
-  for(const el of $$('#landing .lp-tilt,[data-lp-tilt]')){el.addEventListener('pointermove',e=>{if(e.buttons)return;const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5
-   if(el.matches('[data-lp-tilt]')){el.style.setProperty('--rx',(-y*6).toFixed(2)+'deg');el.style.setProperty('--ry',(x*8).toFixed(2)+'deg')}else el.style.transform='perspective(900px) rotateX('+(-y*7).toFixed(2)+'deg) rotateY('+(x*9).toFixed(2)+'deg) translateZ(0)'})
-   el.addEventListener('pointerleave',()=>{el.style.removeProperty('--rx');el.style.removeProperty('--ry');el.style.transform=''})}}
- // Hero: echte 3D-Karte mit der Demo-Woche; Ansichten wechseln automatisch, bis jemand eingreift.
- let map,auto=true,cycle,spinId=0,tok={}
+ // Lichtkegel folgt dem Zeiger auf Karten (Bento, Datenschutz)
+ function spotlight(){if(still()||!matchMedia('(hover:hover)').matches)return
+  for(const g of $$('[data-lp-spot]'))g.addEventListener('pointermove',e=>{for(const c of g.children){const r=c.getBoundingClientRect();c.style.setProperty('--mx',(e.clientX-r.left)+'px');c.style.setProperty('--my',(e.clientY-r.top)+'px')}})}
+ // Sprünge innerhalb der Seite ohne #-Hash (ein Hash öffnet die App)
+ function jumps(){document.addEventListener('click',e=>{const a=e.target.closest('#landing a[href^="#lp-"],#landing [data-lp-go]');if(!a)return;e.preventDefault()
+  const el=document.getElementById(a.dataset.lpGo||a.getAttribute('href').slice(1));if(!el)return;el.scrollIntoView({behavior:still()?'auto':'smooth',block:'start'});if(el.tabIndex<0)el.tabIndex=-1;el.focus({preventScroll:true})})}
+ function head(){const h=$('.lp-head');if(!h)return;const on=()=>h.classList.toggle('lp-solid',scrollY>30);addEventListener('scroll',on,{passive:true});on()}
+
+ /* ---------- Bühne: echte Karte ---------- */
+ const P=()=>DemoWeek.P
+ const LL=p=>[p[1],p[0]]
+ const DOP='https://opendata.lgln.niedersachsen.de/doorman/noauth/dop_wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=ni_dop20&STYLES=&CRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=256&HEIGHT=256&FORMAT=image/jpeg'
+ const TRIPS=[['Lissabon',[38.72,-9.14]],['Oslo',[59.91,10.75]],['Wien',[48.21,16.37]],['Mallorca',[39.57,2.65]],['Rom',[41.9,12.5]]]
+ const SKY={'sky-color':'#07111f','horizon-color':'#1f4160','fog-color':'#0c1722','sky-horizon-blend':.55,'horizon-fog-blend':.65,'fog-ground-blend':.35,'atmosphere-blend':['interpolate',['linear'],['zoom'],0,1,5,1,8,0]}
  const km=m=>(m/1000).toLocaleString('de-DE',{maximumFractionDigits:1})+' km'
  const hud=(k,c)=>{const a=$('[data-lp-km]'),b=$('[data-lp-cap]');if(a)a.textContent=k;if(b)b.textContent=c}
- function spin(){const id=++spinId;if(still())return;const go=()=>{if(id!==spinId||!map)return;map.easeTo({bearing:map.getBearing()+30,duration:7000,easing:x=>x});setTimeout(go,7000)};map.once('moveend',go)}
- const pad=()=>{const el=map.getContainer(),w=el.clientWidth,h=el.clientHeight,wide=w>760;return wide?{left:Math.round(w*.44),right:40,top:40,bottom:90}:{left:20,right:20,top:Math.round(h*.5),bottom:90}}
- function frame(segs,pitch=58,bearing=-22){const b=new maplibregl.LngLatBounds();segs.flat().forEach(p=>b.extend([p[1],p[0]]))
-  const c=map.cameraForBounds(b,{padding:pad()});if(!c)return;const o={center:c.center,zoom:c.zoom,pitch,bearing}
-  still()?map.jumpTo(o):map.flyTo({...o,duration:2600,essential:true})}
- const go=o=>{o={...o,padding:pad()};still()?map.jumpTo(o):map.flyTo({...o,duration:2600,essential:true})}
- const VIEWS={
-  city:()=>{ShowMap.heat(map,[],false);ShowMap.routes(map,DemoWeek.WEEK.map(d=>({segs:d.segs})));go({center:[8.2148,53.1392],zoom:16.4,pitch:66,bearing:-32});hud('3D','Altstadt Oldenburg mit deinen Wegen');spin()},
-  play:async t=>{const W=DemoWeek,d=W.WEEK[5];ShowMap.heat(map,[],false);ShowMap.routes(map,W.WEEK.map((x,i)=>({segs:x.segs,fade:i===5?.35:.08})));hud('0 km',d.title)
-   go({center:[d.segs[0][0][1],d.segs[0][0][0]],zoom:15,pitch:64,bearing:-40});await new Promise(r=>setTimeout(r,still()?0:2000));if(t.off)return
-   await ShowMap.play(map,[d.segs[0]],{ms:11000,follow:true,onTick:f=>hud(km(d.metres/2*f),d.title)})},
-  week:()=>{const W=DemoWeek;ShowMap.heat(map,[],false);ShowMap.routes(map,W.WEEK.map(d=>({segs:d.segs})));frame(W.allSegs,50,-15);hud(km(W.total),'7 Tage · jeder Tag eine Farbe');spin()},
-  heat:()=>{const W=DemoWeek;ShowMap.routes(map,W.WEEK.map(d=>({segs:d.segs,fade:.12})));ShowMap.heat(map,W.allSegs,true);frame(W.allSegs.slice(0,8),45,10);hud('Heatmap','Je heller, desto öfter')}
+ const wait=(ms,t)=>new Promise(r=>setTimeout(r,calm()?0:ms)).then(()=>!t.off)
+ function pad(hero){const el=map.getContainer(),w=el.clientWidth,h=el.clientHeight
+  if(wide())return{left:Math.round(w*(hero?.5:.42)),right:60,top:100,bottom:110}
+  return hero?{left:16,right:16,top:Math.round(h*.6),bottom:50}:{left:20,right:20,top:80,bottom:Math.round(h*.42)}}
+ function move(o,hero){if(!map)return Promise.resolve();o={...o,padding:pad(hero)}
+  return new Promise(r=>{map.once('moveend',()=>r());calm()?map.jumpTo(o):map.flyTo({duration:3000,essential:true,...o})})}
+ // Eigener Ausschnitt statt fitBounds (fitBounds bewegt sich im Globus-Modus mit Neigung nicht zuverlässig)
+ function frame(segs,o={},hero){if(!map)return Promise.resolve();const pts=segs.flat(),X=p=>(p[1]+180)/360,Y=p=>{const s=Math.sin(p[0]*Math.PI/180);return .5-Math.log((1+s)/(1-s))/(4*Math.PI)}
+  const xs=pts.map(X),ys=pts.map(Y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),pd=pad(hero),el=map.getContainer()
+  const w=Math.max(100,el.clientWidth-pd.left-pd.right),h=Math.max(100,el.clientHeight-pd.top-pd.bottom),z=Math.log2(Math.min(w/((x1-x0||1e-6)*512),h/((y1-y0||1e-6)*512)))-.25
+  const cy=(y0+y1)/2,lat=Math.atan(Math.sinh(Math.PI*(1-2*cy)))*180/Math.PI
+  return move({center:[(x0+x1)/2*360-180,lat],zoom:Math.min(16,z),pitch:50,bearing:-15,duration:3000,...o},hero)}
+ function orbit(deg=24,ms=9000){const id=++spinId;if(calm())return;const go=()=>{if(id!==spinId||!map)return;map.easeTo({bearing:map.getBearing()+deg,duration:ms,easing:x=>x});map.once('moveend',go)};go()}
+ function drift(){const id=++spinId;if(calm())return;const go=()=>{if(id!==spinId||!map)return;const c=map.getCenter();map.easeTo({center:[c.lng+30,c.lat],duration:14000,easing:x=>x});map.once('moveend',go)};go()}
+ const vis=(id,on)=>{try{map.setLayoutProperty(id,'visibility',on?'visible':'none')}catch{}}
+ function base(fade){const W=DemoWeek;ShowMap.heat(map,[],false);ShowMap.routes(map,W.WEEK.map((d,i)=>({segs:d.segs,fade:typeof fade==='function'?fade(i):fade??1})));vis('lp-dop',false);vis('lp-trips',false);vis('lp-trips-glow',false)}
+ // Großkreis zwischen zwei Orten (für die Reise-Bögen auf dem Globus)
+ function arc(a,b,n=72){const r=Math.PI/180,v=p=>[Math.cos(p[0]*r)*Math.cos(p[1]*r),Math.cos(p[0]*r)*Math.sin(p[1]*r),Math.sin(p[0]*r)],A=v(a),B=v(b),d=Math.acos(Math.min(1,A[0]*B[0]+A[1]*B[1]+A[2]*B[2])),out=[]
+  for(let i=0;i<=n;i++){const f=i/n,s1=Math.sin((1-f)*d)/Math.sin(d),s2=Math.sin(f*d)/Math.sin(d),x=s1*A[0]+s2*B[0],y=s1*A[1]+s2*B[1],z=s1*A[2]+s2*B[2];out.push([Math.atan2(y,x)/r,Math.atan2(z,Math.hypot(x,y))/r])}return out}
+ async function playLoop(t,d,o){while(!t.off&&map){await ShowMap.play(map,[d.segs[0]],{ms:o.ms,follow:o.follow,onTick:f=>{if(!t.off)hud(km(d.metres/d.segs.length*f),d.title)}});if(calm()||!(await wait(1400,t)))return}}
+ const SCENES={
+  async hero(t){const d=DemoWeek.WEEK[5],s=d.segs[0][0]
+   base(i=>i===5?.25:.1)
+   if(!introDone){introDone=true;hud('Weltall','Gleich landest du in Oldenburg')
+    map.jumpTo({center:[-25,28],zoom:wide()?1.7:.55,pitch:0,bearing:0,padding:pad(true)})
+    if(!calm()){map.easeTo({center:[4,42],duration:3400,easing:x=>x*(2-x)});if(!(await wait(3400,t)))return}}
+   await move({center:LL(s),zoom:wide()?14.6:14.2,pitch:66,bearing:-38,duration:9000,curve:1.7},true);if(t.off)return
+   await playLoop(t,d,{ms:16000,follow:true})},
+  async week(t){const W=DemoWeek;base(0);const fr=frame(W.WEEK.filter((d,i)=>i!==5).flatMap(d=>d.segs),{pitch:55,bearing:-12})
+   for(let i=0;i<7;i++){base(j=>j<=i?1:0);hud(km(W.WEEK.slice(0,i+1).reduce((a,x)=>a+x.metres,0)),W.WEEK[i].name+' importiert');if(!(await wait(520,t)))return}
+   hud(km(W.total),'7 Tage · jeder Tag eine Farbe');await fr;if(!t.off)orbit(18,10000)},
+  async play(t){const d=DemoWeek.WEEK[0];base(i=>i===0?.3:.08);await move({center:LL(d.segs[0][0]),zoom:16.2,pitch:68,bearing:-50,duration:2600});if(t.off)return
+   await playLoop(t,d,{ms:13000,follow:true})},
+  async heat(t){const W=DemoWeek;base(.12);ShowMap.heat(map,W.allSegs,true);hud('Heatmap','Je heller, desto öfter warst du da')
+   await frame(W.WEEK.filter((d,i)=>i!==5).flatMap(d=>d.segs),{pitch:45,bearing:10});if(!t.off)orbit(-14,11000)},
+  async city(t){base(.85);hud('3D','Altstadt Oldenburg, Gebäude in echter Höhe')
+   await move({center:LL(P().schloss),zoom:17.1,pitch:64,bearing:-30,duration:3200});if(!t.off)orbit(28,9000)},
+  async aerial(t){base(.9);vis('lp-dop',true);hud('20 cm','Luftbild LGLN · Schlossgarten')
+   await move({center:LL(P().garten),zoom:16.9,pitch:42,bearing:20,duration:3000});if(!t.off)orbit(12,12000)},
+  async trips(t){base(1);vis('lp-trips',true);vis('lp-trips-glow',true);hud(TRIPS.length+' Reisen','Dein Jahr auf dem Globus')
+   const home=P().schloss,arcs=TRIPS.map(x=>arc(home,x[1])),src=map.getSource('lp-trips'),fc=f=>({type:'FeatureCollection',features:arcs.map((a,i)=>{const n=Math.max(2,Math.round(a.length*Math.min(1,Math.max(0,f*1.6-i*.15))));return{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:a.slice(0,n)}}})})
+   src.setData(fc(calm()?1:0))
+   await move({center:[8,47],zoom:wide()?3:2.4,pitch:25,bearing:0,duration:4200});if(t.off)return
+   if(!calm()){const t0=performance.now();await new Promise(r=>{const step=n=>{if(t.off||!map)return r();const f=Math.min(1,(n-t0)/3200);src.setData(fc(f));f<1?requestAnimationFrame(step):r()};requestAnimationFrame(step)})}
+   if(!t.off)drift()}
  }
- const ORDER=['city','play','week','heat']
- function view(name,byUser){if(!map)return;if(byUser){auto=false;clearTimeout(cycle)}
-  tok.off=true;tok={};spinId++;ShowMap.stop(map)
-  $$('[data-lp-view]').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.lpView===name)))
-  VIEWS[name](tok);if(auto&&!still()){clearTimeout(cycle);cycle=setTimeout(()=>view(ORDER[(ORDER.indexOf(name)+1)%ORDER.length]),name==='play'?14500:9000)}}
- function heroMap(){const el=$('[data-lp-map]');if(!el||typeof ShowMap==='undefined'||typeof maplibregl==='undefined'||typeof DemoWeek==='undefined')return
-  const r=ShowMap.create(el,DemoWeek.P.schloss);map=r.map
-  const stop=()=>{if(auto){auto=false;clearTimeout(cycle)}};map.on('dragstart',stop);map.on('rotatestart',stop);map.on('pitchstart',e=>{if(e.originalEvent)stop()})
-  r.ready.then(()=>{try{const cs=getComputedStyle(root),bg=cs.getPropertyValue('--bg').trim()||'#f4efe4';map.setSky({'sky-color':bg,'horizon-color':bg,'fog-color':bg,'sky-horizon-blend':.6,'horizon-fog-blend':.8,'fog-ground-blend':.4,'atmosphere-blend':0})}catch(e){console.warn(e)};try{map.addLayer({id:'lp-glow',type:'line',source:'routes',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['get','color'],'line-width':16,'line-blur':12,'line-opacity':['*',.55,['coalesce',['get','fade'],1]]}},'routes-halo')}catch{};view('city')})
-  for(const b of $$('[data-lp-view]'))b.onclick=()=>view(b.dataset.lpView,true)}
- // iPhone-Modell: Tracks der Demo-Woche zeichnen sich nacheinander
+ function scene(name){if(!map||name===cur)return;cur=name;tok.off=true;tok={};spinId++;ShowMap.stop(map)
+  $$('[data-lp-dot]').forEach(b=>b.setAttribute('aria-current',String(b.dataset.lpDot===name)))
+  SCENES[name]?.(tok).catch(e=>console.warn(e))}
+ function chapters(){const chs=$$('[data-ch]');chIO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){chs.forEach(c=>c.classList.toggle('on',c===e.target));scene(e.target.dataset.ch)}}),{rootMargin:'-48% 0px -48% 0px'})
+  chs.forEach(c=>chIO.observe(c));chs[0]?.classList.add('on')
+  for(const b of $$('[data-lp-dot]'))b.onclick=()=>document.querySelector('[data-ch="'+b.dataset.lpDot+'"]')?.scrollIntoView({behavior:still()?'auto':'smooth',block:'center'})}
+ function flat(){$('.lp-stage')?.classList.add('lp-flat');hud('Beispielwoche','Oldenburg · 7 Tage')}
+ function stage(){const el=$('[data-lp-map]');if(!el)return
+  if(typeof ShowMap==='undefined'||typeof maplibregl==='undefined'||typeof DemoWeek==='undefined')return flat()
+  const r=ShowMap.create(el,P().schloss,{dark:true});map=r.map
+  map.on('style.load',()=>{try{map.setProjection({type:'globe'})}catch{}})
+  map.scrollZoom.disable()
+  if(!wide()||!matchMedia('(pointer:fine)').matches){map.dragPan.disable();map.touchZoomRotate.disable();map.touchPitch?.disable();map.dragRotate.disable();map.doubleClickZoom.disable()}
+  const stop=e=>{if(e.originalEvent){spinId++}};map.on('dragstart',stop);map.on('rotatestart',stop);map.on('pitchstart',stop)
+  r.ready.then(()=>{if(!map)return
+   try{map.setSky(SKY)}catch{}
+   for(const l of map.getStyle().layers)if(l.type==='symbol'&&l.layout?.['text-field'])try{map.setLayoutProperty(l.id,'text-field',['coalesce',['get','name:de'],['get','name']])}catch{}
+   try{map.addLayer({id:'lp-glow',type:'line',source:'routes',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['get','color'],'line-width':18,'line-blur':14,'line-opacity':['*',.6,['coalesce',['get','fade'],1]]}},'routes-halo')}catch{}
+   try{map.setPaintProperty('routes-halo','line-color','#0b1410');map.setPaintProperty('routes-halo','line-opacity',['*',.7,['coalesce',['get','fade'],1]])}catch{}
+   try{const sym=map.getStyle().layers.find(l=>l.type==='symbol')?.id
+    map.addSource('lp-dop',{type:'raster',tiles:[DOP],tileSize:256,minzoom:12,maxzoom:19,bounds:[6.6,51.28,11.6,53.9],attribution:'Luftbild © <a href="https://ni-lgln-opengeodata.hub.arcgis.com/" target="_blank" rel="noopener">LGLN ('+new Date().getFullYear()+')</a> · CC BY 4.0'})
+    map.addLayer({id:'lp-dop',type:'raster',source:'lp-dop',minzoom:12,layout:{visibility:'none'},paint:{'raster-opacity':['interpolate',['linear'],['zoom'],12,0,13.2,1],'raster-fade-duration':250}},map.getLayer('b3d')?'b3d':sym)}catch(e){console.warn(e)}
+   try{map.addSource('lp-trips',{type:'geojson',lineMetrics:true,data:{type:'FeatureCollection',features:[]}})
+    map.addLayer({id:'lp-trips-glow',type:'line',source:'lp-trips',layout:{visibility:'none','line-cap':'round'},paint:{'line-width':12,'line-blur':8,'line-color':'#ff8a3d','line-opacity':.45}})
+    map.addLayer({id:'lp-trips',type:'line',source:'lp-trips',layout:{visibility:'none','line-cap':'round'},paint:{'line-width':3,'line-gradient':['interpolate',['linear'],['line-progress'],0,'#8fe0a8',.6,'#ffd27a',1,'#ff8a3d']}})
+    map.addSource('lp-pins',{type:'geojson',data:{type:'FeatureCollection',features:[[P().schloss,'Oldenburg'],...TRIPS.map(x=>[x[1],x[0]])].map(([p,n])=>({type:'Feature',properties:{n},geometry:{type:'Point',coordinates:LL(p)}}))}})
+    map.addLayer({id:'lp-pins',type:'circle',source:'lp-pins',maxzoom:9,paint:{'circle-radius':['interpolate',['linear'],['zoom'],1,3,6,6],'circle-color':'#ffd27a','circle-stroke-color':'#ff8a3d','circle-stroke-width':2,'circle-blur':.15}})}catch(e){console.warn(e)}
+   map.getContainer().querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show')
+   $('.lp-stage')?.classList.add('lp-ready');chapters()})}
+ /* ---------- iPhone-Modell: Tracks der Demo-Woche zeichnen sich ---------- */
  function phone(){const svg=$('[data-lp-tracks]');if(!svg||typeof DemoWeek==='undefined')return
-  const all=DemoWeek.allSegs.flat(),la=all.map(p=>p[0]),lo=all.map(p=>p[1]),[a,b,c,d]=[Math.min(...la),Math.max(...la),Math.min(...lo),Math.max(...lo)]
-  const sx=270/((d-c)*Math.cos(53.15*Math.PI/180)),sy=270/(b-a),k=Math.min(sx,sy),cx=(c+d)/2,cy=(a+b)/2,cos=Math.cos(53.15*Math.PI/180)
-  const xy=p=>[150+(p[1]-cx)*cos*k,280-(p[0]-cy)*k]
+  const all=DemoWeek.WEEK.filter((d,i)=>i!==5).flatMap(d=>d.segs).flat(),la=all.map(p=>p[0]),lo=all.map(p=>p[1]),[a,b,c,d]=[Math.min(...la),Math.max(...la),Math.min(...lo),Math.max(...lo)]
+  const cos=Math.cos(53.15*Math.PI/180),k=Math.min(260/((d-c)*cos),420/(b-a)),cx=(c+d)/2,cy=(a+b)/2,xy=p=>[150+(p[1]-cx)*cos*k,280-(p[0]-cy)*k]
   let h='';for(let i=0;i<=300;i+=30)h+='<line class="grid" x1="'+i+'" y1="0" x2="'+i+'" y2="560"/>';for(let j=0;j<=560;j+=30)h+='<line class="grid" x1="0" y1="'+j+'" x2="300" y2="'+j+'"/>'
   DemoWeek.WEEK.forEach((day,i)=>day.segs.forEach(sg=>{h+='<path class="t" style="color:'+ShowMap.COLORS[i]+';stroke:'+ShowMap.COLORS[i]+'" d="M'+sg.map(p=>xy(p).map(v=>v.toFixed(1)).join(' ')).join('L')+'"/>'}))
-  svg.innerHTML=h;const paths=[...svg.querySelectorAll('path.t')]
-  if(still())return
-  const io=new IntersectionObserver(es=>{if(!es[0].isIntersecting)return;io.disconnect();let t0=null,total=DemoWeek.total
+  svg.innerHTML=h;const paths=[...svg.querySelectorAll('path.t')];if(still())return
+  const io=new IntersectionObserver(es=>{if(!es[0].isIntersecting)return;io.disconnect();let t0=null;const total=DemoWeek.total
    paths.forEach(p=>{const L=p.getTotalLength();p.style.strokeDasharray=L;p.style.strokeDashoffset=L;p.dataset.l=L})
    const step=t=>{t0??=t;const f=((t-t0)/9000)%1.15,n=paths.length;paths.forEach((p,i)=>{const g=Math.min(1,Math.max(0,f*n-i));p.style.strokeDashoffset=p.dataset.l*(1-g)})
-    const km$=$('[data-lp-pkm]');if(km$)km$.textContent='Woche · '+(Math.min(1,f)*total/1000).toLocaleString('de-DE',{maximumFractionDigits:1})+' km'
+    const e=$('[data-lp-pkm]');if(e)e.textContent='Woche · '+(Math.min(1,f)*total/1000).toLocaleString('de-DE',{maximumFractionDigits:1})+' km'
     if(root.classList.contains('landing-mode'))requestAnimationFrame(step)};requestAnimationFrame(step)})
   io.observe(svg)}
  addEventListener('DOMContentLoaded',()=>{
   if(!root.classList.contains('landing-mode'))return
   fetch('/api/v1/auth/me',{headers:{'X-Web1':'1'},cache:'no-store',redirect:'error'}).then(r=>{if(r.ok&&(r.headers.get('content-type')||'').includes('json')){try{localStorage.setItem('lh2gpx-acct','1')}catch{};leave()}}).catch(()=>{})
-  heroMap();reveal();counters();tilt();phone()
-  const lazy=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const n=e.target.dataset.lpScene;mount(n,n==='tour'?.6:1.1,n==='tour');lazy.unobserve(e.target)}}),{rootMargin:'200px'})
-  $$('[data-lp-scene="tour"]').forEach(c=>lazy.observe(c))
+  reveal();counters();spotlight();jumps();head();phone()
+  // Karte erst nach dem ersten Bild starten (LCP bleibt die Überschrift); Stufe 0 bekommt das Standbild.
+  const start=()=>(typeof Tier==='object'?Tier.ready.then(()=>Tier.level()):Promise.resolve(2)).then(l=>{if(!root.classList.contains('landing-mode'))return;l===0||!document.createElement('canvas').getContext('webgl2')?flat():stage()})
+  'requestIdleCallback' in window?requestIdleCallback(start,{timeout:900}):setTimeout(start,300)
  })
  return {leave}
 })()
