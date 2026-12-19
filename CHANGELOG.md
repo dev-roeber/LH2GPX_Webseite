@@ -1,5 +1,9 @@
 # Änderungen
 
+## Phase 3 · Wetter in 3D und 3D als Standard · 19.12.2026 (PRs 93, 94)
+
+Die 3D-Karte zeigt jedes echte Wetter zur Zeit und am Ort des Wegs (Open-Meteo über `/api/v1/weather/day`). Alle WMO-Wettercodes haben eigene Effekte (`dist/wxfx.js`): Niesel, Regen, Starkregen, Schauerzellen, Eisregen mit Glitzern, Hagel, Schneegriesel, Schneefall, Schneesturm, Nebel, Raureif, Gewitter mit Blitzen, Sturm und Orkan mit Laub und Böen, sichtbarer Wind, Wolkenschatten, Sonnenstrahlen, Regenbogen, Sterne, Hitzeflimmern und Frost. Die Karte färbt sich passend ein (Filter auf dem Karten-Canvas), Gebäude und Gelände zeigen Schnee oder Nässe. Wetterkarte mit Windrose, Beaufort, Böen, Sicht, Luftdruck, Wolkenstockwerken und Tagesverlauf, Hinweis bei Sturmböen und Gewitter. 21 Vorschau-Lagen unter Kartenstil → 3D → Wetterlage, dazu Stärke und Blitze abschaltbar. Werte werden zwischen Stunden weich überblendet. Backend liefert zusätzlich Böen, Regen, Schneefall, Schneedecke, Wolken in drei Höhen, Luftdruck und Sicht (Release afc3ef4). Die 3D-Karte ist jetzt standardmäßig an (automatisierte Browser bleiben flach).
+
 ## Landingpage 2.0 · Kartenbühne mit Scroll-Kapiteln · 19.12.2026
 
 Die Startseite für Gäste ist jetzt eine echte Karte als Bühne: Start im Weltall auf dem MapLibre-Globus, Anflug nach Oldenburg in die 3D-Stadt, Wiedergabe mit Leuchtschweif. Sechs Kapitel steuern beim Scrollen Kamera und Ebenen (Import, Wiedergabe, Heatmap, 3D-Stadt, LGLN-Luftbilder, Reisen als Bögen auf dem Globus). Darunter Formate-Laufband, Bento-Raster, 3 Schritte, iPhone, Datenschutz, CTA-Band, FAQ. Stufe 0 bzw. ohne WebGL 2: Standbild `lp-poster.webp`; reduzierte Bewegung: keine Flüge, kein Autoplay. SEO: Open-Graph-Bild `og.png` (PNG, weil der Publisher nur feste Dateitypen ausliefert, kein jpg/xml), Twitter-Card, JSON-LD, Canonical, `robots.txt`. `ShowMap.create` kennt `{dark}`. Cache lp2b.
