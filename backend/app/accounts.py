@@ -114,7 +114,7 @@ def routes(app):
                 limits.take(row[0], "export", 3)
             elif path == "/api/v1/uploads" or path.endswith("/commit"):
                 limits.take(row[0], "create", 12)
-            elif path.startswith(("/api/v1/uploads/", "/api/v1/imports", "/api/v1/tracks", "/api/v1/account")):
+            elif path.startswith(("/api/v1/uploads/", "/api/v1/imports", "/api/v1/tracks", "/api/v1/account", "/api/v1/photos", "/api/v1/privacy", "/api/v1/settings")):
                 limits.take(row[0], "transfer", 300)
             req.state.metered = True
         await db.execute("SELECT set_config('web1.user_id',%s,true)", (str(row[0]),))

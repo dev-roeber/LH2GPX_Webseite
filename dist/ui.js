@@ -15,7 +15,7 @@
   // Kreis-Enthüllung vom Knopf aus (Phase 3, View Transitions)
   if(document.startViewTransition&&!calm()){const b=tbtn.getBoundingClientRect(),r=document.documentElement;r.style.setProperty('--vt-x',b.left+b.width/2+'px');r.style.setProperty('--vt-y',b.top+b.height/2+'px');r.classList.add('vt-theme')
    document.startViewTransition(go).finished.finally(()=>r.classList.remove('vt-theme'))}else go()
-  await save();if(location.hash==='#mehr')more();say(labels[cfg.theme])
+  await save();if(typeof pushServerSetting==='function')pushServerSetting('theme');if(location.hash==='#mehr')more();say(labels[cfg.theme])
  }
  const origApply=applyTheme
  applyTheme=function(){origApply();paintTheme();try{localStorage.setItem('lh2gpx-theme',cfg.theme||'system')}catch{}}

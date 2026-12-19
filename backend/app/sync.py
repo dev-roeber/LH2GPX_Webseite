@@ -19,7 +19,7 @@ from .dedup import lock_account, unseen_fixes
 from .elevation import sample
 from .geo import Circle
 from .ownership import AccountLimits
-from .render import photo
+from .render import photo, photo_semaphore
 from .stats import report, zone
 from .tracker import Fix
 
@@ -51,7 +51,6 @@ def cursor(value):
 def sync_routes(connect, account, guard):
     router = APIRouter(prefix="/api/v1")
     limits = AccountLimits()
-    one_photo = asyncio.Semaphore(1)
 
     async def device(request, db, cost=1):
         auth = request.headers.get("authorization", "")
@@ -252,12 +251,12 @@ def sync_routes(connect, account, guard):
             old = await (await db.execute("SELECT id FROM web1.photos WHERE client_id=%s", (client,))).fetchone()
         if old:
             return {"id": old[0], "duplicate": True}
-        async with one_photo:
-            body = bytearray()
-            async for block in request.stream():
-                if len(body)+len(block) > 8*1024**2:
-                    raise HTTPException(413)
-                body.extend(block)
+        body = bytearray()
+        async for block in request.stream():
+            if len(body)+len(block) > 8*1024**2:
+                raise HTTPException(413)
+            body.extend(block)
+        async with photo_semaphore():
             try:
                 content = await asyncio.to_thread(photo, body)
             except (ValueError, OSError, Image.DecompressionBombError):
@@ -299,6 +298,10 @@ def sync_routes(connect, account, guard):
         guard(request)
         async with await connect() as db:
             uid = await device(request, db)
+            await lock_account(db, uid)
+            count = (await (await db.execute("SELECT count(*) FROM web1.zones")).fetchone())[0]
+            if count >= 50:
+                raise HTTPException(409, detail="zone_limit")
             row = await (await db.execute("""INSERT INTO web1.zones(user_id,center,radius)
                 VALUES(%s,ST_Point(%s,%s,4326)::geography,%s) RETURNING id""",
                 (uid, circle.lon, circle.lat, circle.radius))).fetchone()
@@ -312,7 +315,22 @@ def sync_routes(connect, account, guard):
             await db.execute("DELETE FROM web1.zones WHERE id=%s", (item,))
         return {"deleted": True}
 
+    def validate_settings(patch):
+        if not isinstance(patch, dict) or len(patch) > 64:
+            raise HTTPException(422)
+        try:
+            raw = json.dumps(patch)
+        except (TypeError, ValueError):
+            raise HTTPException(422) from None
+        if len(raw) > 8000 or "\\u0000" in raw or "\x00" in raw:
+            raise HTTPException(422 if len(raw) <= 8000 else 413)
+        for k in patch:
+            if not isinstance(k, str) or not (1 <= len(k) <= 64) or "\x00" in k:
+                raise HTTPException(422)
+
     async def merge_settings(db, uid, patch):
+        validate_settings(patch)
+        await lock_account(db, uid)
         prev = await (await db.execute("SELECT data FROM web1.settings")).fetchone()
         merged = dict(prev[0]) if prev and isinstance(prev[0], dict) else {}
         for k, v in patch.items():
@@ -330,8 +348,7 @@ def sync_routes(connect, account, guard):
     @router.put("/sync/settings")
     async def settings(request: Request, data: dict):
         guard(request)
-        if len(json.dumps(data)) > 8000:
-            raise HTTPException(413)
+        validate_settings(data)
         async with await connect() as db:
             uid = await device(request, db)
             return await merge_settings(db, uid, data)
@@ -346,8 +363,7 @@ def sync_routes(connect, account, guard):
     @router.put("/settings")
     async def web_settings_put(request: Request, data: dict):
         guard(request)
-        if len(json.dumps(data)) > 8000:
-            raise HTTPException(413)
+        validate_settings(data)
         async with await connect() as db:
             uid, _ = await account(request, db)
             return await merge_settings(db, uid, data)

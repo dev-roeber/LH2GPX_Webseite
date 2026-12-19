@@ -93,13 +93,22 @@ const Live=(()=>{
      try{
       const info=JSON.parse(event.data)
       const ts=info?.last&&Number.isFinite(Date.parse(info.last))?' ('+new Date(info.last).toLocaleTimeString('de-DE')+')':''
-      message('Standort empfangen'+ts+' – liegt in deiner Privatzone und wird verborgen.')
-     }catch{message('Standort empfangen – liegt in deiner Privatzone und wird verborgen.')}
+      const note='Standort empfangen'+ts+' – liegt in deiner Privatzone und wird verborgen.'
+      if(st.pts.length){st.status=note;render()}
+      else message(note)
+     }catch{
+      const note='Standort empfangen – liegt in deiner Privatzone und wird verborgen.'
+      if(st.pts.length){st.status=note;render()}else message(note)
+     }
     })
     source.addEventListener('heartbeat',event=>{
      if(!valid())return
      touch()
-     try{st.status=JSON.parse(event.data).mode==='fallback'?'Ersatzabgleich aktiv':'';render()}catch{}
+     try{
+      const next=JSON.parse(event.data).mode==='fallback'?'Ersatzabgleich aktiv':''
+      if(next&&next!==st.status){st.status=next;const s=$('#liveStatus');if(s)s.textContent=next;else render()}
+      else if(!next&&st.status==='Ersatzabgleich aktiv'){st.status='';const s=$('#liveStatus');if(s)s.textContent=''}
+     }catch{}
     })
     source.addEventListener('auth',()=>{
      if(!valid())return
@@ -188,10 +197,10 @@ const Live=(()=>{
    (p&&st.err?'<small class="error">'+esc(st.err)+'</small>':'')
   if(st.id==='tracker'){
    if(p)$('#liveBody').innerHTML='<div class="live-facts live-account"><span><small>Letzter Punkt</small><b id="liveAgo">'+ago(p.time)+'</b></span><span><small>Ortszeit</small><b>'+new Date(p.time).toLocaleTimeString('de-DE')+'</b></span><span><small>'+(p.estimated?'Gelände':'Höhe')+'</small><b>'+(p.height==null?'–':num(p.height,0)+' m')+'</b></span></div>'
-   if(st.status){const status=document.createElement('small');status.textContent=st.status;$('#liveBody').append(status)}
+   if(st.status){const status=document.createElement('small');status.id='liveStatus';status.textContent=st.status;$('#liveBody').append(status)}
    const manage=document.createElement('button')
    manage.className='ui-btn ui-btn--secondary ui-btn--sm';manage.textContent='Geräte verwalten'
-   manage.onclick=()=>{end();location.hash='mehr';MyData.tracker()}
+   manage.onclick=()=>{end(true);location.hash='mehr';MyData.tracker()}
    $('#liveBody').append(manage)
    if(p){
     const focus=document.createElement('button')

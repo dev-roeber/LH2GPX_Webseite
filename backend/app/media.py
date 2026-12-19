@@ -9,12 +9,11 @@ from uuid import UUID
 import psycopg
 from fastapi import APIRouter, HTTPException, Request,Response
 
-from .render import FORMATS,photo,render
+from .render import FORMATS,photo,photo_semaphore,render
 
 
 def routes(connect,account,guard):
     router = APIRouter(prefix="/api/v1")
-    limit = asyncio.Semaphore(1)
 
     @router.post("/photos")
     async def upload(request:Request,day:date|None=None,name:str="",taken:datetime|None=None,
@@ -24,12 +23,12 @@ def routes(connect,account,guard):
             raise HTTPException(422)
         async with await connect() as db:
             await account(request,db)
-        async with limit:
-            data = bytearray()
-            async for block in request.stream():
-                if len(data)+len(block)>8*1024**2:
-                    raise HTTPException(413)
-                data.extend(block)
+        data = bytearray()
+        async for block in request.stream():
+            if len(data)+len(block)>8*1024**2:
+                raise HTTPException(413)
+            data.extend(block)
+        async with photo_semaphore():
             try:
                 content = await asyncio.to_thread(photo,data)
             except (ValueError,OSError,Image.DecompressionBombError):

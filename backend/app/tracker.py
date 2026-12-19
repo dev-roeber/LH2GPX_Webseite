@@ -16,7 +16,7 @@ from fastapi.responses import StreamingResponse
 from starlette.background import BackgroundTask
 from pydantic import AwareDatetime,BaseModel,Field,StrictBool
 
-from .accounts import SESSION,digest
+from .accounts import SESSION,digest,peer
 from .dedup import lock_account, unseen_fixes
 from .elevation import sample
 from .ownership import AccountLimits
@@ -48,6 +48,7 @@ MIN_UPDATE = .5
 
 def routes(connect,account,guard,broker):
     per_device = AccountLimits()
+    bad_ingest = AccountLimits()
     router = APIRouter(prefix="/api/v1")
 
     @router.post("/devices/pairings")
@@ -122,11 +123,12 @@ def routes(connect,account,guard,broker):
         if not auth.startswith("Bearer ") or not data.consent:
             raise HTTPException(403)
         token = digest(auth[7:])
-        per_device.take(token,"ingest",60)
         async with await connect() as db:
             uid = (await (await db.execute("SELECT web1.receiver(%s)",(token,))).fetchone())[0]
             if not uid:
+                bad_ingest.take(peer(request),"bad_ingest",30)
                 raise HTTPException(401)
+            per_device.take(token,"ingest",60)
             await db.execute("SET LOCAL statement_timeout='30s'")
             await db.execute("SELECT set_config('web1.user_id',%s,true)",(str(uid),))
             await lock_account(db, uid)
@@ -195,10 +197,11 @@ def routes(connect,account,guard,broker):
                                    WHERE p.user_id=%s AND p.track_id = ANY(%s)
                                    ORDER BY p.recorded_at DESC,p.track_id DESC,p.segment_no DESC,p.seq DESC LIMIT 1""",
                                    (uid,tids))).fetchone()
-                                if row is None:
-                                    hidden_last = (await (await db.execute("""SELECT max(p.recorded_at)
-                                       FROM web1.points p WHERE p.user_id=%s AND p.track_id = ANY(%s)""",
-                                       (uid,tids))).fetchone())[0]
+                                latest_raw = (await (await db.execute("""SELECT max(p.recorded_at)
+                                   FROM web1.points p WHERE p.user_id=%s AND p.track_id = ANY(%s)""",
+                                   (uid,tids))).fetchone())[0]
+                                if latest_raw is not None and (row is None or latest_raw > row[0]):
+                                    hidden_last = latest_raw
                     except HTTPException as exc:
                         yield "event: auth\ndata: null\n\n" if exc.status_code == 401 else "event: unavailable\ndata: null\n\n"
                         return
@@ -211,7 +214,7 @@ def routes(connect,account,guard,broker):
                         previous = state
                         # Preserve the old array/null JSON protocol for existing clients.
                         yield f"id: {sequence}\ndata: "+json.dumps(row,default=str)+"\n\n"
-                        if row is None and hidden_last is not None:
+                        if hidden_last is not None:
                             yield "event: privacy\ndata: "+json.dumps({"hidden":True,"last":hidden_last},default=str)+"\n\n"
                     else:
                         yield "event: heartbeat\ndata: "+json.dumps({"mode":"push" if broker.ready else "fallback"})+"\n\n"

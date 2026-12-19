@@ -27,18 +27,22 @@
  }
  const fmtDur=ms=>{const s=Math.max(0,Math.round(ms/1000));if(s<60)return s+' s';const m=Math.floor(s/60);return m+' min '+(s%60)+' s'}
  const progress=({title='',steps=[],phase=0,ratio=null,detail='',meta=[],state='running',dismissible=false,onDismiss}={})=>{
-  const root=el('div','ui-prog');root.setAttribute('role','status');root.setAttribute('aria-live','polite')
+  const root=el('div','ui-prog')
   const head=el('div','ui-prog__head'),titleWrap=el('div','ui-prog__title'),dot=el('span','ui-prog__dot'),titleEl=el('span',null,title)
+  titleEl.id='ui-prog-'+Math.random().toString(36).slice(2,8)
   dot.setAttribute('aria-hidden','true');titleWrap.append(dot,titleEl)
   const right=el('div');right.style.cssText='display:flex;align-items:center;gap:8px;flex:none'
   const pctEl=el('span','ui-prog__pct','');right.append(pctEl)
-  let closeBtn=null
-  if(dismissible){closeBtn=el('button','ui-prog__close','×');closeBtn.type='button';closeBtn.setAttribute('aria-label','Ausblenden');closeBtn.addEventListener('click',()=>{root.remove();onDismiss?.()});right.append(closeBtn)}
+  let ticker=0
+  const stopTick=()=>{if(ticker){clearInterval(ticker);ticker=0}}
+  if(dismissible){const closeBtn=el('button','ui-prog__close','×');closeBtn.type='button';closeBtn.setAttribute('aria-label','Ausblenden');closeBtn.addEventListener('click',()=>{stopTick();root.remove();onDismiss?.()});right.append(closeBtn)}
   head.append(titleWrap,right)
-  const track=el('div','ui-prog__track'),fill=el('div','ui-prog__fill');track.setAttribute('role','progressbar');track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax','100');track.append(fill)
+  const track=el('div','ui-prog__track'),fill=el('div','ui-prog__fill');track.setAttribute('role','progressbar');track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax','100');track.setAttribute('aria-labelledby',titleEl.id);track.append(fill)
   const stepsEl=el('div','ui-prog__steps'),detailEl=el('p','ui-prog__detail',''),metaEl=el('div','ui-prog__meta')
+  detailEl.setAttribute('role','status');detailEl.setAttribute('aria-live','polite')
   root.append(head,track,stepsEl,detailEl,metaEl)
   const started=Date.now()
+  let finishedAt=null,durNode=null
   let cur={title,steps:steps.slice(),phase,ratio,detail,meta:meta.slice(),state}
   const render=()=>{
    root.dataset.state=cur.state||'running'
@@ -48,7 +52,7 @@
    const clamped=cur.state==='done'?1:(cur.ratio==null?0:Math.max(0,Math.min(1,cur.ratio)))
    const pct=Math.round(clamped*100)
    fill.style.width=(indet?38:pct)+'%'
-   track.setAttribute('aria-valuenow',String(pct))
+   if(indet)track.removeAttribute('aria-valuenow');else track.setAttribute('aria-valuenow',String(pct))
    pctEl.textContent=cur.state==='done'?'Fertig':cur.state==='error'?'Fehler':indet?'…':pct+' %'
    stepsEl.hidden=!cur.steps.length
    if(cur.steps.length){
@@ -60,12 +64,32 @@
    }
    detailEl.hidden=!cur.detail;detailEl.textContent=cur.detail||''
    const items=cur.meta.slice()
-   if(Date.now()-started>=1000&&!items.some(m=>m[0]==='Dauer'))items.push(['Dauer',fmtDur(Date.now()-started)])
+   const elapsedMs=(finishedAt??Date.now())-started
+   const hasOwnDur=items.some(m=>m[0]==='Dauer')
+   durNode=null
+   if(!hasOwnDur&&(elapsedMs>=1000||cur.state==='running'))items.push(['Dauer',fmtDur(elapsedMs)])
    metaEl.hidden=!items.length
-   metaEl.replaceChildren(...items.map(([k,v])=>{const s=el('span');s.append(el('span',null,k+':'),el('b',null,String(v)));return s}))
+   metaEl.replaceChildren(...items.map(([k,v])=>{
+    const s=el('span'),val=el('b',null,String(v))
+    if(k==='Dauer'&&!hasOwnDur)durNode=val
+    s.append(el('span',null,k+':'),val);return s
+   }))
+   if(cur.state==='running'&&!ticker&&typeof setInterval==='function'){
+    ticker=setInterval(()=>{
+     if(!root.isConnected||cur.state!=='running'){stopTick();return}
+     if(durNode)durNode.textContent=fmtDur(Date.now()-started)
+    },1000)
+   }else if(cur.state!=='running'){stopTick()}
   }
-  const update=(patch={})=>{cur={...cur,...patch};if(patch.steps)cur.steps=patch.steps.slice();if(patch.meta)cur.meta=patch.meta.slice();render();return handle}
-  const handle={el:root,update,done:(detail,meta)=>update({state:'done',ratio:1,phase:Math.max(0,cur.steps.length-1),...(detail!=null?{detail}:{}),...(meta?{meta}:{})}),fail:(detail,meta)=>update({state:'error',...(detail!=null?{detail}:{}),...(meta?{meta}:{})})}
+  const update=(patch={})=>{
+   cur={...cur,...patch}
+   if(patch.steps)cur.steps=patch.steps.slice()
+   if(patch.meta)cur.meta=patch.meta.slice()
+   if(cur.state==='running')finishedAt=null
+   else if(finishedAt==null)finishedAt=Date.now()
+   render();return handle
+  }
+  const handle={el:root,update,stop:stopTick,done:(detail,meta)=>{finishedAt=Date.now();return update({state:'done',ratio:1,phase:Math.max(0,cur.steps.length-1),...(detail!=null?{detail}:{}),...(meta?{meta}:{})})},fail:(detail,meta)=>{finishedAt=Date.now();return update({state:'error',...(detail!=null?{detail}:{}),...(meta?{meta}:{})})}}
   render();return handle
  }
  let dock
@@ -74,16 +98,18 @@
   start(id,opts={}){
    if(typeof document==='undefined')return {update(){},done(){},fail(){},remove(){}}
    if(!dock||!dock.isConnected){dock=el('div','ui-activity-dock');dock.setAttribute('aria-label','Laufende Vorgänge');document.body.append(dock)}
-   const prev=activeTasks.get(id);if(prev){clearTimeout(prev.timer);prev.handle.el.remove()}
-   const handle=progress({...opts,dismissible:true,onDismiss:()=>activeTasks.delete(id)})
+   const prev=activeTasks.get(id);if(prev){clearTimeout(prev.timer);prev.handle.stop?.();prev.handle.el.remove()}
+   const rec={handle:null,timer:null}
+   const cleanup=()=>{clearTimeout(rec.timer);rec.handle?.stop?.();if(activeTasks.get(id)===rec)activeTasks.delete(id)}
+   const handle=progress({...opts,dismissible:true,onDismiss:cleanup})
+   rec.handle=handle
    dock.append(handle.el)
-   const rec={handle,timer:null}
    activeTasks.set(id,rec)
    return {
-    update:p=>{clearTimeout(rec.timer);handle.update(p)},
-    done:(detail,meta,ms=3600)=>{handle.done(detail,meta);clearTimeout(rec.timer);if(ms)rec.timer=setTimeout(()=>{handle.el.remove();activeTasks.delete(id)},ms)},
-    fail:(detail,meta,ms=8000)=>{handle.fail(detail,meta);clearTimeout(rec.timer);if(ms)rec.timer=setTimeout(()=>{handle.el.remove();activeTasks.delete(id)},ms)},
-    remove:()=>{clearTimeout(rec.timer);handle.el.remove();activeTasks.delete(id)}
+    update:p=>{if(activeTasks.get(id)!==rec)return;clearTimeout(rec.timer);handle.update(p)},
+    done:(detail,meta,ms=3600)=>{if(activeTasks.get(id)!==rec)return;handle.done(detail,meta);clearTimeout(rec.timer);if(ms)rec.timer=setTimeout(()=>{handle.el.remove();cleanup()},ms)},
+    fail:(detail,meta,ms=8000)=>{if(activeTasks.get(id)!==rec)return;handle.fail(detail,meta);clearTimeout(rec.timer);if(ms)rec.timer=setTimeout(()=>{handle.el.remove();cleanup()},ms)},
+    remove:()=>{clearTimeout(rec.timer);handle.el.remove();cleanup()}
    }
   }
  }

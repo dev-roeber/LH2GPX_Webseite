@@ -267,7 +267,7 @@ async function cloudGallery(d,root,epoch){
  }
  const move=$('#movePhotos')
  if(move)move.onclick=async()=>{
-  move.disabled=true;let n=0
+  move.disabled=true;let n=0,failed=false
   const act=typeof LH2GPXKit!=='undefined'&&LH2GPXKit.activity?LH2GPXKit.activity.start('photo-migrate',{
    title:'Fotos ins Webkonto übertragen',
    steps:['1. Bild skalieren','2. Hochladen','3. Lokal aufräumen'],
@@ -286,13 +286,14 @@ async function cloudGallery(d,root,epoch){
    }
    act?.done(n+' Fotos erfolgreich ins Webkonto übertragen.',[['Übertragen',n]])
    document.dispatchEvent(new CustomEvent('lh2gpx:photos-changed'))
-  }catch(e){act?.fail(e.message);say(e.message)}
-  say(n+' Fotos ins Webkonto übertragen.');if(epoch===dayEpoch)displayDay(d)
+  }catch(e){failed=true;act?.fail(e.message);if(!act)say(e.message)}
+  if(!failed&&!act)say(n+' Fotos ins Webkonto übertragen.')
+  if(epoch===dayEpoch)displayDay(d)
  }
  $('#pictures').onchange=async e=>{
   const files=[...e.target.files],assign=$('#assign').checked
   if(!files.length)return
-  let saved=0,linked=0
+  let saved=0,linked=0,failed=false
   e.target.disabled=true
   const act=typeof LH2GPXKit!=='undefined'&&LH2GPXKit.activity?LH2GPXKit.activity.start('photo-upload',{
    title:'Fotos werden verarbeitet & hochgeladen',
@@ -303,18 +304,29 @@ async function cloudGallery(d,root,epoch){
   try{
    for(const [idx,f] of files.entries()){
     if(!['image/jpeg','image/webp','image/png'].includes(f.type)||f.size>40e6)continue
-    act?.update({phase:0,ratio:(idx+0.2)/files.length,detail:'Lese EXIF-Zeit & GPS aus '+f.name+' …',meta:[['Foto',(idx+1)+' / '+files.length],['Datei',f.name],['GPS-Treffer',linked]]})
+    act?.update({phase:0,ratio:(idx+0.15)/files.length,detail:'Lese EXIF-Zeit & GPS aus '+f.name+' …',meta:[['Foto',(idx+1)+' / '+files.length],['Datei',f.name],['GPS-Treffer',linked]]})
     const match=assign?await matchPhoto(f,d):null
     if(epoch!==dayEpoch){act?.remove();return}
     if(match)linked++
-    act?.update({phase:1,ratio:(idx+0.55)/files.length,detail:'Skaliere '+f.name+' auf max. 1600 px & lade hoch …',meta:[['Foto',(idx+1)+' / '+files.length],['Datei',f.name],['GPS-Treffer',linked]]})
-    await sendPhoto(f,match?.day||d.day,f.name,match);saved++
+    act?.update({phase:1,ratio:(idx+0.45)/files.length,detail:'Verkleinere '+f.name+' auf max. 1600 px …',meta:[['Foto',(idx+1)+' / '+files.length],['Datei',f.name],['GPS-Treffer',linked]]})
+    const shrunk=await shrink(f)
+    if(epoch!==dayEpoch){act?.remove();return}
+    act?.update({phase:2,ratio:(idx+0.72)/files.length,detail:'Lade '+f.name+' ins Webkonto hoch …',meta:[['Foto',(idx+1)+' / '+files.length],['Datei',f.name],['GPS-Treffer',linked]]})
+    const q=new URLSearchParams({day:match?.day||d.day,name:String(f.name||'Foto').slice(0,200)})
+    if(match?.id){q.set('track',String(match.id).slice(0,80));q.set('dist',Math.max(0,Math.min(100000,match.dist|0)))}
+    const r=await fetch('/api/v1/photos?'+q,{method:'POST',headers:{...H,'Content-Type':'image/jpeg'},body:shrunk})
+    if(!r.ok)throw Error(r.status===413?'Speicher voll oder Bild zu groß.':'Upload fehlgeschlagen ('+r.status+').')
+    saved++
     act?.update({phase:2,ratio:(idx+1)/files.length,detail:f.name+' im Webkonto gespeichert.',meta:[['Gespeichert',saved+' / '+files.length],['GPS-Treffer',linked]]})
    }
-   act?.done(saved+' Fotos im Webkonto gespeichert.',[['Gespeichert',saved],['GPS-Treffer',linked],...(files.length-saved?[['Übersprungen',files.length-saved]]:[])])
-   document.dispatchEvent(new CustomEvent('lh2gpx:photos-changed'))
-  }catch(err){act?.fail(err.message);say(err.message)}
-  say(saved+' Fotos im Webkonto gespeichert · '+linked+' GPS-Treffer · '+(files.length-saved)+' übersprungen.')
+   if(saved>0){
+    act?.done(saved+' Fotos im Webkonto gespeichert.',[['Gespeichert',saved],['GPS-Treffer',linked],...(files.length-saved?[['Übersprungen',files.length-saved]]:[])])
+    document.dispatchEvent(new CustomEvent('lh2gpx:photos-changed'))
+   }else{
+    act?.fail('Keine gültigen Bilder gefunden (JPEG/PNG/WebP bis 40 MB).')
+   }
+  }catch(err){failed=true;act?.fail(err.message);if(!act)say(err.message)}
+  if(!failed&&!act)say(saved+' Fotos im Webkonto gespeichert · '+linked+' GPS-Treffer · '+(files.length-saved)+' übersprungen.')
   if(epoch===dayEpoch)displayDay(d)
  }
  await next.onclick()

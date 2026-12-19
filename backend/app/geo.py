@@ -68,6 +68,10 @@ def geo_routes(connect, account, guard):
         guard(request)
         async with await connect() as db:
             uid, _ = await account(request, db)
+            await db.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (str(uid),))
+            count = (await (await db.execute("SELECT count(*) FROM web1.zones")).fetchone())[0]
+            if count >= 50:
+                raise HTTPException(409, detail="zone_limit")
             row = await (await db.execute("""INSERT INTO web1.zones(user_id,center,radius)
                 VALUES(%s,ST_Point(%s,%s,4326)::geography,%s) RETURNING id""",
                 (uid,circle.lon,circle.lat,circle.radius))).fetchone()

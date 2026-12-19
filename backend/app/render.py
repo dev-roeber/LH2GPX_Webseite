@@ -1,18 +1,36 @@
+import asyncio
 import csv
 import io
 import json
 import subprocess
 from tempfile import TemporaryDirectory
+from weakref import WeakKeyDictionary
 
 from PIL import Image,ImageDraw,ImageOps
 
 FORMATS = {"gpx","csv","geojson","kml","pdf","png","mp4"}
+MAX_JPEG_PIXELS = 50_000_000
+MAX_PNG_PIXELS = 16_000_000
+_PHOTO_SEMS: WeakKeyDictionary = WeakKeyDictionary()
+
+
+def photo_semaphore():
+    """Shared per-loop semaphore across web & sync photo uploads to keep peak RAM inside 512 MiB."""
+    loop = asyncio.get_running_loop()
+    sem = _PHOTO_SEMS.get(loop)
+    if sem is None:
+        sem = asyncio.Semaphore(1)
+        _PHOTO_SEMS[loop] = sem
+    return sem
 
 
 def photo(data):
     with Image.open(io.BytesIO(data),formats=["JPEG","PNG"]) as img:
-        if img.width*img.height>50000000:
+        limit = MAX_JPEG_PIXELS if img.format == "JPEG" else MAX_PNG_PIXELS
+        if img.width*img.height > limit:
             raise ValueError
+        if img.format == "JPEG":
+            img.draft("RGB", (3200, 3200))
         img.thumbnail((1600,1600))
         pixels = ImageOps.exif_transpose(img).convert("RGB")
         out = io.BytesIO()

@@ -270,7 +270,7 @@ const MX=(()=>{
   map.setPaintProperty('heat-dim','background-opacity',heat?(darkBase()?.42:.28):0)
   if(heat&&hex){if(map.getPitch()<25)map.easeTo({pitch:52,duration:calm()?0:1100});enableRotate(true);hexTilt=true}
   else if(hexTilt&&!tilted){hexTilt=false;enableRotate(false);map.easeTo({pitch:0,bearing:0,duration:calm()?0:900})}
-  paintTracks()
+  paintTracks();paintPhotos()
  }
  let hexZoom=null,hexTilt=false
  function hexUpdate(force){
@@ -718,30 +718,45 @@ const MX=(()=>{
  $('#sky').onclick=()=>{const d=selected&&days.find(x=>x.day===selected.day);d?weather(d,true):say('Wähle zuerst einen Weg.')}
 
  /* ---------- Fotos aus der App am Aufnahmeort (geclustert, nach Zeitraum/Tag gefiltert) ---------- */
- let photoMarks=[],photoList=[],photoEpoch=0,photoLoaded=false,photoBlobUrl=''
+ let photoMarks=[],photoList=[],photoEpoch=0,photoLoaded=false,photoBlobUrl='',photoModalEpoch=0
  function clearPhotoMarks(){for(const m of photoMarks)m.remove();photoMarks=[]}
  function photoRange(){
   if(scope)return {from:scope,to:scope}
+  if(!days.length)return null
   const p=typeof period==='function'?period():days
-  if(!p||!p.length)return null
+  if(!p||!p.length)return {empty:true}
   const ds=p.map(d=>d.day).filter(x=>/^\d{4}-/.test(x)).sort()
-  return ds.length?{from:ds[0],to:ds.at(-1)}:null
+  return ds.length?{from:ds[0],to:ds.at(-1)}:{empty:true}
+ }
+ function photoLocalDay(taken){
+  const ms=Date.parse(taken)
+  if(!Number.isFinite(ms))return ''
+  const tz=cfg.timezone==='local'?Intl.DateTimeFormat().resolvedOptions().timeZone:'UTC'
+  if(typeof Engine!=='undefined'&&typeof Engine.calendarDay==='function')return Engine.calendarDay(ms,tz)
+  return String(taken).slice(0,10)
  }
  function openPhotoModal(p){
-  fetch('/api/v1/photos/'+p.id,{headers:{'X-Web1':'1'}}).then(r=>r.ok?r.blob():null).then(b=>{
-   if(!b)return
+  const ep=++photoModalEpoch
+  show(p.name||'Foto','<p class="muted" role="status">Foto wird geladen …</p>')
+  fetch('/api/v1/photos/'+p.id,{headers:{'X-Web1':'1'}}).then(r=>{if(!r.ok)throw Error('Foto konnte nicht geladen werden ('+r.status+').');return r.blob()}).then(b=>{
+   if(ep!==photoModalEpoch||!modal.open)return
    if(photoBlobUrl)URL.revokeObjectURL(photoBlobUrl)
    photoBlobUrl=URL.createObjectURL(b)
    show(p.name||'Foto','<img class="bigPhoto" alt="Foto am Aufnahmeort" src="'+photoBlobUrl+'"><p class="muted">'+(p.taken?new Date(p.taken).toLocaleString('de-DE'):'')+'</p>')
-  }).catch(()=>{})
+  }).catch(err=>{
+   if(ep!==photoModalEpoch||!modal.open)return
+   show(p.name||'Foto','<p class="error">'+esc(err.message||'Foto konnte nicht geladen werden.')+'</p>')
+  })
  }
  function paintPhotos(){
   clearPhotoMarks()
   if(!opt('appPhotos')||heat||!photoList.length||!map.getBounds)return
-  const range=photoRange(),b=map.getBounds(),visible=[]
+  const range=photoRange()
+  if(range?.empty)return
+  const b=map.getBounds(),visible=[]
   for(const p of photoList){
    if(!Number.isFinite(p?.lat)||!Number.isFinite(p?.lon))continue
-   if(range&&p.taken){const day=String(p.taken).slice(0,10);if(/^\d{4}-/.test(day)&&(day<range.from||day>range.to))continue}
+   if(range&&p.taken){const day=photoLocalDay(p.taken);if(/^\d{4}-/.test(day)&&(day<range.from||day>range.to))continue}
    if(p.lat<b.getSouth()-.02||p.lat>b.getNorth()+.02||p.lon<b.getWest()-.02||p.lon>b.getEast()+.02)continue
    visible.push(p)
   }
@@ -759,7 +774,7 @@ const MX=(()=>{
    el.setAttribute('aria-label',g.length>1?g.length+' Fotos an diesem Ort öffnen':('Foto ansehen'+(first.taken?' vom '+new Date(first.taken).toLocaleString('de-DE'):'')))
    const open=()=>{
     if(g.length===1)return openPhotoModal(first)
-    if(map.getZoom()<16){map.easeTo({center:[first.lon,first.lat],zoom:Math.min(17,map.getZoom()+2.5),duration:350});return}
+    if(map.getZoom()<16){map.easeTo({center:[first.lon,first.lat],zoom:Math.min(17,map.getZoom()+2.5),duration:calm()?0:350});return}
     show(g.length+' Fotos an diesem Ort','<div class="list">'+g.map((p,idx)=>'<button class="item" data-pidx="'+idx+'"><b>'+esc(p.name||'Foto')+'</b><small>'+(p.taken?new Date(p.taken).toLocaleString('de-DE'):'')+'</small></button>').join('')+'</div>')
     for(const btn of all('[data-pidx]'))btn.onclick=()=>openPhotoModal(g[+btn.dataset.pidx])
    }

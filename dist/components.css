@@ -61,8 +61,9 @@
 .ui-prog[data-state="error"] .ui-prog__pct{color:var(--danger)}
 .ui-prog__track{position:relative;height:9px;border-radius:var(--r-pill);background:var(--surface-2);overflow:hidden}
 .ui-prog__fill{position:relative;height:100%;width:0%;border-radius:var(--r-pill);background:linear-gradient(90deg,var(--sync),var(--accent-2));transition:width .28s var(--ease)}
-.ui-prog__fill::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 0%,color-mix(in srgb,var(--on-accent) 45%,transparent) 45%,transparent 75%);transform:translateX(-100%);animation:uiProgSweep 1.35s linear infinite}
+.ui-prog__fill::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 0%,color-mix(in srgb,#fff 42%,transparent) 45%,transparent 75%);transform:translateX(-100%);animation:uiProgSweep 1.35s linear infinite}
 .ui-prog[data-indeterminate="1"] .ui-prog__fill{width:38%!important;animation:uiProgSlide 1.3s ease-in-out infinite}
+.ui-prog[data-indeterminate="1"] .ui-prog__fill::after{animation:none;opacity:0}
 .ui-prog[data-state="done"] .ui-prog__fill{background:linear-gradient(90deg,var(--accent),var(--accent-2))}
 .ui-prog[data-state="done"] .ui-prog__fill::after,.ui-prog[data-state="error"] .ui-prog__fill::after{animation:none;opacity:0}
 .ui-prog[data-state="error"] .ui-prog__fill{background:var(--danger)}
@@ -75,12 +76,13 @@
 .ui-prog__meta{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:var(--fs-s);color:var(--ink-2);font-variant-numeric:tabular-nums}
 .ui-prog__meta span{display:inline-flex;align-items:center;gap:4px}
 .ui-prog__meta b{color:var(--ink);font-weight:700}
-.ui-prog__close{all:unset;cursor:pointer;padding:2px 6px;border-radius:6px;color:var(--ink-2);font-size:16px;line-height:1}
+.ui-prog__close{all:unset;box-sizing:border-box;display:inline-grid;place-items:center;min-width:36px;min-height:36px;border-radius:var(--r-control);cursor:pointer;color:var(--ink-2);font-size:18px;line-height:1}
 .ui-prog__close:hover{background:var(--surface-2);color:var(--ink)}
+.ui-prog__close:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
 
-.ui-activity-dock{position:fixed;right:var(--s4);bottom:calc(var(--s4) + var(--nav-h) + env(safe-area-inset-bottom));z-index:calc(var(--z-toast) - 1);display:grid;gap:var(--s2);width:min(92vw,390px);pointer-events:none}
+.ui-activity-dock{position:fixed;right:var(--s4);bottom:calc(var(--s4) + var(--nav-h));z-index:calc(var(--z-toast) - 1);display:grid;gap:var(--s2);width:min(92vw,390px);pointer-events:none}
 .ui-activity-dock .ui-prog{pointer-events:auto;box-shadow:var(--shadow-3);backdrop-filter:blur(14px);background:color-mix(in srgb,var(--surface) 92%,transparent);animation:uiToastIn var(--motion-enter) var(--ease-spring) both}
-@media(max-width:640px){.ui-activity-dock{left:50%;right:auto;translate:-50% 0}}
+@media(max-width:840px){.ui-activity-dock{top:calc(var(--head) + var(--s2));bottom:auto;left:50%;right:auto;translate:-50% 0}}
 @keyframes uiProgSweep{to{transform:translateX(220%)}}
 @keyframes uiProgSlide{0%{transform:translateX(-110%)}100%{transform:translateX(290%)}}
 @keyframes uiProgPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--sync) 48%,transparent)}70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
@@ -89,6 +91,7 @@
 .ui-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .ui-skip{position:fixed;left:var(--s3);top:var(--s3);z-index:calc(var(--z-toast) + 1);transform:translateY(-200%)}
 .ui-skip:focus{transform:none}
-@media(prefers-reduced-motion:reduce){.ui-skeleton,.ui-prog__dot,.ui-prog__fill::after,.ui-prog[data-indeterminate="1"] .ui-prog__fill{animation:none}.ui-sheet[open],.ui-toast,.ui-activity-dock .ui-prog{animation:none}}
-@media(forced-colors:active){.ui-btn,.ui-card,.ui-toast,.ui-empty,.ui-error{border:1px solid CanvasText}}
+@media(prefers-reduced-motion:reduce){.ui-skeleton,.ui-prog__dot,.ui-prog__fill::after,.ui-prog[data-indeterminate="1"] .ui-prog__fill{animation:none}.ui-prog[data-indeterminate="1"] .ui-prog__fill{width:100%!important;opacity:.45}.ui-sheet[open],.ui-toast,.ui-activity-dock .ui-prog{animation:none}}
+@media(forced-colors:active){.ui-btn,.ui-card,.ui-toast,.ui-empty,.ui-error,.ui-prog,.ui-prog__track{border:1px solid CanvasText}.ui-prog__fill{background:Highlight}}
+@media print{.ui-activity-dock,.ui-toasts{display:none!important}}
 main[tabindex="-1"]:focus{outline:none}
