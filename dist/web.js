@@ -11,7 +11,7 @@ let toastId
 function say(msg){const t=$('#toast');t.hidden=false;t.textContent=msg;clearTimeout(toastId);toastId=setTimeout(()=>t.hidden=true,5200)}
 function fail(e){e=e instanceof Error?e:Error(String(e));if(modal.open){let p=document.createElement('p');p.className='error';p.textContent=e.message;body.prepend(p)}else say(e.message)}
 window.addEventListener('unhandledrejection',e=>fail(e.reason))
-let db,records=[],days=[],cfg={unit:'km',gap:10,mode:'Zu Fuß',zones:[],radius:0,areas:[],motion:true,timezone:'local',theme:'system',range:'30',realTerrain:true,weather3d:true},log=[],selected=null,scope=null,selectedDay=null,year='',filter={},mapFilter={kind:'all',source:'all',limit:30},page=0,historyAll=false
+let db,records=[],days=[],cfg={unit:'km',gap:10,mode:'Zu Fuß',zones:[],radius:0,areas:[],motion:true,timezone:'local',theme:'system',range:'30',realTerrain:true,weather3d:true,online:true,layer:'vector'},log=[],selected=null,scope=null,selectedDay=null,year='',filter={},mapFilter={kind:'all',source:'all',limit:30},page=0,historyAll=false
 function openDB(){return new Promise((ok,no)=>{const r=indexedDB.open('lh2gpx-web-v1',3)
  r.onupgradeneeded=()=>{
   ['routes','prefs','photos','pending','bridge','journal','gps','stats','geometry','gallery','queued'].forEach(n=>{if(!r.result.objectStoreNames.contains(n))r.result.createObjectStore(n)})
@@ -263,7 +263,7 @@ function areaForm(){let b=map.getBounds();show('Offline-Gebiet','<div class="sta
  $('#addArea').onclick=async()=>{let file=$('#areaImg').files[0],img=''
  if(file){if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>4000000)throw Error('PNG, JPEG oder WebP bis 4 MB wählen.');img=await new Promise((ok,no)=>{let r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(Error('Bild konnte nicht gelesen werden.'));r.readAsDataURL(file)})}
  let a={id:Date.now(),name:$('#areaName').value,bounds:[[b.getSouth(),b.getWest()],[b.getNorth(),b.getEast()]],img};cfg.areas.push(a);await choose(false,a)}}
-async function choose(online,a){cfg.online=online;cfg.layer=cfg.layer||'osm';if(!online)cfg.lines=false;cfg.area=a?.id;await save();close();mapBase();if(a)map.fitBounds([[a.bounds[0][1],a.bounds[0][0]],[a.bounds[1][1],a.bounds[1][0]]])}
+async function choose(online,a){cfg.online=online;cfg.layer=cfg.layer||'vector';if(!online)cfg.lines=false;cfg.area=a?.id;await save();close();mapBase();if(a)map.fitBounds([[a.bounds[0][1],a.bounds[0][0]],[a.bounds[1][1],a.bounds[1][0]]])}
 
 function zoneForm(p){
  show('Privatzone hinzufügen','<form id="zoneForm" class="stack"><p>Eine Privatzone ist ein Kreis um einen Ort, z. B. dein Zuhause. Wege darin werden beim Teilen und Exportieren weggelassen, damit niemand sieht, wo du wohnst.</p><label>Bezeichnung<input id="zoneName" required maxlength="70" value="Privatzone"></label><div class="grid"><label>Breitengrad<input type="number" step="any" min="-90" max="90" id="lat" value="'+p[0]+'" required></label><label>Längengrad<input type="number" step="any" min="-180" max="180" id="lon" value="'+p[1]+'" required></label></div><label>Radius in Metern<input id="rad" type="number" min="1" max="100000" required value="200"></label><button class="ui-btn ui-btn--primary">Speichern</button></form>')

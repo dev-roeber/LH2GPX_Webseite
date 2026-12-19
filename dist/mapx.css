@@ -182,3 +182,7 @@ html[data-theme=dark] .mx-hero{background:linear-gradient(180deg,#0c1a24,#24413a
 /* Phase 3: Kameraflug/Video im Zeitachsen-Kopf, schmal nur Symbol */
 #player .fx-btn svg{width:18px;height:18px}
 @media(max-width:560px){#player .fx-btn{padding-inline:10px;min-width:40px}#player .fx-btn span{display:none}#player .fx-btn svg{margin:0}}
+/* Phase 3: echtes Wetter im 3D-Modus */
+.mx-wx3{position:absolute;left:12px;top:calc(var(--mx-top,72px) + 64px);z-index:3;display:flex;gap:8px;align-items:center;padding:6px 12px 6px 8px;border-radius:999px;background:color-mix(in srgb,var(--surface,#fff) 88%,transparent);backdrop-filter:blur(10px);box-shadow:0 4px 18px #0002;font-size:13px;pointer-events:none}
+.mx-wx3 svg{width:28px;height:28px}.mx-wx3 span{display:grid;line-height:1.15}.mx-wx3 small{opacity:.75;font-size:11px}
+.mx-wx3-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
