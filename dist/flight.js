@@ -13,7 +13,7 @@ const Flight=(()=>{
  // Kamerapfad: Position aus der Zeitachse, Blickrichtung ein Stück voraus, Peilung weich geglättet.
  function path(){
   const total=series.d?.at(-1)||1,km=total/1000
-  const secs=Math.max(12,Math.min(40,8+km*1.2)),n=Math.round(secs*FPS),zoom=km>60?12.6:km>20?13.6:km>6?14.6:15.4
+  const o=k=>typeof MX==='object'&&MX.opt?MX.opt(k):'mid',secs=Math.max(8,Math.min(70,(8+km*1.2)*({short:.6,mid:1,long:1.7}[o('flyLen')]||1))),n=Math.round(secs*FPS),zoom=(km>60?12.6:km>20?13.6:km>6?14.6:15.4)+({near:.8,mid:0,far:-1.2}[o('flyDist')]||0)
   const pos=[],look=[]
   for(let i=0;i<=n;i++){const f=i/n,p=series.at(f).p,q=series.at(Math.min(1,f+.02)).p;pos.push(p);look.push(q)}
   let b=null;const cams=[],pad=frame()
