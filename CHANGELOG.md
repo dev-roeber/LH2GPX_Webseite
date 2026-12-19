@@ -1,12 +1,5 @@
 # Änderungen
 
-## Landingpage 3 · alle Kapitel filmreif, neue Strecken-Darstellung · 19.12.2026
-
-- Demo-Woche Oldenburg liegt auf echten Rad- und Fußwegen (`scripts/build-demo-week.cjs`, FOSSGIS/OSRM, © OpenStreetMap ODbL → `dist/demo-week-routes.js`, 6 kB), gilt auch für die Demo-Seite.
-- Strecken (ShowMap, auch Demo und geteilte Links): dunkle Kontur, Farbe, Glanzstreif, Richtungspfeile, Start/Ziel-Punkte, hervorgehobene Auswahl mit Leuchtsaum, Breiten nach Zoom, Namen optional entlang der Linie (`ShowMap.names`).
-- Strecke bleibt bei Regen, Schnee und Nebel sichtbar: eigene Ebene über dem Wetter (`ShowMap.ink`, Stärke je nach Wetterlage) und das Wetter wird um die Spitze ausgespart.
-- Alle Kapitel wie das Wetterkapitel: Verfolgerkamera (Start: Radtour, Wiedergabe: Montag, 3D-Stadt: Spaziergang im Schauer mit Regenbogen), Heatmap bei Sternennacht, Luftbild in der Sonne, Tagesnamen auf der Karte.
-
 ## Karte · Nacht, Jahreszeiten, Himmel und Radar · 19.12.2026 (PR 103)
 
 - **Nachtkarte:** „Modern“ wird nach Sonnenuntergang (Sonne unter −6°) von selbst zur dunklen Karte (Kartenstil → Karte).
@@ -17,7 +10,13 @@
 - **Mond und Polarlicht:** echte Mondphase und -stand, Mondlicht; Polarlicht aus dem Kp-Index (GFZ Potsdam, CC BY 4.0, über `/api/v1/weather/day` als `kp`), Vorschau „Polarlicht“.
 - **Regenradar:** DWD Open Data (WMS `dwd:Niederschlagsradar`, 5 min, etwa die letzten 3,5 Tage), synchron zur Wiedergabe, sonst aktuell. CSP per `deploy/apply-csp-dwd.sh` (angewendet 19.12.). Backend 40071dd aktiv, Cache sky3.
 
-## In Arbeit · 19.12.2026
+## Landingpage 3 · alle Kapitel filmreif, neue Strecken-Darstellung · 19.12.2026 (PR 102)
+
+- Demo-Woche Oldenburg liegt auf echten Rad- und Fußwegen (`scripts/build-demo-week.cjs`, FOSSGIS/OSRM, © OpenStreetMap ODbL → `dist/demo-week-routes.js`, 6 kB), gilt auch für die Demo-Seite.
+- Strecken (ShowMap, auch Demo und geteilte Links): dunkle Kontur, Farbe, Glanzstreif, Richtungspfeile, Start/Ziel-Punkte, hervorgehobene Auswahl mit Leuchtsaum, Breiten nach Zoom, Namen optional entlang der Linie (`ShowMap.names`).
+- Strecke bleibt bei Regen, Schnee und Nebel sichtbar: eigene Ebene über dem Wetter (`ShowMap.ink`, Stärke je nach Wetterlage) und das Wetter wird um die Spitze ausgespart.
+- Alle Kapitel wie das Wetterkapitel: Verfolgerkamera (Start: Radtour, Wiedergabe: Montag, 3D-Stadt: Spaziergang im Schauer mit Regenbogen), Heatmap bei Sternennacht, Luftbild in der Sonne, Tagesnamen auf der Karte.
+
 ## Karte · Kartenstil verständlich, Effekte „Alle“, Anflug · 19.12.2026 (PR 100)
 
 Der 3D-Tab im Kartenstil ist neu gegliedert (3D-Knopf oben, dann Ansicht und Leistung, Gelände, Gebäude und Natur, Licht und Himmel, Kameraflug), jede Option mit kurzer Erklärung. Wetter-Optionen gebündelt im Wetter-Tab. Effekte stehen standardmäßig auf „Alle“. Beim ersten Laden fliegt die Karte zum heutigen Tag (sonst zum neuesten), im Live-Modus zum ersten Live-Punkt. Cache ux1.
@@ -45,15 +44,31 @@ Die Startseite für Gäste ist jetzt eine echte Karte als Bühne: Start im Welta
 
 Über der Karte liegt eine seitlich wischbare Leiste mit allen Tagen mit Daten (Wochentag, Datum, Strecke, Monatstrenner). Antippen zeigt den Tag, „Alle“ den gewählten Zeitraum. Das Kalendersymbol öffnet einen Monatskalender: nur Tage mit Daten sind wählbar, Pfeile springen zum nächsten Monat mit Daten, Monatsauswahl zum direkten Sprung. Pfeiltasten wechseln den Tag. Cache p3-8-days1.
 
-## Phase 1 · Timeline-Fixtures und Ortsnamen · 18.12.2026
+## Phase 3 · 3D und Animation, Teil 1 · 19.12.2026 (PRs 85–89)
+
+- Geräte-Stufen (`dist/tier.js`: Auto/Alle/Reduziert/Flach), Himmel, Nebel und Schummerung nach Sonnenstand, Globus (`atlas.js`) als MapLibre-Globus, Wiedergabe als Kometenschweif (MapLibre `line-gradient` statt deck.gl), Kameraflug mit MP4-Export (`dist/flight.js`, mediabunny MPL-2.0) (PR 85).
+- „Modern“ (OpenFreeMap) als Standardkarte, 3D-Einstellungen ausgebaut, echtes Wetter im 3D-Modus nach Einwilligung (PR 86).
+- View Transitions für Seiten, Kartenstil-Tabs, Landing → App und Design-Wechsel (PR 87).
+- LGLN-DOP20-Luftbilder in Niedersachsen im 3D-Modus (CC BY 4.0, CSP per `deploy/apply-csp-lgln.sh`) (PR 88).
+- „Jahr in 3D“ im Jahresrückblick mit MP4-Export, Privatzonen ausgeblendet (`dist/year3d.js`) (PR 89).
+
+## Landingpage für Gäste · 18.12.2026 (PRs 82, 84)
+
+`/` zeigt Gästen eine Landingpage mit 3D-Karte der Demo-Woche, angemeldeten Konten direkt die App (`gate.js`, `/auth/me`). Abschnitte Zeitachse, Touren in 3D, 3 Schritte, iPhone-App, Datenschutz, FAQ, Pro-Hinweis. Smoke-Test für den Landing-Klick stabilisiert (PR 84).
+
+## Phase 2 Rest und App-Fotos · 18.12.2026 (PRs 74, 75, 78–81)
+
+App-Fotos auf der Karte am Aufnahmeort, Ebene schaltbar (PR 74). Karte per Tastatur und Screenreader bedienbar und beschrieben (PR 75). Gäste sehen keine Konto-Werkzeuge (Import, Export, Sicherung, Tracker) (PR 78). MapLibre 6.22 als ES-Modul mit eigenem Worker (PR 79). Alle Ansichten auf `ui-*`-Komponenten, Ladeskelette für Webkonto-Statistik und Freigaben (PRs 80, 81).
+
+## Phase 1 · Timeline-Fixtures und Ortsnamen · 18.12.2026 (PR 77)
 
 Realistische Testdateien für alle drei Google-Formate (Android `Timeline.json` mit `semanticSegments`/`rawSignals`/`userLocationProfile`, iOS `location-history.json` mit `geo:` und Minuten-Offsets, Takeout `Records.json` mit E7-Überlauf und negativen Koordinaten). Lieblingsorte ohne Namen bekommen Namen vom selbst gehosteten Photon (Migration 023 `web1.geonames`, Timer `geonames.sh`), z. B. „Zuhause · Lappan, Oldenburg“.
 
-## P0 · Live-Tracking · 18.12.2026
+## P0 · Live-Tracking · 18.12.2026 (PR 73)
 
 Migration 022: PostgreSQL LISTEN/NOTIFY statt 2-Sekunden-Polling im Normalbetrieb, ein separater Listener pro API-Prozess, kontogebundene Wakeups ohne GPS- oder rohe Konto-ID im Notify-Payload. SSE-Snapshots dedupliziert, Heartbeat mit Auth- und Privatzonenprüfung, begrenzte Verbindungen, Fallback und Browser-Reconnect mit Backoff. Cache ui-33. Geräte- und Langzeitabnahme separat.
 
-## P0 · Kontoweite GPS-Deduplizierung · 18.12.2026
+## P0 · Kontoweite GPS-Deduplizierung · 18.12.2026 (PR 72)
 
 Exakte GPS-Punkte werden bei Import, Live und Sync kontoweit atomar dedupliziert. Migration 021 erhält weitere Dateireferenzen beim Löschen des ursprünglichen Imports; Quoten und Sync-Feed berücksichtigen physische Punkte. Referenzzahl pro Konto begrenzt, fehlgeschlagene Übernahme lässt Vorschau unverändert. Kein rückwirkendes Löschen von Bestandsdaten. Details: `docs/P0-PACKAGES.md`.
 
