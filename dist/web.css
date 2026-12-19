@@ -304,6 +304,14 @@ main:not(#karte)>*:nth-child(2){animation-delay:50ms}main:not(#karte)>*:nth-chil
 ::view-transition-new(root){animation:.42s var(--ease) both vtIn}
 @keyframes vtOut{to{opacity:0;transform:translateY(-6px)}}
 @keyframes vtIn{from{opacity:0;transform:translateY(10px)}}
+/* Phase 3: Kopfzeile bleibt beim Seitenwechsel stehen, Design-Wechsel als Kreis vom Knopf */
+body>header{view-transition-name:site-header}
+::view-transition-group(site-header){animation-duration:.3s}
+html.vt-theme::view-transition-old(root){animation:none}
+html.vt-theme::view-transition-new(root){animation:.65s cubic-bezier(.4,0,.2,1) both vtReveal}
+html.vt-theme::view-transition-old(site-header),html.vt-theme::view-transition-new(site-header){animation:none}
+html.vt-theme::view-transition-new(site-header){animation:.65s cubic-bezier(.4,0,.2,1) both vtReveal}
+@keyframes vtReveal{from{clip-path:circle(0 at var(--vt-x,50%) var(--vt-y,0))}to{clip-path:circle(150vmax at var(--vt-x,50%) var(--vt-y,0))}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
 html.still *,html.still *::before,html.still *::after{animation:none!important;transition:none!important}
 
