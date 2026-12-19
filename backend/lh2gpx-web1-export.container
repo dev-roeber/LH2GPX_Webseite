@@ -1,5 +1,5 @@
 [Unit]
-Description=LH1GPX Web 1 export worker
+Description=LH2GPX Web 1 export worker
 After=lh2gpx-web1-db.service
 Requires=lh2gpx-web1-db.service
 
