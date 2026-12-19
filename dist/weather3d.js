@@ -20,12 +20,28 @@ const Wx=(()=>{
   if(cache.size>60)cache.delete(cache.keys().next().value)
   cache.set(key,job);return job
  }
- function pick(h,t){let i=0,best=Infinity;h.t.forEach((x,k)=>{const d=Math.abs(x-t);if(d<best){best=d;i=k}})
-  const code=h.weather_code?.[i],cloud=h.cloud_cover?.[i],k=kind(code,cloud)
-  return {kind:k,label:label(k),code,temp:h.temperature_2m?.[i],precip:h.precipitation?.[i]??0,wind:h.wind_speed_10m?.[i]??0,dir:h.wind_direction_10m?.[i]??0,cloud:cloud??0,time:h.t[i]}
+ const BFT=[1,6,12,20,29,39,50,62,75,89,103,118],BFTL=['Windstill','Leiser Zug','Leichte Brise','Schwache Brise','Mäßiger Wind','Frischer Wind','Starker Wind','Steifer Wind','Stürmischer Wind','Sturm','Schwerer Sturm','Orkanartiger Sturm','Orkan']
+ const bft=v=>{let b=0;while(b<12&&v>=BFT[b])b++;return b}
+ const dirs=['N','NO','O','SO','S','SW','W','NW'],compass=d=>dirs[Math.round(((d%360)+360)%360/45)%8]
+ // Stundenwerte werden zwischen zwei Stunden linear überblendet (Windrichtung über den kürzeren Bogen),
+ // damit Wiedergabe und Kameraflug weich durch das Wetter fahren.
+ function pick(h,t){
+  const T=h.t,n=T.length;let i=0;while(i<n-1&&T[i+1]<=t)i++
+  const j=Math.min(n-1,i+1),f=j>i&&t>T[i]?Math.min(1,(t-T[i])/(T[j]-T[i])):0,near=f<.5?i:j
+  const v=(k,d)=>{const a=h[k]?.[i],b=h[k]?.[j];return a==null?b??d:b==null?a:a+(b-a)*f}
+  const code=h.weather_code?.[near],cloud=v('cloud_cover',0),k=kind(code,cloud)
+  let dir=h.wind_direction_10m?.[i]??0;const d2=h.wind_direction_10m?.[j];if(d2!=null){const dd=((d2-dir+540)%360)-180;dir=(dir+dd*f+360)%360}
+  const wind=v('wind_speed_10m',0),gust=Math.max(wind,v('wind_gusts_10m',wind)),b=bft(wind),gb=bft(gust)
+  const vis=v('visibility',null),fog=k==='fog'||(vis!=null&&vis<1000)
+  const drizzle=code>=51&&code<=57,hail=code===96||code===99,sleet=code===66||code===67||(k==='rain'&&v('snowfall',0)>0)
+  const lab=(fog&&k!=='fog'?'Nebel, ':'')+(k==='rain'&&drizzle?'Niesel':k==='rain'&&v('precipitation',0)>=4?'Starkregen':sleet?'Schneeregen':label(k))+(b>=8?' · '+BFTL[b]:gb>=9?' · Sturmböen':'')
+  return {kind:fog&&k==='cloud'?'fog':k,label:lab,code,temp:v('temperature_2m',null),feel:v('apparent_temperature',null),hum:v('relative_humidity_2m',null),
+   precip:v('precipitation',0),rain:v('rain',null),snow:v('snowfall',null),snowDepth:v('snow_depth',0),wind,gust,dir,bft:b,gustBft:gb,bftLabel:BFTL[b],compass:compass(dir),
+   gale:gb>=9||b>=8,windy:gb>=6||b>=5,cloud,low:v('cloud_cover_low',null),mid:v('cloud_cover_mid',null),high:v('cloud_cover_high',null),
+   pressure:v('pressure_msl',null),vis,fog,drizzle,hail,sleet,thunder:code>=95,time:T[near],t}
  }
  async function at(lat,lon,t){if(t==null||!isFinite(t))throw Error('Ohne Zeitstempel kein Wetter.');return pick(await day(lat,lon,t),t)}
  const fmt=n=>n==null||!isFinite(n)?'–':Math.round(n).toLocaleString('de-DE')
  function chip(w){return (w.temp!=null?fmt(w.temp)+' °C · ':'')+w.label+(w.precip>0?' · '+w.precip.toLocaleString('de-DE',{maximumFractionDigits:1})+' mm':'')+(w.wind>=20?' · '+fmt(w.wind)+' km/h':'')}
- return {allowed,at,day,pick,chip,label}
+ return {allowed,at,day,pick,chip,label,bft,BFTL,compass}
 })()
