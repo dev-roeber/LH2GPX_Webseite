@@ -38,7 +38,7 @@ const Wx=(()=>{
   const sleet=!freezing&&k==='rain'&&v('snowfall',0)>0
   const base=CODES[code]||label(k),heat=temp!=null&&temp>=30,frost=temp!=null&&temp<=-5&&k!=='snow'
   const lab=(fog&&k!=='fog'?'Nebel, ':'')+(sleet?'Schneeregen':base)+(b>=8?' · '+BFTL[b]:gb>=9?' · Sturmböen':'')+(heat&&k!=='storm'?' · Hitze':'')+(frost?' · Frost':'')
-  return {kind:fog&&k==='cloud'?'fog':k,label:lab,code,temp:v('temperature_2m',null),feel:v('apparent_temperature',null),hum:v('relative_humidity_2m',null),
+  return {kind:fog&&k==='cloud'?'fog':k,label:lab,code,kp:v('kp',null),temp:v('temperature_2m',null),feel:v('apparent_temperature',null),hum:v('relative_humidity_2m',null),
    precip:v('precipitation',0),rain:v('rain',null),snow:v('snowfall',null),snowDepth:v('snow_depth',0),wind,gust,dir,bft:b,gustBft:gb,bftLabel:BFTL[b],compass:compass(dir),
    gale:gb>=9||b>=8,windy:gb>=6||b>=5,cloud,low:v('cloud_cover_low',null),mid:v('cloud_cover_mid',null),high:v('cloud_cover_high',null),
    pressure:v('pressure_msl',null),vis,fog,drizzle,hail,sleet,freezing,grains,shower,rime,heat,frost,thunder:code>=95,day:null,time:T[near],t}

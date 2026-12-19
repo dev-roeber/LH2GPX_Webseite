@@ -456,15 +456,19 @@ def test_weather_day_proxy(client, monkeypatch):
     calls = []
     def answer(request):
         calls.append(request.url)
+        if "gfz" in request.url.host:
+            return httpx.Response(200, json={"datetime": ["2020-05-01T00:00:00Z", "2020-05-01T03:00:00Z"], "Kp": [2.333, 5.0]})
         return httpx.Response(200, json={"hourly": {"time": ["2020-05-01T00:00"], "temperature_2m": [9.5]}})
     real = httpx.AsyncClient
     monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: real(transport=httpx.MockTransport(answer)))
     url = "/api/v1/weather/day?lat=53.14321&lon=8.21456&day=2020-05-01"
     assert client.get(url).status_code == 403
     client.headers["X-Web1"] = "1"
-    assert client.get(url).json()["temperature_2m"] == [9.5]
+    body = client.get(url).json()
+    assert body["temperature_2m"] == [9.5]
+    assert body["kp"][0] == 2.33 and body["kp"][4] == 5.0 and body["kp"][7] is None and len(body["kp"]) == 24
     assert client.get(url.replace("53.14321", "53.14")).status_code == 200  # same ~1 km cell: cached
-    assert len(calls) == 1 and "archive-api" in calls[0].host and calls[0].params["latitude"] == "53.14"
+    assert len(calls) == 2 and "archive-api" in calls[0].host and calls[0].params["latitude"] == "53.14" and "gfz" in calls[1].host
     assert client.get("/api/v1/weather/day?lat=53&lon=8&day=2999-01-01").status_code == 422
 
 
