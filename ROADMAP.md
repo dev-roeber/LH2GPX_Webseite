@@ -84,12 +84,12 @@ Tracker-App, eigenes Modul. Beide Richtungen, der Server ist die Quelle der Wahr
 ## Phase 3 · 3D und Animation
 - [ ] Animierte Wiedergabe mit deck.gl `TripsLayer` (interleaved), Farbe nach Tempo oder Höhe
 - [ ] Realistische Karte: LGLN LoD2-Gebäude + DOP20 (Niedersachsen), weltweit OpenFreeMap-Gebäude
-- [ ] Himmel, Nebel, Schummerung
-- [ ] Globus (`atlas.js`) optisch an 3D-Szenen angleichen
+- [x] Himmel, Nebel, Schummerung (Karte nach Sonnenstand, jetzt auch Demo/Landing/Freigaben-Karte) (PR 85)
+- [x] Globus (`atlas.js`) als MapLibre-Globus mit Atmosphäre und Flug zu den Wegen (PR 85)
 - [ ] Kamera-Flüge über Touren, Video-Export (WebCodecs)
 - [ ] Jahresrückblick als 3D-Story (H3-Hexagon-Heatmap, Höhenprofil als 3D-Band)
 - [ ] Übergänge mit View Transitions API
-- [ ] Geräte-Stufen: volle Effekte nur auf starken Geräten
+- [x] Geräte-Stufen: `tier.js` (Auto/Alle/Reduziert/Flach unter Kartenstil → 3D), Pixeldichte gedeckelt (PR 85)
 
 ### Plan Phase 3 (Stand 18.12.2026, noch nicht umgesetzt)
 

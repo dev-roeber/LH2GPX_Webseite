@@ -252,8 +252,8 @@ main:not(#karte)>.row.spread:first-child,main:not(#karte)>h1:first-child{margin-
 .atlas-head{padding:9px 5px}
 .atlas :is(p,.tag){color:#9bc6c1}
 .atlas h2{font-size:clamp(24px,4vw,34px);color:#fff}
-.atlas canvas{width:100%;height:clamp(235px,50vh,420px);display:block;touch-action:none;border-radius:16px;cursor:grab}
-.atlas canvas:active{cursor:grabbing}
+.atlas-globe{width:100%;height:clamp(260px,56vh,480px);border-radius:16px;overflow:hidden;background:#050b18}
+.atlas-globe .maplibregl-ctrl-attrib{font-size:10px}
 .atlas-controls{justify-content:center;margin-top:12px}
 .atlas-controls button{background:#ffffff14;color:#effff8;border:1px solid #ffffff1f}
 .atlas-controls button[aria-pressed=true]{background:#32765e}
