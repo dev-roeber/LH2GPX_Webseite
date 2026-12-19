@@ -29,7 +29,7 @@ Object.assign(paths,{
 })
 const MX=(()=>{
  const OFM='https://tiles.openfreemap.org/',OFM_ATTR='<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> · Daten © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
- const D={appPhotos:true,density:'Punkten',trackMode:'solid',trackWidth:1,arrows:true,glow:true,googleLines:false,heatMode:'2d',heatPalette:'glut',heatRadius:1,heatIntensity:1,buildings:true,exag:1.4,pitch:62,light:'auto',wxConsent:false,fx:'auto',hill:'mid',haze:'mid',bStyle:'natur',bOpacity:.93,flyLen:'mid',flyDist:'mid',wx3d:false}
+ const D={appPhotos:true,density:'Punkten',trackMode:'solid',trackWidth:1,arrows:true,glow:true,googleLines:false,heatMode:'2d',heatPalette:'glut',heatRadius:1,heatIntensity:1,buildings:true,exag:1.4,pitch:62,light:'auto',wxConsent:false,fx:'auto',hill:'mid',haze:'mid',bStyle:'natur',bOpacity:.93,flyLen:'mid',flyDist:'mid',wx3d:false,dop:true}
  const opt=k=>cfg[k]??D[k],rad=Math.PI/180,root=document.documentElement
  const calm=()=>!cfg.motion||matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.webdriver
  const dark=()=>root.dataset.theme==='dark'||(root.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)
@@ -358,13 +358,24 @@ const MX=(()=>{
    if(!map.getLayer('hill3d'))map.addLayer({id:'hill3d',type:'hillshade',source:'dem3dh',paint:{}},before())
    map.setPaintProperty('hill3d','hillshade-exaggeration',Math.min(1,(dk?.75:.5)*({low:.6,mid:1,high:1.5}[opt('hill')]||1)));map.setPaintProperty('hill3d','hillshade-shadow-color',dk?'#000':'#0b2014');map.setPaintProperty('hill3d','hillshade-highlight-color',s.alt<12?'#ffd9a8':'#fff8e8');map.setPaintProperty('hill3d','hillshade-illumination-direction',s.az);map.setPaintProperty('hill3d','hillshade-illumination-anchor','map')}
    try{map.setTerrain({source:'dem3d',exaggeration:+opt('exag')||1.4})}catch(e){console.warn(e)}
+   dop20(opt('dop'))
    if(opt('buildings')){
     ensureOfm()
     const h=['coalesce',['get','render_height'],8],bs=opt('bStyle'),c=bs==='glas'?['#1d2b3a','#2f4f6f','#8fd3ff']:bs==='hoehe'?['#f4d7a1','#e98a4f','#8b3fa8']:bs==='hell'?['#eeeae3','#f6f3ee','#ffffff']:dk?['#26303a','#394856','#6f93b8']:darkBase()?['#bdb3a2','#dcd3c4','#fbf8f2']:['#c4baa9','#ddd4c5','#f4efe6']
     if(!map.getLayer('b3d'))map.addLayer({id:'b3d',type:'fill-extrusion',source:'ofm','source-layer':'building',minzoom:13,filter:['!=',['get','hide_3d'],true],paint:{'fill-extrusion-height':['interpolate',['linear'],['zoom'],13,0,14.6,h],'fill-extrusion-base':['interpolate',['linear'],['zoom'],13,0,14.6,['coalesce',['get','render_min_height'],0]],'fill-extrusion-opacity':.93,'fill-extrusion-vertical-gradient':true}},before())
     map.setPaintProperty('b3d','fill-extrusion-color',['interpolate',['linear'],h,0,c[0],25,c[1],120,c[2]]);map.setPaintProperty('b3d','fill-extrusion-opacity',+opt('bOpacity')||.93)
    }else if(map.getLayer('b3d'))map.removeLayer('b3d')
-  }else{try{map.setTerrain(null)}catch{};for(const id of ['hill3d','b3d'])if(map.getLayer(id))map.removeLayer(id)}
+  }else{try{map.setTerrain(null)}catch{};for(const id of ['hill3d','b3d'])if(map.getLayer(id))map.removeLayer(id);dop20(false)}
+ }
+ /* Echte Luftbilder Niedersachsen: LGLN DOP20 (20 cm) per WMS, nur im Landesgebiet, unter Beschriftung und Gebäuden.
+    Lizenz CC BY 4.0, Quellenvermerk „LGLN (Jahr)“. */
+ const DOP='https://opendata.lgln.niedersachsen.de/doorman/noauth/dop_wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=ni_dop20&STYLES=&CRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=256&HEIGHT=256&FORMAT=image/jpeg'
+ function dop20(on){
+  if(!on||!map.getSource('dem3d')){if(map.getLayer('dop3d'))map.removeLayer('dop3d');if(map.getSource('dop20'))map.removeSource('dop20');return}
+  if(!map.getSource('dop20'))map.addSource('dop20',{type:'raster',tiles:[DOP],tileSize:256,minzoom:12,maxzoom:19,bounds:[6.6,51.28,11.6,53.9],attribution:'Luftbild © <a href="https://ni-lgln-opengeodata.hub.arcgis.com/" target="_blank" rel="noopener">LGLN ('+new Date().getFullYear()+')</a> · CC BY 4.0'})
+  const sym=map.getStyle().layers.find(l=>l.type==='symbol'&&l.id!=='trk-arrows'&&!/^(pts|replay|loc|live)/.test(l.id))?.id
+  const at=sym||(map.getLayer('hill3d')?'hill3d':before())
+  if(!map.getLayer('dop3d'))map.addLayer({id:'dop3d',type:'raster',source:'dop20',minzoom:12,paint:{'raster-opacity':['interpolate',['linear'],['zoom'],12,0,13.2,1],'raster-fade-duration':200}},at)
  }
  /* ---------- Echtes Wetter im 3D-Modus ---------- */
  let wx3=null,wx3Key='',wx3Job=0,wx3Raf=0,wx3Cv=null,wx3Drops=[]
@@ -550,7 +561,7 @@ const MX=(()=>{
   '<section class="mx-pane" data-pane="karte"><div class="style-grid" role="radiogroup" aria-label="Hintergrundkarte">'+BASES.map(card).join('')+'</div><div class="settings-list">'+sw('lines','Höhenlinien','Ab Zoom 7 · nur mit Online-Karte',cfg.lines,!cfg.online)+'</div>'+
    '<h3 class="sub">Offline-Gebiete</h3><div class="stack">'+cfg.areas.map((a,i)=>'<div class="row"><button class="grow" data-area="'+i+'">'+esc(a.name)+'</button><button data-rm="'+i+'" class="icon" aria-label="Gebiet entfernen">'+icon('close')+'</button></div>').join('')+'<button id="area">'+icon('plus')+'Sichtbaren Ausschnitt sichern</button></div></section>'+
   '<section class="mx-pane" data-pane="3d"><div class="mx-hero mx-hero-3d" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>'+
-   '<h3 class="sub">Gelände</h3><div class="settings-list">'+sw('realTerrain','Echtes Gelände','Höhenkacheln (Amazon S3) für Karte, Reliefs und Streckenlabor',cfg.realTerrain!==false)+rng('exag','Geländeüberhöhung',1,3,.1,FMT.exag)+seg('hill','Schummerung',[['off','Aus'],['low','Leicht'],['mid','Normal'],['high','Kräftig']])+'</div>'+
+   '<h3 class="sub">Gelände</h3><div class="settings-list">'+sw('realTerrain','Echtes Gelände','Höhenkacheln (Amazon S3) für Karte, Reliefs und Streckenlabor',cfg.realTerrain!==false)+rng('exag','Geländeüberhöhung',1,3,.1,FMT.exag)+sw('dop','Echte Luftbilder Niedersachsen','LGLN DOP20 (20 cm) ab Zoom 13 im 3D-Modus · CC BY 4.0',opt('dop'),!cfg.online)+seg('hill','Schummerung',[['off','Aus'],['low','Leicht'],['mid','Normal'],['high','Kräftig']])+'</div>'+
    '<h3 class="sub">Gebäude</h3><div class="settings-list">'+sw('buildings','3D-Gebäude','Gebäude mit echter Höhe ab Zoom 13 · OpenFreeMap',opt('buildings'),!cfg.online)+seg('bStyle','Stil',[['natur','Natur'],['hell','Hell'],['glas','Glas'],['hoehe','Nach Höhe']])+rng('bOpacity','Deckkraft',.4,1,.05,FMT.bOpacity)+'</div>'+
    '<h3 class="sub">Himmel und Licht</h3><div class="settings-list">'+seg('light','Licht',[['auto','Sonnenstand'],['day','Mittag'],['golden','Abend'],['night','Nacht']])+seg('haze','Dunst am Horizont',[['off','Aus'],['low','Leicht'],['mid','Normal'],['high','Stark']])+'</div>'+
    '<h3 class="sub">Wetter</h3><div class="settings-list">'+sw('wx3d','Echtes Wetter in 3D','Regen, Schnee, Wolken und Nebel zur Zeit des Wegs, folgt der Wiedergabe · Open-Meteo',opt('wx3d'))+'</div>'+
@@ -563,14 +574,14 @@ const MX=(()=>{
    '<div class="setting"><span><b>Farbpalette</b></span><div class="mx-pals" role="radiogroup" aria-label="Farbpalette">'+Object.entries(PAL).map(([k,[n,c]])=>'<button role="radio" data-pal="'+k+'" aria-checked="'+(opt('heatPalette')===k)+'"><i style="background:'+grad(c.slice(1))+'"></i>'+n+'</button>').join('')+'</div></div>'+
    rng('heatRadius','Radius',.5,2,.1,FMT.heatRadius)+rng('heatIntensity','Intensität',.4,2.5,.1,FMT.heatIntensity)+seg('density','Gewichten nach',[['Punkten','Punkten'],['Dauer','Dauer'],['Wegen','Wegen']])+'</div><button class="ui-btn ui-btn--primary mx-wide" id="mxHeat">'+icon('heat')+(heat?'Heatmap ausblenden':'Heatmap anzeigen')+'</button></section>'+
   '<section class="mx-pane" data-pane="wetter"><div class="mx-hero mx-hero-wx" aria-hidden="true">'+wxIcon('clear')+wxIcon('rain')+wxIcon('snow')+'</div><div class="settings-list">'+sw('wxConsent','Wetter auf der Karte','Wetterkarte am Streckenpunkt, folgt der Zeitachse',opt('wxConsent'))+sw('weather3d','Wetter in 3D-Ansichten','Regen, Schnee und Wolken in Reliefs und Touren',cfg.weather3d!==false)+'</div><p class="muted mx-note">Open-Meteo erhält den Ort auf etwa 1 km gerundet, das Datum und deine IP-Adresse.</p></section>'+
-  '<small class="privacy">'+icon('lock')+'<span>Bei Online-Karten sieht der Anbieter (OpenFreeMap, OSM, EOX oder OpenTopoMap) den Kartenausschnitt und deine IP-Adresse. Für Höhenlinien und 3D-Gelände lädt die Karte Daten von Amazon S3. „Nur lokale Spuren“ kommt ohne diese Dienste aus.</span></small>')
+  '<small class="privacy">'+icon('lock')+'<span>Bei Online-Karten sieht der Anbieter (OpenFreeMap, OSM, EOX oder OpenTopoMap) den Kartenausschnitt und deine IP-Adresse. Für Höhenlinien und 3D-Gelände lädt die Karte Daten von Amazon S3, für Luftbilder in Niedersachsen vom LGLN. „Nur lokale Spuren“ kommt ohne diese Dienste aus.</span></small>')
   const showTab=k=>{tab=k;for(const b of all('[data-tab]'))b.setAttribute('aria-selected',b.dataset.tab===k);for(const p of all('[data-pane]'))p.hidden=p.dataset.pane!==k
    const b=$('[data-tab="'+k+'"]'),ink=$('.mx-tab-ink');if(b&&ink){ink.style.width=b.offsetWidth+'px';ink.style.transform='translateX('+b.offsetLeft+'px)'}}
   for(const b of all('[data-tab]'))b.onclick=()=>{const k=b.dataset.tab;if(k===tab)return;document.startViewTransition&&!calm()?document.startViewTransition(()=>showTab(k)):showTab(k)}
   requestAnimationFrame(()=>showTab(tab));showTab(tab)
   const after=k=>{
    if(k==='lines')mapBase()
-   else if(['buildings','exag','light','hill','haze','bStyle','bOpacity'].includes(k))apply3D()
+   else if(['buildings','exag','light','hill','haze','bStyle','bOpacity','dop'].includes(k))apply3D()
    else if(k==='wx3d'){if(!cfg.wx3d)wx3Off();else if(opt('wxConsent'))wx3Update(true);else{$('#modal').close();setTimeout(()=>wx3Update(true),80)}}
    else if(k==='fx'){Tier.set(cfg.fx);try{map.setPixelRatio(Tier.pixelRatio())}catch{};apply3D();const n=$('#fxNote');if(n)n.textContent=fxNote()}
    else if(k==='trackMode')segments()
