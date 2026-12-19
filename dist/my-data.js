@@ -361,22 +361,30 @@ const MyData=(()=>{
   box.insertAdjacentHTML('beforeend','<p><b>So funktioniert es:</b> Du wählst eine Datei aus (Google-Zeitachse, GPX, KML/KMZ, TCX, FIT, GeoJSON oder ZIP, z. B. Strava- oder Apple-Health-Export). Sie wird an den LH2GPX-Server geschickt und geprüft. Nach der Prüfung wird sie direkt in deinem Webkonto gespeichert.</p>'+
    '<p class="md-warn"><b>Gut zu wissen:</b> Standortdaten verraten viel über dich, zum Beispiel wo du wohnst und arbeitest. Gesendet wird nur die Datei, die du hier auswählst. Nicht bestätigte Uploads löscht der Server nach 7 Tagen. Deine Daten auf diesem Gerät bleiben unverändert.</p>'+
    '<input type="file" id="mdCloudFile" accept=".gpx,.json,.zip,.kml,.kmz,.tcx,.fit,.geojson,.gz" aria-label="Datei auswählen"><label><input type="checkbox" id="mdCloudOk"> Ich möchte diese Datei hochladen und in meinem Webkonto speichern.</label>'+
-   '<progress id="mdCloudBar" max="1" value="0" hidden></progress><button class="ui-btn ui-btn--secondary" id="mdCloudGo" disabled>Hochladen und speichern</button><button class="ui-btn ui-btn--secondary" id="mdCloudStop" hidden>Abbrechen</button>')
-  const file=$('#mdCloudFile'),ok=$('#mdCloudOk'),go=$('#mdCloudGo'),stop=$('#mdCloudStop'),bar=$('#mdCloudBar')
-  let job=null,stopped=false
+   '<div id="mdCloudProg"></div><progress id="mdCloudBar" max="1" value="0" hidden></progress><button class="ui-btn ui-btn--secondary" id="mdCloudGo" disabled>Hochladen und speichern</button><button class="ui-btn ui-btn--secondary" id="mdCloudStop" hidden>Abbrechen</button>')
+  const file=$('#mdCloudFile'),ok=$('#mdCloudOk'),go=$('#mdCloudGo'),stop=$('#mdCloudStop'),bar=$('#mdCloudBar'),progHost=$('#mdCloudProg')
+  let job=null,stopped=false,prog=null
   const ready=()=>go.disabled=!(file.files.length&&ok.checked)
   file.onchange=ok.onchange=ready
   const fail=res=>{throw Error(({401:'Bitte erneut anmelden.',409:'Der Stand hat sich geändert. Bitte erneut versuchen.',413:'Die Datei ist zu groß oder dein Speicher ist voll.',429:'Zu viele Versuche. Bitte später erneut versuchen.'})[res.status]||'Der Server konnte die Datei nicht annehmen.')}
   const call=async(...a)=>{const res=await api(...a);if(!res.ok)fail(res);return res}
-  stop.onclick=async()=>{stopped=true;go.disabled=stop.disabled=true;try{await call('uploads/'+job,'DELETE',null,{'Tus-Resumable':'1.0.0'});state.textContent='Import verworfen.'}catch{state.textContent='Bitte prüfe deine Importe im Webkonto.'}stop.hidden=bar.hidden=true;refreshSpace()}
+  const makeProg=name=>{
+   progHost.replaceChildren()
+   if(typeof LH2GPXKit==='undefined'||!LH2GPXKit.progress)return null
+   const p=LH2GPXKit.progress({title:'Webkonto-Import · '+name,steps:['1. Hochladen','2. Server prüft','3. Speichern'],phase:0,ratio:0,detail:'Verbindung wird vorbereitet …'})
+   progHost.append(p.el);return p
+  }
+  stop.onclick=async()=>{stopped=true;go.disabled=stop.disabled=true;try{await call('uploads/'+job,'DELETE',null,{'Tus-Resumable':'1.0.0'});state.textContent='Import verworfen.';prog?.fail('Import wurde abgebrochen und verworfen.')}catch{state.textContent='Bitte prüfe deine Importe im Webkonto.';prog?.fail('Abbruch angefordert – bitte Importliste prüfen.')}stop.hidden=bar.hidden=true;refreshSpace()}
   async function upload(){
    const data=file.files[0]
-   go.disabled=file.disabled=ok.disabled=true;bar.hidden=false
+   go.disabled=file.disabled=ok.disabled=true;bar.hidden=true
+   prog=makeProg(data.name)
+   const steps=['1. Hochladen','2. Server prüft','3. Speichern']
    try{
     // Resume an interrupted upload of the same file (name, size, date) where the server stopped.
     const key=[data.name,data.size,data.lastModified].join('|'),saved=JSON.parse(localStorage.getItem('lh2gpx-upload')||'null')
     let offset=0
-    if(saved?.key===key){try{const res=await api('uploads/'+saved.job,'HEAD',null,{'Tus-Resumable':'1.0.0'});if(res.ok){job=saved.job;offset=Number(res.headers.get('Upload-Offset'))||0;state.textContent='Upload wird fortgesetzt …'}}catch{}}
+    if(saved?.key===key){try{const res=await api('uploads/'+saved.job,'HEAD',null,{'Tus-Resumable':'1.0.0'});if(res.ok){job=saved.job;offset=Number(res.headers.get('Upload-Offset'))||0;state.textContent='Upload wird fortgesetzt …';prog?.update({phase:0,ratio:offset/Math.max(1,data.size),detail:'Unterbrochener Upload wird ab '+capacity(offset)+' fortgesetzt …',meta:[['Datei',data.name],['Übertragen',capacity(offset)+' / '+capacity(data.size)]]})}}catch{}}
     if(!job){job=(await (await call('uploads','POST',null,{'Tus-Resumable':'1.0.0','Upload-Length':String(data.size),'Upload-Metadata':meta(data.name)})).json()).id;localStorage.setItem('lh2gpx-upload',JSON.stringify({key,job}))}
     stop.hidden=false
     bar.max=data.size||1
@@ -387,7 +395,10 @@ const MyData=(()=>{
      if(stopped)return
      const end=Number(res.headers.get('Upload-Offset'))
      if(!(end>offset))throw Error('Upload unterbrochen. Bitte erneut versuchen.')
-     bar.value=offset=end;state.textContent='1/3 Hochladen: '+pct(offset/data.size)+' · '+capacity(offset)+' von '+capacity(data.size)+up(offset/data.size,offset)
+     bar.value=offset=end
+     const frac=offset/Math.max(1,data.size),paceText=up(frac,offset)
+     state.textContent='1/3 Hochladen: '+pct(frac)+' · '+capacity(offset)+' von '+capacity(data.size)+paceText
+     prog?.update({phase:0,ratio:frac*0.35,detail:'Übertrage 4-MiB-Blöcke an den Server'+paceText,meta:[['Phase','1/3 Hochladen'],['Daten',capacity(offset)+' / '+capacity(data.size)],['Abschnitt',pct(frac)]]})
     }
     bar.max=1;bar.value=0
     const check=pace(n=>num(Math.round(n))+' Punkte/s')
@@ -400,20 +411,32 @@ const MyData=(()=>{
       if(info.state==='done')break
       // Direct upload: save right after the server check, no extra confirmation.
       state.textContent='Geprüft: '+found(info)+'. Wird gespeichert …'
+      prog?.update({phase:2,ratio:0.7,detail:'Prüfung abgeschlossen ('+found(info)+'). Übernehme ins Webkonto …',meta:[['Phase','3/3 Speichern'],['Punkte',num(info.points||0)],['Ereignisse',num(info.events||0)]]})
       const save=async()=>{stop.hidden=go.disabled=true;localStorage.removeItem('lh2gpx-upload');try{
        // Show the server's save progress while the commit request runs.
        let done=false;const pending=call('imports/'+job+'/commit','POST').finally(()=>done=true),sp=pace(n=>num(Math.round(n))+' Punkte/s');bar.value=0
-       ;(async()=>{while(!done&&box.isConnected){await new Promise(r=>setTimeout(r,1000));if(done)break;try{const i=await (await api('imports/'+job+'/status')).json();if(i.phase==='save'&&!done){bar.value=i.progress;state.textContent='3/3 Speichern: '+pct(i.progress)+sp(i.progress,i.progress*(info.points||0))}}catch{}}})()
-       const res=await (await pending).json();bar.value=1;job=null;stop.hidden=true;state.textContent='✓ Gespeichert: '+found({...info,points:res.points??info.points,events:res.events??info.events})+(res.duplicates?'. '+num(res.duplicates)+' bereits vorhandene Einträge übersprungen':'')+'. Die Daten liegen jetzt in deinem Webkonto.';refreshSpace();Cloud.clear();reload()}catch(e){state.textContent=e.message;go.textContent='Erneut speichern';go.disabled=false;go.onclick=save}}
+       ;(async()=>{while(!done&&box.isConnected){await new Promise(r=>setTimeout(r,1000));if(done)break;try{const i=await (await api('imports/'+job+'/status')).json();if(i.phase==='save'&&!done){bar.value=i.progress;const spText=sp(i.progress,i.progress*(info.points||0));state.textContent='3/3 Speichern: '+pct(i.progress)+spText;prog?.update({phase:2,ratio:0.7+(i.progress||0)*0.3,detail:'Dedupliziere & schreibe in die Webkonto-Datenbank'+spText,meta:[['Phase','3/3 Speichern'],['Abschnitt',pct(i.progress)],['Punkte',num(Math.round((i.progress||0)*(info.points||0)))+' / '+num(info.points||0)]]})}}catch{}}})()
+       const res=await (await pending).json();bar.value=1;job=null;stop.hidden=true
+       const summary=found({...info,points:res.points??info.points,events:res.events??info.events})+(res.duplicates?'. '+num(res.duplicates)+' bereits vorhandene Einträge übersprungen':'')
+       state.textContent='✓ Gespeichert: '+summary+'. Die Daten liegen jetzt in deinem Webkonto.'
+       prog?.done('Alle Daten wurden erfolgreich ins Webkonto übernommen.',[['Punkte',num(res.points??info.points??0)],['Ereignisse',num(res.events??info.events??0)],...(res.duplicates?[['Duplikate',num(res.duplicates)]]:[])])
+       refreshSpace();Cloud.clear();reload()}catch(e){state.textContent=e.message;prog?.fail(e.message);go.textContent='Erneut speichern';go.disabled=false;go.onclick=save}}
       await save()
       return
      }
-     if(info.phase){bar.value=info.progress||0;state.textContent='2/3 Prüfen: '+pct(info.progress)+' · '+(PHASE[info.phase]||'Wird geprüft')+(info.points?' · '+num(info.points)+' Punkte':'')+check(info.progress||0,info.points||0)}
-     else state.textContent=info.state==='running'?'2/3 Prüfen: wird gestartet …':'2/3 Prüfen: wartet auf einen freien Platz …'
+     if(info.phase){
+      const p=info.progress||0,chText=check(p,info.points||0),subPhase=PHASE[info.phase]||'Wird geprüft'
+      bar.value=p;state.textContent='2/3 Prüfen: '+pct(p)+' · '+subPhase+(info.points?' · '+num(info.points)+' Punkte':'')+chText
+      prog?.update({phase:1,ratio:0.35+p*0.35,detail:subPhase+chText,meta:[['Phase','2/3 Prüfen'],['Abschnitt',pct(p)],...(info.points?[['Punkte',num(info.points)]]:[]),...(info.events?[['Ereignisse',num(info.events)]]:[])]})
+     }else{
+      const waitTxt=info.state==='running'?'Prüf-Worker wird gestartet …':'Wartet auf einen freien Verarbeitungsplatz …'
+      state.textContent='2/3 Prüfen: '+waitTxt
+      prog?.update({phase:1,ratio:null,detail:waitTxt,meta:[['Phase','2/3 Prüfen'],['Status',info.state==='running'?'Startet':'Warteschlange']]})
+     }
      await new Promise(resolve=>setTimeout(resolve,1000))
     }
-    job=null;stop.hidden=true;state.textContent='✓ Gespeichert.';refreshSpace()
-   }catch(e){if(!stopped)state.textContent=e.message}
+    job=null;stop.hidden=true;state.textContent='✓ Gespeichert.';prog?.done('Im Webkonto gespeichert.',[['Status',steps[2]]]);refreshSpace()
+   }catch(e){if(!stopped){state.textContent=e.message;prog?.fail(e.message)}}
   }
   go.onclick=upload
  }

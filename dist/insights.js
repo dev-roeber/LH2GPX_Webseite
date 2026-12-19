@@ -85,14 +85,29 @@ function stats(){
  if(video.disabled)video.title='Dieser Browser unterstützt keine Canvas-Videoaufnahme.'
  video.onclick=async()=>{
   video.disabled=true;const original=video.textContent,recording=document.createElement('canvas');recording.width=canvas.width;recording.height=canvas.height
+  const act=typeof LH2GPXKit!=='undefined'&&LH2GPXKit.activity?LH2GPXKit.activity.start('wrapped-video',{
+   title:'Wrapped-Video wird erstellt',
+   steps:['1. Folien rendern','2. Video abschließen'],
+   phase:0,ratio:0,detail:'Starte Aufnahme für '+cards.length+' Folien …',
+   meta:[['Folie','1 / '+cards.length],['Auflösung','1080×1920']]
+  }):null
   let stream,rec
   try{
    storyFrame(0,recording);stream=recording.captureStream(12);rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:1800000})
    const chunks=[],finished=new Promise((ok,no)=>{rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};rec.onstop=()=>ok(new Blob(chunks,{type:mime}));rec.onerror=e=>no(e.error||Error('Videoaufnahme fehlgeschlagen.'))})
    rec.start(500)
-   for(let i=0;i<cards.length;i++){if(!video.isConnected||!$('#curtain').hidden)throw Error('Videoaufnahme beendet.');video.textContent=(i+1)+' / '+cards.length;storyFrame(i,recording);await sleep(1800)}
-   if(!video.isConnected||!$('#curtain').hidden)throw Error('Videoaufnahme beendet.');rec.stop();const b=await finished;if(!b.size)throw Error('Leeres Video.');download(b,'LH2GPX-Wrapped-'+year+(mime.includes('mp4')?'.mp4':'.webm'))
-  }catch(e){fail(e)}finally{if(rec?.state==='recording')rec.stop();stream?.getTracks().forEach(t=>t.stop());video.textContent=original;video.disabled=false}
+   for(let i=0;i<cards.length;i++){
+    if(!video.isConnected||!$('#curtain').hidden)throw Error('Videoaufnahme beendet.')
+    video.textContent=(i+1)+' / '+cards.length
+    act?.update({phase:0,ratio:(i+0.5)/(cards.length+1),detail:'Zeichne Folie '+(i+1)+' von '+cards.length+': '+cards[i][0],meta:[['Folie',(i+1)+' / '+cards.length],['Titel',cards[i][0]]]})
+    storyFrame(i,recording);await sleep(1800)
+   }
+   if(!video.isConnected||!$('#curtain').hidden)throw Error('Videoaufnahme beendet.')
+   act?.update({phase:1,ratio:0.92,detail:'Schließe Videodatei ab …'})
+   rec.stop();const b=await finished;if(!b.size)throw Error('Leeres Video.')
+   act?.done('Video erstellt und Download gestartet.',[['Größe',num(b.size/1048576,2)+' MiB'],['Folien',cards.length]])
+   download(b,'LH2GPX-Wrapped-'+year+(mime.includes('mp4')?'.mp4':'.webm'))
+  }catch(e){act?.fail(e.message);fail(e)}finally{if(rec?.state==='recording')rec.stop();stream?.getTracks().forEach(t=>t.stop());video.textContent=original;video.disabled=false}
  }
  if(typeof Year3D==='object')$('#year3d').onclick=()=>Year3D.open(whole?'':year);else $('#year3d').hidden=true
  $('#year').onchange=e=>{year=e.target.value;stats()}
@@ -253,21 +268,52 @@ async function cloudGallery(d,root,epoch){
  const move=$('#movePhotos')
  if(move)move.onclick=async()=>{
   move.disabled=true;let n=0
-  try{for(const k of local){const a=await get(k,'gallery');if(a?.data){await sendPhoto(new Blob([a.data],{type:a.type||'image/jpeg'}),d.day,a.name,a.match);n++}await tx('gallery',true,o=>o('gallery').delete(k))}}
-  catch(e){say(e.message)}
+  const act=typeof LH2GPXKit!=='undefined'&&LH2GPXKit.activity?LH2GPXKit.activity.start('photo-migrate',{
+   title:'Fotos ins Webkonto übertragen',
+   steps:['1. Bild skalieren','2. Hochladen','3. Lokal aufräumen'],
+   phase:0,ratio:0,detail:'Bereite '+local.length+' lokale Fotos vor …',
+   meta:[['Fotos','0 / '+local.length]]
+  }):null
+  try{
+   for(const [idx,k] of local.entries()){
+    const a=await get(k,'gallery')
+    if(a?.data){
+     act?.update({phase:1,ratio:(idx+0.5)/Math.max(1,local.length),detail:'Übertrage '+(a.name||'Foto')+' ('+(idx+1)+' / '+local.length+') …',meta:[['Foto',(idx+1)+' / '+local.length],['Datei',a.name||'Foto']]})
+     await sendPhoto(new Blob([a.data],{type:a.type||'image/jpeg'}),d.day,a.name,a.match);n++
+    }
+    act?.update({phase:2,ratio:(idx+1)/Math.max(1,local.length),detail:'Entferne lokale Kopie ('+(idx+1)+' / '+local.length+') …'})
+    await tx('gallery',true,o=>o('gallery').delete(k))
+   }
+   act?.done(n+' Fotos erfolgreich ins Webkonto übertragen.',[['Übertragen',n]])
+   document.dispatchEvent(new CustomEvent('lh2gpx:photos-changed'))
+  }catch(e){act?.fail(e.message);say(e.message)}
   say(n+' Fotos ins Webkonto übertragen.');if(epoch===dayEpoch)displayDay(d)
  }
  $('#pictures').onchange=async e=>{
   const files=[...e.target.files],assign=$('#assign').checked
+  if(!files.length)return
   let saved=0,linked=0
   e.target.disabled=true
-  try{for(const f of files){
-   if(!['image/jpeg','image/webp','image/png'].includes(f.type)||f.size>40e6)continue
-   const match=assign?await matchPhoto(f,d):null
-   if(epoch!==dayEpoch)return
-   if(match)linked++
-   await sendPhoto(f,match?.day||d.day,f.name,match);saved++
-  }}catch(err){say(err.message)}
+  const act=typeof LH2GPXKit!=='undefined'&&LH2GPXKit.activity?LH2GPXKit.activity.start('photo-upload',{
+   title:'Fotos werden verarbeitet & hochgeladen',
+   steps:['1. EXIF & GPS','2. Verkleinern (1600 px)','3. Hochladen'],
+   phase:0,ratio:0,detail:'Prüfe '+files.length+' ausgewählte Fotos …',
+   meta:[['Fotos','0 / '+files.length],['GPS-Treffer',0]]
+  }):null
+  try{
+   for(const [idx,f] of files.entries()){
+    if(!['image/jpeg','image/webp','image/png'].includes(f.type)||f.size>40e6)continue
+    act?.update({phase:0,ratio:(idx+0.2)/files.length,detail:'Lese EXIF-Zeit & GPS aus '+f.name+' …',meta:[['Foto',(idx+1)+' / '+files.length],['Datei',f.name],['GPS-Treffer',linked]]})
+    const match=assign?await matchPhoto(f,d):null
+    if(epoch!==dayEpoch){act?.remove();return}
+    if(match)linked++
+    act?.update({phase:1,ratio:(idx+0.55)/files.length,detail:'Skaliere '+f.name+' auf max. 1600 px & lade hoch …',meta:[['Foto',(idx+1)+' / '+files.length],['Datei',f.name],['GPS-Treffer',linked]]})
+    await sendPhoto(f,match?.day||d.day,f.name,match);saved++
+    act?.update({phase:2,ratio:(idx+1)/files.length,detail:f.name+' im Webkonto gespeichert.',meta:[['Gespeichert',saved+' / '+files.length],['GPS-Treffer',linked]]})
+   }
+   act?.done(saved+' Fotos im Webkonto gespeichert.',[['Gespeichert',saved],['GPS-Treffer',linked],...(files.length-saved?[['Übersprungen',files.length-saved]]:[])])
+   document.dispatchEvent(new CustomEvent('lh2gpx:photos-changed'))
+  }catch(err){act?.fail(err.message);say(err.message)}
   say(saved+' Fotos im Webkonto gespeichert · '+linked+' GPS-Treffer · '+(files.length-saved)+' übersprungen.')
   if(epoch===dayEpoch)displayDay(d)
  }

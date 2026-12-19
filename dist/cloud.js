@@ -35,12 +35,39 @@ const Cloud=(()=>{
   const years=await get('records?tz='+encodeURIComponent(zone),30000)
   state='account'
   if(typeof document!=='undefined')document.dispatchEvent(new CustomEvent('lh2gpx:cloud',{detail:{state}}))
+  const kit=typeof LH2GPXKit!=='undefined'?LH2GPXKit.activity:null
+  const act=years.length&&kit?kit.start('cloud-sync',{
+   title:'Webkonto wird geladen',
+   steps:['Kontostand','Jahre laden','Aufbereiten'],
+   phase:0,ratio:0.08,
+   detail:years.length+' '+(years.length===1?'Jahr':'Jahre')+' im Webkonto gefunden …',
+   meta:[['Jahre',years.length],['Zeitzone',zone]]
+  }):null
   const out=[]
-  for(const [i,[year]] of years.entries()){
-   const data=await get('records/'+year+'?tz='+encodeURIComponent(zone))
-   for(const row of data.tracks)out.push(track(row))
-   for(const row of data.events)out.push(event(row))
-   if(i===0&&years.length>1)first(out.slice())
+  let trackCount=0,eventCount=0
+  try{
+   for(const [i,[year]] of years.entries()){
+    act?.update({
+     phase:1,
+     ratio:(i+0.15)/Math.max(1,years.length),
+     detail:'Lade Jahr '+year+' ('+(i+1)+' von '+years.length+') …',
+     meta:[['Jahr',year],['Fortschritt',(i+1)+' / '+years.length],['Strecken',trackCount],['Ereignisse',eventCount]]
+    })
+    const data=await get('records/'+year+'?tz='+encodeURIComponent(zone))
+    for(const row of data.tracks){out.push(track(row));trackCount++}
+    for(const row of data.events){out.push(event(row));eventCount++}
+    act?.update({
+     phase:i+1<years.length?1:2,
+     ratio:Math.min(0.96,(i+1)/Math.max(1,years.length)),
+     detail:i+1<years.length?'Jahr '+year+' geladen · lade weitere Jahre im Hintergrund …':'Bereite Karte und Statistiken auf …',
+     meta:[['Geladen',(i+1)+' / '+years.length+' Jahre'],['Strecken',trackCount],['Ereignisse',eventCount]]
+    })
+    if(i===0&&years.length>1)first(out.slice())
+   }
+   act?.done('Alle Daten aus dem Webkonto sind bereit.',[['Jahre',years.length],['Strecken',trackCount],['Ereignisse',eventCount]])
+  }catch(e){
+   act?.fail(e.message||'Laden aus dem Webkonto unterbrochen.')
+   throw e
   }
   return out
  }

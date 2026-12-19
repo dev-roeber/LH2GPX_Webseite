@@ -178,7 +178,7 @@ test('Design-Tokens zentral und Komponenten nur mit Tokens',()=>{
  assert.doesNotMatch(fs.readFileSync('dist/web.css','utf8'),/^:root\{/m)
  assert.equal((c.replace(/#000|#fff/g,'').match(/#[0-9a-f]{3,8}\b/gi)||[]).length,0)
  for(const f of fs.readdirSync('dist').filter(f=>f.endsWith('.html')))if(fs.readFileSync('dist/'+f,'utf8').includes('href="web.css"'))assert.match(fs.readFileSync('dist/'+f,'utf8'),/tokens\.css.*components\.css.*web\.css/,f)
- const K=require('./dist/kit.js');assert.deepEqual(Object.keys(K).sort(),['btn','empty','error','sheet','skeleton','toast'])
+ const K=require('./dist/kit.js');assert.deepEqual(Object.keys(K).sort(),['activity','btn','empty','error','progress','sheet','skeleton','toast'])
 })
 
 test('Export als KML und GeoJSON',()=>{const t=C.record('track',[[53.1,8.2,Date.UTC(2021,0,1),5],[53.11,8.21,Date.UTC(2021,0,1,0,1),6]],'A & B','GPX'),v=C.record('visit',[[53,8,Date.UTC(2021,0,1),null]],'Café','GPX'),xml=C.exportXML([t,v]).xml

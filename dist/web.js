@@ -203,9 +203,19 @@ function exportDialog(items){
  show('Export prüfen','<div class="grid"><label>Format<select id="format"><option value="gpx">GPX</option><option value="kml">KML (Google Earth)</option><option value="geojson">GeoJSON</option></select></label></div><div class="grid"><label>Von<input type="date" id="from" value="'+(dates[0]||'')+'"></label><label>Bis<input type="date" id="to" value="'+(dates.at(-1)||'')+'"></label></div><label class="row"><input id="undated" type="checkbox" checked>Undatierte einbeziehen</label><label class="row"><input id="includeEstimates" type="checkbox">Geschätzte Höhen übernehmen</label><p>Endpunktschutz · '+cfg.radius+' m · '+cfg.zones.length+' Privatzonen</p><div id="preview"></div><div class="row wrap"><button class="ui-btn ui-btn--primary" id="saveFile">Datei sichern</button><button class="ui-btn ui-btn--secondary" id="share">Teilen</button><button class="ui-btn ui-btn--secondary" id="protection">Schutz ändern</button></div>')
  let file,generation=0
  async function preview(){
-  const id=++generation,button=$('#saveFile');button.disabled=true;$('#share').hidden=true;$('#preview').textContent='Originalpunkte werden geladen …'
+  const id=++generation,button=$('#saveFile');button.disabled=true;$('#share').hidden=true
   const a=$('#from').value,b=$('#to').value
   let list=items.filter(r=>r.day==='Undatiert'?$('#undated').checked:(!a||r.day>=a)&&(!b||r.day<=b))
+  const fmt=$('#format').value,fmtName=fmt.toUpperCase()
+  const pBox=$('#preview');pBox.replaceChildren()
+  const prog=typeof LH2GPXKit!=='undefined'&&LH2GPXKit.progress?LH2GPXKit.progress({
+   title:'Export wird vorbereitet ('+fmtName+')',
+   steps:['1. Originalpunkte','2. Datenschutz','3. '+fmtName+' erzeugen'],
+   phase:0,ratio:0.05,
+   detail:'Lade '+list.length+' Abschnitte in voller Auflösung …',
+   meta:[['Abschnitte','0 / '+list.length],['Format',fmtName]]
+  }):null
+  if(prog)pBox.append(prog.el);else pBox.textContent='Originalpunkte werden geladen …'
   const out=C.exportXML([],cfg.zones,cfg.radius),parts=[out.xml.slice(0,-6)]
   list.sort((a,b)=>(b.kind==='visit')-(a.kind==='visit')||a.source.localeCompare(b.source)||a.name.localeCompare(b.name)||(a.start??0)-(b.start??0))
   let carry=null
@@ -222,14 +232,22 @@ function exportDialog(items){
    const merged=C.stitch(carry?[carry,...rows]:rows)
    carry=merged.at(-1)?.kind==='track'?merged.pop():null
    for(const r of merged)emit(r)
+   const doneCnt=Math.min(list.length,i+8)
+   prog?.update({
+    phase:doneCnt<list.length?0:1,
+    ratio:0.08+(doneCnt/Math.max(1,list.length))*0.72,
+    detail:doneCnt<list.length?'Lade Originalpunkte und prüfe Privatzonen ('+doneCnt+' / '+list.length+') …':'Wende Endpunktschutz & Privatzonen an …',
+    meta:[['Abschnitte',doneCnt+' / '+list.length],['Punkte',num(out.count)],['Ausgelassen',num(out.dropped)]]
+   })
   }
   if(carry)emit(carry)
   parts.push('</gpx>')
-  $('#preview').innerHTML='<div class="card"><strong>'+num(out.count)+' Punkte</strong> · '+num(out.dropped)+' ausgelassen<p>'+(out.protect?'Orte, Namen, Zeiten und Höhen entfernt. Übrige Koordinaten bleiben sichtbar.':'Ohne Schutz. Genaue Koordinaten, Namen, Zeiten und Höhen können enthalten sein.')+'</p><small>Einzelne Punkte und Verbindungen ohne aufgezeichneten Weg lassen wir aus.</small></div><br>'
-  const fmt=$('#format').value
+  prog?.update({phase:2,ratio:0.88,detail:'Erzeuge '+fmtName+'-Datei aus '+num(out.count)+' Punkten …',meta:[['Punkte',num(out.count)],['Format',fmtName]]})
   file=fmt==='gpx'?new File(parts,'LH2GPX.gpx',{type:'application/gpx+xml'})
    :new File([C.convertGPX(await new Blob(parts).text(),fmt)],'LH2GPX.'+fmt,{type:fmt==='kml'?'application/vnd.google-earth.kml+xml':'application/geo+json'})
   if(id!==generation)return
+  const kb=file.size>=1048576?num(file.size/1048576,2)+' MiB':num(file.size/1024,1)+' KiB'
+  $('#preview').innerHTML='<div class="card"><strong>'+num(out.count)+' Punkte</strong> · '+num(out.dropped)+' ausgelassen · '+kb+'<p>'+(out.protect?'Orte, Namen, Zeiten und Höhen entfernt. Übrige Koordinaten bleiben sichtbar.':'Ohne Schutz. Genaue Koordinaten, Namen, Zeiten und Höhen können enthalten sein.')+'</p><small>Einzelne Punkte und Verbindungen ohne aufgezeichneten Weg lassen wir aus.</small></div><br>'
   $('#saveFile').disabled=!out.count;$('#share').hidden=!out.count||!navigator.canShare?.({files:[file]})
  }
  body.querySelectorAll('input,select').forEach(i=>i.onchange=preview);preview()
