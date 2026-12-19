@@ -53,7 +53,8 @@ Designsystem „Gelände“ aus LH2GPX 2.0: Tokens in `dist/web.css` (Hell, Dunk
 
 - **Echtes Gelände** (Standard an, „Echtes Gelände in 3D-Ansichten“ im Kartenstil): Wenn online, zeichnet die Szene zuerst ein stilisiertes Relief und tauscht es dann im selben WebGL-Kontext gegen Höhen aus Terrarium-Kacheln (Mapzen Terrain über AWS S3) für den Ausschnitt der Strecke. Ohne Netz oder bei Fehlern bleibt das stilisierte Relief. Höhen sind für die Darstellung normiert und überhöht.
 - **Wetter** (Standard an, „Wetter in 3D-Ansichten“ im Kartenstil, `dist/weather3d.js`): Für Strecken mit Zeitstempel fragt die App das stündliche Wetter zur Mitte des Wegs bei Open-Meteo ab (Archiv bzw. Vorhersage bis 14 Tage, Koordinaten auf zwei Nachkommastellen gerundet) und zeigt Klar, Wolken, Nebel, Regen, Schnee oder Gewitter in der Szene mit Hinweis-Chip.
-- **Kartenschalter „3D“** neigt und dreht die MapLibre-Karte; mit Online-Karte lädt er Höhenkacheln für Gelände und Schummerung. Die Karte startet immer in 2D.
+- **Kartenschalter „3D“** neigt und dreht die MapLibre-Karte; mit Online-Karte lädt er Höhenkacheln für Gelände, Schummerung, 3D-Gebäude und in Niedersachsen LGLN-Luftbilder. Die Karte startet standardmäßig in 3D (abschaltbar über den Schalter, wird gemerkt).
+- **Wetter in der 3D-Karte** (`dist/wxfx.js`, Standard an, echte Daten erst nach Wetter-Einwilligung): alle Open-Meteo-Wettercodes als Effekte über der Karte, Farbstimmung der Karte passend zum Wetter, Wetterkarte mit Windrose und Sturmhinweis, 21 Vorschau-Lagen ohne Abruf. Leistung nach Gerätestufe (`dist/tier.js`), ruhendes Bild bei reduzierter Bewegung.
 
 ## Anmeldung und Freischaltungen
 
