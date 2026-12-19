@@ -20,6 +20,7 @@ const Wx=(()=>{
   if(cache.size>60)cache.delete(cache.keys().next().value)
   cache.set(key,job);return job
  }
+ const CODES={0:'Klar',1:'Überwiegend klar',2:'Teilweise bewölkt',3:'Bedeckt',45:'Nebel',48:'Raureifnebel',51:'Leichter Niesel',53:'Niesel',55:'Starker Niesel',56:'Gefrierender Niesel',57:'Starker gefrierender Niesel',61:'Leichter Regen',63:'Regen',65:'Starkregen',66:'Eisregen',67:'Starker Eisregen',71:'Leichter Schneefall',73:'Schneefall',75:'Starker Schneefall',77:'Schneegriesel',80:'Leichte Regenschauer',81:'Regenschauer',82:'Heftige Regenschauer',85:'Schneeschauer',86:'Starke Schneeschauer',95:'Gewitter',96:'Gewitter mit Hagel',99:'Schweres Gewitter mit Hagel'}
  const BFT=[1,6,12,20,29,39,50,62,75,89,103,118],BFTL=['Windstill','Leiser Zug','Leichte Brise','Schwache Brise','Mäßiger Wind','Frischer Wind','Starker Wind','Steifer Wind','Stürmischer Wind','Sturm','Schwerer Sturm','Orkanartiger Sturm','Orkan']
  const bft=v=>{let b=0;while(b<12&&v>=BFT[b])b++;return b}
  const dirs=['N','NO','O','SO','S','SW','W','NW'],compass=d=>dirs[Math.round(((d%360)+360)%360/45)%8]
@@ -32,16 +33,18 @@ const Wx=(()=>{
   const code=h.weather_code?.[near],cloud=v('cloud_cover',0),k=kind(code,cloud)
   let dir=h.wind_direction_10m?.[i]??0;const d2=h.wind_direction_10m?.[j];if(d2!=null){const dd=((d2-dir+540)%360)-180;dir=(dir+dd*f+360)%360}
   const wind=v('wind_speed_10m',0),gust=Math.max(wind,v('wind_gusts_10m',wind)),b=bft(wind),gb=bft(gust)
-  const vis=v('visibility',null),fog=k==='fog'||(vis!=null&&vis<1000)
-  const drizzle=code>=51&&code<=57,hail=code===96||code===99,sleet=code===66||code===67||(k==='rain'&&v('snowfall',0)>0)
-  const lab=(fog&&k!=='fog'?'Nebel, ':'')+(k==='rain'&&drizzle?'Niesel':k==='rain'&&v('precipitation',0)>=4?'Starkregen':sleet?'Schneeregen':label(k))+(b>=8?' · '+BFTL[b]:gb>=9?' · Sturmböen':'')
+  const vis=v('visibility',null),fog=k==='fog'||(vis!=null&&vis<1000),temp=v('temperature_2m',null)
+  const drizzle=code>=51&&code<=57,hail=code===96||code===99,freezing=[56,57,66,67].includes(code),grains=code===77,shower=(code>=80&&code<=86),rime=code===48
+  const sleet=!freezing&&k==='rain'&&v('snowfall',0)>0
+  const base=CODES[code]||label(k),heat=temp!=null&&temp>=30,frost=temp!=null&&temp<=-5&&k!=='snow'
+  const lab=(fog&&k!=='fog'?'Nebel, ':'')+(sleet?'Schneeregen':base)+(b>=8?' · '+BFTL[b]:gb>=9?' · Sturmböen':'')+(heat&&k!=='storm'?' · Hitze':'')+(frost?' · Frost':'')
   return {kind:fog&&k==='cloud'?'fog':k,label:lab,code,temp:v('temperature_2m',null),feel:v('apparent_temperature',null),hum:v('relative_humidity_2m',null),
    precip:v('precipitation',0),rain:v('rain',null),snow:v('snowfall',null),snowDepth:v('snow_depth',0),wind,gust,dir,bft:b,gustBft:gb,bftLabel:BFTL[b],compass:compass(dir),
    gale:gb>=9||b>=8,windy:gb>=6||b>=5,cloud,low:v('cloud_cover_low',null),mid:v('cloud_cover_mid',null),high:v('cloud_cover_high',null),
-   pressure:v('pressure_msl',null),vis,fog,drizzle,hail,sleet,thunder:code>=95,time:T[near],t}
+   pressure:v('pressure_msl',null),vis,fog,drizzle,hail,sleet,freezing,grains,shower,rime,heat,frost,thunder:code>=95,day:null,time:T[near],t}
  }
  async function at(lat,lon,t){if(t==null||!isFinite(t))throw Error('Ohne Zeitstempel kein Wetter.');return pick(await day(lat,lon,t),t)}
  const fmt=n=>n==null||!isFinite(n)?'–':Math.round(n).toLocaleString('de-DE')
  function chip(w){return (w.temp!=null?fmt(w.temp)+' °C · ':'')+w.label+(w.precip>0?' · '+w.precip.toLocaleString('de-DE',{maximumFractionDigits:1})+' mm':'')+(w.wind>=20?' · '+fmt(w.wind)+' km/h':'')}
- return {allowed,at,day,pick,chip,label,bft,BFTL,compass}
+ return {allowed,at,day,pick,chip,label,bft,BFTL,compass,CODES}
 })()

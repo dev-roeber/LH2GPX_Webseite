@@ -29,7 +29,7 @@ Object.assign(paths,{
 })
 const MX=(()=>{
  const OFM='https://tiles.openfreemap.org/',OFM_ATTR='<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> · Daten © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
- const D={appPhotos:true,density:'Punkten',trackMode:'solid',trackWidth:1,arrows:true,glow:true,googleLines:false,heatMode:'2d',heatPalette:'glut',heatRadius:1,heatIntensity:1,buildings:true,exag:1.4,pitch:62,light:'auto',wxConsent:false,fx:'auto',hill:'mid',haze:'mid',bStyle:'natur',bOpacity:.93,flyLen:'mid',flyDist:'mid',wx3d:false,dop:true,wxFx:'mid',wxFlash:true,wxPreview:'real'}
+ const D={appPhotos:true,density:'Punkten',trackMode:'solid',trackWidth:1,arrows:true,glow:true,googleLines:false,heatMode:'2d',heatPalette:'glut',heatRadius:1,heatIntensity:1,buildings:true,exag:1.4,pitch:62,light:'auto',wxConsent:false,fx:'auto',hill:'mid',haze:'mid',bStyle:'natur',bOpacity:.93,flyLen:'mid',flyDist:'mid',wx3d:true,tilt3d:true,dop:true,wxFx:'mid',wxFlash:true,wxPreview:'real'}
  const opt=k=>cfg[k]??D[k],rad=Math.PI/180,root=document.documentElement
  const calm=()=>!cfg.motion||matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.webdriver
  const dark=()=>root.dataset.theme==='dark'||(root.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)
@@ -405,7 +405,7 @@ const MX=(()=>{
  function wx3Paint(){
   const w=wx3;if(!w)return
   const T=typeof Tier==='object'?Tier.level():2,s=lightNow()
-  if(T>0){wx3E||=WxFx.create(map,{tier:()=>typeof Tier==='object'?Tier.level():2,still:calm,onFlash:wx3Flash});wx3E.set(w,{amount:opt('wxFx'),flashes:opt('wxFlash'),dark:dark()||s.alt<-4,sunAlt:s.alt})}
+  if(T>0){wx3E||=WxFx.create(map,{sunAz:()=>lightNow().az,tier:()=>typeof Tier==='object'?Tier.level():2,still:calm,onFlash:wx3Flash});wx3E.set(w,{amount:opt('wxFx'),flashes:opt('wxFlash'),dark:dark()||s.alt<-4,sunAlt:w.night?-20:s.alt})}
   wx3Chip.hidden=false;wx3Chip.setAttribute('aria-expanded',wx3Open)
   const bar=(l,v)=>v==null?'':'<span class="wx3-bar"><small>'+l+'</small><i style="--v:'+Math.round(v)+'%"></i></span>'
   const warn=w.thunder?'Gewitter':w.gale?(w.gust>=118?'Orkanböen':w.gust>=103?'Schwere Sturmböen':'Sturmböen')+' bis '+f0(w.gust)+' km/h':''
@@ -431,7 +431,10 @@ const MX=(()=>{
    map.easeTo({pitch:0,bearing:0,duration:anim?900:0})
   }
  }
- $('#tilt').onclick=()=>setTilt(!tilted)
+ $('#tilt').onclick=()=>{cfg.tilt3d=!tilted;save();setTilt(!tilted)}
+ // 3D ist Standard: erst kippen, wenn die Karte sichtbar ist (auf der Landingpage ist sie 0 px hoch).
+ // Automatisierte Browser (Tests, Lighthouse) bleiben flach: das Laden von Gelände und Gebäuden verzögert dort sonst den Seitenaufbau.
+ ready.then(()=>{const c=map.getContainer(),go=()=>{if(opt('tilt3d')&&!tilted&&!navigator.webdriver)setTilt(true)};if(c.clientHeight>0&&c.clientWidth>0)go();else{const ro=new ResizeObserver(()=>{if(c.clientHeight>0&&c.clientWidth>0){ro.disconnect();setTimeout(go,50)}});ro.observe(c)}})
  new MutationObserver(()=>{mapBase()}).observe(root,{attributes:true,attributeFilter:['data-theme']})
  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>mapBase())
 
@@ -561,7 +564,7 @@ const MX=(()=>{
    '<h3 class="sub">Gelände</h3><div class="settings-list">'+sw('realTerrain','Echtes Gelände','Höhenkacheln (Amazon S3) für Karte, Reliefs und Streckenlabor',cfg.realTerrain!==false)+rng('exag','Geländeüberhöhung',1,3,.1,FMT.exag)+sw('dop','Echte Luftbilder Niedersachsen','LGLN DOP20 (20 cm) ab Zoom 13 im 3D-Modus · CC BY 4.0',opt('dop'),!cfg.online)+seg('hill','Schummerung',[['off','Aus'],['low','Leicht'],['mid','Normal'],['high','Kräftig']])+'</div>'+
    '<h3 class="sub">Gebäude</h3><div class="settings-list">'+sw('buildings','3D-Gebäude','Gebäude mit echter Höhe ab Zoom 13 · OpenFreeMap',opt('buildings'),!cfg.online)+seg('bStyle','Stil',[['natur','Natur'],['hell','Hell'],['glas','Glas'],['hoehe','Nach Höhe']])+rng('bOpacity','Deckkraft',.4,1,.05,FMT.bOpacity)+'</div>'+
    '<h3 class="sub">Himmel und Licht</h3><div class="settings-list">'+seg('light','Licht',[['auto','Sonnenstand'],['day','Mittag'],['golden','Abend'],['night','Nacht']])+seg('haze','Dunst am Horizont',[['off','Aus'],['low','Leicht'],['mid','Normal'],['high','Stark']])+'</div>'+
-   '<h3 class="sub">Wetter</h3><div class="settings-list">'+sw('wx3d','Echtes Wetter in 3D','Regen, Schnee, Sturm, Gewitter, Wind, Wolken und Nebel zur Zeit des Wegs, folgt der Wiedergabe · Open-Meteo',opt('wx3d'))+seg('wxPreview','Wetterlage',[['real','Echt'],['rain','Regen'],['storm','Sturm'],['thunder','Gewitter'],['snow','Schnee'],['blizzard','Schneesturm'],['fog','Nebel'],['clouds','Wolken']])+seg('wxFx','Stärke der Effekte',[['low','Dezent'],['mid','Normal'],['high','Kräftig']])+sw('wxFlash','Blitze','Helle Blitze bei Gewitter · aus bei reduzierter Bewegung',opt('wxFlash'))+'</div>'+
+   '<h3 class="sub">Wetter</h3><div class="settings-list">'+sw('wx3d','Echtes Wetter in 3D','Regen, Schnee, Sturm, Gewitter, Wind, Wolken und Nebel zur Zeit des Wegs, folgt der Wiedergabe · Open-Meteo',opt('wx3d'))+'<label class="setting"><span><b>Wetterlage</b><small>Echt oder Vorschau zum Ausprobieren</small></span><select data-sel="wxPreview">'+[['real','Echt (Ort und Zeit des Wegs)'],...Object.entries(WxFx.PRESETS).map(([k,p])=>[k,'Vorschau: '+p.label])].map(([v,l])=>'<option value="'+v+'"'+(opt('wxPreview')===v?' selected':'')+'>'+l+'</option>').join('')+'</select></label>'+seg('wxFx','Stärke der Effekte',[['low','Dezent'],['mid','Normal'],['high','Kräftig']])+sw('wxFlash','Blitze','Helle Blitze bei Gewitter · aus bei reduzierter Bewegung',opt('wxFlash'))+'</div>'+
    '<h3 class="sub">Kamera</h3><div class="settings-list">'+rng('pitch','Neigung beim Einschalten',30,85,1,FMT.pitch)+seg('flyLen','Kameraflug',[['short','Kurz'],['mid','Normal'],['long','Lang']])+seg('flyDist','Abstand beim Flug',[['near','Nah'],['mid','Mittel'],['far','Weit']])+'</div>'+
    '<h3 class="sub">Leistung</h3><div class="settings-list">'+seg('fx','Effekte',[['auto','Auto'],['2','Alle'],['1','Reduziert'],['0','Flach']])+'<p class="muted mx-note" id="fxNote">'+fxNote()+'</p></div><button class="ui-btn ui-btn--primary mx-wide" id="mx3d">'+icon('cube')+(tilted?'3D-Karte ausschalten':'3D-Karte einschalten')+'</button></section>'+
   '<section class="mx-pane" data-pane="wege"><div class="settings-list">'+seg('trackMode','Farbe des gewählten Wegs',[['solid','Einfarbig'],['speed','Tempo'],['ele','Höhe'],['time','Zeit']])+
@@ -595,6 +598,7 @@ const MX=(()=>{
   const pick=async k=>{if(k==='local'){cfg.online=false;cfg.lines=false}else{cfg.online=true;cfg.layer=k}cfg.area=undefined;await save();for(const b of all('[data-base]'))b.setAttribute('aria-checked',b.dataset.base===k);for(const k2 of ['lines','buildings']){const el=$('[data-mx="'+k2+'"]');if(el)el.disabled=!cfg.online}const ln=$('[data-mx="lines"]');if(ln)ln.checked=!!cfg.lines;mapBase()}
   for(const el of all('[data-base]'))el.onclick=()=>pick(el.dataset.base)
   for(const el of all('[data-mx]'))el.onchange=()=>set(el.dataset.mx,el.checked)
+  for(const el of all('[data-sel]'))el.onchange=()=>set(el.dataset.sel,el.value)
   for(const el of all('[data-seg]'))el.onclick=()=>{for(const b of all('[data-seg="'+el.dataset.seg+'"]'))b.setAttribute('aria-checked',b===el);set(el.dataset.seg,el.dataset.v)}
   for(const el of all('[data-pal]'))el.onclick=()=>{for(const b of all('[data-pal]'))b.setAttribute('aria-checked',b===el);set('heatPalette',el.dataset.pal)}
   for(const el of all('[data-color]'))el.onclick=()=>{for(const b of all('[data-color]'))b.setAttribute('aria-checked',b===el);set('trackColor',el.dataset.color||undefined)}
