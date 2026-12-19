@@ -605,7 +605,7 @@ const MX=(()=>{
  const sw=(k,t,d,on,dis)=>'<label class="switch"><span><b>'+t+'</b><small>'+d+'</small></span><input type="checkbox" role="switch" data-mx="'+k+'" '+(on?'checked':'')+(dis?' disabled':'')+'></label>'
  const seg=(k,t,list,d)=>'<div class="setting"><span><b>'+t+'</b>'+(d?'<small>'+d+'</small>':'')+'</span><div class="seg-group" role="radiogroup" aria-label="'+t+'">'+list.map(([v,l])=>'<button class="seg" role="radio" data-seg="'+k+'" data-v="'+v+'" aria-checked="'+(String(opt(k))===String(v))+'">'+l+'</button>').join('')+'</div></div>'
  const rng=(k,t,min,max,step,fmt,d)=>'<label class="mx-range"><span><b>'+t+'</b><output data-out="'+k+'">'+fmt(+opt(k))+'</output></span>'+(d?'<small class="mx-range-d">'+d+'</small>':'')+'<input type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+opt(k)+'" data-rng="'+k+'"></label>'
- const fxNote=()=>typeof Tier!=='object'?'':'Auf diesem Gerät: '+Tier.LABELS[Tier.level()]+(Tier.pref()==='auto'?' (automatisch erkannt)':'')+'. Flach spart Akku, Alle zeigt Schummerung, Gelände und Gebäude.'
+ const fxNote=()=>typeof Tier!=='object'?'':'Auf diesem Gerät: '+Tier.LABELS[Tier.level()]+(Tier.pref()==='auto'?' (automatisch erkannt)':'')+'. Flach spart Akku, Alle zeigt Schattierung, Gelände, Gebäude und Wetter.'
  const FMT={bOpacity:v=>num(v*100,0)+' %',exag:v=>num(v,1)+'×',pitch:v=>num(v,0)+'°',trackWidth:v=>num(v*100,0)+' %',heatRadius:v=>num(v*100,0)+' %',heatIntensity:v=>num(v*100,0)+' %'}
  const COLORS=['#3f78a8','#1f9d5c','#e4572e','#8b5cf6','#0ea5a4','#d946ef','#f59e0b','#64748b']
  function styles(start){
