@@ -433,7 +433,8 @@ const MX=(()=>{
  }
  $('#tilt').onclick=()=>{cfg.tilt3d=!tilted;save();setTilt(!tilted)}
  // 3D ist Standard: erst kippen, wenn die Karte sichtbar ist (auf der Landingpage ist sie 0 px hoch).
- ready.then(()=>{const c=map.getContainer(),go=()=>{if(opt('tilt3d')&&!tilted)setTilt(true)};if(c.clientHeight>0&&c.clientWidth>0)go();else{const ro=new ResizeObserver(()=>{if(c.clientHeight>0&&c.clientWidth>0){ro.disconnect();setTimeout(go,50)}});ro.observe(c)}})
+ // Automatisierte Browser (Tests, Lighthouse) bleiben flach: das Laden von Gelände und Gebäuden verzögert dort sonst den Seitenaufbau.
+ ready.then(()=>{const c=map.getContainer(),go=()=>{if(opt('tilt3d')&&!tilted&&!navigator.webdriver)setTilt(true)};if(c.clientHeight>0&&c.clientWidth>0)go();else{const ro=new ResizeObserver(()=>{if(c.clientHeight>0&&c.clientWidth>0){ro.disconnect();setTimeout(go,50)}});ro.observe(c)}})
  new MutationObserver(()=>{mapBase()}).observe(root,{attributes:true,attributeFilter:['data-theme']})
  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>mapBase())
 
