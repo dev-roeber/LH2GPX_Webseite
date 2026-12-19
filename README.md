@@ -53,7 +53,7 @@ Designsystem „Gelände“ aus LH2GPX 2.0: Tokens in `dist/web.css` (Hell, Dunk
 
 - **Echtes Gelände** (Standard an, „Echtes Gelände in 3D-Ansichten“ im Kartenstil): Wenn online, zeichnet die Szene zuerst ein stilisiertes Relief und tauscht es dann im selben WebGL-Kontext gegen Höhen aus Terrarium-Kacheln (Mapzen Terrain über AWS S3) für den Ausschnitt der Strecke. Ohne Netz oder bei Fehlern bleibt das stilisierte Relief. Höhen sind für die Darstellung normiert und überhöht.
 - **Wetter** (Standard an, „Wetter in 3D-Ansichten“ im Kartenstil, `dist/weather3d.js`): Für Strecken mit Zeitstempel fragt die App das stündliche Wetter zur Mitte des Wegs bei Open-Meteo ab (Archiv bzw. Vorhersage bis 14 Tage, Koordinaten auf zwei Nachkommastellen gerundet) und zeigt Klar, Wolken, Nebel, Regen, Schnee oder Gewitter in der Szene mit Hinweis-Chip.
-- **Kartenschalter „3D“** neigt und dreht die MapLibre-Karte; mit Online-Karte lädt er Höhenkacheln für Gelände, Schummerung, 3D-Gebäude und in Niedersachsen LGLN-Luftbilder. Die Karte startet standardmäßig in 3D (abschaltbar über den Schalter, wird gemerkt).
+- **Kartenschalter „3D“** neigt und dreht die MapLibre-Karte; mit Online-Karte lädt er Höhenkacheln für Gelände, Schummerung, 3D-Gebäude und in Niedersachsen LGLN-Luftbilder. Die Karte startet standardmäßig in 3D (abschaltbar über den Schalter, wird gemerkt). Dazu 3D-Wald aus OpenFreeMap-Landbedeckung (abschaltbar, nur Stufe „Alle“), Schummerung aus mehreren Richtungen und beleuchtete Fenster bei Nacht.
 - **Wetter in der 3D-Karte** (`dist/wxfx.js`, Standard an, echte Daten erst nach Wetter-Einwilligung): alle Open-Meteo-Wettercodes als Effekte über der Karte, Farbstimmung der Karte passend zum Wetter, Wetterkarte mit Windrose und Sturmhinweis, 21 Vorschau-Lagen ohne Abruf. Leistung nach Gerätestufe (`dist/tier.js`), ruhendes Bild bei reduzierter Bewegung.
 
 ## Anmeldung und Freischaltungen
@@ -92,15 +92,20 @@ npm ci; npm run check; npm test; npm run benchmark; npx playwright install chrom
 
 Die [Betriebsanleitung](deploy/WEB1.md) beschreibt Voraussetzungen, Veröffentlichung, Tests und Rückkehr zum vorherigen Stand. Für eine lokale Vorschau ohne Konto reicht ein statischer Webserver. Der produktive Betrieb benötigt zusätzlich die API, Datenbank, Hintergrunddienste und den Anmeldedienst.
 
-## Offene Punkte (Stand main 2ed455f, 18.12.2026)
+- **Tagesleiste** (`dist/daybar.js`): wischbare Leiste über der Karte mit allen Tagen mit Daten, Kalendersymbol öffnet einen Monatskalender (nur Tage mit Daten wählbar).
+- **Landingpage** (Gäste): echte Karte als Bühne mit Globus-Anflug, Scroll-Kapiteln und einer Wetter-Weltreise über 9 Orte (Strecken vorberechnet in `dist/demo-world.json`, `scripts/build-demo-world.cjs`). Standbild bei Stufe 0 oder ohne WebGL 2. Der Publisher liefert nur feste Dateitypen aus (z. B. kein `.jpg`/`.xml`), daher `og.png` und keine `sitemap.xml`.
 
-Erledigt seit 85900f6 (Details in [CHANGELOG](CHANGELOG.md) und [ROADMAP](ROADMAP.md)): Phase 0 (Stabilität, Rate-Limits, DB-Pool, Teilen-Knopf in Karte/Tage, Wetter über den Server), weitere Formate und Export, Server-Statistik mit „Alle Daten“, Fotos im Webkonto, Lieblingsorte und Verkehrsmittel, Import-Checkpoints (Batches à 100 000, bis 10 Mio. Punkte, Fortschritt in der Datenbank), Sync-Schnittstelle für die iOS-App, Google-Linien als Schalter, Point-in-Time-Recovery, Phase 2a–d (Design-Tokens, Barrierefreiheit, Gast-Einstieg, Lighthouse im CI).
+## Offene Punkte (Stand main bde63a1, 19.12.2026)
+
+Erledigt seit 85900f6 (Details in [CHANGELOG](CHANGELOG.md) und [ROADMAP](ROADMAP.md)): Phase 0 (Stabilität, Rate-Limits, DB-Pool, Teilen-Knopf in Karte/Tage, Wetter über den Server), weitere Formate und Export, Server-Statistik mit „Alle Daten“, Fotos im Webkonto, Lieblingsorte und Verkehrsmittel, Import-Checkpoints (Batches à 100 000, bis 10 Mio. Punkte, Fortschritt in der Datenbank), Sync-Schnittstelle für die iOS-App, Google-Linien als Schalter, Point-in-Time-Recovery, Phase 2a–d (Design-Tokens, Barrierefreiheit, Gast-Einstieg, Lighthouse im CI), Tagesleiste mit Kalender, Landingpage 2.0 mit Wetter-Weltreise, Phase 3 (3D-Karte als Standard, Wetter in 3D, 3D-Wald, Jahresrückblick in 3D).
+
+In Arbeit (PR 98): Neuladen-Fehler der Karte, Wasser mit Wellen und Glanz, Lichter bei Nacht.
 
 Als Nächstes (siehe ROADMAP):
 
 - iOS-App: Sync-Client (Offline-Warteschlange, Fotos, Statistik aus dem Webkonto); Website: App-Fotos auf der Karte.
 - Live-Stream per `LISTEN/NOTIFY` statt Polling; Google `Timeline.json` vom Handy mit echten Dateien prüfen; Ortsnamen über Photon.
-- Phase 2 Rest (Barrierefreiheit manuell prüfen, Gast-Leerflächen), Landingpage, Phase 3 (3D, realistische Karte), Phase 4 (Monitoring, Staging, Kontoverwaltung mit Google/Apple-Login).
+- Phase 2 Rest (Barrierefreiheit manuell prüfen, Gast-Leerflächen), Phase 3 Rest (LGLN LoD2-Dächer), Phase 4 (Monitoring, Staging, Kontoverwaltung mit Google/Apple-Login).
 - Verschlüsselte Sicherung/Wiederherstellung ist noch lokal.
 
 Abnahme und Grenzen:

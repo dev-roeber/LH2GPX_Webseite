@@ -73,14 +73,16 @@ Tracker-App, eigenes Modul. Beide Richtungen, der Server ist die Quelle der Wahr
 - [x] Barrierefreiheit WCAG 2.2 AA, `prefers-reduced-motion` überall (PR 53: axe im CI, Skip-Links, Fokus nicht verdeckt, JS-Animationen; Tastaturprüfung der Karte: alle Bedienelemente und Orte per Tab erreichbar und benannt, Kartenfläche mit deutscher Beschreibung, PR 75)
 - [x] Leistungsbudget mit Lighthouse im CI (PR 55: A11y ≥ 0,95, Best Practices ≥ 0,9, CLS ≤ 0,1, JS ≤ 1,1 MB, CSS ≤ 200 kB als Fehler; Performance/LCP/TBT als Warnung)
 - [x] Gast-Erlebnis ohne leere Flächen (PR 54: Gast-Karte unter „Mehr“ mit Anmelden/Demo; PR 78: Konto-Werkzeuge wie Import, Export, Sicherung, Tracker für Gäste ausgeblendet)
-- [x] Tagesauswahl auf der Karte: seitlich wischbare Tagesleiste (Wochentag, Datum, km; „Alle“ = Zeitraum) und Monatskalender zum Springen, nur Tage mit Daten wählbar (`daybar.js`/`daybar.css`)
+- [x] Tagesauswahl auf der Karte: seitlich wischbare Tagesleiste (Wochentag, Datum, km; „Alle“ = Zeitraum) und Monatskalender zum Springen, nur Tage mit Daten wählbar (`daybar.js`/`daybar.css`) (PR 90)
 
 ## Landingpage (nach Phase 2, parallel zu Phase 3, ca. 2–3 Tage)
 - [x] 3D-Hero: echte 3D-Karte mit animierten GPS-Tracks der Demo-Woche (3D-Stadt, Wiedergabe, Woche, Heatmap) (PR 82)
 - [x] Abschnitte: Zeitachse → Touren in 3D → 3 Schritte → iPhone-App → Datenschutz → Pro-Hinweis (PR 82)
 - [x] Datenschutz-Abschnitt, Formate, FAQ (PR 82)
 - [x] Handlungsaufrufe „Demo ansehen“, „Anmelden“ (PR 82)
-- [ ] Hell/Dunkel, Standbild-Fallback, LCP < 2,5 s mobil, SEO + Open-Graph
+- [x] Landingpage 2.0: Karte als Bühne mit Globus-Anflug, Scroll-Kapiteln, Bento, FAQ; Standbild-Fallback (Stufe 0/ohne WebGL 2), reduzierte Bewegung; SEO + Open-Graph (`og.png`, JSON-LD, Canonical, `robots.txt`) (PRs 91, 92)
+- [x] Kapitel „Wetter“: Weltreise zu 9 Orten mit passender Wetterlage auf echten Straßen (vorberechnet, `demo-world.json`) (PR 97)
+- [ ] LCP < 2,5 s mobil im echten Gerät bestätigen (Lighthouse-CI läuft)
 
 ## Phase 3 · 3D und Animation
 - [x] Animierte Wiedergabe als Kometenschweif (MapLibre `line-gradient`, liegt auf dem Gelände; statt deck.gl `TripsLayer`, spart ~300 kB), Farbe nach Tempo/Höhe wie bisher (PR 85)
@@ -92,6 +94,9 @@ Tracker-App, eigenes Modul. Beide Richtungen, der Server ist die Quelle der Wahr
 - [x] Jahresrückblick als 3D-Story: „Jahr in 3D“ in der Statistik (Globus → Hexsäulen-Heatmap → längste Tour pro Monat mit Kometenschweif → Abschluss), Privatzonen ausgeblendet, MP4-Export (PR 89). Offen: Höhenprofil als 3D-Band
 - [x] Wetter in 3D ausgebaut: Sturm mit Laub und Böen, sichtbarer Wind, Gewitter mit Blitzen, Nebelbänke, Wolkenschatten, Schnee auf Dächern, Wetterkarte mit Windrose und Sturmhinweis, Vorschau-Lagen (PR 93)
 - [x] Jedes echte Wetter in 3D: alle Open-Meteo-Wettercodes (Niesel, Eisregen, Hagel, Schneegriesel, Schauer, Raureif) plus Hitze, Frost, Nacht; Karte färbt sich passend ein; 21 Vorschau-Lagen; 3D-Karte standardmäßig an (PR 94)
+- [x] Kartenfehler behoben (MP4 mit Wetter, Windrose, LGLN nur in Niedersachsen, Wolken/Nebel am Boden, Nacht-Vorschau) und 3D realistischer: Schummerung aus mehreren Richtungen, 3D-Wald, Fensterlicht bei Nacht (PR 96)
+- [ ] In Arbeit (PR 98): Neuladen der Karte behoben, 3D-Wald nach Ausschalten von 3D, Wasser mit Wellen und Glanz, Lichter bei Nacht
+- [ ] Vorschläge: DGM1-Gelände, DWD-Radar, automatische Nachtkarte, Jahreszeiten, echte Wolkendecke, Sonnen-Zeitraffer
 - [x] Übergänge mit View Transitions API: Seiten, Kartenstil-Tabs, Landing → App, Design-Wechsel als Kreis vom Knopf; Kopfzeile bleibt stehen (PR 87)
 - [x] „Modern“ (OpenFreeMap) als Standardkarte, 3D-Einstellungen ausgebaut (Schummerung, Gebäudestil/-deckkraft, Dunst, Kameraflug-Länge/-Abstand), echtes Wetter im 3D-Modus (Himmel/Nebel/Licht nach Wetterlage, Regen/Schnee/Gewitter als Partikel, folgt der Wiedergabe) (PR 86)
 - [x] Geräte-Stufen: `tier.js` (Auto/Alle/Reduziert/Flach unter Kartenstil → 3D), Pixeldichte gedeckelt (PR 85)
@@ -117,7 +122,7 @@ Reihenfolge: 1 Geräte-Stufen → 2 Himmel/Nebel → 4 Globus → 3 TripsLayer �
 - [ ] Fehler-Monitoring: technischer Entwurf #70, nur erlaubte Fehlerkategorien und bekannte Codepositionen; CI/Release-Abnahme vor Aktivierung.
 - [x] Postgres-Backups mit Point-in-Time-Recovery: WAL-Archiv + wöchentliche Basis, age-verschlüsselt auf Storage Box, Restore-Test (#68, #69)
 - [ ] Staging-Umgebung vor main
-- [ ] Lizenzen (Open-Meteo, Kartendienste) vor Bezahlfunktionen klären
+- [ ] Lizenzen (Open-Meteo, Kartendienste) vor Bezahlfunktionen klären. Sentinel-2 cloudless: nur Ausgabe 2016 ist CC BY 4.0, ab 2018 nicht-kommerziell (NC)
 
 ### Kontoverwaltung (Teil von Phase 4, ca. 6–9 Tage)
 - [ ] Ein Kontosystem in der Datenbank statt Zugangsschutz-Konfigdatei + separatem Webkonto

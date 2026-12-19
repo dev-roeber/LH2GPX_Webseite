@@ -1,20 +1,25 @@
 # Änderungen
 
-<<<<<<< HEAD
-## Landingpage · Weltreise durch alle Wetterlagen · 19.12.2026
+## In Arbeit · 19.12.2026
+
+PR 98 (offen): Die Grundkarte wird nicht mehr bei jedem Neuzeichnen neu geladen (behebt das Neuladen, weniger Speicher auf iOS), der 3D-Wald verschwindet beim Ausschalten von 3D. Neu: Wasser mit Wellen und Glanz, Lichter bei Nacht.
+
+## Landingpage · Weltreise durch alle Wetterlagen · 19.12.2026 (PR 97)
 
 Neues Kapitel „06 · Wetter“ auf der Kartenbühne: Die Kamera fliegt über den Globus zu neun Orten (Sylt Sturm, Amalfiküste Sonne, Stilfser Joch Schneesturm, Dubai Hitze, Tokio Regen bei Nacht, Golden Gate Nebel, Miami Gewitter, Island Regenbogen, Tromsø Polarnacht) und fährt dort eine Demo-Strecke auf echten Straßen ab, mit WxFx-Wetter, Himmel und Licht passend zum Ort. Natur-Orte mit Satellitenbild (EOxCloudless) und Gelände, Städte mit 3D-Gebäuden. Orte per Knopf wählbar. Strecken einmalig vorberechnet (`scripts/build-demo-world.cjs`, OSRM/FOSSGIS, Daten © OpenStreetMap, ODbL) als `dist/demo-world.json`, keine neuen Kartendienste, keine CSP-Änderung. Stufe 1 ohne Gelände, Stufe 0 Standbild, reduzierte Bewegung ohne Flug und Fahrt.
-=======
+
+## Karte · Fehler behoben, 3D realistischer · 19.12.2026 (PR 96)
+
+MP4-Export enthält jetzt Wettereffekte und Farbstimmung. Die Windrose dreht mit der Karte. LGLN-Luftbilder samt Quellenvermerk nur noch, wenn der Ausschnitt Niedersachsen berührt (aktualisiert nach dem Verschieben). Wolkenschatten und Nebel sind am Boden verankert statt am Bildschirm. Die Nacht-Vorschau setzt Licht und Himmel richtig. Ohne Wetter-Freigabe zeigt ein Chip „Echtes Wetter zum Weg, tippen“. Realismus: Schummerung aus mehreren Richtungen, 3D-Wald aus OpenFreeMap-Landbedeckung (wood/forest, abschaltbar, nur Gerätestufe „Alle“), beleuchtete Fenster bei Nacht.
+
 ## Phase 3 · Wetter in 3D und 3D als Standard · 19.12.2026 (PRs 93, 94)
 
 Die 3D-Karte zeigt jedes echte Wetter zur Zeit und am Ort des Wegs (Open-Meteo über `/api/v1/weather/day`). Alle WMO-Wettercodes haben eigene Effekte (`dist/wxfx.js`): Niesel, Regen, Starkregen, Schauerzellen, Eisregen mit Glitzern, Hagel, Schneegriesel, Schneefall, Schneesturm, Nebel, Raureif, Gewitter mit Blitzen, Sturm und Orkan mit Laub und Böen, sichtbarer Wind, Wolkenschatten, Sonnenstrahlen, Regenbogen, Sterne, Hitzeflimmern und Frost. Die Karte färbt sich passend ein (Filter auf dem Karten-Canvas), Gebäude und Gelände zeigen Schnee oder Nässe. Wetterkarte mit Windrose, Beaufort, Böen, Sicht, Luftdruck, Wolkenstockwerken und Tagesverlauf, Hinweis bei Sturmböen und Gewitter. 21 Vorschau-Lagen unter Kartenstil → 3D → Wetterlage, dazu Stärke und Blitze abschaltbar. Werte werden zwischen Stunden weich überblendet. Backend liefert zusätzlich Böen, Regen, Schneefall, Schneedecke, Wolken in drei Höhen, Luftdruck und Sicht (Release afc3ef4). Die 3D-Karte ist jetzt standardmäßig an (automatisierte Browser bleiben flach).
->>>>>>> origin/main
-
-## Landingpage 2.0 · Kartenbühne mit Scroll-Kapiteln · 19.12.2026
+## Landingpage 2.0 · Kartenbühne mit Scroll-Kapiteln · 19.12.2026 (PRs 91, 92)
 
 Die Startseite für Gäste ist jetzt eine echte Karte als Bühne: Start im Weltall auf dem MapLibre-Globus, Anflug nach Oldenburg in die 3D-Stadt, Wiedergabe mit Leuchtschweif. Sechs Kapitel steuern beim Scrollen Kamera und Ebenen (Import, Wiedergabe, Heatmap, 3D-Stadt, LGLN-Luftbilder, Reisen als Bögen auf dem Globus). Darunter Formate-Laufband, Bento-Raster, 3 Schritte, iPhone, Datenschutz, CTA-Band, FAQ. Stufe 0 bzw. ohne WebGL 2: Standbild `lp-poster.webp`; reduzierte Bewegung: keine Flüge, kein Autoplay. SEO: Open-Graph-Bild `og.png` (PNG, weil der Publisher nur feste Dateitypen ausliefert, kein jpg/xml), Twitter-Card, JSON-LD, Canonical, `robots.txt`. `ShowMap.create` kennt `{dark}`. Cache lp2b.
 
-## Karte · Tagesleiste und Kalender · 19.12.2026
+## Karte · Tagesleiste und Kalender · 19.12.2026 (PR 90)
 
 Über der Karte liegt eine seitlich wischbare Leiste mit allen Tagen mit Daten (Wochentag, Datum, Strecke, Monatstrenner). Antippen zeigt den Tag, „Alle“ den gewählten Zeitraum. Das Kalendersymbol öffnet einen Monatskalender: nur Tage mit Daten sind wählbar, Pfeile springen zum nächsten Monat mit Daten, Monatsauswahl zum direkten Sprung. Pfeiltasten wechseln den Tag. Cache p3-8-days1.
 
