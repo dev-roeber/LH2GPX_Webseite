@@ -2,7 +2,7 @@
 
 ## Karte · Tagesleiste und Kalender · 19.12.2026
 
-Über der Karte liegt eine seitlich wischbare Leiste mit allen Tagen mit Daten (Wochentag, Datum, Strecke, Monatstrenner). Antippen zeigt den Tag, „Alle“ den gewählten Zeitraum. Das Kalendersymbol öffnet einen Monatskalender: nur Tage mit Daten sind wählbar, Pfeile springen zum nächsten Monat mit Daten, Monatsauswahl zum direkten Sprung. Pfeiltasten wechseln den Tag. Cache days-1.
+Über der Karte liegt eine seitlich wischbare Leiste mit allen Tagen mit Daten (Wochentag, Datum, Strecke, Monatstrenner). Antippen zeigt den Tag, „Alle“ den gewählten Zeitraum. Das Kalendersymbol öffnet einen Monatskalender: nur Tage mit Daten sind wählbar, Pfeile springen zum nächsten Monat mit Daten, Monatsauswahl zum direkten Sprung. Pfeiltasten wechseln den Tag. Cache p3-7-days1.
 
 ## Phase 1 · Timeline-Fixtures und Ortsnamen · 18.12.2026
 
