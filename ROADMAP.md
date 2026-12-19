@@ -1,6 +1,6 @@
 # LH2GPX Web · Roadmap
 
-Stand: 18.12.2026, aktualisiert auf main `2ed455f` (0.6.0-beta.5). Ausführlicher Bericht mit Begründungen: Claude-Doc „LH2GPX Web: Prüfbericht und Ausbauplan“.
+Stand: 19.12.2026, abgeglichen mit main `5baa41b` (PR 104), live geprüft: Website 40071dd, Backend 40071dd. Ausführlicher Bericht mit Begründungen: Claude-Doc „LH2GPX Web: Prüfbericht und Ausbauplan“.
 
 Regel: Jeder erledigte Punkt wird hier abgehakt (`- [x]`), mit PR-Nummer dahinter, z. B. `(#52)`.
 
@@ -13,7 +13,7 @@ Regel: Jeder erledigte Punkt wird hier abgehakt (`- [x]`), mit PR-Nummer dahinte
 
 ### Wichtig (P2)
 - [x] 4. Datenbank-Verbindungspool (`psycopg_pool`) (#49)
-- [x] 4b. Live-Stream per `LISTEN/NOTIFY` (Migration 022), Heartbeat, begrenzte Abonnements, Fallback und Reconnect; reale Geräte-/Langzeitabnahme separat.
+- [x] 4b. Live-Stream per `LISTEN/NOTIFY` (Migration 022), Heartbeat, begrenzte Abonnements, Fallback und Reconnect; reale Geräte-/Langzeitabnahme separat. (#73)
 - [x] 5. Tracker-Ingest: Punkte gebündelt einfügen, Duplikate bei überlappenden Batches vermeiden (#49)
 - [x] 6. Import-Prüfung mit Checkpoints pro Batch (100 000 Punkte), Fortsetzen nach Abbruch, Grenze 10 Mio. Punkte; Speicher-Fortschritt in `imports.phase/progress` statt im RAM (#63)
 - [x] 7. `cloud.js`: Ladefehler älterer Jahre anzeigen, „Erneut laden“ (#49)
@@ -48,10 +48,10 @@ Entscheidung Sebastian, 18.12.2026: Die Kontoverwaltung kommt in Phase 4. Bis da
 ## Phase 1 · Daten vollständig verarbeiten
 - [x] Statistik und Rückblick auf dem Server: lokale Tage, Wochen, Wochentage, Rekorde, Serien, Quellen, Aktivitäten, Regionen; geteilter Rückblick nutzt dieselbe Engine (#52)
 - [x] Formate: KML/KMZ, GeoJSON, FIT, TCX, gz, Apple-Health-Export (Workout-Routen), Strava-Massenexport (#50)
-- [x] Google `Timeline.json` (Android, iOS) und `Records.json` mit formatgetreuen Testdateien abgesichert (Fixtures in backend/tests/fixtures)
+- [x] Google `Timeline.json` (Android, iOS) und `Records.json` mit formatgetreuen Testdateien abgesichert (Fixtures in backend/tests/fixtures) (#77); echte Handy-Exporte noch nicht geprüft
 - [x] Fotos ins Webkonto, per EXIF-Zeit an Strecken hängen (#56)
 - [x] Lieblingsorte (Clustering der Aufenthalte, ~120 m) und Verkehrsmittel-Erkennung für GPS-Strecken nach Geschwindigkeit (#62)
-- [x] Ortsnamen für unbenannte Orte über selbst gehostetes Photon (vorhandener Deutschland-Index, Migration 023, Timer)
+- [x] Ortsnamen für unbenannte Orte über selbst gehostetes Photon (vorhandener Deutschland-Index, Migration 023, Timer `lh2gpx-web1-geonames` aktiv) (#77)
 - [x] Export GPX/KML/GeoJSON pro Zeitraum (im Browser aus Webkonto-Daten, Privatzonen beachtet) (#50)
 - [x] Import-Checkpoints und Fortsetzen nach Abbruch (siehe Punkt 6) (#63)
 
@@ -82,6 +82,8 @@ Tracker-App, eigenes Modul. Beide Richtungen, der Server ist die Quelle der Wahr
 - [x] Handlungsaufrufe „Demo ansehen“, „Anmelden“ (PR 82)
 - [x] Landingpage 2.0: Karte als Bühne mit Globus-Anflug, Scroll-Kapiteln, Bento, FAQ; Standbild-Fallback (Stufe 0/ohne WebGL 2), reduzierte Bewegung; SEO + Open-Graph (`og.png`, JSON-LD, Canonical, `robots.txt`) (PRs 91, 92)
 - [x] Kapitel „Wetter“: Weltreise zu 9 Orten mit passender Wetterlage auf echten Straßen (vorberechnet, `demo-world.json`) (PR 97)
+- [x] Alle Kapitel wie das Wetterkapitel (Verfolgerkamera, Wetter je Kapitel), Demo-Woche auf echten Wegen (`demo-week-routes.js`), neue Strecken-Darstellung mit Kontur, Pfeilen, Namen; Strecke bleibt bei Regen/Schnee/Nebel sichtbar (PR 102)
+- [ ] Kamera fliegt nicht durch Gelände/Gebäude (Landing und App-Flug): Entwurf `CamGuard` vorhanden, noch nicht eingebaut, von Sebastian pausiert (19.12.)
 - [ ] LCP < 2,5 s mobil im echten Gerät bestätigen (Lighthouse-CI läuft)
 
 ## Phase 3 · 3D und Animation
@@ -98,12 +100,14 @@ Tracker-App, eigenes Modul. Beide Richtungen, der Server ist die Quelle der Wahr
 - [x] Neuladen der Karte behoben, 3D-Wald verschwindet mit 3D, Wasser mit Wellen und Glanz, Lichter bei Nacht (PR 98)
 - [x] Kartenstil neu gegliedert mit Erklärungen, Effekte standardmäßig „Alle“, Anflug auf heute bzw. Live-Punkt (PR 100)
 - [x] Automatische Nachtkarte, Jahreszeiten, echte Wolkendecke, Sonnenlauf im Zeitraffer, Wetterwechsel mit Wetterleiste, Mond mit Phase und Polarlicht (Kp, GFZ), DWD-Regenradar synchron zur Wiedergabe (PR 103, CSP maps.dwd.de)
-- [ ] Offen: DGM1-Gelände, LoD2-Dächer, 3D weiter optimieren (Sebastian: 3D bleibt Mittelpunkt)
+- [ ] Offen: DGM1-Gelände, LoD2-Dächer, Höhenprofil als 3D-Band, Kamera-Kollisionsschutz (siehe Landingpage), 3D weiter optimieren (Sebastian: 3D bleibt Mittelpunkt)
 - [x] Übergänge mit View Transitions API: Seiten, Kartenstil-Tabs, Landing → App, Design-Wechsel als Kreis vom Knopf; Kopfzeile bleibt stehen (PR 87)
 - [x] „Modern“ (OpenFreeMap) als Standardkarte, 3D-Einstellungen ausgebaut (Schummerung, Gebäudestil/-deckkraft, Dunst, Kameraflug-Länge/-Abstand), echtes Wetter im 3D-Modus (Himmel/Nebel/Licht nach Wetterlage, Regen/Schnee/Gewitter als Partikel, folgt der Wiedergabe) (PR 86)
 - [x] Geräte-Stufen: `tier.js` (Auto/Alle/Reduziert/Flach unter Kartenstil → 3D), Pixeldichte gedeckelt (PR 85)
 
-### Plan Phase 3 (Stand 18.12.2026, noch nicht umgesetzt)
+### Plan Phase 3 (historisch, Stand 18.12.2026)
+
+Umgesetzt am 19.12.2026 bis auf LoD2 (Punkt 5, Teil 2) und das Höhenprofil-Band (Punkt 7). Abweichung: statt deck.gl `TripsLayer` MapLibre `line-gradient` (Punkt 3), kein H3/deck.gl im Jahresrückblick. Die Tabelle bleibt als Planungsstand erhalten.
 
 Rahmen: nur kostenlose Quellen, Cesium ion ausgeschlossen (nicht kommerziell). Phase 3 startet erst, wenn Phase 2 MapLibre v6 + ES-Module in `mapx.js` gemergt hat (heute v5.24.2), sonst bauen beide an derselben Datei. Die Foto-Ebene des Sync-Threads bleibt eine eigene MapLibre-Ebene (Symbol/HTML-Marker) oberhalb aller 3D-Ebenen; jede neue Ebene wird mit `beforeId` darunter einsortiert. Neue Kachel-Hosts brauchen jeweils eine CSP-Erweiterung per Sudo-Skript (wie `deploy/apply-csp-*.sh`).
 
@@ -121,7 +125,7 @@ Rahmen: nur kostenlose Quellen, Cesium ion ausgeschlossen (nicht kommerziell). P
 Reihenfolge: 1 Geräte-Stufen → 2 Himmel/Nebel → 4 Globus → 3 TripsLayer → 6 Kameraflüge/Video → 7 3D-Rückblick → 5 LGLN (parallel ab 3 möglich, braucht Server-Pipeline + CSP) → 8 Übergänge (jederzeit, unabhängig). Gesamt ca. 18–26 Tage. Vor 5 und vor Bezahlfunktionen: Lizenzen und Namensnennungen in Phase 4 „Lizenzen“ eintragen.
 
 ## Phase 4 · Betrieb und Sicherheit
-- [ ] Fehler-Monitoring: technischer Entwurf #70, nur erlaubte Fehlerkategorien und bekannte Codepositionen; CI/Release-Abnahme vor Aktivierung.
+- [x] Fehler-Monitoring, schlank: Migration 020 (`web1.errors`), `POST /api/v1/errors`, `dist/report.js`, nur erlaubte Fehlerkategorien und bekannte Codepositionen (#70; Route am 19.12.2026 öffentlich erreichbar geprüft). Offen: Auswertung/Alarmierung.
 - [x] Postgres-Backups mit Point-in-Time-Recovery: WAL-Archiv + wöchentliche Basis, age-verschlüsselt auf Storage Box, Restore-Test (#68, #69)
 - [ ] Staging-Umgebung vor main
 - [ ] Lizenzen (Open-Meteo, Kartendienste) vor Bezahlfunktionen klären. Sentinel-2 cloudless: nur Ausgabe 2016 ist CC BY 4.0, ab 2018 nicht-kommerziell (NC)

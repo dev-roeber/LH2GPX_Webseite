@@ -37,7 +37,7 @@ Mit Python 3 im Projektordner `python3 -m http.server 8080 --bind 127.0.0.1 --di
 Hinweis: Punkt 1 und Teile von 4 und 7 beschreiben noch die frühere lokale Verarbeitung im Browser. Import, Fotos, Statistik und Export laufen inzwischen über das Webkonto (siehe oben); nur die verschlüsselte Sicherung ist noch lokal.
 
 1. **Import und Wiederaufnahme.** JSON- und ZIP-Dateien werden im Worker gelesen, GPX per DOMParser im Tab. Der Browser speichert Originaldateien vor der Prüfung in IndexedDB als 4-MiB-Binärblöcke; damit entfällt das direkte Speichern von File-Objekten (WebKit-Blockade). JSON/ZIP liest der Worker diese Blöcke bedarfsgerecht; GPX bis 32 MiB wird weiterhin vollständig im Tab gelesen. Wird das Sichern vor Abschluss abgebrochen, muss die unvollständige Vorschau verworfen und die Datei erneut gewählt werden. Bereits vollständig gesicherte Dateien können wie bisher fortgesetzt werden. Ein Prüfpunkt umfasst Vorschau, Geometrie und Datensatzzähler in einer Transaktion. Bei Abbruch unter „Importieren“ fortsetzen. Die angefangene Datei wird erneut gelesen und bestätigte Datensätze werden übersprungen. Erst Zusammenführen oder Ersetzen übernimmt die Daten. Dabei werden Datensätze mit sichtbarem Fortschritt in einer atomaren IndexedDB-Transaktion gebündelt übernommen; bei einem Transaktionsfehler bleiben Sammlung und Vorschau erhalten. Verwerfen entfernt Quelldateien und Vorschau. Die Sammlung wird durch Ersetzen einschließlich Fotos gelöscht. Exakte gleiche Datensätze erkennt SHA-256 anhand von Typ, Zeit und Punkten sowie ggf. Besuchsname oder Aktivitätsdistanz. Ähnliche Treffer bleiben erhalten.
-2. **Karte.** MapLibre GL JS zeigt standardmäßig 30 erfasste Tage oder einen gewählten Tag. Kartenfilter für Zeitraum, Typ und Quelle sowie Trackfarben sind verfügbar. Zeitraum-Auswahl (7/30/90 Tage, 1 Jahr, Alle, eigener Zeitraum) gilt für Karte und Liste und bleibt gespeichert. Lokale Ansicht, OpenStreetMap, Sentinel-2 2016, Hybrid oder OpenTopoMap im Kartenstil-Sheet wählen (Vorschaukarten). Optionale Höhenlinien aus Terrarium-Rasterdaten ab Zoom 7 (offline gesperrt). Eigene Tracks aus dem Player im 3D-Streckenlabor öffnen; die Strecke bleibt dort bis „Vergessen“ erhalten. Die Beispieltouren im Labor sind fiktiv. Die Heatmap schätzt Punktzahl, Dauer oder Wege pro Zelle aus einer geräteabhängigen Stichprobe. Die Wiedergabe in der Hauptkarte folgt aufsteigenden Zeitstempeln und markiert Lücken. Ohne durchgängige Zeitstempel wird die Punktfolge simuliert. Die separate 3D-Tour folgt der Strecke.
+2. **Karte.** MapLibre GL JS zeigt standardmäßig 30 erfasste Tage oder einen gewählten Tag. Kartenfilter für Zeitraum, Typ und Quelle sowie Trackfarben sind verfügbar. Zeitraum-Auswahl (7/30/90 Tage, 1 Jahr, Alle, eigener Zeitraum) gilt für Karte und Liste und bleibt gespeichert. Standardkarte ist „Modern“ (OpenFreeMap-Vektorkarte, nach Sonnenuntergang automatisch dunkel); im Kartenstil-Sheet (Tabs Karte, Wege, Heatmap, 3D, Wetter, jede Option mit kurzer Erklärung) auch OpenStreetMap, Sentinel-2 2016, Hybrid oder OpenTopoMap. Optionale Höhenlinien aus Terrarium-Rasterdaten ab Zoom 7 (offline gesperrt). Eigene Tracks aus dem Player im 3D-Streckenlabor öffnen; die Strecke bleibt dort bis „Vergessen“ erhalten. Die Beispieltouren im Labor sind fiktiv. Die Heatmap schätzt Punktzahl, Dauer oder Wege pro Zelle aus einer geräteabhängigen Stichprobe. Die Wiedergabe in der Hauptkarte folgt aufsteigenden Zeitstempeln und markiert Lücken. Ohne durchgängige Zeitstempel wird die Punktfolge simuliert. Die separate 3D-Tour folgt der Strecke.
 3. **Auswertungen.** Tageswerte werden nach Eintrags-IDs zwischengespeichert und für veränderte Tage neu berechnet. Wrapped enthält sechs teilbare Karten und kann PNG-Bilder sowie auf unterstützten Browsern Canvas-Videos exportieren. Tagesansichten unterstützen UTC oder die Gerätezeitzone. Mehrtägige Tracks werden für die Ansicht an Tagesgrenzen geteilt; Besuche und Aktivitätsmeldungen bleiben dem Starttag zugeordnet. Google-Aktivitäten und detaillierte Pfade erhalten Vorrang für überlappende Zeitintervalle, bei teilweiser Überlappung wird die Distanz proportional zur Dauer geschätzt. Sprünge über 1.200 km/h und Lücken über fünf Minuten zählen nicht zur Trackdistanz.
 4. **Tage.** Profile, Wiedergabe, stündliche Wetterwerte am ersten Trackpunkt und Wetter am ausgewählten Kartenpunkt. JPEG-EXIF-Zuordnung per GPS bis 250 m und Zeitnähe bis 12 Stunden, soweit verfügbar. Ohne Zeitzone gilt UTC. Ohne Zeit werden nur die Punkte des gewählten Tages verglichen. Fotos ohne Treffer bleiben dort. Manuell sind auch PNG und WebP möglich, jeweils bis 20 MB. Fotos werden nur nach Dateiauswahl gelesen.
 5. **GPS.** Bei Standortfreigabe zeichnet die App im sichtbaren Tab auf. Sie fordert einen Screen Wake Lock an, prüft Genauigkeit, Alter und Sprünge, unterstützt Auto-Pause und speichert jeden akzeptierten Punkt mit dem Journal. Beim Zurückkehren wird die Messung mit einem neuen Abschnitt gestartet. Nach Neustart bleibt der Entwurf pausiert. Gesperrte Displays und Hintergrundbetrieb erlauben keine verlässliche Browseraufzeichnung. Die Aufnahme benötigt Web Locks und schützt den Entwurf gegen konkurrierende Aufnahmetabs.
@@ -56,6 +56,9 @@ Designsystem „Gelände“ aus LH2GPX 2.0: Tokens in `dist/web.css` (Hell, Dunk
 - **Kartenschalter „3D“** neigt und dreht die MapLibre-Karte; mit Online-Karte lädt er Höhenkacheln für Gelände, Schummerung, 3D-Gebäude und in Niedersachsen LGLN-Luftbilder. Die Karte startet standardmäßig in 3D (abschaltbar über den Schalter, wird gemerkt). Dazu 3D-Wald aus OpenFreeMap-Landbedeckung (abschaltbar, nur Stufe „Alle“), Schummerung aus mehreren Richtungen und beleuchtete Fenster bei Nacht.
 - **Himmel, Nacht und Radar** (PR 103): automatische Nachtkarte, Jahreszeiten-Farben, Wolkendecke, Mond mit echter Phase, Polarlicht aus dem Kp-Index (GFZ Potsdam, CC BY 4.0, Server-Abruf), Sonnenlauf im Zeitraffer, Wetterleiste in der Zeitachse und DWD-Regenradar (Open Data, Quelle: Deutscher Wetterdienst; der Browser lädt direkt von maps.dwd.de).
 - **Wetter in der 3D-Karte** (`dist/wxfx.js`, Standard an, echte Daten erst nach Wetter-Einwilligung): alle Open-Meteo-Wettercodes als Effekte über der Karte, Farbstimmung der Karte passend zum Wetter, Wetterkarte mit Windrose und Sturmhinweis, 21 Vorschau-Lagen ohne Abruf. Leistung nach Gerätestufe (`dist/tier.js`), ruhendes Bild bei reduzierter Bewegung.
+
+- **Tagesleiste** (`dist/daybar.js`): wischbare Leiste über der Karte mit allen Tagen mit Daten, Kalendersymbol öffnet einen Monatskalender (nur Tage mit Daten wählbar).
+- **Landingpage** (Gäste): echte Karte als Bühne mit Globus-Anflug, Scroll-Kapiteln, einer Wetter-Weltreise über 9 Orte (Strecken vorberechnet in `dist/demo-world.json`, `scripts/build-demo-world.cjs`) und einer Demo-Woche auf echten Wegen (`dist/demo-week-routes.js`); jedes Kapitel mit Verfolgerkamera und eigenem Wetter, die Strecke bleibt über dem Wetter sichtbar (PR 102). Standbild bei Stufe 0 oder ohne WebGL 2. Der Publisher liefert nur feste Dateitypen aus (z. B. kein `.jpg`/`.xml`), daher `og.png` und keine `sitemap.xml`.
 
 ## Anmeldung und Freischaltungen
 
@@ -93,40 +96,36 @@ npm ci; npm run check; npm test; npm run benchmark; npx playwright install chrom
 
 Die [Betriebsanleitung](deploy/WEB1.md) beschreibt Voraussetzungen, Veröffentlichung, Tests und Rückkehr zum vorherigen Stand. Für eine lokale Vorschau ohne Konto reicht ein statischer Webserver. Der produktive Betrieb benötigt zusätzlich die API, Datenbank, Hintergrunddienste und den Anmeldedienst.
 
-- **Tagesleiste** (`dist/daybar.js`): wischbare Leiste über der Karte mit allen Tagen mit Daten, Kalendersymbol öffnet einen Monatskalender (nur Tage mit Daten wählbar).
-- **Landingpage** (Gäste): echte Karte als Bühne mit Globus-Anflug, Scroll-Kapiteln und einer Wetter-Weltreise über 9 Orte (Strecken vorberechnet in `dist/demo-world.json`, `scripts/build-demo-world.cjs`). Standbild bei Stufe 0 oder ohne WebGL 2. Der Publisher liefert nur feste Dateitypen aus (z. B. kein `.jpg`/`.xml`), daher `og.png` und keine `sitemap.xml`.
+## Offene Punkte (Stand main 5baa41b, 19.12.2026)
 
-## Offene Punkte (Stand main fac684e, 19.12.2026)
+Live geprüft am 19.12.2026: Website und Backend laufen auf 40071dd (PR 103, Cache sky3), die API-Container sind gesund. Der folgende Doku-Commit geht mit dem nächsten Deploy-Lauf live. Details in [CHANGELOG](CHANGELOG.md) und [ROADMAP](ROADMAP.md).
 
-Erledigt seit 85900f6 (Details in [CHANGELOG](CHANGELOG.md) und [ROADMAP](ROADMAP.md)): Phase 0 (Stabilität, Rate-Limits, DB-Pool, Teilen-Knopf in Karte/Tage, Wetter über den Server), weitere Formate und Export, Server-Statistik mit „Alle Daten“, Fotos im Webkonto, Lieblingsorte und Verkehrsmittel, Import-Checkpoints (Batches à 100 000, bis 10 Mio. Punkte, Fortschritt in der Datenbank), Sync-Schnittstelle für die iOS-App, Google-Linien als Schalter, Point-in-Time-Recovery, Phase 2a–d (Design-Tokens, Barrierefreiheit, Gast-Einstieg, Lighthouse im CI), Tagesleiste mit Kalender, Landingpage 2.0 mit Wetter-Weltreise, Phase 3 (3D-Karte als Standard, Wetter in 3D, 3D-Wald, Jahresrückblick in 3D).
-
-Seit PR 98 und 100: kein Neuladen der Karte mehr, Wasser mit Wellen und Glanz, Lichter bei Nacht, Kartenstil neu gegliedert, Effekte standardmäßig „Alle“, Anflug auf den heutigen Tag.
+Erledigt: Phase 0 (Stabilität), Phase 1 (Formate, Server-Statistik, Fotos, Lieblingsorte mit Ortsnamen über Photon, Import-Checkpoints), iOS-App-Sync (Backend und App), App-Fotos auf der Karte, Live-Stream per `LISTEN/NOTIFY`, kontoweite Deduplizierung, Point-in-Time-Recovery, schlankes Fehler-Monitoring, Phase 2 (Design-Tokens, Komponenten, Barrierefreiheit, Lighthouse im CI, MapLibre 6 als ES-Modul), Landingpage mit Kartenbühne und Wetter-Weltreise, Phase 3 (3D-Karte als Standard, Wetter in 3D, Luftbilder Niedersachsen, Jahr in 3D, Nachtkarte, Jahreszeiten, Mond, Polarlicht, Regenradar).
 
 Als Nächstes (siehe ROADMAP):
 
-- iOS-App: Sync-Client (Offline-Warteschlange, Fotos, Statistik aus dem Webkonto); Website: App-Fotos auf der Karte.
-- Live-Stream per `LISTEN/NOTIFY` statt Polling; Google `Timeline.json` vom Handy mit echten Dateien prüfen; Ortsnamen über Photon.
-- Phase 2 Rest (Barrierefreiheit manuell prüfen, Gast-Leerflächen), Phase 3 Rest (LGLN LoD2-Dächer), Phase 4 (Monitoring, Staging, Kontoverwaltung mit Google/Apple-Login).
-- Verschlüsselte Sicherung/Wiederherstellung ist noch lokal.
+- 3D weiter ausbauen (3D bleibt Mittelpunkt): Kamera ohne Flug durch Gelände und Gebäude (Entwurf vorhanden, pausiert), DGM1-Gelände, LGLN-LoD2-Dächer, Höhenprofil als 3D-Band.
+- Google `Timeline.json` vom Handy mit echten Dateien prüfen; LCP mobil auf echtem Gerät bestätigen.
+- Phase 4: Staging, Lizenzen vor Bezahlfunktionen, Kontoverwaltung mit Google/Apple-Login, Auswertung des Fehler-Monitorings; Branch-Schutz für main.
+- Verschlüsselte Sicherung/Wiederherstellung ist noch lokal; esbuild-Bündelung bewusst zurückgestellt.
 
 Abnahme und Grenzen:
 
-- Echte Abnahme auf Mobilgeräten (iPhone Safari, Konto, Tracker, App-Sync) steht aus; automatische Tests nutzen synthetische Daten.
-- `/map/tiles` der API ist in Caddy nicht freigegeben. Caddy-Änderungen brauchen ein sudo-Skript des Betreibers.
-- Google- und Apple-Login sind nicht eingerichtet, kein Zahlungsanbieter angebunden.
-- Der Globus ist optisch noch nicht an die 3D-Dioramen angeglichen. GPS im Browser zeichnet nur im sichtbaren Tab auf. KI-Funktionen sind bewusst zurückgestellt.
-- Keine Lizenzdatei. `main` hat keinen Branch-Schutz: jeder Push mit grüner CI geht automatisch live (Deploy-Timer alle 10 Minuten).
+- Echte Abnahme auf Mobilgeräten (iPhone Safari, Konto, Tracker, App-Sync) steht aus; automatische Tests nutzen synthetische Daten. In automatisierten Browsern bleibt die Karte flach.
+- `/map/tiles` der API ist in Caddy nicht freigegeben. Caddy-Änderungen und neue Kartenquellen in der CSP brauchen ein sudo-Skript des Betreibers (`deploy/apply-csp-*.sh`, `deploy/enable-*.sh`).
+- Google- und Apple-Login sind nicht eingerichtet, kein Zahlungsanbieter angebunden. KI-Funktionen sind bewusst zurückgestellt. GPS im Browser zeichnet nur im sichtbaren Tab auf.
+- Keine Lizenzdatei. `main` hat keinen Branch-Schutz: jeder Push mit grüner CI geht automatisch live (Deploy-Timer alle 10 Minuten, wartet auf grüne CI des main-Stands). Backend-Releases werden getrennt gebaut und aktiviert, nur vom aktuellen main-Stand.
 
 ## Live-Modus
 
 Der Knopf „Live“ auf der Karte zeigt die neuesten Standort-Updates. Quellen sind austauschbar (`Live.register(id,{name,note,start})`, `start` liefert eine Stopp-Funktion):
 
 - **Dieses Gerät**: Browser-Standort, bleibt lokal.
-- **LH2GPX Tracker** zeigt per SSE die letzte freigegebene Position des Kontos. Geräteverwaltung unter Meine Daten. Empfang und App-Versand separat bestätigen. Build 354 kann nur koppeln.
+- **LH2GPX Tracker** zeigt per SSE (serverseitig `LISTEN/NOTIFY`, Heartbeat, Wiederverbindung) die letzte freigegebene Position des Kontos. Geräteverwaltung unter Meine Daten. Empfang und App-Versand separat bestätigen. Build 354 konnte nur koppeln, Live-Versand kam mit Build 355 (Tracker-PR 55, 17.12.2026).
 - **Eigener JSON-Feed** optional unter Feed-Adresse auf derselben Website. Format: `{"points":[{"lat":53.1,"lon":8.2,"time":"2026-12-17T08:00:00Z","acc":12,"speed":1.4,"device":"iPhone"}]}` oder GeoJSON mit Point-Features. Gedacht für die künftige GPS-Tracker-App oder einen Proxy vor Dawarich; der Server-Endpunkt ist noch nicht eingerichtet (am 17.12.2026 geprüft: 404 → Hinweis „Noch kein Feed eingerichtet“). Fremde Herkünfte sind gesperrt, damit Standortdaten nicht an Dritte gehen.
 - **Simulation**: bewegter Punkt entlang der Beispielroute.
 
 Unter **Meine Daten → Speicher** stehen Serverbelegung nach Quelle, Restkontingent, Tarif und Geräteplätze.
 
 ## Webkonto
-Importe, Export und Löschung laufen unter Meine Daten (siehe oben). Datenbank-Migrationen bis 019 sind auf dem Server angewendet. Siehe [Betrieb und Tests](docs/WEB1.md).
+Importe, Export und Löschung laufen unter Meine Daten (siehe oben). Datenbank-Migrationen 001–023 liegen im Repo und sind laut Betriebsanleitung auf dem Server angewendet (Migrationsstand am 19.12.2026 nicht per SQL nachgeprüft; Geonames-Timer aus 023 läuft). Siehe [Betrieb und Tests](docs/WEB1.md).
