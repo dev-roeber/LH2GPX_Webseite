@@ -83,7 +83,8 @@ Tracker-App, eigenes Modul. Beide Richtungen, der Server ist die Quelle der Wahr
 
 ## Phase 3 · 3D und Animation
 - [x] Animierte Wiedergabe als Kometenschweif (MapLibre `line-gradient`, liegt auf dem Gelände; statt deck.gl `TripsLayer`, spart ~300 kB), Farbe nach Tempo/Höhe wie bisher (PR 85)
-- [ ] Realistische Karte: LGLN LoD2-Gebäude + DOP20 (Niedersachsen), weltweit OpenFreeMap-Gebäude
+- [x] Realistische Karte Teil 1: LGLN DOP20-Luftbilder (WMS, CC BY 4.0, „LGLN (Jahr)“) im 3D-Modus in Niedersachsen, weltweit OpenFreeMap-Gebäude (PR 88; CSP: `sudo bash deploy/apply-csp-lgln.sh`)
+- [ ] Realistische Karte Teil 2: LGLN LoD2-Dachformen (CityGML → Kacheln auf dem Server)
 - [x] Himmel, Nebel, Schummerung (Karte nach Sonnenstand, jetzt auch Demo/Landing/Freigaben-Karte) (PR 85)
 - [x] Globus (`atlas.js`) als MapLibre-Globus mit Atmosphäre und Flug zu den Wegen (PR 85)
 - [x] Kamera-Flüge über Touren (Knopf „Flug“ in der Zeitachse), Video-Export als MP4 (WebCodecs + mediabunny, Namensnennung im Bild) (PR 85)
