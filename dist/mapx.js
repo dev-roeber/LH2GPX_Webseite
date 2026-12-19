@@ -29,7 +29,7 @@ Object.assign(paths,{
 })
 const MX=(()=>{
  const OFM='https://tiles.openfreemap.org/',OFM_ATTR='<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> · Daten © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
- const D={appPhotos:true,density:'Punkten',trackMode:'solid',trackWidth:1,arrows:true,glow:true,googleLines:false,heatMode:'2d',heatPalette:'glut',heatRadius:1,heatIntensity:1,buildings:true,exag:1.4,pitch:62,light:'auto',wxConsent:false,fx:'2',hill:'mid',haze:'mid',bStyle:'natur',bOpacity:.93,flyLen:'mid',flyDist:'mid',wx3d:true,tilt3d:true,dop:true,wxFx:'mid',forest:true,water:true,lights:true,wxFlash:true,wxPreview:'real',autoNight:true,seasons:true}
+ const D={appPhotos:true,density:'Punkten',trackMode:'solid',trackWidth:1,arrows:true,glow:true,googleLines:false,heatMode:'2d',heatPalette:'glut',heatRadius:1,heatIntensity:1,buildings:true,exag:1.4,pitch:62,light:'auto',wxConsent:false,fx:'2',hill:'mid',haze:'mid',bStyle:'natur',bOpacity:.93,flyLen:'mid',flyDist:'mid',wx3d:true,tilt3d:true,dop:true,wxFx:'mid',forest:true,water:true,lights:true,wxFlash:true,wxPreview:'real',autoNight:true,seasons:true,radar:true}
  const opt=k=>cfg[k]??D[k],rad=Math.PI/180,root=document.documentElement
  const calm=()=>!cfg.motion||matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.webdriver
  const dark=()=>root.dataset.theme==='dark'||(root.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)
@@ -111,7 +111,7 @@ const MX=(()=>{
  setInterval(()=>{if(cfg.online&&chosen()==='vector'&&opt('autoNight')&&!document.hidden&&base()!==baseKey.split('|')[0])mapBase()},120000)
  function mapBase(force){
   const key=[base(),darkBase(),cfg.online,cfg.lines,cfg.area,!records.length&&!draft].join('|')
-  if(!force&&key===baseKey&&map.getStyle?.()?.layers?.some(l=>l.id.startsWith('base-'))){ready.then(()=>{paintTracks();seasons()});return}
+  if(!force&&key===baseKey&&map.getStyle?.()?.layers?.some(l=>l.id.startsWith('base-'))){ready.then(()=>{paintTracks();seasons();radarFollow()});return}
   const ep=++baseEpoch
   ready.then(async()=>{
    if(ep!==baseEpoch)return
@@ -130,7 +130,7 @@ const MX=(()=>{
     if(ep!==baseEpoch)return
     if(cfg.online&&cfg.lines){map.addSource('base-lines',DEM.contours());map.addLayer({id:'base-lines',type:'raster',source:'base-lines'},before())}
    }catch(e){console.warn(e)}
-   paintTracks();apply3D();seasons()
+   paintTracks();apply3D();seasons();radarCur='';radarFollow()
   })
  }
  map.setMissingStyleImageResolver(id=>{if(!map.hasImage(id))map.addImage(id,{width:1,height:1,data:new Uint8Array(4)})})
@@ -248,7 +248,7 @@ const MX=(()=>{
    if(!runnerOn){runner.addTo(map);runnerOn=true}
    runner.getElement().classList.toggle('moving',playing)
   }else if(runnerOn){runner.remove();runnerOn=false}
-  wxFollow(a);wx3Follow(a)
+  wxFollow(a);wx3Follow(a);radarFollow()
  }
  const _seek=seek;seek=function(f){_seek(f);onSeek(f)}
  const _setup=setupReplay;setupReplay=function(r){cache.r=null;_setup(r);syncMini?.();if(cache.r!==replay)build()}
@@ -368,6 +368,34 @@ const MX=(()=>{
  function skyBase(s,night,gold,dk){
   return {'sky-color':night?'#060b16':gold?'#f2a15f':dk?'#0c1a24':'#7fb5e6','horizon-color':night?'#1a2438':gold?'#ffd3a1':dk?'#24413a':'#e8efe6','fog-color':night?'#0a0f18':gold?'#f6d7b3':dk?'#0f1611':'#eef2ea','sky-horizon-blend':.55,'horizon-fog-blend':.6,'fog-ground-blend':gold?.3:.45}
  }
+ /* Weicher Himmelswechsel: Farben und Nebel gleiten in 1,8 s zum neuen Wetter statt zu springen. */
+ let skyCur=null,skyRaf=0
+ const mixC=(a,b,t)=>{const x=rgba(a),y=rgba(b);return 'rgba('+[0,1,2].map(i=>Math.round(x[i]+(y[i]-x[i])*t)).join(',')+','+(x[3]+(y[3]-x[3])*t).toFixed(3)+')'}
+ function skyTo(o){
+  cancelAnimationFrame(skyRaf)
+  if(calm()||!skyCur||lapse){skyCur=o;try{map.setSky(o)}catch{};return}
+  const from=skyCur,t0=performance.now()
+  const step=n=>{const k=Math.min(1,(n-t0)/1800),e=k*k*(3-2*k),m={}
+   for(const key in o){const a=from[key],b=o[key];m[key]=typeof a==='number'&&typeof b==='number'?a+(b-a)*e:typeof a==='string'&&typeof b==='string'&&a!==b?mixC(a,b,e):b}
+   skyCur=k<1?m:o;try{map.setSky(skyCur)}catch{};if(k<1)skyRaf=requestAnimationFrame(step)}
+  skyRaf=requestAnimationFrame(step)
+ }
+ /* Wetterleiste in der Zeitachse: wie sich das Wetter während des Wegs ändert (alle 10 min aus den Stundenwerten). */
+ const KC={clear:'#f6c445',cloud:'#a9b4bf',fog:'#c9cfd2',rain:'#4f8fd8',snow:'#e8eef6',storm:'#5b4a8a'}
+ function wxStrip(){
+  let el=$('#wxStrip');const tb=$('#timeBody');if(!tb)return
+  const ok=tilted&&wx3H&&!wx3?.preview&&replay&&series&&!Array.isArray(series)
+  const tm=a=>a?.time??a?.p?.[2]??null,t0=ok?tm(series.at(0)):null,t1=ok?tm(series.at(1)):null
+  if(!ok||t0==null||t1==null||t1-t0<12e5){if(el)el.hidden=true;return}
+  const key=t0+'|'+t1+'|'+wx3H.t[0];if(el&&el.dataset.key===key){el.hidden=false;return}
+  if(!el){tb.insertAdjacentHTML('afterbegin','<div id="wxStrip" class="mx-wxstrip" role="img"></div>');el=$('#wxStrip')}
+  const n=Math.min(60,Math.max(6,Math.round((t1-t0)/6e5))),seg=[],marks=[];let last=null
+  for(let i=0;i<n;i++){const t=t0+(t1-t0)*(i+.5)/n,w=Wx.pick(wx3H,t),k=w.thunder?'storm':w.kind;seg.push(KC[k]||KC.cloud);if(k!==last){marks.push([i/n,k,w,t]);last=k}}
+  el.dataset.key=key;el.hidden=false
+  el.style.setProperty('--wx',seg.map((c,i)=>c+' '+(i/n*100).toFixed(2)+'% '+((i+1)/n*100).toFixed(2)+'%').join(','))
+  el.setAttribute('aria-label','Wetter während des Wegs: '+marks.map(m=>hh(m[3])+' '+m[2].label).join(', '))
+  el.innerHTML='<i class="mx-wxstrip-bar"></i>'+marks.filter((m,i)=>i===0||m[0]-marks[i-1][0]>.08).map(m=>'<span style="left:'+(m[0]*100).toFixed(1)+'%" title="'+hh(m[3])+' Uhr: '+m[2].label+'">'+wxIcon(m[1]==='storm'?'storm':m[1],false)+'</span>').join('')
+ }
  const snowy=()=>!!wx3&&(wx3.kind==='snow'||wx3.snowDepth>.01)
  function apply3D(){
   if(!map.getLayer('heat'))return
@@ -380,9 +408,9 @@ const MX=(()=>{
   }
   for(const id of ['hill3d','b3d'])if(map.getLayer(id))map.moveLayer(id,before())
   const s=lightNow(),dk=dark()||s.alt<-4
-  const wk=wx3?.kind;wx3L={anchor:'map',position:[1.4,s.az,Math.max(15,Math.min(85,90-Math.max(s.alt,6)))],color:s.alt<-4?'#9fb4ff':s.alt<12?'#ffd2a0':'#ffffff',intensity:(s.alt<-4?.25:s.alt<12?.5:.4)*(!wk||wk==='clear'?1:wk==='cloud'?.75:wk==='storm'?.4:wx3.gale?.45:.55)}
+  const wk=wx3?.kind;wx3L={anchor:'map',position:[1.4,s.az,Math.max(15,Math.min(85,90-Math.max(s.alt,6)))],color:s.alt<-4?'#9fb4ff':s.alt<12?'#ffd2a0':'#ffffff',intensity:(s.alt<-4?.2+.15*(wx3Moon?.illum??0)*(wx3Moon?.alt>0?1:0):s.alt<12?.5:.4)*(!wk||wk==='clear'?1:wk==='cloud'?.75:wk==='storm'?.4:wx3.gale?.45:.55)}
   try{map.setLight(wx3L)}catch{}
-  try{map.setSky(sky(s))}catch{}
+  skyTo(sky(s))
   const T=typeof Tier==='object'?Tier.level():2
   if(cfg.online&&T>0){
    demProtocol()
@@ -457,7 +485,7 @@ const MX=(()=>{
   if(!map.getLayer('dop3d'))map.addLayer({id:'dop3d',type:'raster',source:'dop20',minzoom:12,paint:{'raster-opacity':['interpolate',['linear'],['zoom'],12,0,13.2,1],'raster-fade-duration':200}},at)
  }
  /* ---------- Echtes Wetter im 3D-Modus ---------- */
- let wx3=null,wx3H=null,wx3Key='',wx3Job=0,wx3E=null,wx3Open=false,wx3L=null
+ let wx3Moon=null,wx3=null,wx3H=null,wx3Key='',wx3Job=0,wx3E=null,wx3Open=false,wx3L=null
  const wx3Chip=document.createElement('button');wx3Chip.type='button';wx3Chip.className='mx-wx3';wx3Chip.hidden=true;wx3Chip.setAttribute('aria-expanded','false');$('#geo').append(wx3Chip)
  wx3Chip.onclick=()=>{if(wx3Chip.dataset.ask){delete wx3Chip.dataset.ask;wx3Update(true);return}wx3Open=!wx3Open;wx3Paint()}
  let wx3Rot=0
@@ -476,19 +504,55 @@ const MX=(()=>{
   const key=q.p[0].toFixed(2)+','+q.p[1].toFixed(2)+','+Math.round(q.t/6e5);if(key===wx3Key&&wx3)return
   const job=++wx3Job
   try{const h=await Wx.day(q.p[0],q.p[1],q.t),w=Wx.pick(h,q.t);if(job!==wx3Job||!tilted)return
-   const big=!wx3||wx3.kind!==w.kind||wx3.gale!==w.gale;wx3Key=key;wx3=w;wx3H=h;if(big)apply3D();else try{map.setSky(sky(lightNow()))}catch{};wx3Paint()}
+   const big=!wx3||wx3.kind!==w.kind||wx3.gale!==w.gale;wx3Key=key;wx3=w;wx3H=h;if(big)apply3D();else skyTo(sky(lightNow()));wx3Paint()}
   catch(e){if(ask)say('Wetter für diesen Ort und Tag nicht verfügbar.')}
  }
  let wx3T=0
  function wx3Follow(){if(!tilted||!opt('wx3d')||wx3T)return;wx3T=setTimeout(()=>{wx3T=0;wx3Update()},250)}
- function wx3Off(){wx3Job++;const had=!!wx3;wx3=null;wx3H=null;wx3Key='';wx3Chip.hidden=true;wx3E?.destroy();wx3E=null;if(had&&tilted)apply3D()}
+ /* Regenradar (DWD Open Data, WMS „Niederschlagsradar“, 1 km, alle 5 min, etwa die letzten 3,5 Tage):
+    zeigt die echten Regenzellen zur Zeit der Wiedergabe, sonst die neuesten. Zwei Quellen im Wechsel blenden weich über. */
+ const RADAR='https://maps.dwd.de/geoserver/dwd/wms?service=WMS&version=1.3.0&request=GetMap&layers=dwd:Niederschlagsradar&styles=&format=image/png&transparent=true&crs=EPSG:3857&width=256&height=256&bbox={bbox-epsg-3857}&time='
+ let radarOk=null,radarCur='',radarSide=0,radarT=0,radarLast=0
+ const radarIso=t=>new Date(Math.floor(t/3e5)*3e5).toISOString().replace(/\.\d+Z$/,'.000Z')
+ function radarWhen(){
+  const a=replay&&series&&!Array.isArray(series)?series.at(percent):null,live=root.classList.contains('is-live'),t=live?null:a?.time??a?.p?.[2]??null,now=Date.now()
+  if(t==null)return live||!selected?now-6e5:null
+  return t>now-3.4*864e5&&t<now?t:null
+ }
+ const radarArea=()=>{try{const b=map.getBounds();return b.getEast()>5.5&&b.getWest()<15.6&&b.getNorth()>47&&b.getSouth()<55.3}catch{return false}}
+ async function radarProbe(){
+  if(radarOk!=null)return radarOk
+  try{const r=await fetch(RADAR.replace('{bbox-epsg-3857}','890555,6800125,1001875,6913897').replace('width=256&height=256','width=1&height=1')+radarIso(Date.now()-9e5),{signal:AbortSignal.timeout?.(8000)});radarOk=r.ok}catch{radarOk=false}
+  return radarOk
+ }
+ function radarOff(){for(const id of ['radar-0','radar-1'])if(map.getLayer(id))map.removeLayer(id);for(const id of ['rad-0','rad-1'])if(map.getSource(id))map.removeSource(id);radarCur=''}
+ async function radarUpdate(){
+  const t=opt('radar')&&cfg.online&&navigator.onLine&&radarArea()?radarWhen():null
+  if(t==null){if(radarCur)radarOff();return}
+  const iso=radarIso(t);if(iso===radarCur)return
+  if(!await radarProbe()){radarOff();return}
+  await ready;radarCur=iso;const nx=1-radarSide,src='rad-'+nx,lay='radar-'+nx,old='radar-'+radarSide,url=RADAR+iso
+  const attr='Regenradar © <a href="https://www.dwd.de" target="_blank" rel="noopener">Deutscher Wetterdienst</a>'
+  if(!map.getSource(src))map.addSource(src,{type:'raster',tiles:[url],tileSize:256,minzoom:5,maxzoom:11,attribution:attr})
+  else map.getSource(src).setTiles([url])
+  if(!map.getLayer(lay))map.addLayer({id:lay,type:'raster',source:src,paint:{'raster-opacity':0,'raster-opacity-transition':{duration:450,delay:0},'raster-fade-duration':0,'raster-resampling':'linear'}},before())
+  radarSide=nx;for(const id of ['radar-0','radar-1'])if(map.getLayer(id))try{map.moveLayer(id,before())}catch{}
+  const show=()=>{if(radarCur!==iso)return;try{map.setPaintProperty(lay,'raster-opacity',.72);if(map.getLayer(old))map.setPaintProperty(old,'raster-opacity',0)}catch{}}
+  let done=false;const fin=()=>{if(done)return;done=true;map.off('sourcedata',on);show()},on=e=>{if(e.sourceId===src&&map.isSourceLoaded(src))fin()}
+  map.on('sourcedata',on);setTimeout(fin,2500)
+ }
+ function radarFollow(){const n=performance.now();if(radarT)return;radarT=setTimeout(()=>{radarT=0;radarLast=performance.now();radarUpdate()},Math.max(120,700-(n-radarLast)))}
+ setInterval(()=>{if(radarCur&&radarWhen()!=null)radarUpdate()},150000)
+ map.on('moveend',()=>radarFollow())
+ function wx3Off(){wx3Job++;const st=$('#wxStrip');if(st)st.hidden=true;const had=!!wx3;wx3=null;wx3H=null;wx3Key='';wx3Chip.hidden=true;wx3E?.destroy();wx3E=null;if(had&&tilted)apply3D()}
  function wx3Flash(i){if(!wx3L)return;try{map.setLight({...wx3L,color:'#e4ecff',intensity:Math.min(1,wx3L.intensity+.55*i)});clearTimeout(wx3Flash.t);wx3Flash.t=setTimeout(()=>{try{map.setLight(wx3L)}catch{}},90)}catch{}}
  const wsvg=(d,b)=>'<svg class="wx-wind" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17"/><text x="20" y="8.5">N</text><g style="transform:rotate('+(d-b)+'deg)"><path d="M20 7v22m-6-6 6 6 6-6"/></g></svg>'
  function wx3Paint(){
   const w=wx3;if(!w)return
-  const T=typeof Tier==='object'?Tier.level():2,s=lightNow()
-  if(T>0){wx3E||=WxFx.create(map,{sunAz:()=>lightNow().az,tier:()=>typeof Tier==='object'?Tier.level():2,still:calm,onFlash:wx3Flash});wx3E.set(w,{amount:opt('wxFx'),flashes:opt('wxFlash'),dark:dark()||s.alt<-4,sunAlt:w.night?-20:s.alt})}
-  wx3Chip.hidden=false;wx3Chip.setAttribute('aria-expanded',wx3Open)
+  const T=typeof Tier==='object'?Tier.level():2,s=lightNow(),q=wx3Point(),c=map.getCenter(),la=q?.p?.[0]??c.lat,lo=q?.p?.[1]??c.lng,mt=lapse?.t??(w.preview?Date.now():w.t??q?.t??Date.now())
+  const mo=WxFx.moon(mt,la,lo),au=w.preview&&w.kp?1:WxFx.aurora(w.kp,la);wx3Moon=mo
+  if(T>0){wx3E||=WxFx.create(map,{sunAz:()=>lightNow().az,tier:()=>typeof Tier==='object'?Tier.level():2,still:calm,onFlash:wx3Flash});wx3E.set(w,{amount:opt('wxFx'),flashes:opt('wxFlash'),dark:dark()||s.alt<-4,sunAlt:w.night?-20:s.alt,moon:w.preview&&w.night?{phase:.5,illum:1,alt:9,az:(map.getBearing()+10+360)%360}:mo,aurora:au})}
+  wx3Chip.hidden=false;wx3Chip.setAttribute('aria-expanded',wx3Open);wxStrip()
   const bar=(l,v)=>v==null?'':'<span class="wx3-bar"><small>'+l+'</small><i style="--v:'+Math.round(v)+'%"></i></span>'
   const warn=w.thunder?'Gewitter':w.gale?(w.gust>=118?'Orkanböen':w.gust>=103?'Schwere Sturmböen':'Sturmböen')+' bis '+f0(w.gust)+' km/h':''
   wx3Chip.innerHTML='<span class="wx3-row">'+wxIcon(w.kind,s.alt<-2)+'<span><b>'+(w.temp!=null?f0(w.temp)+'° ':'')+w.label+'</b><small>'+(w.precip>0?f1(w.precip)+' mm/h · ':'')+w.compass+' '+f0(w.wind)+' km/h'+(w.gust>w.wind+8?', Böen '+f0(w.gust):'')+' · '+(w.preview?'Vorschau':hh(w.time)+' Uhr')+'</small></span>'+(warn?'<em class="wx3-warn">'+warn+'</em>':'')+'</span>'+
@@ -497,6 +561,8 @@ const MX=(()=>{
     '<span><small>Böen</small><b>'+f0(w.gust)+' km/h</b><small>Bft '+w.gustBft+'</small></span>'+
     '<span><small>Gefühlt</small><b>'+f0(w.feel)+'°</b><small>Feuchte '+f0(w.hum)+' %</small></span>'+
     '<span><small>Sicht</small><b>'+(w.vis==null?'–':w.vis<1000?f0(w.vis)+' m':f0(w.vis/1000)+' km')+'</b><small>'+(w.pressure?f0(w.pressure)+' hPa':'')+'</small></span>'+
+    ((s.alt<-2||w.night)?'<span><small>Mond</small><b>'+f0((w.preview&&w.night?1:mo.illum)*100)+' %</b><small>'+WxFx.moonName(w.preview&&w.night?.5:mo.phase)+'</small></span>':'')+
+    (w.kp!=null?'<span><small>Polarlicht</small><b>Kp '+f1(w.kp)+'</b><small>'+(au>.05?(s.alt<-6||w.night?'Sichtbar':'Nachts sichtbar'):'Hier nicht sichtbar')+'</small></span>':'')+
     (w.snowDepth>0.005?'<span><small>Schneedecke</small><b>'+f0(w.snowDepth*100)+' cm</b><small></small></span>':'')+
     '</span><span class="wx3-clouds"><small>Wolken</small>'+bar('tief',w.low)+bar('mittel',w.mid)+bar('hoch',w.high)+(w.low==null?bar('gesamt',w.cloud):'')+'</span>'+
     (wx3H?chart(wx3H,wx3H.t.findIndex(t=>t===w.time)):'')+'<small class="wx3-src">'+(w.preview?'Vorschau, keine echten Daten':'Modellwerte Open-Meteo, stündlich, weich überblendet')+'</small></span>':'')
@@ -525,7 +591,7 @@ const MX=(()=>{
    const n=Math.max(0,Math.min(1,(-s.alt-1)/9)),gd=s.alt>-4&&s.alt<12?1-Math.abs(s.alt-4)/8:0
    cv.style.filter='brightness('+(1-.5*n-.06*gd).toFixed(3)+') saturate('+(1-.35*n+.25*gd).toFixed(3)+') sepia('+(.35*gd).toFixed(3)+') hue-rotate('+(-18*n).toFixed(1)+'deg) contrast('+(1+.08*n).toFixed(3)+')'
    hud.querySelector('b').textContent=new Date(lapse.t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});hud.dataset.phase=night?'night':s.alt<10?'gold':'day'
-   if(now-lastA>200||night!==wasNight){lastA=now;wasNight=night;apply3D()}
+   if(now-lastA>200||night!==wasNight){lastA=now;wasNight=night;apply3D();if(wx3)wx3Paint()}
    if(k<1)raf=requestAnimationFrame(step);else setTimeout(()=>lapse?.stop(),1800)}
   const go=()=>{raf=requestAnimationFrame(step)}
   if(!tilted){setTilt(true);setTimeout(go,calm()?0:1600)}else go()
@@ -691,7 +757,7 @@ const MX=(()=>{
    '<h3 class="sub">Berechnung</h3><div class="settings-list">'+seg('density','Zählen nach',[['Punkten','Punkten'],['Dauer','Zeit'],['Wegen','Wegen']],'„Zeit“: wo du lange warst. „Wegen“: wie oft du vorbeigekommen bist. „Punkten“: jede GPS-Messung zählt.')+'</div></section>'+
   '<section class="mx-pane" data-pane="wetter"><div class="mx-hero mx-hero-wx" aria-hidden="true">'+wxIcon('clear')+wxIcon('rain')+wxIcon('snow')+'</div>'+
    '<h3 class="sub">Wetter in der 3D-Karte</h3><div class="settings-list">'+sw('wx3d','Wetter zeigen','Regen, Schnee, Sturm, Gewitter, Nebel und Wind so, wie es an deinem Weg zu dieser Zeit war.',opt('wx3d'))+'<label class="setting"><span><b>Wetterlage</b><small>„Echt“ zeigt das Wetter deines Wegs. Die anderen Lagen kannst du zum Ausprobieren ansehen.</small></span><select class="mx-select" data-sel="wxPreview">'+[['real','Echt (Ort und Zeit des Wegs)'],...Object.entries(WxFx.PRESETS).map(([k,p])=>[k,'Vorschau: '+p.label])].map(([v,l])=>'<option value="'+v+'"'+(opt('wxPreview')===v?' selected':'')+'>'+l+'</option>').join('')+'</select></label>'+seg('wxFx','Stärke',[['low','Dezent'],['mid','Normal'],['high','Kräftig']],'Wie dicht Regen, Schnee und Wind dargestellt werden.')+sw('wxFlash','Blitze','Helle Blitze bei Gewitter. Bei „Bewegung reduzieren“ immer aus.',opt('wxFlash'))+'</div>'+
-   '<h3 class="sub">Weitere Wetteranzeigen</h3><div class="settings-list">'+sw('wxConsent','Wetter am Weg erlauben','Erlaubt das Abrufen echter Wetterdaten. Nötig für Wetterkarte und echtes Wetter in 3D.',opt('wxConsent'))+sw('weather3d','Wetter in Reliefs und Touren','Regen, Schnee und Wolken auch in den kleinen 3D-Modellen deiner Wege.',cfg.weather3d!==false)+'</div><p class="muted mx-note">Das Wetter kommt von Open-Meteo. Dafür sieht der Dienst nur unseren Server: den Ort auf etwa 1 km gerundet und das Datum.</p></section>'+
+   '<h3 class="sub">Weitere Wetteranzeigen</h3><div class="settings-list">'+sw('radar','Regenradar','Echte Regenzellen vom Deutschen Wetterdienst, passend zur Zeit deines Wegs. Nur in Deutschland und für die letzten 3 Tage, sonst das aktuelle Radar.',opt('radar'),!cfg.online)+sw('wxConsent','Wetter am Weg erlauben','Erlaubt das Abrufen echter Wetterdaten. Nötig für Wetterkarte und echtes Wetter in 3D.',opt('wxConsent'))+sw('weather3d','Wetter in Reliefs und Touren','Regen, Schnee und Wolken auch in den kleinen 3D-Modellen deiner Wege.',cfg.weather3d!==false)+'</div><p class="muted mx-note">Das Wetter kommt von Open-Meteo, der Kp-Index für Polarlichter vom GFZ Potsdam. Beide sehen nur unseren Server: den Ort auf etwa 1 km gerundet und das Datum. Das Regenradar lädt dein Browser direkt beim Deutschen Wetterdienst.</p></section>'+
   '<small class="privacy">'+icon('lock')+'<span>Bei Online-Karten sieht der Anbieter (OpenFreeMap, OSM, EOX oder OpenTopoMap) den Kartenausschnitt und deine IP-Adresse. Für Höhenlinien und 3D-Gelände lädt die Karte Daten von Amazon S3, für Luftbilder in Niedersachsen vom LGLN. „Nur lokale Spuren“ kommt ohne diese Dienste aus.</span></small>')
   const showTab=k=>{tab=k;for(const b of all('[data-tab]'))b.setAttribute('aria-selected',b.dataset.tab===k);for(const p of all('[data-pane]'))p.hidden=p.dataset.pane!==k
    const b=$('[data-tab="'+k+'"]'),ink=$('.mx-tab-ink');if(b&&ink){ink.style.width=b.offsetWidth+'px';ink.style.transform='translateX('+b.offsetLeft+'px)'}}
@@ -699,6 +765,7 @@ const MX=(()=>{
   requestAnimationFrame(()=>showTab(tab));showTab(tab)
   const after=k=>{
    if(k==='lines'||k==='autoNight')mapBase()
+   else if(k==='radar'){radarCur='';radarUpdate()}
    else if(k==='seasons'){seasonKey='';seasons();apply3D()}
    else if(['buildings','exag','light','hill','haze','bStyle','bOpacity','dop','forest','water','lights'].includes(k))apply3D()
    else if(k==='wx3d'){if(!cfg.wx3d)wx3Off();else if(opt('wxConsent')||opt('wxPreview')!=='real')wx3Update(true);else{$('#modal').close();setTimeout(()=>wx3Update(true),80)}}

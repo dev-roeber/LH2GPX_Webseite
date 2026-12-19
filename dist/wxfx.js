@@ -32,9 +32,9 @@ const WxFx=(()=>{
  function create(map,o={}){
   const host=map.getContainer(),cv=document.createElement('canvas');cv.className='mx-wx3-fx';cv.setAttribute('aria-hidden','true');host.append(cv)
   const g=cv.getContext('2d'),flake=flakeSprite()
-  const Z=()=>({rain:0,snow:0,wind:0,gust:0,fog:0,shade:0,dark:0,thunder:0,debris:0,haze:0,night:0,drizzle:0,hail:0,freeze:0,shower:0,heat:0,frost:0,stars:0,rays:0,bow:0,cover:0,wet:0,grains:0,deck:0,low:0})
+  const Z=()=>({rain:0,snow:0,wind:0,gust:0,fog:0,shade:0,dark:0,thunder:0,debris:0,haze:0,night:0,drizzle:0,hail:0,freeze:0,shower:0,heat:0,frost:0,stars:0,rays:0,bow:0,cover:0,wet:0,grains:0,deck:0,low:0,moon:0,aurora:0})
   let tgt=Z(),cur=Z(),dir=0,tdir=0,raf=0,last=0,time=0,W=0,H=0,dpr=1,on=false,settle=0
-  let stars=[],hail=[],glints=[],drops=[],flakes=[],streaks=[],leaves=[],splash=[],bolts=[],flash=0,nextBolt=2+R()*3,shadeOff=[0,0],fogOff=[0,0],deckOff=0,deckPat=null,deckGrey=null,pat=null,fogPat=null,pDark=null,amount=1,flashes=true,dark=false
+  let stars=[],hail=[],glints=[],drops=[],flakes=[],streaks=[],leaves=[],splash=[],bolts=[],flash=0,nextBolt=2+R()*3,shadeOff=[0,0],fogOff=[0,0],deckOff=0,deckPat=null,deckGrey=null,mo={phase:.5,illum:1,alt:30,az:180},pat=null,fogPat=null,pDark=null,amount=1,flashes=true,dark=false
   const T=()=>o.tier?o.tier():2,still=()=>!!o.still?.()
   let anchor=null
   const onMove=()=>{const c=map.getCenter();if(anchor){const a=map.project(anchor),b=map.project(c);shadeOff[0]+=a.x-b.x;shadeOff[1]+=a.y-b.y;fogOff[0]+=(a.x-b.x)*.6;fogOff[1]+=(a.y-b.y)*.6}anchor=c}
@@ -55,6 +55,7 @@ const WxFx=(()=>{
   function set(w,opt={}){
    amount={low:.55,mid:1,high:1.6}[opt.amount]||1;flashes=opt.flashes!==false;dark=!!opt.dark
    const day=(opt.sunAlt??30)>-2
+   if(opt.moon)mo=opt.moon
    if(!w){tgt=Z()}else{
     const k=w.kind,c=w.code,pr=w.precip||0,sn=w.snow!=null?w.snow:k==='snow'?pr/.7:0,sleet=w.sleet,night=!day,cl=(w.cloud??0)/100
     const rainI={61:.4,63:.65,65:.95,66:.5,67:.85,80:.45,81:.7,82:1,95:.75,96:.85,99:1}[c]??clamp(.3+pr/4)
@@ -73,6 +74,7 @@ const WxFx=(()=>{
      stars:night&&!w.fog&&cl<.4?1-cl/.4:0,rays:day&&!w.fog&&k!=='rain'&&k!=='storm'&&k!=='snow'&&cl>.15&&cl<.85?.9:0,
      bow:day&&(opt.sunAlt??30)<42&&(w.shower||w.drizzle||(k==='rain'&&pr<2))&&cl<.95?.85:0,
      deck:w.fog?0:cl,low:clamp((w.low??w.cloud??0)/100),
+     moon:night&&!w.fog&&mo.alt>-1?clamp((1-cl*1.1)*(.25+.75*mo.illum)):0,aurora:night&&!w.fog?clamp((opt.aurora||0)*(1-cl*1.05)):0,
      night:night?1:0,cover:w.snowDepth>.005||k==='snow'?clamp(.45+(w.snowDepth||0)*6):0,wet:k==='rain'||k==='storm'||w.drizzle||w.freezing?1:0}
     tdir=(w.dir||0)
    }
@@ -87,7 +89,7 @@ const WxFx=(()=>{
   if(mc)mc.style.transition='filter 1.6s ease'
   function grade(){
    if(!mc)return;const t=tgt
-   const br=1-t.night*.25-t.dark*.32+t.cover*.07+t.heat*.04-t.wet*.04,sa=1-.3*t.wet-.5*t.cover-.3*t.fog-.25*t.dark+.3*t.heat-.15*t.frost,ct=1+.1*t.dark-.18*t.fog+.04*t.cover
+   const br=1-t.night*.25+t.moon*.08-t.dark*.32+t.cover*.07+t.heat*.04-t.wet*.04,sa=1-.3*t.wet-.5*t.cover-.3*t.fog-.25*t.dark+.3*t.heat-.15*t.frost,ct=1+.1*t.dark-.18*t.fog+.04*t.cover
    const hue=t.frost*-10+t.heat*-6+t.night*12,sp=t.heat*.22
    mc.style.filter=t===null?'':'brightness('+br.toFixed(3)+') saturate('+clamp(sa,.25,1.4).toFixed(3)+') contrast('+ct.toFixed(3)+')'+(sp>.01?' sepia('+sp.toFixed(2)+')':'')+(Math.abs(hue)>.5?' hue-rotate('+hue.toFixed(1)+'deg)':'')
   }
@@ -105,6 +107,8 @@ const WxFx=(()=>{
   }
   // Böen: zwei überlagerte langsame Wellen ergeben Stoßzeiten von einigen Sekunden.
   function gustF(){const base=Math.max(1,cur.wind),r=cur.gust/base-1,n=.5+.5*Math.sin(time*.9)*Math.sin(time*.37+1.3);return 1+r*Math.pow(Math.max(0,n),2)*1.4}
+  // Horizont in Pixeln von oben: Kameramitte (mit Kartenpadding) minus Brennweite mal Neigungsrest
+  const hor=(pitch,half)=>{const pd=map.getPadding?.()||{},cy=(H-(pd.top||0)-(pd.bottom||0))/2+(pd.top||0);return cy-(H/2)/Math.tan(half)*Math.min(Math.tan(Math.PI/2-pitch)*.85,Math.tan(89.25*rad-pitch))} // wie MapLibre (Himmel beginnt dort)
   function draw(dt){
    g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H)
    if(!W||!H)return
@@ -124,7 +128,7 @@ const WxFx=(()=>{
    // 1b) Echte Wolkendecke (Open-Meteo: Bedeckung gesamt und tief) als Wolkenband am Horizont der geneigten Karte.
    //     Dichte nach Bedeckung, tiefe Wolken grau und schwer, zieht mit dem Wind; nachts dunkel angestrahlt.
    if(cur.deck>.03&&pitch>.7){
-    const fv=map.transform?.fov,half=((fv>3?fv*rad:fv)||.6435)/2,yh=H/2-(H/2)*Math.tan(Math.PI/2-pitch)/Math.tan(half)
+    const fv=map.getVerticalFieldOfView?.()??map.transform?.fov,half=((fv>3?fv*rad:fv)||.6435)/2,yh=hor(pitch,half)
     if(yh>6){
      const band=Math.min(H,yh+H*.025),nt=cur.night
      deckPat||=g.createPattern(tint('#ffffff'),'repeat');deckGrey||=g.createPattern(tint('#6d7782'),'repeat')
@@ -157,6 +161,29 @@ const WxFx=(()=>{
    const cell=cur.shower>.02?1-cur.shower*.55*(.5+.5*Math.sin(time*.22)):1
    if(cur.night>.02){g.fillStyle='rgba(8,16,42,'+(cur.night*.22)+')';g.fillRect(0,0,W,H)}
    // Sterne über dem Horizont bei klarer Nacht
+   // Mond mit echter Phase und Polarlicht (Kp-Index) am Himmel der geneigten Karte
+   if(cur.moon>.02||cur.aurora>.02){
+    const fv=map.getVerticalFieldOfView?.()??map.transform?.fov,half=((fv>3?fv*rad:fv)||.6435)/2,yh=pitch>.5?hor(pitch,half):-1
+    if(cur.aurora>.02){
+     const rel=((0-bear+540)%360)-180,face=Math.max(0,Math.cos(rel*rad)),base=yh>8?yh:0,hgt=yh>8?Math.min(yh*.95,H*.42):H*.3,cx=W/2+Math.sin(rel*rad)*W*.8
+     g.save();g.globalCompositeOperation='lighter'
+     for(let x=0;x<W;x+=5){const d=Math.abs(x-cx)/W,f=Math.max(0,1-d*1.4)*face;if(f<.02)continue
+      const wv=.5+.5*Math.sin(x*.013+time*.7)*Math.sin(x*.031-time*.45+1.7),hh=hgt*(.45+.55*wv),a=cur.aurora*f*(.3+.42*wv)
+      const sky=yh>8,y0=sky?base:0,y1=sky?base-hh:hh,gr=g.createLinearGradient(0,y0,0,y1)
+      gr.addColorStop(0,'rgba(80,255,160,'+(a*.9).toFixed(3)+')');gr.addColorStop(.55,'rgba(60,220,150,'+(a*.5).toFixed(3)+')');gr.addColorStop(1,'rgba(170,90,255,0)')
+      g.fillStyle=gr;g.fillRect(x,Math.min(y0,y1),5.5,hh)}
+     g.restore()
+    }
+    if(cur.moon>.02&&yh>H*.08){
+     const rel=((mo.az-bear+540)%360)-180
+     if(Math.abs(rel)<70){
+      const x=W/2+Math.tan(rel*rad)/(Math.tan(half)*W/H)*W/2,y=yh-Math.max(.12,Math.min(.85,(mo.alt+4)/40))*yh,r=Math.max(9,Math.min(W,H)*.028),k=Math.cos(2*Math.PI*mo.phase),sd=mo.phase<.5?1:-1
+      g.save();g.globalAlpha=cur.moon;g.shadowColor='rgba(240,236,220,.85)';g.shadowBlur=r*1.6
+      g.fillStyle='rgba(230,232,240,.14)';g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()
+      g.fillStyle='#f5f2e6';g.beginPath();g.arc(x,y,r,-Math.PI/2,Math.PI/2,sd<0);g.ellipse(x,y,r*Math.abs(k),r,0,Math.PI/2,-Math.PI/2,(sd===1)===(k>0));g.fill();g.restore()
+     }
+    }
+   }
    if(cur.stars>.02){for(const s of stars){const a=cur.stars*(.35+.45*Math.sin(time*2*s.s+s.p));if(a<=0)continue;g.fillStyle='rgba(255,255,255,'+a.toFixed(3)+')';g.fillRect(s.x*W,s.y*top*1.3,1.8*s.s,1.8*s.s)}}
    // Sonnenstrahlen durch Wolkenlücken
    if(cur.rays>.02){const sx=W*(.5+.45*Math.sin(((o.sunAz?.()??200)-bear)*rad)),sy=-H*.15
@@ -261,7 +288,7 @@ const WxFx=(()=>{
  // Vorschau ohne Abruf: typische Lagen zum Ausprobieren.
  const P=(label,code,temp,precip,wind,gust,dir,cloud,vis,x={})=>({label,code,temp,feel:temp-(wind>20?4:1),hum:precip>0?92:60,precip,wind,gust,dir,cloud,low:Math.min(100,cloud),mid:Math.round(cloud*.7),high:Math.round(cloud*.4),vis,pressure:precip>3||gust>70?992:1014,...x})
  const PRESETS={
-  clear:P('Sonnig',0,22,0,8,14,200,5,40000),rays:P('Sonne und Wolken',2,18,0,14,24,250,50,30000),night:P('Sternenklare Nacht',0,3,0,5,9,90,0,30000,{night:true}),
+  clear:P('Sonnig',0,22,0,8,14,200,5,40000),rays:P('Sonne und Wolken',2,18,0,14,24,250,50,30000),night:P('Sternenklare Nacht',0,3,0,5,9,90,0,30000,{night:true}),aurora:P('Polarlicht',0,-4,0,6,10,20,5,30000,{night:true,kp:7.7}),
   overcast:P('Bedeckt',3,11,0,16,28,240,100,20000),heat:P('Hitze',0,34,0,6,12,160,0,25000),
   drizzle:P('Niesel',53,10,.3,12,20,230,100,6000),rain:P('Regen',63,9,2.4,24,41,240,100,6000),heavy:P('Starkregen',65,14,9,30,55,230,100,2500),
   showers:P('Regenschauer mit Regenbogen',81,13,2,20,42,270,70,12000),freezing:P('Eisregen',66,-1,1.5,15,28,90,100,4000),
@@ -276,5 +303,19 @@ const WxFx=(()=>{
   w.gale=w.gustBft>=9||w.bft>=8;w.windy=w.gustBft>=6;w.fog=c===45||c===48||w.vis<1000;w.thunder=c>=95;w.hail=c===96||c===99
   w.drizzle=c>=51&&c<=57;w.freezing=[56,57,66,67].includes(c);w.grains=c===77;w.shower=c>=80&&c<=86;w.rime=c===48;w.heat=w.temp>=30;w.frost=w.temp<=-5&&w.kind!=='snow';w.sleet=!!w.snow&&w.kind==='rain'
   w.snowDepth=w.snowDepth||0;w.time=t??Date.now();w.preview=true;return w}
- return {create,preset,PRESETS}
+ // Mond (nach SunCalc, V. Agafonkin, BSD): Stand und Phase für Zeit und Ort. phase 0 Neumond, .5 Vollmond.
+ function moon(t,lat,lon){
+  const d=t/864e5-.5+2440588-2451545,e=rad*23.4397,ra=(l,b)=>Math.atan2(Math.sin(l)*Math.cos(e)-Math.tan(b)*Math.sin(e),Math.cos(l)),de=(l,b)=>Math.asin(Math.sin(b)*Math.cos(e)+Math.cos(b)*Math.sin(e)*Math.sin(l))
+  const L=rad*(218.316+13.176396*d),M=rad*(134.963+13.064993*d),F=rad*(93.272+13.22935*d),l=L+rad*6.289*Math.sin(M),b=rad*5.128*Math.sin(F),dist=385001-20905*Math.cos(M)
+  const mra=ra(l,b),mde=de(l,b),H=rad*(280.16+360.9856235*d)+rad*lon-mra,ph=rad*lat
+  const alt=Math.asin(Math.sin(ph)*Math.sin(mde)+Math.cos(ph)*Math.cos(mde)*Math.cos(H)),az=Math.atan2(Math.sin(H),Math.cos(H)*Math.sin(ph)-Math.tan(mde)*Math.cos(ph))
+  const SM=rad*(357.5291+.98560028*d),C=rad*(1.9148*Math.sin(SM)+.02*Math.sin(2*SM)+.0003*Math.sin(3*SM)),SL=SM+C+rad*102.9372+Math.PI,sra=ra(SL,0),sde=de(SL,0)
+  const phi=Math.acos(Math.sin(sde)*Math.sin(mde)+Math.cos(sde)*Math.cos(mde)*Math.cos(sra-mra)),inc=Math.atan2(149598000*Math.sin(phi),dist-149598000*Math.cos(phi))
+  const ang=Math.atan2(Math.cos(sde)*Math.sin(sra-mra),Math.sin(sde)*Math.cos(mde)-Math.cos(sde)*Math.sin(mde)*Math.cos(sra-mra))
+  return {alt:alt/rad,az:(az/rad+180)%360,illum:(1+Math.cos(inc))/2,phase:.5+.5*inc*(ang<0?-1:1)/Math.PI}
+ }
+ // Polarlicht-Stärke 0…1 aus Kp und Breite: sichtbar etwa ab 66,5° − 2,2·Kp (Kp 7 ≈ Norddeutschland).
+ const aurora=(kp,lat)=>kp==null?0:clamp((Math.abs(lat)-(66.5-2.2*kp))/4)
+ const moonName=p=>p<.03||p>.97?'Neumond':p<.22?'Zunehmende Sichel':p<.28?'Erstes Viertel':p<.46?'Zunehmender Mond':p<.54?'Vollmond':p<.72?'Abnehmender Mond':p<.78?'Letztes Viertel':'Abnehmende Sichel'
+ return {create,preset,PRESETS,moon,aurora,moonName}
 })()

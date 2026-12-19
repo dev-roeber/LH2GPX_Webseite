@@ -110,6 +110,36 @@ def terrain_routes(connect, account, guard):
         return result
 
     hourly_cache = OrderedDict()
+    kp_cache = OrderedDict()
+
+    async def kp_day(day):
+        """Planetary Kp index (GFZ Potsdam, CC BY 4.0) for one UTC day as 24 hourly values; None when unavailable.
+        Kp is global, so one answer serves every place. GFZ sends no CORS header, hence the server fetch."""
+        cached = kp_cache.get(day)
+        if cached and cached[0] > time.monotonic():
+            return cached[1]
+        start = datetime(day.year, day.month, day.day, tzinfo=timezone.utc)
+        params = dict(start=start.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                      end=(start+timedelta(hours=21)).strftime("%Y-%m-%dT%H:%M:%SZ"), index="Kp")
+        values = None
+        try:
+            async with httpx.AsyncClient(timeout=6, trust_env=False) as client:
+                response = await client.get("https://kp.gfz.de/app/json/", params=params)
+                response.raise_for_status()
+                body = response.json()
+            slots = {}
+            for stamp, kp in zip(body.get("datetime", []), body.get("Kp", [])):
+                if isinstance(kp, (int, float)) and 0 <= kp <= 9:
+                    slots[int(stamp[11:13])//3] = round(float(kp), 2)
+            if slots:
+                values = [slots.get(h//3) for h in range(24)]
+        except (httpx.HTTPError, ValueError, KeyError, TypeError, IndexError):
+            values = None
+        old = day < datetime.now(timezone.utc).date()-timedelta(days=30)
+        kp_cache[day] = (time.monotonic()+(30*86400 if old and values else 3600), values)
+        if len(kp_cache) > 2000:
+            kp_cache.popitem(last=False)
+        return values
     HOURLY = ("temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,rain,snowfall,snow_depth,"
               "wind_speed_10m,wind_gusts_10m,cloud_cover_low,cloud_cover_mid,cloud_cover_high,pressure_msl,visibility,"
               "wind_direction_10m,cloud_cover,weather_code")
@@ -141,6 +171,10 @@ def terrain_routes(connect, account, guard):
                 hourly = response.json()["hourly"]
         except (httpx.HTTPError, ValueError, KeyError):
             raise HTTPException(502) from None
+        if day <= today:
+            kp = await kp_day(day)
+            if kp:
+                hourly = {**hourly, "kp": kp}
         # Past days do not change any more; recent and future ones are refreshed hourly.
         hourly_cache[key] = (time.monotonic()+(30*86400 if archive else 3600), hourly)
         if len(hourly_cache) > 5000:
