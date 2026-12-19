@@ -97,7 +97,8 @@ Tracker-App, eigenes Modul. Beide Richtungen, der Server ist die Quelle der Wahr
 - [x] Kartenfehler behoben (MP4 mit Wetter, Windrose, LGLN nur in Niedersachsen, Wolken/Nebel am Boden, Nacht-Vorschau) und 3D realistischer: Schummerung aus mehreren Richtungen, 3D-Wald, Fensterlicht bei Nacht (PR 96)
 - [x] Neuladen der Karte behoben, 3D-Wald verschwindet mit 3D, Wasser mit Wellen und Glanz, Lichter bei Nacht (PR 98)
 - [x] Kartenstil neu gegliedert mit Erklärungen, Effekte standardmäßig „Alle“, Anflug auf heute bzw. Live-Punkt (PR 100)
-- [ ] Vorschläge: DGM1-Gelände, DWD-Radar, automatische Nachtkarte, Jahreszeiten, echte Wolkendecke, Sonnen-Zeitraffer
+- [x] Automatische Nachtkarte, Jahreszeiten, echte Wolkendecke, Sonnenlauf im Zeitraffer, Wetterwechsel mit Wetterleiste, Mond mit Phase und Polarlicht (Kp, GFZ), DWD-Regenradar synchron zur Wiedergabe (PR 103, CSP maps.dwd.de)
+- [ ] Offen: DGM1-Gelände, LoD2-Dächer, 3D weiter optimieren (Sebastian: 3D bleibt Mittelpunkt)
 - [x] Übergänge mit View Transitions API: Seiten, Kartenstil-Tabs, Landing → App, Design-Wechsel als Kreis vom Knopf; Kopfzeile bleibt stehen (PR 87)
 - [x] „Modern“ (OpenFreeMap) als Standardkarte, 3D-Einstellungen ausgebaut (Schummerung, Gebäudestil/-deckkraft, Dunst, Kameraflug-Länge/-Abstand), echtes Wetter im 3D-Modus (Himmel/Nebel/Licht nach Wetterlage, Regen/Schnee/Gewitter als Partikel, folgt der Wiedergabe) (PR 86)
 - [x] Geräte-Stufen: `tier.js` (Auto/Alle/Reduziert/Flach unter Kartenstil → 3D), Pixeldichte gedeckelt (PR 85)

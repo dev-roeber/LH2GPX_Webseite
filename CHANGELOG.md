@@ -7,6 +7,16 @@
 - Strecke bleibt bei Regen, Schnee und Nebel sichtbar: eigene Ebene über dem Wetter (`ShowMap.ink`, Stärke je nach Wetterlage) und das Wetter wird um die Spitze ausgespart.
 - Alle Kapitel wie das Wetterkapitel: Verfolgerkamera (Start: Radtour, Wiedergabe: Montag, 3D-Stadt: Spaziergang im Schauer mit Regenbogen), Heatmap bei Sternennacht, Luftbild in der Sonne, Tagesnamen auf der Karte.
 
+## Karte · Nacht, Jahreszeiten, Himmel und Radar · 19.12.2026 (PR 103)
+
+- **Nachtkarte:** „Modern“ wird nach Sonnenuntergang (Sonne unter −6°) von selbst zur dunklen Karte (Kartenstil → Karte).
+- **Jahreszeiten:** Wiesen und Wälder (auch der 3D-Wald) färben sich nach dem Monat des Wegs; Südhalbkugel versetzt.
+- **Wolkendecke:** echte Bedeckung (gesamt und tief) als Wolkenband am Horizont der geneigten Karte, zieht mit dem Wind.
+- **Sonnenlauf:** Tag des Wegs im Zeitraffer (24 s) vom Morgengrauen bis in die Nacht, mit Uhr und Farbstimmung (Kartenstil → 3D).
+- **Wetterwechsel:** Himmel gleitet weich zum neuen Wetter; Wetterleiste über der Zeitachse zeigt den Verlauf während des Wegs.
+- **Mond und Polarlicht:** echte Mondphase und -stand, Mondlicht; Polarlicht aus dem Kp-Index (GFZ Potsdam, CC BY 4.0, über `/api/v1/weather/day` als `kp`), Vorschau „Polarlicht“.
+- **Regenradar:** DWD Open Data (WMS `dwd:Niederschlagsradar`, 5 min, etwa die letzten 3,5 Tage), synchron zur Wiedergabe, sonst aktuell. CSP per `deploy/apply-csp-dwd.sh` (angewendet 19.12.). Backend 40071dd aktiv, Cache sky3.
+
 ## In Arbeit · 19.12.2026
 ## Karte · Kartenstil verständlich, Effekte „Alle“, Anflug · 19.12.2026 (PR 100)
 
