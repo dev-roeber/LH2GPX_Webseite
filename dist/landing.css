@@ -202,3 +202,6 @@
 .lp-wxb[aria-pressed="true"]{background:#ff8a3d33;border-color:#ff8a3d;color:#fff}
 .lp-wxb:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
 @media (max-width:860px){.lp-wx{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:var(--s2) calc(var(--s3)*-1) 0;padding:2px var(--s3) 4px;gap:5px;mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 18px),transparent)}.lp-wx::-webkit-scrollbar{display:none}.lp-wxb{flex:none;padding:5px 10px;font-size:.78rem}}
+/* Strecke über dem Wetter (ShowMap.ink) und Aussparung des Wetters um die Spitze */
+.sm-ink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.sm-inked .mx-wx3-fx{-webkit-mask-image:radial-gradient(circle 140px at var(--hx,50%) var(--hy,50%),rgba(0,0,0,.35),rgba(0,0,0,.35) 40%,#000);mask-image:radial-gradient(circle 140px at var(--hx,50%) var(--hy,50%),rgba(0,0,0,.35),rgba(0,0,0,.35) 40%,#000)}
