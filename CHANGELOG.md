@@ -1,5 +1,9 @@
 # Änderungen
 
+## Karte · Tagesleiste und Kalender · 19.12.2026
+
+Über der Karte liegt eine seitlich wischbare Leiste mit allen Tagen mit Daten (Wochentag, Datum, Strecke, Monatstrenner). Antippen zeigt den Tag, „Alle“ den gewählten Zeitraum. Das Kalendersymbol öffnet einen Monatskalender: nur Tage mit Daten sind wählbar, Pfeile springen zum nächsten Monat mit Daten, Monatsauswahl zum direkten Sprung. Pfeiltasten wechseln den Tag. Cache p3-8-days1.
+
 ## Phase 1 · Timeline-Fixtures und Ortsnamen · 18.12.2026
 
 Realistische Testdateien für alle drei Google-Formate (Android `Timeline.json` mit `semanticSegments`/`rawSignals`/`userLocationProfile`, iOS `location-history.json` mit `geo:` und Minuten-Offsets, Takeout `Records.json` mit E7-Überlauf und negativen Koordinaten). Lieblingsorte ohne Namen bekommen Namen vom selbst gehosteten Photon (Migration 023 `web1.geonames`, Timer `geonames.sh`), z. B. „Zuhause · Lappan, Oldenburg“.

@@ -132,7 +132,7 @@ function chosen(){
 function overlayPadding(){
  const g=$('#geo').getBoundingClientRect()
  if(!g.height)return {top:80,left:46,right:60,bottom:$('#player').hidden?60:164}
- const bar=$('.mapbar').getBoundingClientRect(),loc=$('.locator').getBoundingClientRect(),pl=$('#player')
+ const ds=$('#dayStrip'),bar=(ds&&!ds.hidden?ds:$('.mapbar')).getBoundingClientRect(),loc=$('.locator').getBoundingClientRect(),pl=$('#player')
  let top=Math.max(60,bar.bottom-g.top+18),right=Math.max(50,g.right-loc.left+14),left=40
  let bottom=!pl.hidden&&pl.offsetHeight?g.bottom-pl.getBoundingClientRect().top+18:56
  if(g.width<520)right=Math.min(right,70)
