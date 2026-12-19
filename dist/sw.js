@@ -1,4 +1,4 @@
-const name='lh2gpx-web-20261219-lp2'
+const name='lh2gpx-web-20261219-lp2b'
 const app=['./','datenschutz.html','index.html','web.js','geo.js','storage.js','insights.js','engine.js','terrain.js','my-data.js','my-data.css','gps.js','extras.js','atlas.js','tokens.css','components.css','web.css','kit.js','core.js','cloud.js','import-worker.js','web.webmanifest','icon.png','maplibre.js','maplibre-gl.js','maplibre-gl-worker.js','maplibre-gl.css','MAPLIBRE-LICENSE.txt','OFL.txt','sample.webp','DMSans_400Regular.woff','DMSans_700Bold.woff','alpen.webp','entdecken.html','redirect.js','tour.html','style.css','tour.js','scene3d.js','ui.js','live.js','weather3d.js','login.html','login.css','login.js','mapx.js','mapx.css','daybar.css','daybar.js','gate.js','landing.js','landing.css','demo-week.js','showmap.js','tier.js','flight.js','year3d.js','report.js']
 self.addEventListener('install',e=>e.waitUntil(caches.open(name).then(c=>c.addAll(app)).then(()=>self.skipWaiting())))
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('lh2gpx-web-')&&k!==name).map(k=>caches.delete(k)))).then(()=>self.clients.claim())))

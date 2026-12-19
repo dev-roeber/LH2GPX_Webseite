@@ -1,4 +1,3 @@
 User-agent: *
 Allow: /
 Disallow: /api/
-Sitemap: https://lh2gpx.devroeber.de/sitemap.xml
