@@ -32,24 +32,29 @@ const DemoWorld=(()=>{
     map.addLayer({id:'lp-sat',type:'raster',source:'lp-sat',layout:{visibility:'none'},paint:{'raster-opacity':.95,'raster-saturation':-.1,'raster-fade-duration':300}},before)}
   }catch(e){console.warn(e)}
  }
- function look(st,calm){
-  const L=LOOK[st.id]||{},sun=L.sun??30
+ // Wetter, Himmel, Licht, Satellit und Gelände für einen Ort setzen. key: WxFx-Vorschau; L: {sun,sat,dem,snow,vis,temp}; pts: Strecke für die Tinte
+ function weather(m,key,L={},pts=null,calm=false,color){
+  setup(m);const sun=L.sun??30
   try{map.setLayoutProperty('lp-sat','visibility',L.sat?'visible':'none')}catch{}
   try{map.setTerrain(L.dem&&tier()>0&&map.getSource('lp-dem')?{source:'lp-dem',exaggeration:1.25}:null)}catch{}
-  const w=WxFx.preset(st.wx);if(w){w.temp=st.temp;if(L.snow)w.snowDepth=L.snow;if(L.vis){w.vis=L.vis;if(L.vis>1200)w.fog=false}}
-  const k=sun<-4?'night':st.wx==='heat'?'hot':['clear'].includes(st.wx)||L.sat&&!['storm','blizzard','fog'].includes(st.wx)?'day':'grey'
+  const w=key?WxFx.preset(key):null;if(w){if(L.temp!=null)w.temp=L.temp;if(L.snow)w.snowDepth=L.snow;if(L.vis){w.vis=L.vis;if(L.vis>1200)w.fog=false}}
+  const k=sun<-4?'night':key==='heat'?'hot':key==='clear'||L.sat&&!['storm','blizzard','fog'].includes(key)?'day':key?'grey':'night'
   try{map.setSky(SKY[k])}catch{}
   try{map.setLight({anchor:'map',position:[1.4,210,Math.max(20,90-Math.max(sun,8))],color:sun<-4?'#9fb4ff':sun<15?'#ffd2a0':'#fff',intensity:sun<-4?.25:k==='grey'?.3:.45})}catch{}
   if(tier()>0&&typeof WxFx==='object'){fx||=WxFx.create(map,{tier,still:()=>calm});fx.set(w,{amount:'mid',flashes:!calm,dark:true,sunAlt:sun})}
+  // Wie stark verdeckt das Wetter die Karte? Danach richtet sich die Tinte über dem Wetter.
+  const veil=!w||tier()<1?0:w.fog?.95:w.kind==='snow'?.85:w.kind==='storm'||w.precip>5||w.gale?.8:w.kind==='rain'?.65:w.drizzle||w.shower?.45:0
+  ShowMap.ink(map,veil,pts,color)
   return w
  }
+ const look=(st,calm)=>weather(map,st.wx,{...LOOK[st.id],temp:st.temp},st.pts,calm)
  function chips(list,i){if(!el)return
   if(!el.childElementCount)el.innerHTML=list.map((s,k)=>'<button type="button" class="lp-wxb" data-st="'+k+'"><span aria-hidden="true">'+ICON[s.wx]+'</span>'+s.name.split(',')[0]+'</button>').join('')
   for(const b of el.children){const on=+b.dataset.st===i;b.setAttribute('aria-pressed',String(on));if(on&&el.scrollWidth>el.clientWidth)el.scrollTo({left:b.offsetLeft-el.clientWidth/2+b.offsetWidth/2,behavior:'smooth'})}}
  const moved=()=>new Promise(r=>map.once('moveend',r))
  // Strecke abfahren: Spur wächst mit Kometenschweif, Kamera schräg dahinter, Blick etwas voraus, Peilung weich.
  function drive(st,ms,zoom,padding,alive){
-  const pts=st.pts,along=[0];for(let i=1;i<pts.length;i++)along.push(along[i-1]+metres(pts[i-1],pts[i]))
+  const pts=st.pts||st,along=[0];for(let i=1;i<pts.length;i++)along.push(along[i-1]+metres(pts[i-1],pts[i]))
   const total=along.at(-1)||1,ahead=Math.max(80,total*.035),runSrc=map.getSource('run'),trail=map.getSource('trail')
   const at=d=>{d=Math.max(0,Math.min(total,d));let k=along.findIndex(a=>a>=d);if(k<1)k=1;const a=pts[k-1],b=pts[k],f=(d-along[k-1])/((along[k]-along[k-1])||1);return {k,p:[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]}}
   let b=null,last=0
@@ -58,12 +63,12 @@ const DemoWorld=(()=>{
     if(!alive())return done()
     const f=Math.min(1,(now-t0)/ms),e=f<.5?2*f*f:1-(-2*f+2)**2/2,ease=f*.7+e*.3,d=ease*total,{k,p}=at(d),q=at(d+ahead).p,raw=metres(p,q)>2?brg(p,q):b??0,dt=Math.min(100,now-(last||now));last=now
     if(b==null)b=raw;else{const df=((raw-b+540)%360)-180;b=(b+df*Math.min(1,dt/550)+360)%360}
-    const line=[...pts.slice(0,k),p].map(x=>[x[1],x[0]])
+    const line=[...pts.slice(0,k),p].map(x=>[x[1],x[0]]);map.__run=line
     runSrc?.setData({type:'FeatureCollection',features:[{type:'Feature',geometry:{type:'LineString',coordinates:line.length>1?line:[line[0],line[0]]}},{type:'Feature',geometry:{type:'Point',coordinates:line.at(-1)}}]})
     const tl=line.slice(-Math.max(6,Math.round(pts.length*.14)));trail?.setData(tl.length>1?{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:tl}}:{type:'FeatureCollection',features:[]})
     const c={center:[p[1],p[0]],bearing:b,pitch:tier()>0?66:0,zoom,padding};let el=null;try{el=map.getTerrain?.()?map.queryTerrainElevation(c.center):null}catch{}
     map.jumpTo(el!=null?{...c,elevation:el}:c)
-    if(f<1)requestAnimationFrame(step);else done()}
+    if(f<1)requestAnimationFrame(step);else{map.__run=null;done()}}
    requestAnimationFrame(step)})
  }
  // h: {pad, hud, wait, calm} aus landing.js; t: Abbruch-Token des Kapitels
@@ -77,7 +82,7 @@ const DemoWorld=(()=>{
   for(let n=0;alive();n++,i=(i+1)%list.length){
    const st=list[i],zoom=st.m>20000?13.4:st.m>6000?14.7:st.m>3000?15.4:16.2,padding=h.pad(false)
    chips(list,i);fx?.set(null);ShowMap.stop(map)
-   ShowMap.routes(map,[{segs:[st.pts],color:'#ffd27a',fade:.4}])
+   ShowMap.names(map,true);ShowMap.routes(map,[{segs:[st.pts],color:'#ffc94a',fade:.7,sel:true,name:st.name.split(',')[0]}])
    h.hud(ICON[st.wx]+' '+st.name,(WxFx.PRESETS[st.wx]?.label||'')+' · '+st.temp+' °C · '+ShowMap.km(st.m))
    const p0=st.pts[0],b0=brg(p0,st.pts[Math.min(st.pts.length-1,4)])
    const cam={center:[p0[1],p0[0]],zoom,pitch:tier()>0?66:0,bearing:b0,padding}
@@ -85,7 +90,7 @@ const DemoWorld=(()=>{
    else{try{map.setTerrain(null)}catch{};const mv=moved();map.flyTo({...cam,duration:7000,curve:1.9,essential:true});await mv}
    if(!alive())return
    look(st,calm)
-   if(calm){ShowMap.routes(map,[{segs:[st.pts],color:'#ffd27a',fade:1}]);return}
+   if(calm){ShowMap.routes(map,[{segs:[st.pts],color:'#ffc94a',fade:1,sel:true,name:st.name.split(',')[0]}]);return}
    if(!(await h.wait(900,t))||!alive())return
    await drive(st,Math.max(15000,Math.min(28000,11000+st.m*.9)),zoom,padding,alive)
    if(!alive())return
@@ -93,9 +98,11 @@ const DemoWorld=(()=>{
   }
  }
  // Kapitel verlassen: Wetter, Gelände, Satellitenbild und Licht zurücksetzen
- function stop(sky){run++;if(!map)return;fx?.set(null);try{map.setTerrain(null)}catch{};try{map.setLayoutProperty('lp-sat','visibility','none')}catch{}
+ function stop(sky){run++;if(!map)return;fx?.set(null);ShowMap.ink(map,0,null);try{map.setTerrain(null)}catch{};try{map.setLayoutProperty('lp-sat','visibility','none')}catch{}
   try{if(sky)map.setSky(sky)}catch{};try{map.setLight({anchor:'viewport',position:[1.15,210,30],color:'#fff',intensity:.5})}catch{}
   el?.querySelectorAll('[aria-pressed]').forEach(b=>b.setAttribute('aria-pressed','false'))}
  function destroy(){stop();fx?.destroy();fx=null;map=null}
- return {scene,stop,destroy,load}
+ // Für die anderen Kapitel: Strecke (Punkte [lat,lon,…]) mit Verfolgerkamera abfahren
+ function chase(m,pts,{ms,zoom,padding,alive}){setup(m);return drive(pts,ms,zoom,padding,alive)}
+ return {scene,stop,destroy,load,weather,chase}
 })()

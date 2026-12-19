@@ -1,5 +1,12 @@
 # Änderungen
 
+## Landingpage 3 · alle Kapitel filmreif, neue Strecken-Darstellung · 19.12.2026
+
+- Demo-Woche Oldenburg liegt auf echten Rad- und Fußwegen (`scripts/build-demo-week.cjs`, FOSSGIS/OSRM, © OpenStreetMap ODbL → `dist/demo-week-routes.js`, 6 kB), gilt auch für die Demo-Seite.
+- Strecken (ShowMap, auch Demo und geteilte Links): dunkle Kontur, Farbe, Glanzstreif, Richtungspfeile, Start/Ziel-Punkte, hervorgehobene Auswahl mit Leuchtsaum, Breiten nach Zoom, Namen optional entlang der Linie (`ShowMap.names`).
+- Strecke bleibt bei Regen, Schnee und Nebel sichtbar: eigene Ebene über dem Wetter (`ShowMap.ink`, Stärke je nach Wetterlage) und das Wetter wird um die Spitze ausgespart.
+- Alle Kapitel wie das Wetterkapitel: Verfolgerkamera (Start: Radtour, Wiedergabe: Montag, 3D-Stadt: Spaziergang im Schauer mit Regenbogen), Heatmap bei Sternennacht, Luftbild in der Sonne, Tagesnamen auf der Karte.
+
 ## In Arbeit · 19.12.2026
 
 PR 98 (offen): Die Grundkarte wird nicht mehr bei jedem Neuzeichnen neu geladen (behebt das Neuladen, weniger Speicher auf iOS), der 3D-Wald verschwindet beim Ausschalten von 3D. Neu: Wasser mit Wellen und Glanz, Lichter bei Nacht.

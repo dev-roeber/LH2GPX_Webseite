@@ -51,29 +51,40 @@ const Landing=(()=>{
  function orbit(deg=24,ms=9000){const id=++spinId;if(calm())return;const go=()=>{if(id!==spinId||!map)return;map.easeTo({bearing:map.getBearing()+deg,duration:ms,easing:x=>x});map.once('moveend',go)};go()}
  function drift(){const id=++spinId;if(calm())return;const go=()=>{if(id!==spinId||!map)return;const c=map.getCenter();map.easeTo({center:[c.lng+30,c.lat],duration:14000,easing:x=>x});map.once('moveend',go)};go()}
  const vis=(id,on)=>{try{map.setLayoutProperty(id,'visibility',on?'visible':'none')}catch{}}
- function base(fade){const W=DemoWeek;ShowMap.heat(map,[],false);ShowMap.routes(map,W.WEEK.map((d,i)=>({segs:d.segs,fade:typeof fade==='function'?fade(i):fade??1})));vis('lp-dop',false);vis('lp-trips',false);vis('lp-trips-glow',false)}
+ const LPC=['#4fd18b','#ff7a3d','#5aa9ff','#b68cff','#ff5fa2','#ffc94a','#3fd3d0']
+ // Alle Tage zeichnen; sel: Index der hervorgehobenen Strecke; Namen „Montag · …“ entlang der Linie
+ function base(fade,sel=-1,names=false){const W=DemoWeek;ShowMap.heat(map,[],false);ShowMap.names(map,names);ShowMap.routes(map,W.WEEK.map((d,i)=>({segs:d.segs,color:LPC[i],name:d.name,sel:i===sel,fade:typeof fade==='function'?fade(i):fade??1})));vis('lp-dop',false);vis('lp-trips',false);vis('lp-trips-glow',false)}
  // Großkreis zwischen zwei Orten (für die Reise-Bögen auf dem Globus)
  function arc(a,b,n=72){const r=Math.PI/180,v=p=>[Math.cos(p[0]*r)*Math.cos(p[1]*r),Math.cos(p[0]*r)*Math.sin(p[1]*r),Math.sin(p[0]*r)],A=v(a),B=v(b),d=Math.acos(Math.min(1,A[0]*B[0]+A[1]*B[1]+A[2]*B[2])),out=[]
   for(let i=0;i<=n;i++){const f=i/n,s1=Math.sin((1-f)*d)/Math.sin(d),s2=Math.sin(f*d)/Math.sin(d),x=s1*A[0]+s2*B[0],y=s1*A[1]+s2*B[1],z=s1*A[2]+s2*B[2];out.push([Math.atan2(y,x)/r,Math.atan2(z,Math.hypot(x,y))/r])}return out}
+ const WX={'☀️':'clear','⛅':'rays','🌤️':'rays','🌦️':'showers','☁️':'overcast'}
+ const W3=(key,L,pts,c)=>typeof DemoWorld==='object'&&typeof WxFx==='object'?DemoWorld.weather(map,key,L,pts,calm(),c):null
+ // Strecke filmisch abfahren (Verfolgerkamera wie im Wetterkapitel), danach kurz innehalten und wiederholen
+ async function chaseLoop(t,d,seg,{ms,zoom}){const pts=d.segs[seg]
+  while(!t.off&&map){if(typeof DemoWorld!=='object'){await playLoop(t,d,{ms,follow:true});return}
+   await DemoWorld.chase(map,pts,{ms:calm()?1:ms,zoom,padding:pad(false),alive:()=>!t.off&&!!map});if(calm()||!(await wait(1600,t)))return}}
  async function playLoop(t,d,o){while(!t.off&&map){await ShowMap.play(map,[d.segs[0]],{ms:o.ms,follow:o.follow,onTick:f=>{if(!t.off)hud(km(d.metres/d.segs.length*f),d.title)}});if(calm()||!(await wait(1400,t)))return}}
  const SCENES={
   async hero(t){const d=DemoWeek.WEEK[5],s=d.segs[0][0]
-   base(i=>i===5?.25:.1)
+   base(i=>i===5?.35:.08,5)
    if(!introDone){introDone=true;hud('Weltall','Gleich landest du in Oldenburg')
     map.jumpTo({center:[-25,28],zoom:wide()?1.7:.55,pitch:0,bearing:0,padding:pad(true)})
     if(!calm()){map.easeTo({center:[4,42],duration:3400,easing:x=>x*(2-x)});if(!(await wait(3400,t)))return}}
-   await move({center:LL(s),zoom:wide()?14.6:14.2,pitch:66,bearing:-38,duration:9000,curve:1.7},true);if(t.off)return
-   await playLoop(t,d,{ms:16000,follow:true})},
-  async week(t){const W=DemoWeek;base(0);const fr=frame(W.WEEK.filter((d,i)=>i!==5).flatMap(d=>d.segs),{pitch:55,bearing:-12})
+   await move({center:LL(s),zoom:wide()?15.2:14.8,pitch:66,bearing:-38,duration:9000,curve:1.7},true);if(t.off)return
+   W3('clear',{sun:34,temp:d.wx[1]},d.segs[0]);hud(km(d.metres/2),d.title+' · '+d.wx[0]+' '+d.wx[1]+' °C')
+   await chaseLoop(t,d,0,{ms:32000,zoom:wide()?15.2:14.8})},
+  async week(t){const W=DemoWeek;base(0);W3(null,{sun:30});const fr=frame(W.WEEK.filter((d,i)=>i!==5).flatMap(d=>d.segs),{pitch:55,bearing:-12})
    for(let i=0;i<7;i++){base(j=>j<=i?1:0);hud(km(W.WEEK.slice(0,i+1).reduce((a,x)=>a+x.metres,0)),W.WEEK[i].name+' importiert');if(!(await wait(520,t)))return}
-   hud(km(W.total),'7 Tage · jeder Tag eine Farbe');await fr;if(!t.off)orbit(18,10000)},
-  async play(t){const d=DemoWeek.WEEK[0];base(i=>i===0?.3:.08);await move({center:LL(d.segs[0][0]),zoom:16.2,pitch:68,bearing:-50,duration:2600});if(t.off)return
-   await playLoop(t,d,{ms:13000,follow:true})},
-  async heat(t){const W=DemoWeek;base(.12);ShowMap.heat(map,W.allSegs,true);hud('Heatmap','Je heller, desto öfter warst du da')
+   base(1,-1,true);hud(km(W.total),'7 Tage · jeder Tag eine Farbe');await fr;if(!t.off)orbit(18,10000)},
+  async play(t){const d=DemoWeek.WEEK[0];base(i=>i===0?.4:.06,0,true);W3(WX[d.wx[0]]||'clear',{sun:16,temp:d.wx[1]},d.segs[0])
+   hud(km(d.metres/2),d.name+' · '+d.title);await move({center:LL(d.segs[0][0]),zoom:16.3,pitch:66,bearing:-50,duration:2600});if(t.off)return
+   await chaseLoop(t,d,0,{ms:24000,zoom:16.3})},
+  async heat(t){const W=DemoWeek;base(.12);W3('night',{sun:-20});ShowMap.heat(map,W.allSegs,true);hud('Heatmap','Je heller, desto öfter warst du da')
    await frame(W.WEEK.filter((d,i)=>i!==5).flatMap(d=>d.segs),{pitch:45,bearing:10});if(!t.off)orbit(-14,11000)},
-  async city(t){base(.85);hud('3D','Altstadt Oldenburg, Gebäude in echter Höhe')
-   await move({center:LL(P().schloss),zoom:17.1,pitch:64,bearing:-30,duration:3200});if(!t.off)orbit(28,9000)},
-  async aerial(t){base(.9);vis('lp-dop',true);hud('20 cm','Luftbild LGLN · Schlossgarten')
+  async city(t){const d=DemoWeek.WEEK[6];base(i=>i===6?.45:.25,6,true);W3('showers',{sun:12,temp:13},d.segs[0],LPC[6]);hud('3D','Altstadt Oldenburg · Schauer mit Regenbogen')
+   await move({center:LL(d.segs[0][0]),zoom:17,pitch:66,bearing:-30,duration:3200});if(t.off)return
+   await chaseLoop(t,d,0,{ms:26000,zoom:17.2})},
+  async aerial(t){base(i=>i===6?1:.6,6);vis('lp-dop',true);W3('clear',{sun:42,temp:22});hud('20 cm','Luftbild LGLN · Schlossgarten')
    await move({center:LL(P().garten),zoom:16.9,pitch:42,bearing:20,duration:3000});if(!t.off)orbit(12,12000)},
   async world(t){base(0);vis('lp-trips',false);if(typeof DemoWorld!=='object'||typeof WxFx!=='object')return hud('Weltreise','Bei jedem Wetter');await DemoWorld.scene(map,t,{pad,hud,wait,calm})},
   async trips(t){base(1);vis('lp-trips',true);vis('lp-trips-glow',true);hud(TRIPS.length+' Reisen','Dein Jahr auf dem Globus')
@@ -83,7 +94,7 @@ const Landing=(()=>{
    if(!calm()){const t0=performance.now();await new Promise(r=>{const step=n=>{if(t.off||!map)return r();const f=Math.min(1,(n-t0)/3200);src.setData(fc(f));f<1?requestAnimationFrame(step):r()};requestAnimationFrame(step)})}
    if(!t.off)drift()}
  }
- function scene(name){if(!map||name===cur)return;if(cur==='world')DemoWorld.stop(SKY);cur=name;tok.off=true;tok={};spinId++;ShowMap.stop(map)
+ function scene(name){if(!map||name===cur)return;if(typeof DemoWorld==='object')DemoWorld.stop(SKY);cur=name;tok.off=true;tok={};spinId++;ShowMap.stop(map)
   $$('[data-lp-dot]').forEach(b=>b.setAttribute('aria-current',String(b.dataset.lpDot===name)))
   SCENES[name]?.(tok).catch(e=>console.warn(e))}
  function chapters(){const chs=$$('[data-ch]');chIO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){chs.forEach(c=>c.classList.toggle('on',c===e.target));scene(e.target.dataset.ch)}}),{rootMargin:'-48% 0px -48% 0px'})
@@ -100,8 +111,6 @@ const Landing=(()=>{
   r.ready.then(()=>{if(!map)return
    try{map.setSky(SKY)}catch{}
    for(const l of map.getStyle().layers)if(l.type==='symbol'&&l.layout?.['text-field'])try{map.setLayoutProperty(l.id,'text-field',['coalesce',['get','name:de'],['get','name']])}catch{}
-   try{map.addLayer({id:'lp-glow',type:'line',source:'routes',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['get','color'],'line-width':18,'line-blur':14,'line-opacity':['*',.6,['coalesce',['get','fade'],1]]}},'routes-halo')}catch{}
-   try{map.setPaintProperty('routes-halo','line-color','#0b1410');map.setPaintProperty('routes-halo','line-opacity',['*',.7,['coalesce',['get','fade'],1]])}catch{}
    try{const sym=map.getStyle().layers.find(l=>l.type==='symbol')?.id
     map.addSource('lp-dop',{type:'raster',tiles:[DOP],tileSize:256,minzoom:12,maxzoom:19,bounds:[6.6,51.28,11.6,53.9],attribution:'Luftbild © <a href="https://ni-lgln-opengeodata.hub.arcgis.com/" target="_blank" rel="noopener">LGLN ('+new Date().getFullYear()+')</a> · CC BY 4.0'})
     map.addLayer({id:'lp-dop',type:'raster',source:'lp-dop',minzoom:12,layout:{visibility:'none'},paint:{'raster-opacity':['interpolate',['linear'],['zoom'],12,0,13.2,1],'raster-fade-duration':250}},map.getLayer('b3d')?'b3d':sym)}catch(e){console.warn(e)}
