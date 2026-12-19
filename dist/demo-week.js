@@ -4,7 +4,15 @@ const DemoWeek=(()=>{
 const P={home:[53.1468,8.2262],bhf:[53.1437,8.2226],schloss:[53.1382,8.2148],lappan:[53.1413,8.2131],markt:[53.1402,8.2141],uni:[53.1472,8.1806],dobben:[53.1376,8.2072],evh:[53.1352,8.1915],evh2:[53.1318,8.1850],evh3:[53.1300,8.1950],hafen:[53.1420,8.2290],stau:[53.1440,8.2350],garten:[53.1338,8.2152],garten2:[53.1318,8.2120],wechloy:[53.1560,8.1600],ofen:[53.1660,8.1300],zw1:[53.1790,8.0600],zw:[53.1836,8.0050],meer:[53.1985,8.0150],kayhauserfeld:[53.1700,8.0900]}
 // Seedbarer Zufall, damit die Demo bei jedem Besuch gleich aussieht.
 let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647
+// Vorberechnete Linie auf echten Wegen (demo-week-routes.js), dekodiert aus Google-Polyline
+function dec(s){const o=[];let i=0,la=0,lo=0;const n=()=>{let r=0,sh=0,b;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);return r&1?~(r>>1):r>>1};while(i<s.length){la+=n();lo+=n();o.push([la/1e5,lo/1e5])}return o}
 function path(names,{speed,start,step=40}){
+ const road=typeof DemoRoutes==='object'&&DemoRoutes[names.join(',')]
+ if(road){const L=dec(road),pts=[];let t=start
+  // gleichmäßig alle step/2 Meter ein Punkt mit leichtem GPS-Rauschen, Zeit aus dem Tempo
+  for(let i=0;i<L.length-1;i++){const a=L[i],b=L[i+1],d=ShowMap.metres(a,b),n=Math.max(1,Math.round(d/(step/2)))
+   for(let k=0;k<n;k++){const f=k/n;pts.push([a[0]+(b[0]-a[0])*f+(rnd()-.5)*.00003,a[1]+(b[1]-a[1])*f+(rnd()-.5)*.00005,t]);t+=d/n/speed*1000}}
+  pts.push([...L.at(-1),t]);return pts}
  const wp=names.map(n=>P[n]),pts=[];let t=start
  for(let i=0;i<wp.length-1;i++){
   const a=wp[i],b=wp[i+1],d=ShowMap.metres(a,b),n=Math.max(4,Math.round(d/step)),bend=(rnd()-.5)*.0025
