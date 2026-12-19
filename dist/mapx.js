@@ -717,25 +717,70 @@ const MX=(()=>{
  $('#style').insertAdjacentHTML('afterend','<button id="sky" data-icon="cloud" aria-pressed="false" title="Wetter am Streckenpunkt" aria-label="Wetter am Streckenpunkt">'+icon('cloud')+'Wetter</button>')
  $('#sky').onclick=()=>{const d=selected&&days.find(x=>x.day===selected.day);d?weather(d,true):say('Wähle zuerst einen Weg.')}
 
- /* ---------- Fotos aus der App am Aufnahmeort ---------- */
- let photoMarks=[]
- async function appPhotos(){
-  for(const m of photoMarks)m.remove();photoMarks=[]
-  if(!opt('appPhotos')||typeof Cloud==='undefined'||Cloud.state()!=='account')return
-  let list=[]
-  try{const r=await fetch('/api/v1/photos?located=true',{headers:{'X-Web1':'1'},cache:'no-store'});if(r.ok)list=await r.json()}catch{}
-  if(!opt('appPhotos')||!Array.isArray(list))return
-  for(const p of list){
+ /* ---------- Fotos aus der App am Aufnahmeort (geclustert, nach Zeitraum/Tag gefiltert) ---------- */
+ let photoMarks=[],photoList=[],photoEpoch=0,photoLoaded=false,photoBlobUrl=''
+ function clearPhotoMarks(){for(const m of photoMarks)m.remove();photoMarks=[]}
+ function photoRange(){
+  if(scope)return {from:scope,to:scope}
+  const p=typeof period==='function'?period():days
+  if(!p||!p.length)return null
+  const ds=p.map(d=>d.day).filter(x=>/^\d{4}-/.test(x)).sort()
+  return ds.length?{from:ds[0],to:ds.at(-1)}:null
+ }
+ function openPhotoModal(p){
+  fetch('/api/v1/photos/'+p.id,{headers:{'X-Web1':'1'}}).then(r=>r.ok?r.blob():null).then(b=>{
+   if(!b)return
+   if(photoBlobUrl)URL.revokeObjectURL(photoBlobUrl)
+   photoBlobUrl=URL.createObjectURL(b)
+   show(p.name||'Foto','<img class="bigPhoto" alt="Foto am Aufnahmeort" src="'+photoBlobUrl+'"><p class="muted">'+(p.taken?new Date(p.taken).toLocaleString('de-DE'):'')+'</p>')
+  }).catch(()=>{})
+ }
+ function paintPhotos(){
+  clearPhotoMarks()
+  if(!opt('appPhotos')||heat||!photoList.length||!map.getBounds)return
+  const range=photoRange(),b=map.getBounds(),visible=[]
+  for(const p of photoList){
    if(!Number.isFinite(p?.lat)||!Number.isFinite(p?.lon))continue
-   const el=mk('mx-photo',icon('pin'));el.title=p.name||'Foto';el.setAttribute('role','button');el.tabIndex=0;el.setAttribute('aria-label','Foto ansehen'+(p.taken?' vom '+new Date(p.taken).toLocaleString('de-DE'):''))
-   const open=async()=>{const r=await fetch('/api/v1/photos/'+p.id,{headers:{'X-Web1':'1'}});if(!r.ok)return;const url=URL.createObjectURL(await r.blob())
-    show(esc(p.name||'Foto'),'<img class="bigPhoto" alt="Foto am Aufnahmeort" src="'+url+'"><p class="muted">'+(p.taken?new Date(p.taken).toLocaleString('de-DE'):'')+'</p>')}
+   if(range&&p.taken){const day=String(p.taken).slice(0,10);if(/^\d{4}-/.test(day)&&(day<range.from||day>range.to))continue}
+   if(p.lat<b.getSouth()-.02||p.lat>b.getNorth()+.02||p.lon<b.getWest()-.02||p.lon>b.getEast()+.02)continue
+   visible.push(p)
+  }
+  const clusters=[],grid=new Map(),cell=38
+  for(const p of visible){
+   const pt=map.project([p.lon,p.lat]),k=Math.round(pt.x/cell)+','+Math.round(pt.y/cell)
+   let g=grid.get(k);if(!g){g=[];grid.set(k,g);clusters.push(g)}
+   g.push(p)
+  }
+  for(const g of clusters.slice(0,250)){
+   const first=g[0]
+   const el=mk('mx-photo',g.length>1?'<span>'+g.length+'</span>':icon('pin'))
+   el.title=g.length>1?g.length+' Fotos an diesem Ort':(first.name||'Foto')
+   el.setAttribute('role','button');el.tabIndex=0
+   el.setAttribute('aria-label',g.length>1?g.length+' Fotos an diesem Ort öffnen':('Foto ansehen'+(first.taken?' vom '+new Date(first.taken).toLocaleString('de-DE'):'')))
+   const open=()=>{
+    if(g.length===1)return openPhotoModal(first)
+    if(map.getZoom()<16){map.easeTo({center:[first.lon,first.lat],zoom:Math.min(17,map.getZoom()+2.5),duration:350});return}
+    show(g.length+' Fotos an diesem Ort','<div class="list">'+g.map((p,idx)=>'<button class="item" data-pidx="'+idx+'"><b>'+esc(p.name||'Foto')+'</b><small>'+(p.taken?new Date(p.taken).toLocaleString('de-DE'):'')+'</small></button>').join('')+'</div>')
+    for(const btn of all('[data-pidx]'))btn.onclick=()=>openPhotoModal(g[+btn.dataset.pidx])
+   }
    el.onclick=open;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}}
-   photoMarks.push(new maplibregl.Marker({element:el,anchor:'center'}).setLngLat([p.lon,p.lat]).addTo(map))
+   photoMarks.push(new maplibregl.Marker({element:el,anchor:'center'}).setLngLat([first.lon,first.lat]).addTo(map))
   }
  }
- document.addEventListener('lh2gpx:cloud',e=>{if(e.detail?.state==='account')appPhotos()})
- if(typeof Cloud!=='undefined'&&Cloud.state()==='account')appPhotos()
+ async function appPhotos(force=false){
+  const ep=++photoEpoch
+  if(!opt('appPhotos')||typeof Cloud==='undefined'||Cloud.state()!=='account'){photoList=[];photoLoaded=false;clearPhotoMarks();return}
+  if(!force&&photoLoaded){paintPhotos();return}
+  let list=[]
+  try{const r=await fetch('/api/v1/photos?located=true',{headers:{'X-Web1':'1'},cache:'no-store'});if(r.ok)list=await r.json()}catch{}
+  if(ep!==photoEpoch||!opt('appPhotos')||!Array.isArray(list))return
+  photoList=list;photoLoaded=true;paintPhotos()
+ }
+ modal.addEventListener('close',()=>{if(photoBlobUrl){URL.revokeObjectURL(photoBlobUrl);photoBlobUrl=''}})
+ map.on('moveend',()=>{if(photoList.length&&opt('appPhotos'))paintPhotos()})
+ document.addEventListener('lh2gpx:cloud',e=>{if(e.detail?.state==='account')appPhotos(true);else{photoList=[];photoLoaded=false;clearPhotoMarks()}})
+ document.addEventListener('lh2gpx:photos-changed',()=>appPhotos(true))
+ if(typeof Cloud!=='undefined'&&Cloud.state()==='account')appPhotos(true)
  /* ---------- Seite „Kartenstil“ ---------- */
  let tab='karte'
  const sw=(k,t,d,on,dis)=>'<label class="switch"><span><b>'+t+'</b><small>'+d+'</small></span><input type="checkbox" role="switch" data-mx="'+k+'" '+(on?'checked':'')+(dis?' disabled':'')+'></label>'
@@ -823,7 +868,7 @@ const MX=(()=>{
  syncMini=()=>setMini(!!cfg.timeMini,false)
  const ft=$('#foldTime');ft.setAttribute('aria-expanded','false');ft.setAttribute('aria-label','Zeitachse ausklappen');$('#timeBody').hidden=true
 
- return {mapBase,paintTracks,styles,weather,apply3D,setTilt,opt,sunLapse,seasons(){seasonKey='';seasons()}}
+ return {mapBase,paintTracks(){paintTracks();paintPhotos()},styles,weather,apply3D,setTilt,opt,sunLapse,seasons(){seasonKey='';seasons()},refreshPhotos:()=>appPhotos(true)}
 })()
 function mapBase(){MX.mapBase()}
 function paintTracks(){MX.paintTracks()}

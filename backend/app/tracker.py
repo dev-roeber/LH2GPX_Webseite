@@ -127,6 +127,7 @@ def routes(connect,account,guard,broker):
             uid = (await (await db.execute("SELECT web1.receiver(%s)",(token,))).fetchone())[0]
             if not uid:
                 raise HTTPException(401)
+            await db.execute("SET LOCAL statement_timeout='30s'")
             await db.execute("SELECT set_config('web1.user_id',%s,true)",(str(uid),))
             await lock_account(db, uid)
             old = await (await db.execute("SELECT track_id FROM web1.receipts WHERE device=%s AND batch=%s",(token,data.batch))).fetchone()

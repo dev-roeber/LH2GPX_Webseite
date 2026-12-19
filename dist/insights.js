@@ -19,7 +19,7 @@ async function serverStats(y){
  if($('#statistik')&&!$('#serverStats')&&!$('#statsSkel'))$('#statistik').insertAdjacentHTML('beforeend','<section id="statsSkel" class="card" aria-busy="true"><span class="ui-sr">Auswertung im Webkonto lädt …</span><div class="ui-skeleton ui-skeleton--card"></div></section>')
  let s;try{const r=await fetch('/api/v1/stats/'+(y==='Alle Daten'?'0000':y)+'?tz='+encodeURIComponent(tz),{headers:{'X-Web1':'1'},cache:'no-store'});if(!r.ok)return;s=await r.json()}catch{return}finally{$('#statsSkel')?.remove()}
  if(year!==y||!$('#statistik')||$('#serverStats'))return
- const modes=Object.entries(s.modes||{}).slice(0,3).map(([k,v])=>esc(k.toLowerCase())+' '+dist(v)).join(' · ')||'–'
+ const modes=Object.entries(s.modes||{}).slice(0,3).map(([k,v])=>esc(modeName(k)||k.toLowerCase())+' '+dist(v)).join(' · ')||'–'
  const weeks=Object.values(s.weeks||{}),bestWeek=weeks.length?Math.max(...weeks):0
  const rows=[['Aktuelle Serie',s.current_streak+' Tage','Längste: '+s.streak+' Tage'],['Bester Bergtag',s.steepest_day?num(s.steepest_day.climb,0)+' m ↑':'–',s.steepest_day?date(s.steepest_day.day):''],
   ['Stärkste Woche',dist(bestWeek),weeks.length+' aktive Wochen'],['Aktivitäten',modes,s.visits+' Aufenthalte']]
@@ -235,7 +235,7 @@ async function cloudGallery(d,root,epoch){
   $('#left').onclick=()=>view((i+list.length-1)%list.length);$('#right').onclick=()=>view((i+1)%list.length)
   if(r)$('#way').onclick=()=>{close();pick(r)}
   $('#delPhoto').onclick=async()=>{if(!confirm('Dieses Foto aus dem Webkonto entfernen?'))return
-   const res=await fetch('/api/v1/photos/'+p.id,{method:'DELETE',headers:H});if(!res.ok)return say('Entfernen fehlgeschlagen.');close();displayDay(d)}
+   const res=await fetch('/api/v1/photos/'+p.id,{method:'DELETE',headers:H});if(!res.ok)return say('Entfernen fehlgeschlagen.');document.dispatchEvent(new CustomEvent('lh2gpx:photos-changed'));close();displayDay(d)}
  }
  root.innerHTML='<h3>Fotos · '+list.length+'</h3><div class="gallery"></div><button class="ui-btn ui-btn--secondary" id="nextPhotos">Weitere Fotos</button>'+(local.length?'<button id="movePhotos">'+local.length+' Fotos von diesem Gerät ins Webkonto übertragen</button>':'')+'<label class="row"><input id="assign" type="checkbox" checked>JPEG per GPS und Aufnahmezeit zuordnen</label><small>Wir suchen einen passenden Ort im Umkreis von 250 m. Sonst bleibt das Foto beim Tag. Das Bild wird verkleinert (max. 1600 px), ohne Metadaten im Webkonto gespeichert und zählt zum Speicher.</small><input type="file" id="pictures" multiple accept="image/jpeg,image/webp,image/png">'
  const next=$('#nextPhotos'),grid=root.querySelector('.gallery')

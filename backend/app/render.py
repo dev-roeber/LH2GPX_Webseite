@@ -11,7 +11,7 @@ FORMATS = {"gpx","csv","geojson","kml","pdf","png","mp4"}
 
 def photo(data):
     with Image.open(io.BytesIO(data),formats=["JPEG","PNG"]) as img:
-        if img.width*img.height>12000000:
+        if img.width*img.height>50000000:
             raise ValueError
         img.thumbnail((1600,1600))
         pixels = ImageOps.exif_transpose(img).convert("RGB")

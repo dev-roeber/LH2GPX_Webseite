@@ -48,8 +48,10 @@ def routes(connect,account,guard):
             await account(request,db)
             if located:
                 # App photos with a capture location (none inside privacy zones), for the map layer.
-                rows = await (await db.execute("""SELECT id,taken,name,ST_Y(place::geometry),ST_X(place::geometry)
-                    FROM web1.photos WHERE place IS NOT NULL ORDER BY taken DESC NULLS LAST LIMIT 5000""")).fetchall()
+                rows = await (await db.execute("""SELECT p.id,p.taken,p.name,ST_Y(p.place::geometry),ST_X(p.place::geometry)
+                    FROM web1.photos p WHERE p.place IS NOT NULL
+                    AND NOT EXISTS(SELECT FROM web1.zones z WHERE ST_DWithin(z.center,p.place,z.radius))
+                    ORDER BY p.taken DESC NULLS LAST LIMIT 5000""")).fetchall()
                 return [dict(zip(("id","taken","name","lat","lon"),row,strict=True)) for row in rows]
             rows = await (await db.execute("""SELECT id,created,day,name,taken,track,dist FROM web1.photos
                 WHERE %(d)s::date IS NULL OR day=%(d)s ORDER BY coalesce(taken,created) LIMIT 500""",{"d":day})).fetchall()

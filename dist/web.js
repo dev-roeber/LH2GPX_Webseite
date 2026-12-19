@@ -269,9 +269,42 @@ function areaForm(){let b=map.getBounds();show('Offline-Gebiet','<div class="sta
  let a={id:Date.now(),name:$('#areaName').value,bounds:[[b.getSouth(),b.getWest()],[b.getNorth(),b.getEast()]],img};cfg.areas.push(a);await choose(false,a)}}
 async function choose(online,a){cfg.online=online;cfg.layer=cfg.layer||'vector';if(!online)cfg.lines=false;cfg.area=a?.id;await save();close();mapBase();if(a)map.fitBounds([[a.bounds[0][1],a.bounds[0][0]],[a.bounds[1][1],a.bounds[1][0]]])}
 
+async function pullServerAccountPrefs(){
+ if(typeof Cloud==='undefined'||Cloud.state()!=='account')return
+ const h={'X-Web1':'1'}
+ try{
+  const r=await fetch('/api/v1/privacy',{headers:h,cache:'no-store'})
+  if(r.ok){const zs=await r.json();if(Array.isArray(zs)){cfg.zones=zs.map((z,i)=>({id:z.id,name:'Privatzone '+(i+1),lat:z.lat,lon:z.lon,radius:z.radius}));await save()}}
+ }catch{}
+ try{
+  const r=await fetch('/api/v1/settings',{headers:h,cache:'no-store'})
+  if(r.ok){const s=(await r.json())?.data;if(s&&typeof s==='object'){
+   let changed=false
+   if((s.units==='km'||s.units==='mi')&&cfg.unit!==s.units){cfg.unit=s.units;changed=true}
+   if(['system','light','dark'].includes(s.theme)&&cfg.theme!==s.theme){cfg.theme=s.theme;applyTheme();changed=true}
+   if((s.timezone==='local'||s.timezone==='UTC')&&cfg.timezone!==s.timezone){cfg.timezone=s.timezone;changed=true}
+   if(changed)await save()
+  }}
+ }catch{}
+ if(location.hash==='#mehr')more()
+}
+document.addEventListener('lh2gpx:cloud',e=>{if(e.detail?.state==='account')pullServerAccountPrefs()})
+function pushServerSetting(k){
+ if(typeof Cloud==='undefined'||Cloud.state()!=='account')return
+ const patch={}
+ if(k==='unit')patch.units=cfg.unit
+ else if(k==='theme')patch.theme=cfg.theme
+ else if(k==='timezone')patch.timezone=cfg.timezone
+ else return
+ fetch('/api/v1/settings',{method:'PUT',headers:{'X-Web1':'1','Content-Type':'application/json'},body:JSON.stringify(patch)}).catch(()=>{})
+}
 function zoneForm(p){
- show('Privatzone hinzufügen','<form id="zoneForm" class="stack"><p>Eine Privatzone ist ein Kreis um einen Ort, z. B. dein Zuhause. Wege darin werden beim Teilen und Exportieren weggelassen, damit niemand sieht, wo du wohnst.</p><label>Bezeichnung<input id="zoneName" required maxlength="70" value="Privatzone"></label><div class="grid"><label>Breitengrad<input type="number" step="any" min="-90" max="90" id="lat" value="'+p[0]+'" required></label><label>Längengrad<input type="number" step="any" min="-180" max="180" id="lon" value="'+p[1]+'" required></label></div><label>Radius in Metern<input id="rad" type="number" min="1" max="100000" required value="200"></label><button class="ui-btn ui-btn--primary">Speichern</button></form>')
- $('#zoneForm').onsubmit=async e=>{e.preventDefault();cfg.zones.push({name:$('#zoneName').value,lat:+$('#lat').value,lon:+$('#lon').value,radius:+$('#rad').value});await save();close();if(location.hash==='#mehr')more();say('Privatzone für den Export gespeichert.')}
+ show('Privatzone hinzufügen','<form id="zoneForm" class="stack"><p>Eine Privatzone ist ein Kreis um einen Ort, z. B. dein Zuhause. Wege und Fotos darin werden im Webkonto und auf allen Geräten ausgeblendet.</p><label>Bezeichnung<input id="zoneName" required maxlength="70" value="Privatzone"></label><div class="grid"><label>Breitengrad<input type="number" step="any" min="-90" max="90" id="lat" value="'+p[0]+'" required></label><label>Längengrad<input type="number" step="any" min="-180" max="180" id="lon" value="'+p[1]+'" required></label></div><label>Radius in Metern<input id="rad" type="number" min="1" max="100000" required value="200"></label><button class="ui-btn ui-btn--primary">Speichern</button></form>')
+ $('#zoneForm').onsubmit=async e=>{e.preventDefault();const z={name:$('#zoneName').value,lat:+$('#lat').value,lon:+$('#lon').value,radius:+$('#rad').value}
+  if(typeof Cloud!=='undefined'&&Cloud.state()==='account'){
+   try{const r=await fetch('/api/v1/privacy',{method:'POST',headers:{'X-Web1':'1','Content-Type':'application/json'},body:JSON.stringify({lat:z.lat,lon:z.lon,radius:z.radius})});if(r.ok){const d=await r.json();if(d?.id)z.id=d.id;document.dispatchEvent(new CustomEvent('lh2gpx:photos-changed'))}}catch{}
+  }
+  cfg.zones.push(z);await save();close();if(location.hash==='#mehr')more();say('Privatzone gespeichert.')}
 }
 const OPT={system:'Wie Gerät',light:'Hell',dark:'Dunkel',UTC:'UTC (Weltzeit)',local:'Ortszeit',km:'Kilometer',mi:'Meilen'};
 function hint(t){return '<small class="hint">'+t+'</small>'}
@@ -279,11 +312,11 @@ function selectField(k,label,values,h){return '<label>'+label+'<select data-conf
 function check(k,label,h){return '<label class="row"><input type="checkbox" data-config="'+k+'" '+(cfg[k]?'checked':'')+'><span>'+label+(h?hint(h):'')+'</span></label>'}
 function more(){
  $('#mehr').innerHTML=MyData.view()+'<h2 class="md-settings">Einstellungen</h2><div class="grid"><section class="card"><h2>Darstellung & GPS</h2><div class="stack gap">'+selectField('theme','Design',['system','light','dark'],'Hell, Dunkel oder wie dein Gerät eingestellt ist.')+selectField('timezone','Tagesgrenzen',['local','UTC'],'Wann ein Tag beginnt: Ortszeit ist meist richtig.')+selectField('unit','Einheiten',['km','mi'],'Für Strecken und Tempo.')+selectField('mode','Unterwegs mit',['Zu Fuß','Wandern','Fahrrad','Auto','Bahn','Sonstiges'],'Standard-Art für eigene Aufnahmen.')+selectField('gap','Punktabstand',[5,10,25],'Bei Aufnahmen: kleiner = genauer, größer = weniger Daten.')+check('autoPause','Auto-Pause bei Stillstand','Pausiert die Aufnahme, wenn du stehst.')+check('motion','Kartenanimationen','Kamerafahrten und Übergänge. Aus = ruhiger, spart Akku.')+check('haptic','Vibration, wenn verfügbar','Kurzes Feedback bei Start, Stopp und Pause.')+'</div><p>Erlaube den Standortzugriff und lass die Seite geöffnet. Wenn du den Bildschirm sperrst, kann die Aufnahme pausieren.</p><a class="pill" href="#karte">Karte öffnen</a></section><section class="card"><h2>Privatsphäre</h2><p>Die Wege bleiben in diesem Browser. Beim Export kannst du private Orte ausblenden.</p>'+selectField('radius','Endpunktschutz',[0,100,200,500,1000],'Schneidet beim Export Anfang und Ende jedes Wegs ab, damit z. B. deine Haustür nicht sichtbar ist.')+cfg.zones.map((z,i)=>'<div class="line spread">'+esc(z.name)+' · '+z.radius+' m<button class="ui-btn ui-btn--secondary ui-btn--sm" data-zone="'+i+'">Entfernen</button></div>').join('')+'<div class="stack gap"><div class="opt"><button class="ui-btn ui-btn--secondary" id="newZone">Privatzone hinzufügen</button>'+hint('Ein Ort mit Radius (z. B. Zuhause). Punkte darin werden beim Export entfernt.')+'</div><div class="opt"><button id="pin">'+(cfg.pin?'PIN ändern oder entfernen':'Sichtschutz-PIN setzen')+'</button>'+hint('Beim Öffnen musst du deine PIN eingeben.')+'</div>'+check('autoLock','Beim Tabwechsel ausblenden','Verdeckt die Seite, sobald du den Tab verlässt.')+'</div><small>Der Sichtschutz ist keine Verschlüsselung. Beim Löschen der Browserdaten gehen auch deine gespeicherten Wege verloren.</small></section></div><section class="card"><h2>LH2GPX Web</h2><p>Lokale Browseranwendung. Kein Konto, keine Synchronisierung. Die Straßenkarte und Wetterabfragen sind optional. Für Wetter werden gerundete Ortsdaten an Open-Meteo gesendet, für Karten und Gelände die angeforderten Kacheln an OpenStreetMap, OpenTopoMap, EOX oder AWS. Der Hoster verarbeitet die technischen Aufrufe der Seite.</p><div class="row wrap"><a href="tour.html">3D-Streckenlabor</a><a href="tour.html#tour">3D-Touren</a><a href="MAPLIBRE-LICENSE.txt">MapLibre-Lizenz</a><a href="OFL.txt">DM Sans</a></div></section>'
- all('[data-config]').forEach(el=>el.onchange=async()=>{let k=el.dataset.config;cfg[k]=el.type==='checkbox'?el.checked:typeof cfg[k]==='number'?+el.value:el.value;document.documentElement.classList.toggle('still',!cfg.motion);applyTheme();await save();if(k==='timezone'){await recompute();render()}})
+ all('[data-config]').forEach(el=>el.onchange=async()=>{let k=el.dataset.config;cfg[k]=el.type==='checkbox'?el.checked:typeof cfg[k]==='number'?+el.value:el.value;document.documentElement.classList.toggle('still',!cfg.motion);applyTheme();await save();pushServerSetting(k);if(k==='timezone'){await recompute();render()}})
  $('#heightLookup').onclick=heightsDialog
  MyData.bind();extraSettings()
  $('#newZone').onclick=()=>zoneForm(records.length?(selected||records[0]).pts[0]:[0,0])
- all('[data-zone]').forEach(b=>b.onclick=async()=>{cfg.zones.splice(+b.dataset.zone,1);await save();more()})
+ all('[data-zone]').forEach(b=>b.onclick=async()=>{const z=cfg.zones[+b.dataset.zone];if(z?.id&&typeof Cloud!=='undefined'&&Cloud.state()==='account'){try{await fetch('/api/v1/privacy/'+encodeURIComponent(z.id),{method:'DELETE',headers:{'X-Web1':'1'}});document.dispatchEvent(new CustomEvent('lh2gpx:photos-changed'))}catch{}}cfg.zones.splice(+b.dataset.zone,1);await save();more()})
  if($('#clear'))$('#clear').onclick=async()=>{if(working||draft)return say('Import oder Aufnahme zuerst beenden.');if(!confirm('Alle lokalen Wege, Tagesfotos, Importvorschauen und den Importverlauf löschen? Einstellungen bleiben erhalten.'))return
  await tx(['routes','photos','pending','bridge','prefs','geometry','queued','stats','journal','gallery'],true,o=>{for(let k of ['routes','photos','pending','bridge','geometry','queued','stats','journal','gallery'])o(k).clear();for(let k of ['history','pendingInfo'])o('prefs').delete(k)})
  await reload()}

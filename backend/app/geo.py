@@ -55,6 +55,14 @@ def analyse(rows, zone):
 def geo_routes(connect, account, guard):
     router = APIRouter(prefix="/api/v1")
 
+    @router.get("/privacy")
+    async def list_zones(request: Request):
+        async with await connect() as db:
+            await account(request, db)
+            rows = await (await db.execute("""SELECT id,ST_Y(center::geometry),ST_X(center::geometry),radius
+                FROM web1.zones ORDER BY id""")).fetchall()
+        return [dict(id=r[0], lat=r[1], lon=r[2], radius=r[3]) for r in rows]
+
     @router.post("/privacy")
     async def create(request: Request, circle: Circle):
         guard(request)

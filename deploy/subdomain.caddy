@@ -80,7 +80,7 @@ https://lh2gpx.devroeber.de {
         method POST
         header Origin https://lh2gpx.devroeber.de
         header X-Web1 1
-        header Content-Type application/json
+        header Content-Type application/json*
     }
     handle @web_space {
         request_body {
@@ -112,7 +112,7 @@ https://lh2gpx.devroeber.de {
     }
     # iOS app sync (device token, only after the owner allowed sync for that device).
     @app_sync {
-        path_regexp app_sync ^/api/v1/sync/(changes|settings|zones|stats/[0-9]{4}|(tracks|photos|zones)/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|tracks/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/points)$
+        path_regexp app_sync ^/api/v1/sync/(changes|settings|zones|stats/[0-9]{4}|(tracks|photos|zones)/[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}|tracks/[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}/points)$
         header Origin https://lh2gpx.devroeber.de
         header X-Web1 1
         header Authorization "Bearer *"
@@ -123,6 +123,36 @@ https://lh2gpx.devroeber.de {
         }
         reverse_proxy 127.0.0.1:18761 {
             header_up -Cookie
+            header_down Cache-Control "no-store"
+        }
+    }
+    # Web account privacy zones and synced settings (shared with iOS via web1.zones & web1.settings).
+    @web_privacy_read {
+        path /api/v1/privacy /api/v1/settings
+        method GET
+        header X-Web1 1
+    }
+    @web_privacy_write {
+        path_regexp web_privacy_write ^/api/v1/(privacy(/[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})?|settings)$
+        method POST PUT DELETE
+        header Origin https://lh2gpx.devroeber.de
+        header X-Web1 1
+    }
+    handle @web_privacy_read {
+        request_body {
+            max_size 4KiB
+        }
+        reverse_proxy 127.0.0.1:18761 {
+            header_up -Authorization
+            header_down Cache-Control "no-store"
+        }
+    }
+    handle @web_privacy_write {
+        request_body {
+            max_size 16KiB
+        }
+        reverse_proxy 127.0.0.1:18761 {
+            header_up -Authorization
             header_down Cache-Control "no-store"
         }
     }

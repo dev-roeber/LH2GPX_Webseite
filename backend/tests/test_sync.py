@@ -88,22 +88,28 @@ def test_sync(client, monkeypatch):
     located = client.get("/api/v1/photos", params={"located": True}).json()
     assert [(p["id"], p["lat"], p["lon"]) for p in located] == [(shot["id"], 53.1, 8.2)]
 
-    # Settings and a privacy zone made in the app.
+    # Settings merge and a privacy zone made in the app.
     assert client.put("/api/v1/sync/settings", headers=app, json={"units": "km"}).status_code == 200
+    assert client.put("/api/v1/settings", json={"theme": "dark"}).status_code == 200
+    assert client.get("/api/v1/settings").json()["data"] == {"units": "km", "theme": "dark"}
     zone = client.post("/api/v1/sync/zones", headers=app, json={"lat": 53.1, "lon": 8.2, "radius": 25}).json()
+    assert len(client.get("/api/v1/privacy").json()) == 1
+    assert client.get("/api/v1/photos", params={"located": True}).json() == []  # hidden by privacy zone on map too
     feed = pull(feed["cursor"])
     kinds = {c["kind"]: c for c in feed["changes"]}
     assert set(kinds) == {"photo", "settings", "zone", "track"}  # the zone hides points of the track
     assert kinds["photo"]["lat"] is None  # photo lies in the zone: no location leaves the server
-    assert kinds["settings"]["data"] == {"units": "km"}
+    assert kinds["settings"]["data"] == {"units": "km", "theme": "dark"}
     assert kinds["track"]["points"] == 2
 
-    # Deletions reach the app as tombstones, also when made on the website.
+    # Deletions reach the app as tombstones, also when made on the website; photo location returns.
     client.delete("/api/v1/privacy/"+zone["id"])
     assert client.delete("/api/v1/sync/tracks/"+up["track"], headers=app).json() == {"deleted": True}
     feed = pull(feed["cursor"])
     gone = {c["kind"]: c["deleted"] for c in feed["changes"]}
-    assert gone == {"zone": True, "track": True}
+    assert gone["zone"] is True and gone["track"] is True
+    assert any(c["kind"] == "photo" and c["lat"] == 53.1 and c["lon"] == 8.2 for c in feed["changes"])
+    assert len(client.get("/api/v1/photos", params={"located": True}).json()) == 1
 
     # Statistics come from the server engine.
     assert "zone" in client.get("/api/v1/sync/stats/2026", headers=app).json()

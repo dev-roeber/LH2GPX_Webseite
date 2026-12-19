@@ -57,8 +57,8 @@ def routes(app):
     def guard(req):
         if req.headers.get("origin") != ORIGIN or req.headers.get("x-web1") != "1":
             raise HTTPException(403)
-        # Authenticated writes are limited by verified user ID below.
-        if req.url.path.startswith(("/api/v1/uploads", "/api/v1/imports/", "/api/v1/account", "/api/v1/photos", "/api/v1/sync/")):
+        # Authenticated writes and device-limited endpoints are limited by verified user/device ID below.
+        if req.url.path.startswith(("/api/v1/uploads", "/api/v1/imports/", "/api/v1/account", "/api/v1/photos", "/api/v1/sync/", "/api/v1/live/ingest", "/api/v1/privacy", "/api/v1/settings")):
             return
         # One bucket per client IP (from Caddy), not one for all users behind the proxy.
         source = hmac.digest(key, peer(req).encode(), "sha256")

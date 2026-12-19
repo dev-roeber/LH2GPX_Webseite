@@ -15,3 +15,8 @@ def test_output():
     exif[270]="PRIVATE"
     Image.new("RGB",(4,3)).save(data,format="JPEG",exif=exif)
     assert b"PRIVATE" not in photo(data.getvalue())
+    # Standard 12 MP iPhone photo (4032x3024 = 12,192,768 px) must be accepted and resized to <=1600px.
+    big = BytesIO()
+    Image.new("RGB",(4032,3024)).save(big,format="JPEG")
+    resized = Image.open(BytesIO(photo(big.getvalue())))
+    assert max(resized.size) == 1600

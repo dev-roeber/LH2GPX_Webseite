@@ -24,9 +24,15 @@ WITH p AS (
   THEN 0 ELSE 1 END ok FROM d
 )
 SELECT on_day,sum(metres*ok),sum(secs*ok),sum(CASE WHEN ok=1 AND alt>pa THEN alt-pa ELSE 0 END),count(*),
- coalesce(i.source,'tracker'),b.track_id
+ coalesce(i.source,'tracker'),b.track_id,sum(CASE WHEN ok=1 AND alt<pa THEN pa-alt ELSE 0 END)
 FROM b LEFT JOIN web1.imports i ON i.id=b.track_id
 GROUP BY on_day,i.source,b.track_id ORDER BY on_day
+"""
+
+PHOTOS = """
+SELECT count(*) FROM web1.photos
+WHERE coalesce(taken,created)>=make_timestamptz(%(a)s,1,1,0,0,0,%(tz)s::text)
+ AND coalesce(taken,created)<make_timestamptz(%(b)s,1,1,0,0,0,%(tz)s::text)
 """
 
 REGIONS = """
@@ -114,19 +120,23 @@ def summarize(rows, year, events=(), today=None):
     year 0 means all years: no comparison year, plus metres per year."""
     def within(d):
         return year == 0 or d.year == year
-    days, sources, guessed = {}, {}, {}
+    days, sources, guessed, tracks = {}, {}, {}, set()
     for row in rows:
         day, m, s = row[0], float(row[1] or 0), float(row[2] or 0)
         climb = float(row[3] or 0) if len(row) > 3 else 0.0
-        item = days.setdefault(day, dict(metres=0.0, seconds=0.0, climb=0.0, points=0))
+        down = float(row[7] or 0) if len(row) > 7 else 0.0
+        item = days.setdefault(day, dict(metres=0.0, seconds=0.0, climb=0.0, down=0.0, points=0))
         item["metres"] += m
         item["seconds"] += s
         item["climb"] += climb
+        item["down"] += down
         item["points"] += int(row[4]) if len(row) > 4 else 0
         if len(row) > 5 and within(day):
             sources[row[5]] = sources.get(row[5], 0.0)+m
-            if len(row) > 6 and row[5] != "google" and m > 50 and s > 60:
-                guessed[mode(m, s)] = guessed.get(mode(m, s), 0.0)+m
+            if len(row) > 6:
+                tracks.add(row[6])
+                if row[5] != "google" and m > 50 and s > 60:
+                    guessed[mode(m, s)] = guessed.get(mode(m, s), 0.0)+m
     this = {d: v for d, v in days.items() if within(d) and v["metres"] > 0}
     last = {} if year == 0 else {d: v for d, v in days.items() if d.year == year-1}
     months, weeks, weekdays, legacy, years = [0.0]*12, {}, [0.0]*7, {}, {}
@@ -154,7 +164,11 @@ def summarize(rows, year, events=(), today=None):
             modes[row[2]] = modes.get(row[2], 0.0)+float(row[3] or 0)
     return dict(
         year=year, metres=round(total), seconds=round(sum(v["seconds"] for v in this.values())),
-        climb=round(sum(v["climb"] for v in this.values())), active_days=len(this),
+        climb=round(sum(v["climb"] for v in this.values())),
+        down=round(sum(v["down"] for v in this.values())),
+        points=sum(v["points"] for v in this.values()),
+        tracks=len(tracks),
+        active_days=len(this),
         per_active_day=round(total/len(this)) if this else 0,
         delta_metres=round(total-sum(v["metres"] for v in last.values())),
         longest_day=dict(day=longest.isoformat(), metres=round(this[longest]["metres"])) if longest else None,
@@ -195,6 +209,7 @@ async def report(db, year, tz):
     """Full yearly statistics as the website shows them; also served to the iOS app."""
     result = await compute(db, year, tz, datetime.now(ZoneInfo(tz)).date())
     result["zone"] = tz
+    result["photos"] = (await (await db.execute(PHOTOS, {**span(year), "tz": tz})).fetchone())[0]
     result["regions"] = await (await db.execute(REGIONS, {**span(year), "tz": tz})).fetchall()
     keys = ("name", "lat", "lon", "visits", "hours", "first", "last")
     result["places"] = [dict(zip(keys, row, strict=True))
