@@ -1,5 +1,9 @@
 # Änderungen
 
+## Landingpage · Weltreise durch alle Wetterlagen · 19.12.2026
+
+Neues Kapitel „06 · Wetter“ auf der Kartenbühne: Die Kamera fliegt über den Globus zu neun Orten (Sylt Sturm, Amalfiküste Sonne, Stilfser Joch Schneesturm, Dubai Hitze, Tokio Regen bei Nacht, Golden Gate Nebel, Miami Gewitter, Island Regenbogen, Tromsø Polarnacht) und fährt dort eine Demo-Strecke auf echten Straßen ab, mit WxFx-Wetter, Himmel und Licht passend zum Ort. Natur-Orte mit Satellitenbild (EOxCloudless) und Gelände, Städte mit 3D-Gebäuden. Orte per Knopf wählbar. Strecken einmalig vorberechnet (`scripts/build-demo-world.cjs`, OSRM/FOSSGIS, Daten © OpenStreetMap, ODbL) als `dist/demo-world.json`, keine neuen Kartendienste, keine CSP-Änderung. Stufe 1 ohne Gelände, Stufe 0 Standbild, reduzierte Bewegung ohne Flug und Fahrt.
+
 ## Landingpage 2.0 · Kartenbühne mit Scroll-Kapiteln · 19.12.2026
 
 Die Startseite für Gäste ist jetzt eine echte Karte als Bühne: Start im Weltall auf dem MapLibre-Globus, Anflug nach Oldenburg in die 3D-Stadt, Wiedergabe mit Leuchtschweif. Sechs Kapitel steuern beim Scrollen Kamera und Ebenen (Import, Wiedergabe, Heatmap, 3D-Stadt, LGLN-Luftbilder, Reisen als Bögen auf dem Globus). Darunter Formate-Laufband, Bento-Raster, 3 Schritte, iPhone, Datenschutz, CTA-Band, FAQ. Stufe 0 bzw. ohne WebGL 2: Standbild `lp-poster.webp`; reduzierte Bewegung: keine Flüge, kein Autoplay. SEO: Open-Graph-Bild `og.png` (PNG, weil der Publisher nur feste Dateitypen ausliefert, kein jpg/xml), Twitter-Card, JSON-LD, Canonical, `robots.txt`. `ShowMap.create` kennt `{dark}`. Cache lp2b.

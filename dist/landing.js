@@ -8,7 +8,7 @@ const Landing=(()=>{
  const calm=()=>still()||navigator.webdriver
  const wide=()=>innerWidth>860
  let map=null,tok={},spinId=0,cur='',introDone=false,chIO=null
- function leave(){if(!root.classList.contains('landing-mode'))return;root.classList.remove('landing-mode');tok.off=true;spinId++;chIO?.disconnect();try{map?.remove()}catch{};map=null;scrollTo(0,0);dispatchEvent(new Event('resize'))}
+ function leave(){if(!root.classList.contains('landing-mode'))return;root.classList.remove('landing-mode');tok.off=true;spinId++;chIO?.disconnect();try{typeof DemoWorld==='object'&&DemoWorld.destroy();map?.remove()}catch{};map=null;scrollTo(0,0);dispatchEvent(new Event('resize'))}
  const leaveVT=()=>document.startViewTransition&&root.classList.contains('landing-mode')&&!still()?document.startViewTransition(leave):leave()
  addEventListener('hashchange',()=>{if(location.hash)leaveVT()})
  document.addEventListener('lh2gpx:account',e=>{if(e.detail?.user)leave()})
@@ -75,6 +75,7 @@ const Landing=(()=>{
    await move({center:LL(P().schloss),zoom:17.1,pitch:64,bearing:-30,duration:3200});if(!t.off)orbit(28,9000)},
   async aerial(t){base(.9);vis('lp-dop',true);hud('20 cm','Luftbild LGLN · Schlossgarten')
    await move({center:LL(P().garten),zoom:16.9,pitch:42,bearing:20,duration:3000});if(!t.off)orbit(12,12000)},
+  async world(t){base(0);vis('lp-trips',false);if(typeof DemoWorld!=='object'||typeof WxFx!=='object')return hud('Weltreise','Bei jedem Wetter');await DemoWorld.scene(map,t,{pad,hud,wait,calm})},
   async trips(t){base(1);vis('lp-trips',true);vis('lp-trips-glow',true);hud(TRIPS.length+' Reisen','Dein Jahr auf dem Globus')
    const home=P().schloss,arcs=TRIPS.map(x=>arc(home,x[1])),src=map.getSource('lp-trips'),fc=f=>({type:'FeatureCollection',features:arcs.map((a,i)=>{const n=Math.max(2,Math.round(a.length*Math.min(1,Math.max(0,f*1.6-i*.15))));return{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:a.slice(0,n)}}})})
    src.setData(fc(calm()?1:0))
@@ -82,7 +83,7 @@ const Landing=(()=>{
    if(!calm()){const t0=performance.now();await new Promise(r=>{const step=n=>{if(t.off||!map)return r();const f=Math.min(1,(n-t0)/3200);src.setData(fc(f));f<1?requestAnimationFrame(step):r()};requestAnimationFrame(step)})}
    if(!t.off)drift()}
  }
- function scene(name){if(!map||name===cur)return;cur=name;tok.off=true;tok={};spinId++;ShowMap.stop(map)
+ function scene(name){if(!map||name===cur)return;if(cur==='world')DemoWorld.stop(SKY);cur=name;tok.off=true;tok={};spinId++;ShowMap.stop(map)
   $$('[data-lp-dot]').forEach(b=>b.setAttribute('aria-current',String(b.dataset.lpDot===name)))
   SCENES[name]?.(tok).catch(e=>console.warn(e))}
  function chapters(){const chs=$$('[data-ch]');chIO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){chs.forEach(c=>c.classList.toggle('on',c===e.target));scene(e.target.dataset.ch)}}),{rootMargin:'-48% 0px -48% 0px'})

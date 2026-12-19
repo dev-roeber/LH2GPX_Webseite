@@ -195,3 +195,10 @@
  .lp-card{opacity:1}.lp-viz-days i{transform:none}.lp-viz-ring .a{stroke-dashoffset:28}.lp-file s{transform:none}
  .lp-marquee>div{flex-wrap:wrap;width:auto}.lp-marquee span[aria-hidden]{display:none}
 }
+/* Kapitel Wetter weltweit: Ortswahl */
+.lp-wx{display:flex;flex-wrap:wrap;gap:6px;margin-top:var(--s3)}
+.lp-wxb{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:#ffffff10;color:inherit;font:inherit;font-size:.8rem;cursor:pointer;transition:background .2s,border-color .2s}
+.lp-wxb:hover{background:#ffffff22}
+.lp-wxb[aria-pressed="true"]{background:#ff8a3d33;border-color:#ff8a3d;color:#fff}
+.lp-wxb:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
+@media (max-width:860px){.lp-wx{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:var(--s2) calc(var(--s3)*-1) 0;padding:2px var(--s3) 4px;gap:5px;mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 18px),transparent)}.lp-wx::-webkit-scrollbar{display:none}.lp-wxb{flex:none;padding:5px 10px;font-size:.78rem}}
