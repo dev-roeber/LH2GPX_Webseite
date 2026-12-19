@@ -87,6 +87,15 @@ const Live=(()=>{
       st.pts=[point];st.err='';waiting='Warte auf einen sichtbaren Standort vom Tracker …';paint()
      }catch{message('Ungültiges Standortformat.')}
     }
+    source.addEventListener('privacy',event=>{
+     if(!valid())return
+     touch()
+     try{
+      const info=JSON.parse(event.data)
+      const ts=info?.last&&Number.isFinite(Date.parse(info.last))?' ('+new Date(info.last).toLocaleTimeString('de-DE')+')':''
+      message('Standort empfangen'+ts+' – liegt in deiner Privatzone und wird verborgen.')
+     }catch{message('Standort empfangen – liegt in deiner Privatzone und wird verborgen.')}
+    })
     source.addEventListener('heartbeat',event=>{
      if(!valid())return
      touch()

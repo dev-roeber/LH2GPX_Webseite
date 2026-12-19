@@ -183,23 +183,36 @@ def routes(connect,account,guard,broker):
                             owner, _ = await account(request,db)
                             if owner != uid:
                                 raise HTTPException(401)
-                            row = await (await db.execute("""SELECT p.recorded_at,ST_Y(p.position),ST_X(p.position),
-                               coalesce(p.altitude_m,p.estimate),p.dem_source FROM web1.visible p
-                               WHERE p.user_id=%s AND EXISTS(SELECT FROM web1.receipts r JOIN web1.devices d
+                            tids = [r[0] for r in await (await db.execute("""SELECT DISTINCT r.track_id
+                               FROM web1.receipts r JOIN web1.devices d
                                  ON d.user_id=r.user_id AND d.token_digest=r.device AND d.enabled
-                                 WHERE r.user_id=p.user_id AND r.track_id=p.track_id)
-                               ORDER BY p.recorded_at DESC,p.track_id DESC,p.segment_no DESC,p.seq DESC LIMIT 1""",(uid,))).fetchone()
+                               WHERE r.user_id=%s""",(uid,))).fetchall()]
+                            row = None
+                            hidden_last = None
+                            if tids:
+                                row = await (await db.execute("""SELECT p.recorded_at,ST_Y(p.position),ST_X(p.position),
+                                   coalesce(p.altitude_m,p.estimate),p.dem_source FROM web1.visible p
+                                   WHERE p.user_id=%s AND p.track_id = ANY(%s)
+                                   ORDER BY p.recorded_at DESC,p.track_id DESC,p.segment_no DESC,p.seq DESC LIMIT 1""",
+                                   (uid,tids))).fetchone()
+                                if row is None:
+                                    hidden_last = (await (await db.execute("""SELECT max(p.recorded_at)
+                                       FROM web1.points p WHERE p.user_id=%s AND p.track_id = ANY(%s)""",
+                                       (uid,tids))).fetchone())[0]
                     except HTTPException as exc:
                         yield "event: auth\ndata: null\n\n" if exc.status_code == 401 else "event: unavailable\ndata: null\n\n"
                         return
                     except (psycopg.Error, psycopg_pool.PoolTimeout):
                         yield "event: unavailable\ndata: null\n\n"
                         return
-                    if row != previous:
+                    state = (row, hidden_last)
+                    if state != previous:
                         sequence += 1
-                        previous = row
+                        previous = state
                         # Preserve the old array/null JSON protocol for existing clients.
                         yield f"id: {sequence}\ndata: "+json.dumps(row,default=str)+"\n\n"
+                        if row is None and hidden_last is not None:
+                            yield "event: privacy\ndata: "+json.dumps({"hidden":True,"last":hidden_last},default=str)+"\n\n"
                     else:
                         yield "event: heartbeat\ndata: "+json.dumps({"mode":"push" if broker.ready else "fallback"})+"\n\n"
                     remaining = deadline - monotonic()
