@@ -74,7 +74,7 @@ const Flight=(()=>{
    const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d')
    const credit=($('#map .maplibregl-ctrl-attrib-inner')?.textContent||'').replace(/\s+/g,' ').trim(),title=$('#track')?.textContent||''
    const fs=Math.max(12,Math.round(H/42))
-   const overlay=()=>{g.drawImage(src,0,0,W,H)
+   const overlay=()=>{g.filter=src.style.filter||'none';g.drawImage(src,0,0,W,H);g.filter='none';const fx=map.getContainer().querySelector('.mx-wx3-fx');if(fx&&fx.width)g.drawImage(fx,0,0,W,H)
     g.fillStyle='rgba(0,0,0,.42)';g.fillRect(0,H-fs*1.9,W,fs*1.9)
     g.font='700 '+Math.round(fs*1.25)+'px "DM Sans",system-ui,sans-serif';g.fillStyle='#fff';g.textBaseline='middle';g.fillText('LH2GPX',fs*.8,H-fs*.95)
     g.font=Math.round(fs*.72)+'px system-ui,sans-serif';g.textAlign='right';g.fillText(credit.slice(0,160),W-fs*.6,H-fs*.95);g.textAlign='left'

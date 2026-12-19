@@ -36,6 +36,9 @@ const WxFx=(()=>{
   let tgt=Z(),cur=Z(),dir=0,tdir=0,raf=0,last=0,time=0,W=0,H=0,dpr=1,on=false,settle=0
   let stars=[],hail=[],glints=[],drops=[],flakes=[],streaks=[],leaves=[],splash=[],bolts=[],flash=0,nextBolt=2+R()*3,shadeOff=[0,0],fogOff=[0,0],pat=null,fogPat=null,pDark=null,amount=1,flashes=true,dark=false
   const T=()=>o.tier?o.tier():2,still=()=>!!o.still?.()
+  let anchor=null
+  const onMove=()=>{const c=map.getCenter();if(anchor){const a=map.project(anchor),b=map.project(c);shadeOff[0]+=a.x-b.x;shadeOff[1]+=a.y-b.y;fogOff[0]+=(a.x-b.x)*.6;fogOff[1]+=(a.y-b.y)*.6}anchor=c}
+  map.on('move',onMove)
   function pools(){
    const k=(T()>1?1:.45)*amount
    const mk=(n,f)=>Array.from({length:Math.round(n*k)},f)
@@ -233,7 +236,7 @@ const WxFx=(()=>{
    }
    bolts=bolts.filter(b=>b.age<.45)
   }
-  function destroy(){cancelAnimationFrame(raf);raf=0;cv.remove();on=false;if(mc)mc.style.filter=mcF}
+  function destroy(){cancelAnimationFrame(raf);raf=0;cv.remove();on=false;map.off('move',onMove);if(mc)mc.style.filter=mcF}
   addEventListener('resize',()=>{pDark=null})
   return {set,destroy,canvas:cv,flash:()=>{bolts.push(bolt(W,H));flash=1;o.onFlash?.(1)}}
  }
