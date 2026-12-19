@@ -2,7 +2,7 @@
 
 ## Landingpage 2.0 · Kartenbühne mit Scroll-Kapiteln · 19.12.2026
 
-Die Startseite für Gäste ist jetzt eine echte Karte als Bühne: Start im Weltall auf dem MapLibre-Globus, Anflug nach Oldenburg in die 3D-Stadt, Wiedergabe mit Leuchtschweif. Sechs Kapitel steuern beim Scrollen Kamera und Ebenen (Import, Wiedergabe, Heatmap, 3D-Stadt, LGLN-Luftbilder, Reisen als Bögen auf dem Globus). Darunter Formate-Laufband, Bento-Raster, 3 Schritte, iPhone, Datenschutz, CTA-Band, FAQ. Stufe 0 bzw. ohne WebGL 2: Standbild `lp-poster.webp`; reduzierte Bewegung: keine Flüge, kein Autoplay. SEO: Open-Graph-Bild `og.jpg`, Twitter-Card, JSON-LD, Canonical, `robots.txt`, `sitemap.xml`. `ShowMap.create` kennt `{dark}`. Cache lp2.
+Die Startseite für Gäste ist jetzt eine echte Karte als Bühne: Start im Weltall auf dem MapLibre-Globus, Anflug nach Oldenburg in die 3D-Stadt, Wiedergabe mit Leuchtschweif. Sechs Kapitel steuern beim Scrollen Kamera und Ebenen (Import, Wiedergabe, Heatmap, 3D-Stadt, LGLN-Luftbilder, Reisen als Bögen auf dem Globus). Darunter Formate-Laufband, Bento-Raster, 3 Schritte, iPhone, Datenschutz, CTA-Band, FAQ. Stufe 0 bzw. ohne WebGL 2: Standbild `lp-poster.webp`; reduzierte Bewegung: keine Flüge, kein Autoplay. SEO: Open-Graph-Bild `og.png` (PNG, weil der Publisher nur feste Dateitypen ausliefert, kein jpg/xml), Twitter-Card, JSON-LD, Canonical, `robots.txt`. `ShowMap.create` kennt `{dark}`. Cache lp2b.
 
 ## Karte · Tagesleiste und Kalender · 19.12.2026
 
