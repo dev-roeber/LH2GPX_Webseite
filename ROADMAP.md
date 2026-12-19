@@ -95,7 +95,8 @@ Tracker-App, eigenes Modul. Beide Richtungen, der Server ist die Quelle der Wahr
 - [x] Wetter in 3D ausgebaut: Sturm mit Laub und Böen, sichtbarer Wind, Gewitter mit Blitzen, Nebelbänke, Wolkenschatten, Schnee auf Dächern, Wetterkarte mit Windrose und Sturmhinweis, Vorschau-Lagen (PR 93)
 - [x] Jedes echte Wetter in 3D: alle Open-Meteo-Wettercodes (Niesel, Eisregen, Hagel, Schneegriesel, Schauer, Raureif) plus Hitze, Frost, Nacht; Karte färbt sich passend ein; 21 Vorschau-Lagen; 3D-Karte standardmäßig an (PR 94)
 - [x] Kartenfehler behoben (MP4 mit Wetter, Windrose, LGLN nur in Niedersachsen, Wolken/Nebel am Boden, Nacht-Vorschau) und 3D realistischer: Schummerung aus mehreren Richtungen, 3D-Wald, Fensterlicht bei Nacht (PR 96)
-- [ ] In Arbeit (PR 98): Neuladen der Karte behoben, 3D-Wald nach Ausschalten von 3D, Wasser mit Wellen und Glanz, Lichter bei Nacht
+- [x] Neuladen der Karte behoben, 3D-Wald verschwindet mit 3D, Wasser mit Wellen und Glanz, Lichter bei Nacht (PR 98)
+- [x] Kartenstil neu gegliedert mit Erklärungen, Effekte standardmäßig „Alle“, Anflug auf heute bzw. Live-Punkt (PR 100)
 - [ ] Vorschläge: DGM1-Gelände, DWD-Radar, automatische Nachtkarte, Jahreszeiten, echte Wolkendecke, Sonnen-Zeitraffer
 - [x] Übergänge mit View Transitions API: Seiten, Kartenstil-Tabs, Landing → App, Design-Wechsel als Kreis vom Knopf; Kopfzeile bleibt stehen (PR 87)
 - [x] „Modern“ (OpenFreeMap) als Standardkarte, 3D-Einstellungen ausgebaut (Schummerung, Gebäudestil/-deckkraft, Dunst, Kameraflug-Länge/-Abstand), echtes Wetter im 3D-Modus (Himmel/Nebel/Licht nach Wetterlage, Regen/Schnee/Gewitter als Partikel, folgt der Wiedergabe) (PR 86)
