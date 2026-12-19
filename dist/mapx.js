@@ -76,6 +76,7 @@ const MX=(()=>{
    if(hybrid&&!(l.type==='symbol'||(l.type==='line'&&/^(road|bridge|tunnel|highway|boundary)/.test(l.id))))continue
    const n={...l,id:'base-v-'+l.id}
    if(l.type==='fill'&&!hybrid&&/wood|forest|grass|park|meadow|farm|scrub|heath|landcover|orchard|vineyard|cemetery|pitch|golf|garden/.test(l.id)&&!/residential|industrial|commercial|ice|glacier|sand|water|wetland|rock/.test(l.id))seasonSrc[n.id]={c:l.paint?.['fill-color'],wood:/wood|forest|orchard/.test(l.id)}
+   if(n.paint?.['fill-pattern']==='wood-pattern'){const p={...n.paint};delete p['fill-pattern'];n.paint=p}
    if(l.source)n.source=l.source==='openmaptiles'?'ofm':'base-v-'+l.source
    if(l.layout?.['text-field'])n.layout={...l.layout,'text-field':deLabel(l.layout['text-field'])}
    if(hybrid&&l.type==='line')n.paint={...l.paint,'line-opacity':.5}
@@ -323,10 +324,25 @@ const MX=(()=>{
  let demReady=false,compass=null,tilted=false
  function demProtocol(){
   if(demReady)return;demReady=true
-  maplibregl.addProtocol('demterrain',params=>new Promise((ok,no)=>{
+  maplibregl.addProtocol('demterrain',(params,ac)=>new Promise((ok,no)=>{
+   const sig=ac?.signal,aborted=()=>Object.assign(Error('Aborted'),{name:'AbortError'})
+   if(sig?.aborted)return no(aborted())
    const im=new Image();im.crossOrigin='anonymous'
-   im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=256;c.getContext('2d').drawImage(im,0,0);c.toBlob(b=>b?b.arrayBuffer().then(data=>ok({data})):no(Error('Höhenkachel leer.')),'image/png')}
-   im.onerror=()=>no(Error('Höhendaten nicht verfügbar.'))
+   let dead=false
+   const clean=()=>{sig?.removeEventListener('abort',stop);im.onload=im.onerror=null}
+   const stop=()=>{if(dead)return;dead=true;clean();im.src='';no(aborted())}
+   sig?.addEventListener('abort',stop,{once:true})
+   im.onload=()=>{
+    im.onload=im.onerror=null
+    if(dead||sig?.aborted)return
+    const c=document.createElement('canvas');c.width=c.height=256;c.getContext('2d').drawImage(im,0,0)
+    c.toBlob(b=>{
+     if(dead||sig?.aborted)return
+     if(!b){dead=true;clean();return no(Error('Höhenkachel leer.'))}
+     b.arrayBuffer().then(data=>{if(dead||sig?.aborted)return;dead=true;clean();ok({data})},e=>{if(dead||sig?.aborted)return;dead=true;clean();no(e)})
+    },'image/png')
+   }
+   im.onerror=()=>{if(dead||sig?.aborted)return;dead=true;clean();no(Error('Höhendaten nicht verfügbar.'))}
    im.src='https://s3.amazonaws.com/elevation-tiles-prod/terrarium/'+params.url.slice(13)+'.png'
   }))
  }
@@ -429,15 +445,14 @@ const MX=(()=>{
    }else if(map.getLayer('b3d'))map.removeLayer('b3d')
    forest(opt('forest')&&T>1)
    water3d(opt('water')&&T>0);lights3d(opt('lights')&&T>0&&(s.alt<-4||!!wx3?.night))
-  }else{try{map.setTerrain(null)}catch{};for(const id of ['hill3d','b3d'])if(map.getLayer(id))map.removeLayer(id);dop20(false)}
+  }else{try{map.setTerrain(null)}catch{};for(const id of ['hill3d','b3d','wood3d','water3d','glow3d','glowres3d'])if(map.getLayer(id))map.removeLayer(id);waves(false);dop20(false)}
  }
- /* 3D-Wald: Waldflächen aus OpenFreeMap (landcover wood) als niedrige Baumkronen-Schicht mit Höhenverlauf. */
+ /* Waldflächen im 3D-Modus: als hangfolgende Fläche (fill statt fill-extrusion), damit Wälder an Bergen nicht als flache Platten schweben. */
  function forest(on){
   if(!on){if(map.getLayer('wood3d'))map.removeLayer('wood3d');return}
   ensureOfm();const sn=snowy(),dk=dark()||lightNow().alt<-4
-  if(!map.getLayer('wood3d'))map.addLayer({id:'wood3d',type:'fill-extrusion',source:'ofm','source-layer':'landcover',minzoom:12,filter:['in',['get','class'],['literal',['wood','forest']]],paint:{'fill-extrusion-base':0,'fill-extrusion-vertical-gradient':true}},map.getLayer('b3d')?'b3d':before())
-  map.setPaintProperty('wood3d','fill-extrusion-height',['interpolate',['linear'],['zoom'],12,0,14.5,16])
-  const se=opt('seasons')?seasonNow():'summer';map.setPaintProperty('wood3d','fill-extrusion-color',sn?'#e3e9e7':dk?'#25402c':se==='autumn'?'#b07a3a':se==='winter'?'#76857a':se==='spring'?'#6fae58':'#5b8a4f');map.setPaintProperty('wood3d','fill-extrusion-opacity',['interpolate',['linear'],['zoom'],12,0,13.5,sn?.7:.6])
+  if(!map.getLayer('wood3d'))map.addLayer({id:'wood3d',type:'fill',source:'ofm','source-layer':'landcover',minzoom:12,filter:['in',['get','class'],['literal',['wood','forest']]],paint:{}},labelAt())
+  const se=opt('seasons')?seasonNow():'summer';map.setPaintProperty('wood3d','fill-color',sn?'#e3e9e7':dk?'#25402c':se==='autumn'?'#b07a3a':se==='winter'?'#76857a':se==='spring'?'#6fae58':'#5b8a4f');map.setPaintProperty('wood3d','fill-opacity',['interpolate',['linear'],['zoom'],12,0,13.5,sn?.55:.42])
  }
  const labelAt=()=>map.getStyle().layers.find(l=>l.type==='symbol'&&l.id!=='trk-arrows'&&!/^(pts|replay|loc|live)/.test(l.id))?.id||before()
  /* Wasser: Wellenmuster als Bild, das in kleinen Schritten neu gezeichnet wird (bewegte Wellen ohne eigenen Shader).
@@ -706,7 +721,7 @@ const MX=(()=>{
  let photoMarks=[]
  async function appPhotos(){
   for(const m of photoMarks)m.remove();photoMarks=[]
-  if(!opt('appPhotos'))return
+  if(!opt('appPhotos')||typeof Cloud==='undefined'||Cloud.state()!=='account')return
   let list=[]
   try{const r=await fetch('/api/v1/photos?located=true',{headers:{'X-Web1':'1'},cache:'no-store'});if(r.ok)list=await r.json()}catch{}
   if(!opt('appPhotos')||!Array.isArray(list))return
@@ -719,7 +734,8 @@ const MX=(()=>{
    photoMarks.push(new maplibregl.Marker({element:el,anchor:'center'}).setLngLat([p.lon,p.lat]).addTo(map))
   }
  }
- setTimeout(appPhotos,1500)
+ document.addEventListener('lh2gpx:cloud',e=>{if(e.detail?.state==='account')appPhotos()})
+ if(typeof Cloud!=='undefined'&&Cloud.state()==='account')appPhotos()
  /* ---------- Seite „Kartenstil“ ---------- */
  let tab='karte'
  const sw=(k,t,d,on,dis)=>'<label class="switch"><span><b>'+t+'</b><small>'+d+'</small></span><input type="checkbox" role="switch" data-mx="'+k+'" '+(on?'checked':'')+(dis?' disabled':'')+'></label>'
@@ -742,7 +758,7 @@ const MX=(()=>{
    '<button class="ui-btn ui-btn--primary mx-wide" id="mx3d">'+icon('cube')+(tilted?'3D-Karte ausschalten':'3D-Karte einschalten')+'</button>'+
    '<h3 class="sub">Ansicht und Leistung</h3><div class="settings-list">'+seg('fx','Effekte',[['2','Alle'],['1','Reduziert'],['0','Flach'],['auto','Auto']],'Wie viel die Karte zeigt. „Alle“ sieht am besten aus, „Reduziert“ und „Flach“ schonen Akku und ältere Geräte.')+'<p class="muted mx-note" id="fxNote">'+fxNote()+'</p>'+rng('pitch','Neigung',30,85,1,FMT.pitch,'Wie schräg du auf die Karte schaust, wenn 3D angeht.')+'</div>'+
    '<h3 class="sub">Gelände</h3><div class="settings-list">'+sw('realTerrain','Echtes Gelände','Berge und Täler in ihrer echten Höhe.',cfg.realTerrain!==false)+rng('exag','Höhen verstärken',1,3,.1,FMT.exag,'Macht Hügel höher, damit flaches Land plastischer wirkt.')+seg('hill','Schattierung',[['off','Aus'],['low','Leicht'],['mid','Normal'],['high','Kräftig']],'Schatten an Hängen, damit man die Form der Landschaft sieht.')+sw('dop','Luftbilder Niedersachsen','Echte Fotos aus der Luft (20 cm genau), ab nahem Zoom. Quelle: LGLN.',opt('dop'),!cfg.online)+'</div>'+
-   '<h3 class="sub">Gebäude und Natur</h3><div class="settings-list">'+sw('buildings','3D-Gebäude','Häuser stehen in ihrer echten Höhe auf der Karte.',opt('buildings'),!cfg.online)+seg('bStyle','Gebäudefarbe',[['natur','Natur'],['hell','Hell'],['glas','Glas'],['hoehe','Nach Höhe']],'„Nach Höhe“ färbt hohe Gebäude kräftiger.')+rng('bOpacity','Durchsichtigkeit der Gebäude',.4,1,.05,FMT.bOpacity,'Weniger Deckkraft lässt deinen Weg zwischen den Häusern durchscheinen.')+sw('forest','3D-Wald','Wälder als Baumkronen mit Höhe (nur bei Effekte „Alle“).',opt('forest'),!cfg.online)+sw('water','Wasser mit Wellen','Seen und Flüsse glänzen in der Sonne, Wellen folgen dem Wind.',opt('water'),!cfg.online)+'</div>'+
+   '<h3 class="sub">Gebäude und Natur</h3><div class="settings-list">'+sw('buildings','3D-Gebäude','Häuser stehen in ihrer echten Höhe auf der Karte.',opt('buildings'),!cfg.online)+seg('bStyle','Gebäudefarbe',[['natur','Natur'],['hell','Hell'],['glas','Glas'],['hoehe','Nach Höhe']],'„Nach Höhe“ färbt hohe Gebäude kräftiger.')+rng('bOpacity','Durchsichtigkeit der Gebäude',.4,1,.05,FMT.bOpacity,'Weniger Deckkraft lässt deinen Weg zwischen den Häusern durchscheinen.')+sw('forest','Waldflächen','Wälder folgen dem Gelände und färben sich nach Jahreszeit und Schnee (nur bei Effekte „Alle“).',opt('forest'),!cfg.online)+sw('water','Wasser mit Wellen','Seen und Flüsse glänzen in der Sonne, Wellen folgen dem Wind.',opt('water'),!cfg.online)+'</div>'+
    '<h3 class="sub">Licht und Himmel</h3><div class="settings-list">'+seg('light','Tageszeit',[['auto','Echt'],['day','Mittag'],['golden','Abend'],['night','Nacht']],'„Echt“ nimmt den Sonnenstand zur Zeit deines Wegs.')+seg('haze','Dunst',[['off','Aus'],['low','Leicht'],['mid','Normal'],['high','Stark']],'Leichter Nebel am Horizont, wie bei weiter Sicht in der Natur.')+sw('lights','Stadtlichter','Nachts leuchten Straßen, Orte und Fenster.',opt('lights'),!cfg.online)+'</div><button class="ui-btn mx-wide" id="mxLapse">'+icon('sun')+'Sonnenlauf abspielen</button><p class="muted mx-note">Zeigt den Tag deines Wegs im Zeitraffer: vom Morgengrauen über den Sonnenuntergang bis in die Nacht.</p>'+
    '<h3 class="sub">Kameraflug</h3><div class="settings-list">'+seg('flyLen','Dauer',[['short','Kurz'],['mid','Normal'],['long','Lang']],'Wie lange der Flug über deinen Weg dauert (Knopf „Flug“).')+seg('flyDist','Abstand',[['near','Nah'],['mid','Mittel'],['far','Weit']],'Wie nah die Kamera deinem Weg folgt.')+'</div>'+
    '<p class="muted mx-note">Wetter in 3D findest du im Bereich „Wetter“.</p></section>'+

@@ -67,7 +67,8 @@ def terrain(data, tile):
 def terrain_routes(connect, account, guard):
     router = APIRouter(prefix="/api/v1")
     cache = OrderedDict()
-    lock = asyncio.Semaphore(1)
+    terrain_lock = asyncio.Semaphore(2)
+    elevation_lock = asyncio.Semaphore(4)
 
     async def external(request, query, weather):
         guard(request)
@@ -89,7 +90,7 @@ def terrain_routes(connect, account, guard):
         if cached and cached[0]>time.monotonic():
             return cached[1]
         try:
-            async with lock, httpx.AsyncClient(timeout=6,trust_env=False) as client:
+            async with httpx.AsyncClient(timeout=6,trust_env=False) as client:
                 async with client.stream("GET",url,params=params) as response:
                     response.raise_for_status()
                     data = bytearray()
@@ -97,10 +98,11 @@ def terrain_routes(connect, account, guard):
                         data.extend(chunk)
                         if len(data)>1024**2:
                             raise ValueError
-                if weather:
-                    import json
-                    result = {"current":json.loads(data)["current"],"source":"Open-Meteo"}
-                else:
+            if weather:
+                import json
+                result = {"current":json.loads(data)["current"],"source":"Open-Meteo"}
+            else:
+                async with terrain_lock:
                     result = await asyncio.to_thread(terrain,data,query)
         except (httpx.HTTPError,ValueError,KeyError,OSError):
             raise HTTPException(502) from None
@@ -234,7 +236,7 @@ def terrain_routes(connect, account, guard):
                 raise HTTPException(413)
             data.extend(part)
         try:
-            async with lock:
+            async with elevation_lock:
                 return await asyncio.to_thread(batch,json.loads(data))
         except (ValueError,TypeError,RecursionError):
             raise HTTPException(422) from None

@@ -10,11 +10,13 @@ const ShowMap=(()=>{
  const sky=(dk=dark())=>dk?{'sky-color':'#0b1622','horizon-color':'#23384a','fog-color':'#0e1a24','sky-horizon-blend':.6,'horizon-fog-blend':.7,'fog-ground-blend':.35,'atmosphere-blend':['interpolate',['linear'],['zoom'],0,1,6,1,9,0]}:{'sky-color':'#7fb5e6','horizon-color':'#eaf1ee','fog-color':'#eef2ec','sky-horizon-blend':.55,'horizon-fog-blend':.65,'fog-ground-blend':.4,'atmosphere-blend':['interpolate',['linear'],['zoom'],0,1,6,1,9,0]}
  function create(el,center,o={}){
   const dk=o.dark??dark()
-    const map=new maplibregl.Map({container:el,locale:{'Map.Title':'Karte. Pfeiltasten verschieben, Plus und Minus zoomen'},style:'https://tiles.openfreemap.org/styles/'+(dk?'dark':'liberty'),center:[center[1],center[0]],zoom:12.5,pitch:0,attributionControl:false,maxPitch:75,pixelRatio:tier()<2?Math.min(devicePixelRatio||1,1.5):undefined})
+  const map=new maplibregl.Map({container:el,locale:{'Map.Title':'Karte. Pfeiltasten verschieben, Plus und Minus zoomen'},style:'https://tiles.openfreemap.org/styles/'+(dk?'dark':'liberty'),center:[center[1],center[0]],zoom:12.5,pitch:0,attributionControl:false,maxPitch:75,pixelRatio:tier()<2?Math.min(devicePixelRatio||1,1.5):undefined})
+  map.on('styleimagemissing',e=>{if(e.id==='wood-pattern'&&!map.hasImage(e.id))map.addImage(e.id,{width:1,height:1,data:new Uint8Array(4)})})
   map.addControl(new maplibregl.AttributionControl({compact:true}),'bottom-right')
   map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'top-right')
   const ready=new Promise(ok=>map.on('load',()=>{
    const src=Object.keys(map.getStyle().sources).find(k=>map.getStyle().sources[k].type==='vector')
+   if(map.getLayer('landcover_wood')&&map.getPaintProperty('landcover_wood','fill-pattern')==='wood-pattern')try{map.setPaintProperty('landcover_wood','fill-pattern',undefined)}catch{}
    for(const l of map.getStyle().layers)if(l.type==='fill-extrusion')map.removeLayer(l.id)
    // Himmel mit Horizont-Nebel: wirkt bei geneigter Karte wie echte Ferne (Phase 3, Stufe ≥ 1).
    if(tier()>0)try{map.setSky(sky(dk))}catch{}

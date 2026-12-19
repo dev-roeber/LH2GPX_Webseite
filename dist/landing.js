@@ -12,6 +12,7 @@ const Landing=(()=>{
  const leaveVT=()=>document.startViewTransition&&root.classList.contains('landing-mode')&&!still()?document.startViewTransition(leave):leave()
  addEventListener('hashchange',()=>{if(location.hash)leaveVT()})
  document.addEventListener('lh2gpx:account',e=>{if(e.detail?.user)leave()})
+ document.addEventListener('lh2gpx:cloud',e=>{if(e.detail?.state==='account'){try{localStorage.setItem('lh2gpx-acct','1')}catch{};leave()}})
 
  /* ---------- kleine Effekte ---------- */
  function reveal(){const els=$$('#landing .lp-rv');if(still()||!('IntersectionObserver' in window)){els.forEach(e=>e.classList.add('in'));return}
@@ -136,7 +137,7 @@ const Landing=(()=>{
   io.observe(svg)}
  addEventListener('DOMContentLoaded',()=>{
   if(!root.classList.contains('landing-mode'))return
-  fetch('/api/v1/auth/me',{headers:{'X-Web1':'1'},cache:'no-store',redirect:'error'}).then(r=>{if(r.ok&&(r.headers.get('content-type')||'').includes('json')){try{localStorage.setItem('lh2gpx-acct','1')}catch{};leave()}}).catch(()=>{})
+  if(typeof Cloud!=='undefined'&&Cloud.state()==='account'){try{localStorage.setItem('lh2gpx-acct','1')}catch{};leave();return}
   reveal();counters();spotlight();jumps();head();phone()
   // Karte erst nach dem ersten Bild starten (LCP bleibt die Überschrift); Stufe 0 bekommt das Standbild.
   const start=()=>(typeof Tier==='object'?Tier.ready.then(()=>Tier.level()):Promise.resolve(2)).then(l=>{if(!root.classList.contains('landing-mode'))return;l===0||!document.createElement('canvas').getContext('webgl2')?flat():stage()})

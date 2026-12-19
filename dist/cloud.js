@@ -26,8 +26,15 @@ const Cloud=(()=>{
   return Object.assign(Engine.metrics(r),{m:r.m,id:'cloud:'+id+':e'+seq,cloud:{track:id,event:seq}})
  }
  async function fetchAll(first){
+  let hasAcct=false
+  try{hasAcct=localStorage.getItem('lh2gpx-acct')==='1'}catch{}
+  if(!hasAcct&&typeof LH2GPX!=='undefined'&&LH2GPX.ready){
+   await LH2GPX.ready.catch(()=>{})
+   if(LH2GPX.signedIn===false){state='guest';throw Object.assign(Error('Bitte im Webkonto anmelden.'),{guest:true})}
+  }
   const years=await get('records?tz='+encodeURIComponent(zone),30000)
   state='account'
+  if(typeof document!=='undefined')document.dispatchEvent(new CustomEvent('lh2gpx:cloud',{detail:{state}}))
   const out=[]
   for(const [i,[year]] of years.entries()){
    const data=await get('records/'+year+'?tz='+encodeURIComponent(zone))

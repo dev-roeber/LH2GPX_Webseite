@@ -86,7 +86,7 @@
 
  /* ---------- Konto & Freischaltungen ---------- */
  const acct=$('#account')
- window.LH2GPX={user:null,features:new Set(),has:f=>LH2GPX.features.has(f)}
+ window.LH2GPX={user:null,signedIn:null,ready:null,features:new Set(),has:f=>LH2GPX.features.has(f)}
  function gate(){for(const el of document.querySelectorAll('[data-feature]'))el.hidden=!LH2GPX.has(el.dataset.feature)}
  const featureNames={member:'Mitglied',pro:'Pro',admin:'Verwaltung'}
  function accountDialog(){
@@ -101,17 +101,18 @@
  async function account(){
   try{
    const pr=await fetch('auth/providers',{cache:'no-store'});if(!pr.ok||!(pr.headers.get('content-type')||'').includes('json'))return
-   const me=await fetch('auth/me',{cache:'no-store'})
+   const info=await pr.json().catch(()=>null)
+   const me=info&&info.signed_in===false?{ok:false}:await fetch('auth/me',{cache:'no-store'})
    acct.hidden=false
-   if(me.ok){const u=await me.json();LH2GPX.user=u;try{localStorage.setItem('lh2gpx-acct','1')}catch{};document.querySelector('.md-guest')?.remove();LH2GPX.features=new Set(u.features||[])
+   if(me.ok){const u=await me.json();LH2GPX.user=u;LH2GPX.signedIn=true;try{localStorage.setItem('lh2gpx-acct','1')}catch{};document.querySelector('.md-guest')?.remove();LH2GPX.features=new Set(u.features||[])
     acct.innerHTML='<span class="avatar" aria-hidden="true">'+esc((u.user||'?')[0].toUpperCase())+'</span><span class="acct-name">Konto</span>';acct.removeAttribute('href');acct.setAttribute('role','button');acct.tabIndex=0
     acct.onclick=e=>{e.preventDefault();accountDialog()};acct.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();accountDialog()}}
-   }else{try{localStorage.removeItem('lh2gpx-acct')}catch{};acct.href='login.html?next='+encodeURIComponent('/'+location.hash)}
+   }else{LH2GPX.signedIn=false;try{localStorage.removeItem('lh2gpx-acct')}catch{};acct.href='login.html?next='+encodeURIComponent('/'+location.hash)}
    gate();document.dispatchEvent(new CustomEvent('lh2gpx:account',{detail:LH2GPX}))
   }catch{}
  }
  new MutationObserver(gate).observe(document.body,{childList:true,subtree:true})
- account()
+ LH2GPX.ready=account()
 
  paintTheme();moveInk()
 })()

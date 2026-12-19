@@ -156,7 +156,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             s = self.session()
             return self.send(200, {"user": s["sub"], "via": s["via"], "features": s.get("f", [])}) if s else self.send(401, {"error": "Nicht angemeldet"})
         if u.path == "/auth/providers":
-            return self.send(200, {"password": bool(self.server.cfg.users), "providers": sorted(self.server.cfg.providers)})
+            return self.send(200, {"password": bool(self.server.cfg.users), "providers": sorted(self.server.cfg.providers), "signed_in": bool(self.session())})
         if u.path.startswith("/auth/oidc/") and u.path.endswith("/start"):
             return self.oidc_start(u.path.split("/")[3], safe_next(q.get("next")))
         if u.path.startswith("/auth/oidc/") and u.path.endswith("/callback"):

@@ -23,9 +23,27 @@ const DemoWorld=(()=>{
  function setup(m){
   if(map===m)return;map=m
   try{if(!demReady&&tier()>0){demReady=true
-   maplibregl.addProtocol('lpdem',p=>new Promise((ok,no)=>{const im=new Image();im.crossOrigin='anonymous'
-    im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=256;c.getContext('2d').drawImage(im,0,0);c.toBlob(b=>b?b.arrayBuffer().then(data=>ok({data})):no(Error('leer')),'image/png')}
-    im.onerror=()=>no(Error('Höhendaten nicht verfügbar'));im.src='https://s3.amazonaws.com/elevation-tiles-prod/terrarium/'+p.url.slice(8)+'.png'}))}
+   maplibregl.addProtocol('lpdem',(p,ac)=>new Promise((ok,no)=>{
+    const sig=ac?.signal,aborted=()=>Object.assign(Error('Aborted'),{name:'AbortError'})
+    if(sig?.aborted)return no(aborted())
+    const im=new Image();im.crossOrigin='anonymous'
+    let dead=false
+    const clean=()=>{sig?.removeEventListener('abort',stop);im.onload=im.onerror=null}
+    const stop=()=>{if(dead)return;dead=true;clean();im.src='';no(aborted())}
+    sig?.addEventListener('abort',stop,{once:true})
+    im.onload=()=>{
+     im.onload=im.onerror=null
+     if(dead||sig?.aborted)return
+     const c=document.createElement('canvas');c.width=c.height=256;c.getContext('2d').drawImage(im,0,0)
+     c.toBlob(b=>{
+      if(dead||sig?.aborted)return
+      if(!b){dead=true;clean();return no(Error('leer'))}
+      b.arrayBuffer().then(data=>{if(dead||sig?.aborted)return;dead=true;clean();ok({data})},e=>{if(dead||sig?.aborted)return;dead=true;clean();no(e)})
+     },'image/png')
+    }
+    im.onerror=()=>{if(dead||sig?.aborted)return;dead=true;clean();no(Error('Höhendaten nicht verfügbar'))}
+    im.src='https://s3.amazonaws.com/elevation-tiles-prod/terrarium/'+p.url.slice(8)+'.png'
+   }))}
    if(tier()>0&&!map.getSource('lp-dem'))map.addSource('lp-dem',{type:'raster-dem',tiles:['lpdem://{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:13,attribution:'<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen Terrain</a>'})
    if(!map.getSource('lp-sat')){map.addSource('lp-sat',{type:'raster',tiles:[EOX],tileSize:256,maxzoom:13,attribution:'© <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> (modified Copernicus Sentinel data 2016) · CC BY 4.0'})
     const before=map.getLayer('b3d')?'b3d':map.getStyle().layers.find(l=>l.type==='symbol')?.id
