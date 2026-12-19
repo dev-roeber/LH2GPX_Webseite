@@ -1,6 +1,6 @@
 # LH2GPX Web · Roadmap
 
-Stand: 19.12.2026, abgeglichen mit main `5baa41b` (PR 104), live geprüft: Website 40071dd, Backend 40071dd. Ausführlicher Bericht mit Begründungen: Claude-Doc „LH2GPX Web: Prüfbericht und Ausbauplan“.
+Stand: 19.12.2026, live geprüft: Website `af08587` (Cache `fix2`), Backend `332fddc`, Anmeldedienst aktualisiert. Ausführlicher Bericht mit Begründungen: Claude-Doc „LH2GPX Web: Prüfbericht und Ausbauplan“.
 
 Regel: Jeder erledigte Punkt wird hier abgehakt (`- [x]`), mit PR-Nummer dahinter, z. B. `(#52)`.
 
@@ -100,6 +100,7 @@ Tracker-App, eigenes Modul. Beide Richtungen, der Server ist die Quelle der Wahr
 - [x] Neuladen der Karte behoben, 3D-Wald verschwindet mit 3D, Wasser mit Wellen und Glanz, Lichter bei Nacht (PR 98)
 - [x] Kartenstil neu gegliedert mit Erklärungen, Effekte standardmäßig „Alle“, Anflug auf heute bzw. Live-Punkt (PR 100)
 - [x] Automatische Nachtkarte, Jahreszeiten, echte Wolkendecke, Sonnenlauf im Zeitraffer, Wetterwechsel mit Wetterleiste, Mond mit Phase und Polarlicht (Kp, GFZ), DWD-Regenradar synchron zur Wiedergabe (PR 103, CSP maps.dwd.de)
+- [x] Qualitäts- und Stabilitätsfixes: Waldflächen im 3D-Modus hangfolgend (`fill` statt `fill-extrusion`), Höhenkachel-Abbruch (`abortController` in `demterrain`/`lpdem`), Gäste ohne unnötige 401-Aufrufe, `wood-pattern`-Warnung behoben, `elevation` threadsicher parallelisiert (`332fddc`, `af08587`)
 - [ ] Offen: DGM1-Gelände, LoD2-Dächer, Höhenprofil als 3D-Band, Kamera-Kollisionsschutz (siehe Landingpage), 3D weiter optimieren (Sebastian: 3D bleibt Mittelpunkt)
 - [x] Übergänge mit View Transitions API: Seiten, Kartenstil-Tabs, Landing → App, Design-Wechsel als Kreis vom Knopf; Kopfzeile bleibt stehen (PR 87)
 - [x] „Modern“ (OpenFreeMap) als Standardkarte, 3D-Einstellungen ausgebaut (Schummerung, Gebäudestil/-deckkraft, Dunst, Kameraflug-Länge/-Abstand), echtes Wetter im 3D-Modus (Himmel/Nebel/Licht nach Wetterlage, Regen/Schnee/Gewitter als Partikel, folgt der Wiedergabe) (PR 86)

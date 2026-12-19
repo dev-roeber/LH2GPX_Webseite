@@ -53,7 +53,7 @@ Designsystem „Gelände“ aus LH2GPX 2.0: Tokens in `dist/web.css` (Hell, Dunk
 
 - **Echtes Gelände** (Standard an, „Echtes Gelände in 3D-Ansichten“ im Kartenstil): Wenn online, zeichnet die Szene zuerst ein stilisiertes Relief und tauscht es dann im selben WebGL-Kontext gegen Höhen aus Terrarium-Kacheln (Mapzen Terrain über AWS S3) für den Ausschnitt der Strecke. Ohne Netz oder bei Fehlern bleibt das stilisierte Relief. Höhen sind für die Darstellung normiert und überhöht.
 - **Wetter** (Standard an, „Wetter in 3D-Ansichten“ im Kartenstil, `dist/weather3d.js`): Für Strecken mit Zeitstempel fragt die App das stündliche Wetter zur Mitte des Wegs bei Open-Meteo ab (Archiv bzw. Vorhersage bis 14 Tage, Koordinaten auf zwei Nachkommastellen gerundet) und zeigt Klar, Wolken, Nebel, Regen, Schnee oder Gewitter in der Szene mit Hinweis-Chip.
-- **Kartenschalter „3D“** neigt und dreht die MapLibre-Karte; mit Online-Karte lädt er Höhenkacheln für Gelände, Schummerung, 3D-Gebäude und in Niedersachsen LGLN-Luftbilder. Die Karte startet standardmäßig in 3D (abschaltbar über den Schalter, wird gemerkt). Dazu 3D-Wald aus OpenFreeMap-Landbedeckung (abschaltbar, nur Stufe „Alle“), Schummerung aus mehreren Richtungen und beleuchtete Fenster bei Nacht.
+- **Kartenschalter „3D“** neigt und dreht die MapLibre-Karte; mit Online-Karte lädt er Höhenkacheln für Gelände, Schummerung, 3D-Gebäude und in Niedersachsen LGLN-Luftbilder. Die Karte startet standardmäßig in 3D (abschaltbar über den Schalter, wird gemerkt). Dazu hangfolgende Waldflächen aus OpenFreeMap-Landbedeckung (abschaltbar, nur Stufe „Alle“), Schummerung aus mehreren Richtungen und beleuchtete Fenster bei Nacht.
 - **Himmel, Nacht und Radar** (PR 103): automatische Nachtkarte, Jahreszeiten-Farben, Wolkendecke, Mond mit echter Phase, Polarlicht aus dem Kp-Index (GFZ Potsdam, CC BY 4.0, Server-Abruf), Sonnenlauf im Zeitraffer, Wetterleiste in der Zeitachse und DWD-Regenradar (Open Data, Quelle: Deutscher Wetterdienst; der Browser lädt direkt von maps.dwd.de).
 - **Wetter in der 3D-Karte** (`dist/wxfx.js`, Standard an, echte Daten erst nach Wetter-Einwilligung): alle Open-Meteo-Wettercodes als Effekte über der Karte, Farbstimmung der Karte passend zum Wetter, Wetterkarte mit Windrose und Sturmhinweis, 21 Vorschau-Lagen ohne Abruf. Leistung nach Gerätestufe (`dist/tier.js`), ruhendes Bild bei reduzierter Bewegung.
 
@@ -64,7 +64,7 @@ Designsystem „Gelände“ aus LH2GPX 2.0: Tokens in `dist/web.css` (Hell, Dunk
 
 `dist/login.html` ist die Login-Seite. `deploy/auth/lh2gpx_auth.py` ist ein eigenständiger Python-Dienst (nur Standardbibliothek; Apple benötigt zusätzlich `cryptography`) auf 127.0.0.1:8622. Er speichert keine Standortdaten, prüft scrypt-Passworthashes, bremst Fehlversuche, setzt ein signiertes HttpOnly-Cookie (30 Tage) und liefert unter `/auth/me` die freigeschalteten Funktionen des Kontos. In der App blendet `data-feature="…"` Elemente nur bei passender Freischaltung ein; aktuell ist keine Funktion gesperrt. Ohne laufenden Dienst bleibt die App unverändert nutzbar und zeigt keinen Konto-Knopf.
 
-Stand 17.12.2026 (am Server geprüft): Der Dienst läuft auf devroeber, Caddy leitet `/auth/*` weiter. Aktiv ist nur E-Mail/Passwort (`/auth/providers` meldet `{"password": true, "providers": []}`). Google und Apple sind im Code vorbereitet, aber nicht eingerichtet.
+Stand 19.12.2026 (am Server geprüft): Der Dienst läuft auf devroeber, Caddy leitet `/auth/*` weiter. Aktiv ist nur E-Mail/Passwort (`/auth/providers` meldet `{"password": true, "providers": [], "signed_in": false}` ohne Sitzung). Google und Apple sind im Code vorbereitet, aber nicht eingerichtet.
 
 Einrichtung auf devroeber (einmalig, bereits erfolgt):
 1. `deploy/auth/lh2gpx_auth.py` nach `~/.local/lib/lh2gpx-auth/` kopieren (als sebastian, kein root).
@@ -96,9 +96,9 @@ npm ci; npm run check; npm test; npm run benchmark; npx playwright install chrom
 
 Die [Betriebsanleitung](deploy/WEB1.md) beschreibt Voraussetzungen, Veröffentlichung, Tests und Rückkehr zum vorherigen Stand. Für eine lokale Vorschau ohne Konto reicht ein statischer Webserver. Der produktive Betrieb benötigt zusätzlich die API, Datenbank, Hintergrunddienste und den Anmeldedienst.
 
-## Offene Punkte (Stand main 5baa41b, 19.12.2026)
+## Offene Punkte (Stand main `af08587`, 19.12.2026)
 
-Live geprüft am 19.12.2026: Website und Backend laufen auf 40071dd (PR 103, Cache sky3), die API-Container sind gesund. Der folgende Doku-Commit geht mit dem nächsten Deploy-Lauf live. Details in [CHANGELOG](CHANGELOG.md) und [ROADMAP](ROADMAP.md).
+Live geprüft am 19.12.2026: Website läuft auf `af08587` (Cache `fix2`), Web1-Backend (alle 5 Container) auf `332fddc` und der Anmeldedienst `lh2gpx-auth` mit `signed_in`-Status — alle Dienste gesund, Gäste auf `/` und `/#karte` ohne 401-Fehler und ohne `wood-pattern`-Warnungen. Der folgende Doku-Commit ändert nur Markdown-Dateien. Details in [CHANGELOG](CHANGELOG.md) und [ROADMAP](ROADMAP.md).
 
 Erledigt: Phase 0 (Stabilität), Phase 1 (Formate, Server-Statistik, Fotos, Lieblingsorte mit Ortsnamen über Photon, Import-Checkpoints), iOS-App-Sync (Backend und App), App-Fotos auf der Karte, Live-Stream per `LISTEN/NOTIFY`, kontoweite Deduplizierung, Point-in-Time-Recovery, schlankes Fehler-Monitoring, Phase 2 (Design-Tokens, Komponenten, Barrierefreiheit, Lighthouse im CI, MapLibre 6 als ES-Modul), Landingpage mit Kartenbühne und Wetter-Weltreise, Phase 3 (3D-Karte als Standard, Wetter in 3D, Luftbilder Niedersachsen, Jahr in 3D, Nachtkarte, Jahreszeiten, Mond, Polarlicht, Regenradar).
 

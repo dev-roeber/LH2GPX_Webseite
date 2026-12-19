@@ -1,5 +1,14 @@
 # Änderungen
 
+## Qualität, 3D-Korrekturen, Gäste ohne 401 & SEO · 19.12.2026 (`332fddc`, `af08587`, PRs 106–109)
+
+- **3D-Wald hangfolgend (`dist/mapx.js`):** `wood3d` von `fill-extrusion` auf hangfolgendes `fill` umgestellt — keine schwebenden Platten mehr in Bergregionen; Jahreszeiten-, Schnee- und Nachtfarben bleiben erhalten. Beim Abschalten von 3D/Effekten werden alle 3D-Ebenen inkl. Wellen sauber entfernt.
+- **Höhenkachel-Abbruch (`dist/mapx.js`, `dist/demo-world.js`):** `demterrain` und `lpdem` beachten jetzt MapLibres `abortController` und brechen verworfene Kachel-Downloads und Canvas-/PNG-Rekodierungen sofort mit `AbortError` ab (kompatibel mit bestehender `img-src`-CSP).
+- **Gäste ohne unnötige 401-Fehler (`dist/ui.js`, `dist/cloud.js`, `dist/landing.js`, `dist/mapx.js`, `deploy/auth/lh2gpx_auth.py`):** `/auth/providers` meldet zusätzlich `signed_in`; Gäste lösen beim Laden von `/` und `/#karte` keine 401-Abrufe mehr auf `/auth/me`, `/api/v1/auth/me`, `/api/v1/records` oder `/api/v1/photos` aus (4× → 0×).
+- **Karten-Warnung behoben (`dist/showmap.js`, `dist/mapx.js`):** fehlendes `wood-pattern` aus dem externen OpenFreeMap-`dark`-Stil wird bereits bei `style.load` bereinigt (0 Warnungen).
+- **Backend Höhenabfrage (`backend/app/elevation.py`, `backend/app/terrain.py`):** GeoTIFF-Cache auf unveränderliche, threadsichere `array('f')`-Daten umgestellt; globales `Semaphore(1)` in `terrain.py` entkoppelt (`elevation_lock = Semaphore(4)`, `terrain_lock = Semaphore(2)` nur für CPU-Arbeit, kein Lock während HTTP-Netzwerkabrufen). Backend `332fddc` aktiv, Frontend `af08587` aktiv, Cache `fix2`.
+- **SEO & Rechtliches (PRs 106–109):** Google-Search-Console-Verifikation, CSP-Vorlage um DWD/LGLN abgeglichen, Impressum und Verantwortlicher in der Datenschutzerklärung, `sitemap.txt`/`robots.txt` und Tippfehler im Export-Quadlet korrigiert.
+
 ## Karte · Nacht, Jahreszeiten, Himmel und Radar · 19.12.2026 (PR 103)
 
 - **Nachtkarte:** „Modern“ wird nach Sonnenuntergang (Sonne unter −6°) von selbst zur dunklen Karte (Kartenstil → Karte).
