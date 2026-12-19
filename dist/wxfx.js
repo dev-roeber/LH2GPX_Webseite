@@ -32,9 +32,9 @@ const WxFx=(()=>{
  function create(map,o={}){
   const host=map.getContainer(),cv=document.createElement('canvas');cv.className='mx-wx3-fx';cv.setAttribute('aria-hidden','true');host.append(cv)
   const g=cv.getContext('2d'),flake=flakeSprite()
-  const Z=()=>({rain:0,snow:0,wind:0,gust:0,fog:0,shade:0,dark:0,thunder:0,debris:0,haze:0,night:0,drizzle:0,hail:0,freeze:0,shower:0,heat:0,frost:0,stars:0,rays:0,bow:0,cover:0,wet:0,grains:0})
+  const Z=()=>({rain:0,snow:0,wind:0,gust:0,fog:0,shade:0,dark:0,thunder:0,debris:0,haze:0,night:0,drizzle:0,hail:0,freeze:0,shower:0,heat:0,frost:0,stars:0,rays:0,bow:0,cover:0,wet:0,grains:0,deck:0,low:0})
   let tgt=Z(),cur=Z(),dir=0,tdir=0,raf=0,last=0,time=0,W=0,H=0,dpr=1,on=false,settle=0
-  let stars=[],hail=[],glints=[],drops=[],flakes=[],streaks=[],leaves=[],splash=[],bolts=[],flash=0,nextBolt=2+R()*3,shadeOff=[0,0],fogOff=[0,0],pat=null,fogPat=null,pDark=null,amount=1,flashes=true,dark=false
+  let stars=[],hail=[],glints=[],drops=[],flakes=[],streaks=[],leaves=[],splash=[],bolts=[],flash=0,nextBolt=2+R()*3,shadeOff=[0,0],fogOff=[0,0],deckOff=0,deckPat=null,deckGrey=null,pat=null,fogPat=null,pDark=null,amount=1,flashes=true,dark=false
   const T=()=>o.tier?o.tier():2,still=()=>!!o.still?.()
   let anchor=null
   const onMove=()=>{const c=map.getCenter();if(anchor){const a=map.project(anchor),b=map.project(c);shadeOff[0]+=a.x-b.x;shadeOff[1]+=a.y-b.y;fogOff[0]+=(a.x-b.x)*.6;fogOff[1]+=(a.y-b.y)*.6}anchor=c}
@@ -72,6 +72,7 @@ const WxFx=(()=>{
      heat:w.heat?clamp((w.temp-27)/8,.35,1):0,frost:w.rime?1:w.temp!=null&&w.temp<=0?clamp(-w.temp/10,.25,1):0,
      stars:night&&!w.fog&&cl<.4?1-cl/.4:0,rays:day&&!w.fog&&k!=='rain'&&k!=='storm'&&k!=='snow'&&cl>.15&&cl<.85?.9:0,
      bow:day&&(opt.sunAlt??30)<42&&(w.shower||w.drizzle||(k==='rain'&&pr<2))&&cl<.95?.85:0,
+     deck:w.fog?0:cl,low:clamp((w.low??w.cloud??0)/100),
      night:night?1:0,cover:w.snowDepth>.005||k==='snow'?clamp(.45+(w.snowDepth||0)*6):0,wet:k==='rain'||k==='storm'||w.drizzle||w.freezing?1:0}
     tdir=(w.dir||0)
    }
@@ -119,6 +120,23 @@ const WxFx=(()=>{
     for(let i=0;i<5;i++){const y0=top+(H-top)*i/5,y1=top+(H-top)*(i+1)/5
      g.save();g.beginPath();g.rect(0,y0,W,y1-y0);g.clip();g.globalAlpha=cur.shade*.3*(.35+.65*(i+1)/5)
      g.translate(shadeOff[0],shadeOff[1]);g.scale(sc,sc*(1-Math.sin(pitch)*.35));g.fillStyle=pat;g.fillRect(-shadeOff[0]/sc-192,-shadeOff[1]/sc-192,W/sc+384,H/sc+384);g.restore()}
+   }
+   // 1b) Echte Wolkendecke (Open-Meteo: Bedeckung gesamt und tief) als Wolkenband am Horizont der geneigten Karte.
+   //     Dichte nach Bedeckung, tiefe Wolken grau und schwer, zieht mit dem Wind; nachts dunkel angestrahlt.
+   if(cur.deck>.03&&pitch>.7){
+    const fv=map.transform?.fov,half=((fv>3?fv*rad:fv)||.6435)/2,yh=H/2-(H/2)*Math.tan(Math.PI/2-pitch)/Math.tan(half)
+    if(yh>6){
+     const band=Math.min(H,yh+H*.025),nt=cur.night
+     deckPat||=g.createPattern(tint('#ffffff'),'repeat');deckGrey||=g.createPattern(tint('#6d7782'),'repeat')
+     deckOff+=(vx*wpx*.02+6)*dt
+     g.save();g.beginPath();g.rect(0,0,W,band);g.clip()
+     for(let i=0;i<6;i++){const y0=band*i/6,y1=band*(i+1)/6,sc=2.8-i*.36,dens=cur.deck*(.35+.65*cur.deck)
+      g.save();g.beginPath();g.rect(0,y0,W,y1-y0+1);g.clip();g.globalAlpha=Math.min(.92,dens*(.42+.55*i/5))*(1-nt*.55)
+      g.translate(deckOff*(.4+i*.12)%(192*sc),0);g.scale(sc,sc*.55);g.fillStyle=cur.low>.5?deckGrey:deckPat;g.fillRect(-192,y0/(sc*.55)-192,W/sc+384,(y1-y0)/(sc*.55)+384);g.restore()}
+     const gr=g.createLinearGradient(0,0,0,band);const base=nt>.5?'20,26,36':cur.low>.4?'120,128,138':'235,240,246'
+     gr.addColorStop(0,'rgba('+base+','+(cur.deck*cur.low*.55)+')');gr.addColorStop(1,'rgba('+base+','+(cur.deck*.25)+')')
+     g.globalAlpha=1;g.fillStyle=gr;g.fillRect(0,0,W,band);g.restore()
+    }
    }
    // 2) Abdunkelung und Vignette bei Unwetter
    if(cur.dark>.02){

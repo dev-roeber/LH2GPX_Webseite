@@ -220,3 +220,12 @@ html[data-theme=dark] .mx-hero{background:linear-gradient(180deg,#0c1a24,#24413a
 #player>.row.spread>.ui-btn svg,#player>.row.spread>.mx-min svg{width:18px;height:18px;margin:0}
 #player>.row.spread>.mx-min{width:36px;padding:0}
 @media(max-width:560px){#player>.row.spread>.ui-btn{width:36px;padding:0}#player>.row.spread>.ui-btn>span{display:none}}
+/* Sonnenlauf: kleine Uhr oben mittig */
+.mx-lapse{position:absolute;z-index:650;top:76px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:6px 6px 6px 14px;border-radius:18px;background:var(--glass-bg);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);box-shadow:var(--glow);animation:mx-rise .35s var(--ease) both}
+.mx-lapse b{font-size:20px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.mx-lapse small{color:var(--chrome-muted);font-size:12px}
+.mx-lapse .ui-btn{width:34px;height:34px;min-height:34px;padding:0;border:0;box-shadow:none;border-radius:12px;background:color-mix(in srgb,var(--chrome-ink) 8%,transparent)}
+.mx-lapse-ico{width:14px;height:14px;border-radius:50%;background:#ffc94a;box-shadow:0 0 12px #ffc94a;transition:background .6s,box-shadow .6s}
+.mx-lapse[data-phase=gold] .mx-lapse-ico{background:#ff8a3c;box-shadow:0 0 14px #ff8a3c}
+.mx-lapse[data-phase=night] .mx-lapse-ico{background:#c9d6ff;box-shadow:0 0 10px #8ea6ff}
+@media(max-width:560px){.mx-lapse{top:64px;left:12px;transform:none}}
