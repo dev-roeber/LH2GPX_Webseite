@@ -12,6 +12,7 @@ from psycopg_pool import AsyncConnectionPool
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, StrictBool
 
+from .apm import trace_connection
 from .guests import Guests, LIMITS
 from .identity import identity
 from .ratelimit import AccountLimits, FailureLockout, IpLimits
@@ -97,7 +98,7 @@ def routes(app):
                 min_size=1, max_size=12, timeout=5, open=False, name="web1")
             pools[loop] = pool
         await pool.open()  # idempotent and locked: safe for concurrent first requests
-        return pool.connection()
+        return trace_connection(pool.connection())
 
     async def account(req, db):
         session = digest(req.cookies.get(SESSION, ""))

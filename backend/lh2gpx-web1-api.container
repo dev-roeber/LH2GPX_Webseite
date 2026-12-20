@@ -18,6 +18,11 @@ Environment=WEB1_KEY=/run/secrets/web1-identity
 Environment=WEB1_PASSWORD=/run/secrets/web1-password
 Volume=%h/.config/lh2gpx-auth:/run/lh2gpx-auth:ro
 Environment=LH2GPX_OIDC_CONFIG=/run/lh2gpx-auth/config.json
+Volume=/var/run/datadog/apm.socket:/var/run/datadog/apm.socket
+Environment=DD_TRACE_UNIX_SOCKET=/var/run/datadog/apm.socket
+Environment=DD_SERVICE=lh2gpx-web1
+Environment=DD_ENV=prod
+Environment=DD_VERSION=1.0.0
 PublishPort=127.0.0.1:18761:8000
 ReadOnly=true
 DropCapability=all
