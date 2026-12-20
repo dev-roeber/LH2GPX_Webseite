@@ -8,7 +8,7 @@ for i in $(seq 1 60); do
     sleep 1
 done
 "$runtime" exec "$id" createdb -U postgres web1
-for f in 001.sql test.sql 002.sql accounts.sql 003.sql 004.sql 005.sql 006.sql 007.sql 008.sql 009.sql 010.sql 011.sql 012.sql 013.sql 014.sql 015.sql 016.sql 017.sql 018.sql 019.sql 020.sql 021.sql 022.sql 023.sql 024.sql 025.sql 026.sql admin.sql share.sql sync.sql dedup.sql; do
+for f in 001.sql test.sql 002.sql accounts.sql 003.sql 004.sql 005.sql 006.sql 007.sql 008.sql 009.sql 010.sql 011.sql 012.sql 013.sql 014.sql 015.sql 016.sql 017.sql 018.sql 019.sql 020.sql 021.sql 022.sql 023.sql 024.sql 025.sql 026.sql 027.sql admin.sql share.sql sync.sql dedup.sql; do
     "$runtime" exec -i "$id" psql -X -U postgres -d web1 -v ON_ERROR_STOP=1 < "$f"
 done
 
@@ -19,7 +19,7 @@ done
 for database in web1 restored; do
     versions=$("$runtime" exec "$id" psql -XAt -U postgres -d "$database" -v ON_ERROR_STOP=1 \
         -c "SELECT string_agg(version::text, ',' ORDER BY version) FROM web1.migrations")
-    test "$versions" = "$(seq -s, 1 26)"
+    test "$versions" = "$(seq -s, 1 27)"
 done
 for test in admin.sql share.sql sync.sql dedup.sql; do
     "$runtime" exec -i "$id" psql -X -U postgres -d restored -v ON_ERROR_STOP=1 < "$test"

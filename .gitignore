@@ -4,3 +4,5 @@ playwright-report/
 test-results/
 __pycache__/
 .lighthouseci/
+
+.lighthouseci-mobile/

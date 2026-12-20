@@ -265,7 +265,14 @@ const MX=(()=>{
   map.setPaintProperty('heat','heatmap-radius',['interpolate',['exponential',1.6],['zoom'],0,4*r,9,14*r,16,38*r])
   map.setPaintProperty('heat','heatmap-intensity',['interpolate',['linear'],['zoom'],0,.6*k,15,2.4*k])
   map.setPaintProperty('heat','heatmap-opacity',['interpolate',['linear'],['zoom'],0,.92,17,.78])
-  map.setLayoutProperty('heat','visibility',heat&&!hex?'visible':'none')
+  const tiled=!!map.getLayer('account-heat')
+  if(tiled){
+   for(const prop of ['heatmap-color','heatmap-radius','heatmap-intensity','heatmap-opacity']){
+    map.setPaintProperty('account-heat',prop,map.getPaintProperty('heat',prop))
+   }
+   map.setLayoutProperty('account-heat','visibility',heat&&!hex?'visible':'none')
+  }
+  map.setLayoutProperty('heat','visibility',heat&&!hex&&!tiled?'visible':'none')
   map.setLayoutProperty('hex3d','visibility',heat&&hex?'visible':'none')
   map.setPaintProperty('heat-dim','background-opacity',heat?(darkBase()?.42:.28):0)
   if(heat&&hex){if(map.getPitch()<25)map.easeTo({pitch:52,duration:calm()?0:1100});enableRotate(true);hexTilt=true}

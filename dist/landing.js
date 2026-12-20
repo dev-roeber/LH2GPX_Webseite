@@ -8,7 +8,13 @@ const Landing=(()=>{
  const calm=()=>still()||navigator.webdriver
  const wide=()=>innerWidth>860
  let map=null,tok={},spinId=0,cur='',introDone=false,chIO=null
- function leave(){if(!root.classList.contains('landing-mode'))return;root.classList.remove('landing-mode');tok.off=true;spinId++;chIO?.disconnect();try{typeof DemoWorld==='object'&&DemoWorld.destroy();map?.remove()}catch{};map=null;scrollTo(0,0);dispatchEvent(new Event('resize'))}
+ function leave(){if(!root.classList.contains('landing-mode'))return
+  if(window.lightLanding){
+   if(!location.hash)location.hash='karte'
+   location.reload()
+   return
+  }
+  root.classList.remove('landing-mode');tok.off=true;spinId++;chIO?.disconnect();try{typeof DemoWorld==='object'&&DemoWorld.destroy();map?.remove()}catch{};map=null;scrollTo(0,0);dispatchEvent(new Event('resize'))}
  const leaveVT=()=>document.startViewTransition&&root.classList.contains('landing-mode')&&!still()?document.startViewTransition(leave):leave()
  addEventListener('hashchange',()=>{if(location.hash)leaveVT()})
  document.addEventListener('lh2gpx:account',e=>{if(e.detail?.user)leave()})
@@ -149,8 +155,15 @@ const Landing=(()=>{
   if(!root.classList.contains('landing-mode'))return
   if(typeof Cloud!=='undefined'&&Cloud.state()==='account'){try{localStorage.setItem('lh2gpx-acct','1')}catch{};leave();return}
   reveal();counters();spotlight();jumps();head();phone();oidc()
+  if(window.lightLanding){
+   flat()
+   fetch('/auth/me',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(me=>{
+    if(me?.user&&!location.hash)leave()
+   }).catch(()=>{})
+   return
+  }
   // Karte erst nach dem ersten Bild starten (LCP bleibt die Überschrift); Stufe 0 bekommt das Standbild.
-  const start=()=>(typeof Tier==='object'?Tier.ready.then(()=>Tier.level()):Promise.resolve(2)).then(l=>{if(!root.classList.contains('landing-mode'))return;l===0||!document.createElement('canvas').getContext('webgl2')?flat():stage()})
+  const start=()=>Promise.resolve(window.appReady).then(()=>(typeof Tier==='object'?Tier.ready.then(()=>Tier.level()):Promise.resolve(2))).then(l=>{if(!root.classList.contains('landing-mode'))return;l===0||!document.createElement('canvas').getContext('webgl2')?flat():stage()})
   'requestIdleCallback' in window?requestIdleCallback(start,{timeout:900}):setTimeout(start,300)
  })
  return {leave}

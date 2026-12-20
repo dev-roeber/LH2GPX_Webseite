@@ -100,6 +100,8 @@ def test_import(client, monkeypatch):
     assert client.get("/api/v1/tracks").json()==[]
     assert client.post(job+"/commit").status_code==200
     assert client.post(job+"/commit").status_code==409
+    replayed = client.post(job+"/commit?retry=1").json()
+    assert replayed["replayed"] and replayed["points"] == 1 and replayed["duplicates"] == 0
     used = client.get("/api/v1/auth/me").json()["used"]
     new = client.post("/api/v1/uploads", headers={"Upload-Length":"1024"}).json()["id"]
     with psycopg.connect(host=os.environ["WEB1_HOST"],dbname="web1",user="web1_api",
@@ -166,14 +168,14 @@ def test_pair(client,monkeypatch):
     assert client.post("/api/v1/devices/pairings/"+pair["id"]+"/confirm").json()["enabled"] is False
     def send():
         return client.post("/api/v1/live/ingest",headers={"Authorization":"Bearer "+claim["token"]},
-            json={"consent":True,"batch":"12345678-0000-0000-0000-000000000001",
-                  "points":[{"lat":1,"lon":2,"time":"2026-01-01T00:00:00Z"}]})
+            json={"consent":True,"battery_percent":72,"batch":"12345678-0000-0000-0000-000000000001",
+                  "points":[{"lat":1,"lon":2,"accuracy_m":5,"time":"2026-01-01T00:00:00Z"}]})
     assert send().status_code==401
     assert client.post("/api/v1/devices/1/tracking?enabled=true").status_code==200
     # Exercise the actual streaming response, stopping after the first event.
     monkeypatch.setattr(tracker, "STREAM_LIFETIME", .05)
-    def latest():
-        response = client.get("/api/v1/live/stream")
+    def latest(query=""):
+        response = client.get("/api/v1/live/stream"+query)
         assert response.headers["content-type"].startswith("text/event-stream")
         assert response.text.endswith("\n\n")
         return json.loads(next(line[6:] for line in response.text.splitlines() if line.startswith("data: ")))
@@ -193,7 +195,13 @@ def test_pair(client,monkeypatch):
         assert send().json()["duplicate"]
         assert list(db.notifies(timeout=.1, stop_after=1)) == []
     assert latest()[1:3] == [1, 2]
+    assert len(latest()) == 5
+    info = latest("?details=true&slot=1")[5]
+    assert info["battery"] == 72 and info["accuracy"] == 5 and info["points"] == 1
+    assert info["trail"][0][:2] == [1,2]
+    assert latest("?details=true&slot=2") is None
     zone = client.post("/api/v1/privacy",json={"lat":1,"lon":2,"radius":100}).json()["id"]
+    assert latest("?details=true&slot=1") is None
     assert latest() is None
     assert client.delete("/api/v1/privacy/"+zone).is_success
     assert latest()[1:3] == [1, 2]

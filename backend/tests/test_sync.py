@@ -92,6 +92,10 @@ def test_sync(client, monkeypatch):
     located = client.get("/api/v1/photos", params={"located": True}).json()
     assert [(p["id"], p["lat"], p["lon"]) for p in located] == [(shot["id"], 53.1, 8.2)]
 
+    # Consume the photo first, so that only a zone change can re-emit it.
+    feed = pull(feed["cursor"])
+    assert [entry["kind"] for entry in feed["changes"]] == ["photo"]
+    before_zone = feed["cursor"]
     # Settings merge and a privacy zone made in the app.
     assert client.put("/api/v1/sync/settings", headers=app, json={"units": "km"}).status_code == 200
     assert client.put("/api/v1/settings", json={"theme": "dark"}).status_code == 200
@@ -103,6 +107,16 @@ def test_sync(client, monkeypatch):
     assert len(client.get("/api/v1/privacy").json()) == 1
     assert client.get("/api/v1/photos", params={"located": True}).json() == []  # hidden by privacy zone on map too
     feed = pull(feed["cursor"])
+    after = before_zone
+    collected = []
+    for _ in range(6):
+        page = client.get("/api/v1/sync/changes", params={"after": after, "limit": 1}, headers=app).json()
+        assert len(page["changes"]) <= 1
+        collected.extend(page["changes"])
+        after = page["cursor"]
+        if not page["more"]:
+            break
+    assert collected == feed["changes"]
     kinds = {c["kind"]: c for c in feed["changes"]}
     assert set(kinds) == {"photo", "settings", "zone", "track"}  # the zone hides points of the track
     assert kinds["photo"]["lat"] is None  # photo lies in the zone: no location leaves the server

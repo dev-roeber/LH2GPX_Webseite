@@ -1,6 +1,8 @@
 """Statistics engine: per local day (tz), split like library.SPANS and the web app
 (segment changes, removed private points, gaps over 5 min, jumps over 1200 km/h,
 lines through privacy zones, local midnight). Numbers only, no coordinates."""
+from collections import OrderedDict
+from time import monotonic
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -193,14 +195,28 @@ async def compute(db, year, tz, today=None):
 def stats_routes(connect, account):
     router = APIRouter(prefix="/api/v1")
 
+    cache = OrderedDict()
+
     @router.get("/stats/{year}")
     async def stats(request: Request, year: int, tz: str = "UTC"):
         if year != 0 and not 1971 <= year <= 9998:
             raise HTTPException(422)
         zone(tz)
         async with await connect() as db:
-            await account(request, db)
-            return await report(db, year, tz)
+            await db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+            uid, _ = await account(request, db)
+            version = await (await db.execute("SELECT version FROM web1.map_version")).fetchone()
+            key = (uid, version, year, tz, datetime.now(ZoneInfo(tz)).date())
+            cached = cache.get(key)
+            if cached and cached[0] > monotonic():
+                cache.move_to_end(key)
+                return cached[1]
+            result = await report(db, year, tz)
+            cache[key] = (monotonic()+60, result)
+            cache.move_to_end(key)
+            if len(cache) > 32:
+                cache.popitem(last=False)
+            return result
 
     return router
 

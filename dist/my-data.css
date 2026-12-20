@@ -160,3 +160,9 @@
 .md-tile--primary small{color:color-mix(in srgb,var(--accent) 80%,var(--ink-2))}
 #mdDevices{margin-top:0;width:auto}
 @media(max-width:340px){.md-action-grid{grid-template-columns:1fr}}
+.md-device .md-access{font-weight:bold;color:var(--ink);overflow-wrap:anywhere}
+.md-device button{min-height:44px}
+.md-device span{overflow-wrap:anywhere}
+.md-device .md-revoke{background:transparent;color:var(--danger);font-size:14px}
+.md-grid:has(.md-cover[hidden]){grid-template-columns:minmax(0,1fr)}
+.md-main:has(.md-cover[hidden]){display:none}

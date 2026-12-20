@@ -1,6 +1,7 @@
 'use strict'
 const MyData=(()=>{
  const paths={
+  cloud:"M7 18H6a5 5 0 0 1-.7-9.95A7 7 0 0 1 19 10a4 4 0 0 1 0 8h-2M12 12v9m-3-3 3 3 3-3",
   search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6',
   qr:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM21 14v4m-7 3h3m4 0h-1M6.5 6.5h.1m11 0h.1m-11 11h.1',
   import:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
@@ -53,11 +54,13 @@ const MyData=(()=>{
   const breakdown=Object.entries(kind).map(([key,title],i)=>'<button data-md-kind="'+key+'" class="md-type md-t'+i+'" '+(!totals[key]?'disabled':'')+'><i></i>'+title+'<b>'+num(totals[key])+'</b>'+glyph('next')+'</button>').join('')
   return '<section class="md" aria-labelledby="mdHeading"><div class="md-title"><h1 id="mdHeading">Meine Daten</h1><button id="guide" aria-label="Kurzanleitung">'+glyph('help')+'</button></div>'+
    (guest?'<div class="ui-card md-guest" role="region" aria-labelledby="mdGuest"><h2 id="mdGuest">Du bist als Gast hier</h2><p>Karte, Tage und Statistik zeigen eine Beispieltour. Melde dich an, um deine Google-Zeitachse oder GPX-Dateien in dein Webkonto zu laden.</p><div class="md-guest-actions"><a class="ui-btn ui-btn--primary" href="login.html?next=%2F%23mehr">Anmelden</a><a class="ui-btn ui-btn--secondary" href="demo.html">Demo ansehen</a></div></div>':'')+
-   '<div class="md-grid"><div class="md-main"><div class="md-cover">'+landscape()+'<div class="md-caption"><span id="mdWhere">'+glyph('disk')+' Im Webkonto</span><strong id="mdCount" data-count="'+records.length+'">'+num(records.length)+'</strong><span>Einträge</span><small>'+range+'</small>'+spark+'</div>'+
+   '<div class="md-grid"><div class="md-main"><div class="md-cover" '+(guest?'hidden':'')+'>'+landscape()+'<div class="md-caption"><span id="mdWhere">'+glyph('disk')+(guest?' Gastansicht':' Im Webkonto')+'</span><strong id="mdCount" data-count="'+records.length+'">'+num(records.length)+'</strong><span>Einträge</span><small>'+range+'</small>'+spark+'</div>'+
    '<div class="md-facts">'+[[points,'GPS-Punkte'],[empty?0:days.filter(d=>/^\d{4}-/.test(d.day)).length,'Aktive Tage'],[sources.size,'Quellen']].map(([n,t])=>'<span><b data-count="'+n+'">'+num(n)+'</b>'+t+'</span>').join('')+'</div></div>'+
    (guest?'':'<div class="md-quick">'+quick('','import','Importieren')+quick('mdExport','export','Exportieren')+quick('backup','shield','Sicherung')+'</div>'+
-   row('mdTracker','qr','Tracker koppeln','QR-Code scannen oder Code eingeben'))+
-   '<div class="card md-box"><div class="md-head"><h2>Sammlung</h2><button id="mdSearch" class="ui-btn ui-btn--secondary ui-btn--sm" '+(empty?'disabled':'')+'>'+glyph('search')+'Suchen</button></div>'+
+   row('mdTracker','qr','Geräte verwalten','Tracker koppeln und App-Abgleich erlauben')+
+   row('mdShares','export','Freigaben','Links erstellen oder zurückziehen')+
+   row('mdSync','cloud','Jetzt abgleichen','Webdaten und Einstellungen neu laden'))+
+   '<div class="card md-box" '+(guest?'hidden':'')+'><div class="md-head"><h2>Sammlung</h2><button id="mdSearch" class="ui-btn ui-btn--secondary ui-btn--sm" '+(empty?'disabled':'')+'>'+glyph('search')+'Suchen</button></div>'+
    (empty?'<p>Google-Zeitachse, ZIP oder GPX importieren. Du prüfst die Vorschau, bevor du Daten übernimmst.</p>':'<div class="md-bar" aria-hidden="true">'+Object.keys(kind).map((k,i)=>'<i class="md-t'+i+'" style="flex:'+totals[k]+'"></i>').join('')+'</div>'+breakdown)+
    '</div></div><div class="md-tools"><div class="card md-box">'+
    '<h2>Werkzeuge</h2>'+
@@ -118,7 +121,7 @@ const MyData=(()=>{
   return res.json()
  }
  function tracker(returned=false){
-  show('LH2GPX Tracker','<div class="stack"><p>Du entscheidest, welche Geräte Standorte senden dürfen.</p><div class="stack" id="mdPair"></div><button class="ui-btn ui-btn--secondary" id="mdRefresh">Geräte aktualisieren</button></div>')
+  show('LH2GPX Tracker','<div class="stack"><p>Für iOS und Android · Bestätige dein Gerät und erlaube den App-Abgleich. Den Empfang von Live-Standorten schaltest du separat ein.</p><div class="stack" id="mdPair"></div><button class="ui-btn ui-btn--secondary" id="mdRefresh">Geräte aktualisieren</button></div>')
   const panel=$('#mdPair'),refresh=$('#mdRefresh')
   let timer
   function active(){return panel.isConnected&&modal.open}
@@ -138,7 +141,7 @@ const MyData=(()=>{
     if(path==='/pairings'){
      if(!/^[A-Z2-7]{20}$/.test(data.code)||!(data.ttl>0)||!data.qr)throw Error()
      const until=start+Math.min(120,data.ttl)*1000
-     panel.innerHTML='<p>Öffne in der App „Mit der Website verbinden“. Scanne den Code oder gib die Zeichen darunter ein. Bestätige dein Gerät danach hier.</p><img width="220" height="220" alt="Einmaliger Kopplungs-QR-Code"><code></code><small></small>'
+     panel.innerHTML='<p>Öffne „Konto“ in der App. Gib den Code ein oder scanne ihn auf dem iPhone. Bestätige dein Gerät danach hier.</p><img width="220" height="220" alt="Einmaliger Kopplungs-QR-Code"><code></code><small></small>'
      panel.querySelector('img').src='data:image/png;base64,'+data.qr
      panel.querySelector('code').textContent=data.code
      function tick(){
@@ -150,7 +153,7 @@ const MyData=(()=>{
      timer=setInterval(tick,500);tick()
      return
     }
-    panel.innerHTML='<b>'+data.devices.length+' von 3 Geräten gekoppelt</b><small>Aktualisiert um '+new Date().toLocaleTimeString('de-DE')+'</small>'
+    panel.innerHTML='<b role="status">'+data.devices.length+' von 3 Geräten gekoppelt</b><small>Aktualisiert um '+new Date().toLocaleTimeString('de-DE')+'</small>'
     for(const [id,name] of data.pending){
      const b=document.createElement('button')
      b.textContent=name+' bestätigen'
@@ -161,6 +164,7 @@ const MyData=(()=>{
      const line=document.createElement('span')
      line.textContent=name+' · Empfang '+(enabled?'erlaubt':'aus')
      const revoke=document.createElement('button')
+     revoke.className='md-revoke'
      revoke.textContent='Gerät entfernen'
      revoke.onclick=()=>{if(confirm('Verbindung mit „'+name+'“ trennen? Zum erneuten Verbinden brauchst du einen neuen Code.'))run('/'+encodeURIComponent(slot),'DELETE')}
      const toggle=document.createElement('button')
@@ -173,7 +177,7 @@ const MyData=(()=>{
       allow.className='ui-btn ui-btn--primary';allow.textContent='Ja, Empfang erlauben'
       allow.onclick=()=>setEnabled(true)
       cancel.textContent='Abbrechen'
-      cancel.onclick=()=>{card.replaceChildren(line,stats,hint,toggle,share,revoke);toggle.focus()}
+      cancel.onclick=()=>{card.replaceChildren(line,access,share,stats,hint,toggle,revoke);toggle.focus()}
       card.replaceChildren(line,ask,allow,cancel)
       cancel.focus()
      }
@@ -183,11 +187,14 @@ const MyData=(()=>{
      stats.textContent=Number(count)===0?'Noch kein Standort angekommen.':Number(count)===1?'1 Standort gespeichert.':num(Number(count))+' Standorte gespeichert.'
      const hint=document.createElement('small')
      hint.textContent=enabled?'In der App startest und stoppst du das Senden.':'Erlaube den Empfang hier. Starte das Senden danach in der App.'
+     const access=document.createElement('small')
+     access.className='md-access'
+     access.textContent=sync?'App-Abgleich erlaubt · Lesen und Ändern im Webkonto':'App-Abgleich aus · Keine Übertragung von Kontodaten'
      const share=document.createElement('button')
      share.textContent=sync?'App-Abgleich stoppen':'App-Abgleich erlauben'
      share.title='Die App darf dann alle Strecken, Fotos, Privatzonen, Einstellungen und Statistiken dieses Kontos laden und ändern.'
      share.onclick=()=>{if(sync||confirm('„'+name+'“ darf dann alle Daten dieses Kontos laden und ändern. Erlauben?'))run('/'+encodeURIComponent(slot)+'/sync?enabled='+!sync,'POST')}
-     card.append(line,stats,hint,toggle,share)
+     card.append(line,access,share,stats,hint,toggle)
      if(enabled){
       const live=document.createElement('button')
       live.textContent='Live-Karte öffnen'
@@ -344,11 +351,15 @@ const MyData=(()=>{
     const rows=await (await call('imports'+(after?'?after='+encodeURIComponent(after):''))).json()
     rights.hidden=false
     info.textContent=rows.length||list.children.length?'Deine Importe im Webkonto':'Noch keine Importe im Webkonto.'
-    for(const [id,date,state,count,size,events,error,name] of rows){
+    for(const [id,date,state,count,size,events,error,name,received,skipped,phase,progress,duplicates] of rows){
      const item=document.createElement('section'),button=document.createElement('button')
      const done=state==='done'
      item.className='card md-box'
      item.textContent=(name?name+' · ':'')+new Date(date).toLocaleString('de-DE')+' · '+capacity(size)+' · '+num(count)+' Punkte'+(events?' · '+num(events)+' Aufenthalte/Aktivitäten':'')+' · '+({done:'Gespeichert',failed:'Fehlgeschlagen: '+reason(error),preview:'Vorschau',upload:'Unvollständig'}[state]||'Wird geprüft')
+     if(duplicates)item.append(' · '+num(duplicates)+' bereits vorhanden')
+     if(skipped)item.append(' · '+num(skipped)+' übersprungen')
+     if(received>0&&received<size)item.append(' · '+capacity(received)+' übertragen · Dieselbe Datei zum Fortsetzen auswählen.')
+     if(phase&&state!=='done'&&state!=='failed')item.append(' · '+(PHASE[phase]||phase)+(progress!=null?' '+pct(progress):''))
      button.textContent=done?'Strecke löschen':'Import verwerfen'
      button.className='ui-btn ui-btn--danger'
      button.onclick=async()=>{
@@ -361,7 +372,7 @@ const MyData=(()=>{
      }
      if(state==='preview'){
       const keep=document.createElement('button');keep.textContent='Speichern';keep.className='ui-btn ui-btn--primary'
-      keep.onclick=async()=>{keep.disabled=button.disabled=true;try{await call('imports/'+encodeURIComponent(id)+'/commit','POST');keep.remove();button.remove();info.textContent='Import gespeichert. Zum Löschen die Liste neu öffnen.';refreshSpace();Cloud.clear();reload()}catch(e){keep.disabled=button.disabled=false;info.textContent=e.message}}
+      keep.onclick=async()=>{keep.disabled=button.disabled=true;try{await call('imports/'+encodeURIComponent(id)+'/commit?retry=1','POST');keep.remove();button.remove();info.textContent='Import gespeichert. Zum Löschen die Liste neu öffnen.';refreshSpace();Cloud.clear();reload()}catch(e){keep.disabled=button.disabled=false;info.textContent=e.message}}
       item.append(keep)
      }
      item.append(button);list.append(item)
@@ -390,9 +401,29 @@ const MyData=(()=>{
   box.insertAdjacentHTML('beforeend','<p><b>So funktioniert es:</b> Du wählst eine Datei aus (Google-Zeitachse, GPX, KML/KMZ, TCX, FIT, GeoJSON oder ZIP, z. B. Strava- oder Apple-Health-Export). Sie wird an den LH2GPX-Server geschickt und geprüft. Nach der Prüfung wird sie direkt in deinem Webkonto gespeichert.</p>'+
    '<p class="md-warn"><b>Gut zu wissen:</b> Standortdaten verraten viel über dich, zum Beispiel wo du wohnst und arbeitest. Gesendet wird nur die Datei, die du hier auswählst. Nicht bestätigte Uploads löscht der Server nach 7 Tagen. Deine Daten auf diesem Gerät bleiben unverändert.</p>'+
    '<input type="file" id="mdCloudFile" accept=".gpx,.json,.zip,.kml,.kmz,.tcx,.fit,.geojson,.gz" aria-label="Datei auswählen"><label><input type="checkbox" id="mdCloudOk"> Ich möchte diese Datei hochladen und in meinem Webkonto speichern.</label>'+
-   '<div id="mdCloudProg"></div><button class="ui-btn ui-btn--secondary" id="mdCloudGo" disabled>Hochladen und speichern</button><button class="ui-btn ui-btn--secondary" id="mdCloudStop" hidden>Abbrechen</button>')
+   '<div id="mdCloudProg"></div><label><input id="mdReview" type="checkbox"> Vor dem Speichern die Prüfergebnisse ansehen</label><button type="button" class="ui-btn ui-btn--secondary" id="mdPause" hidden>Pausieren</button><button class="ui-btn ui-btn--secondary" id="mdCloudGo" disabled>Hochladen und speichern</button><button class="ui-btn ui-btn--secondary" id="mdCloudStop" hidden>Abbrechen</button>')
   const file=$('#mdCloudFile'),ok=$('#mdCloudOk'),go=$('#mdCloudGo'),stop=$('#mdCloudStop'),progHost=$('#mdCloudProg')
-  let job=null,stopped=false,prog=null
+  const pause=$('#mdPause'),review=$('#mdReview')
+  let job=null,stopped=false,prog=null,paused=false,resume=null
+  function unpause(){
+   paused=false
+   pause.textContent='Pausieren'
+   resume?.()
+   resume=null
+  }
+  pause.onclick=()=>{
+   if(paused)return unpause()
+   paused=true
+   pause.textContent='Fortsetzen'
+   state.textContent='Pause nach dem laufenden Block. Bestätigte Daten bleiben auf dem Server.'
+  }
+  const checkpoint=async()=>{
+   if(paused)await new Promise(resolve=>{resume=resolve})
+   if(!stopped)state.textContent=''
+  }
+  function forget(){
+   try{localStorage.removeItem('lh2gpx-upload')}catch{}
+  }
   const ready=()=>go.disabled=!(file.files.length&&ok.checked)
   file.onchange=ok.onchange=ready
   const fail=res=>{throw Error(({401:'Bitte erneut anmelden.',409:'Der Stand hat sich geändert. Bitte erneut versuchen.',413:'Die Datei ist zu groß oder dein Speicher ist voll.',429:'Zu viele Versuche. Bitte später erneut versuchen.'})[res.status]||'Der Server konnte die Datei nicht annehmen.')}
@@ -404,24 +435,45 @@ const MyData=(()=>{
    progHost.append(p.el);return p
   }
   const setFallback=t=>{state.textContent=prog?'':t}
-  stop.onclick=async()=>{stopped=true;go.disabled=stop.disabled=true;try{await call('uploads/'+job,'DELETE',null,{'Tus-Resumable':'1.0.0'});setFallback('Import verworfen.');prog?.fail('Import wurde abgebrochen und verworfen.')}catch{setFallback('Bitte prüfe deine Importe im Webkonto.');prog?.fail('Abbruch angefordert – bitte Importliste prüfen.')}stop.hidden=true;file.disabled=ok.disabled=false;ready();refreshSpace()}
+  stop.onclick=async()=>{stopped=true;pause.hidden=true;unpause();go.disabled=stop.disabled=true;try{await call('uploads/'+job,'DELETE',null,{'Tus-Resumable':'1.0.0'});forget();job=null;go.onclick=upload;go.textContent='Hochladen und speichern';review.disabled=false;setFallback('Import verworfen.');prog?.fail('Import wurde abgebrochen und verworfen.')}catch{setFallback('Bitte prüfe deine Importe im Webkonto.');prog?.fail('Abbruch angefordert – bitte Importliste prüfen.')}stop.hidden=true;file.disabled=ok.disabled=false;ready();refreshSpace()}
   async function upload(){
    const data=file.files[0];if(!data)return
-   stopped=false;go.disabled=file.disabled=ok.disabled=true;state.textContent=''
+   stopped=false;job=null;unpause();review.disabled=go.disabled=file.disabled=ok.disabled=true;state.textContent=''
    prog=makeProg(data.name)
    const steps=['1. Hochladen','2. Server prüft','3. Speichern']
    try{
     // Resume an interrupted upload of the same file (name, size, date) where the server stopped.
-    const key=[data.name,data.size,data.lastModified].join('|')
+    const first=await data.slice(0,65536).arrayBuffer()
+    const last=await data.slice(-65536).arrayBuffer()
+    const bytes=await new Blob([data.name,String(data.size),String(data.lastModified),first,last]).arrayBuffer()
+    const key=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).join('.')
     let saved=null;try{saved=JSON.parse(localStorage.getItem('lh2gpx-upload')||'null')}catch{}
     let offset=0
     if(saved?.key===key){try{const res=await api('uploads/'+saved.job,'HEAD',null,{'Tus-Resumable':'1.0.0'});if(res.ok){job=saved.job;offset=Number(res.headers.get('Upload-Offset'))||0;setFallback('Upload wird fortgesetzt …');prog?.update({state:'running',phase:0,ratio:offset/Math.max(1,data.size),detail:'Unterbrochener Upload wird ab '+capacity(offset)+' fortgesetzt …',meta:[['Datei',data.name],['Übertragen',capacity(offset)+' / '+capacity(data.size)]]})}}catch{}}
     if(!job){job=(await (await call('uploads','POST',null,{'Tus-Resumable':'1.0.0','Upload-Length':String(data.size),'Upload-Metadata':meta(data.name)})).json()).id;try{localStorage.setItem('lh2gpx-upload',JSON.stringify({key,job}))}catch{}}
-    stop.hidden=false;stop.disabled=false
+    pause.hidden=offset>=data.size;stop.hidden=false;stop.disabled=false
     const up=pace(b=>capacity(b)+'/s')
     while(offset<data.size){
+     await checkpoint()
      if(stopped||!box.isConnected)return
-     const res=await call('uploads/'+job,'PATCH',data.slice(offset,offset+4194304),{'Tus-Resumable':'1.0.0','Content-Type':'application/offset+octet-stream','Upload-Offset':String(offset)})
+     let res
+     for(let attempt=0;;attempt++){
+      try{
+       res=await api('uploads/'+job,'PATCH',data.slice(offset,offset+4194304),{'Tus-Resumable':'1.0.0','Content-Type':'application/offset+octet-stream','Upload-Offset':String(offset)})
+      }catch(err){if(attempt>=2)throw err}
+      if(stopped)return
+      if(res?.ok)break
+      if(res&&(attempt>=2||(![409,429].includes(res.status)&&res.status<500)))fail(res)
+      state.textContent='Verbindung unterbrochen. Der Upload-Stand wird geprüft …'
+      await new Promise(resolve=>setTimeout(resolve,1000*2**attempt))
+      await checkpoint()
+      if(stopped||!box.isConnected)return
+      const head=await call('uploads/'+job,'HEAD',null,{'Tus-Resumable':'1.0.0'})
+      const confirmed=Number(head.headers.get('Upload-Offset'))
+      if(confirmed===Math.min(data.size,offset+4194304)){res=head;break}
+      if(confirmed!==offset)throw Error('Upload-Stand geändert. Bitte Datei erneut auswählen.')
+      res=null
+     }
      if(stopped)return
      const end=Number(res.headers.get('Upload-Offset'))
      if(!(end>offset))throw Error('Upload unterbrochen. Bitte erneut versuchen.')
@@ -430,27 +482,35 @@ const MyData=(()=>{
      setFallback('1/3 Hochladen: '+pct(frac)+' · '+capacity(offset)+' von '+capacity(data.size)+paceText)
      prog?.update({state:'running',phase:0,ratio:frac*0.35,detail:'Übertrage 4-MiB-Blöcke an den Server'+paceText,meta:[['Phase','1/3 Hochladen'],['Daten',capacity(offset)+' / '+capacity(data.size)],['Abschnitt',pct(frac)]]})
     }
+    pause.hidden=true;unpause()
     const check=pace(n=>num(Math.round(n))+' Punkte/s')
     for(;;){
      if(stopped||!box.isConnected)return
      const info=await (await call('imports/'+job+'/status')).json()
      if(stopped)return
-     if(info.state==='failed')throw Error('Import fehlgeschlagen: '+reason(info.error))
+     if(info.state==='failed'){forget();throw Error('Import fehlgeschlagen: '+reason(info.error))}
      if(info.state==='preview'||info.state==='done'){
       if(info.state==='done')break
-      // Direct upload: save right after the server check, no extra confirmation.
+      // Direct save remains the default. Review mode leaves the job pending.
       setFallback('Geprüft: '+found(info)+'. Wird gespeichert …')
       prog?.update({state:'running',phase:2,ratio:0.7,detail:'Prüfung abgeschlossen ('+found(info)+'). Übernehme ins Webkonto …',meta:[['Phase','3/3 Speichern'],['Punkte',num(info.points||0)],['Ereignisse',num(info.events||0)]]})
       const save=async()=>{stop.hidden=go.disabled=true;try{localStorage.removeItem('lh2gpx-upload')}catch{};prog?.update({state:'running',phase:2,ratio:0.72,detail:'Übernehme geprüfte Daten ins Webkonto …'});try{
        // Show the server's save progress while the commit request runs.
-       let done=false;const pending=call('imports/'+job+'/commit','POST').finally(()=>done=true),sp=pace(n=>num(Math.round(n))+' Punkte/s')
+       let done=false;const pending=call('imports/'+job+'/commit?retry=1','POST').finally(()=>done=true),sp=pace(n=>num(Math.round(n))+' Punkte/s')
        ;(async()=>{while(!done&&box.isConnected){await new Promise(r=>setTimeout(r,1000));if(done)break;try{const i=await (await api('imports/'+job+'/status')).json();if(i.phase==='save'&&!done){const spText=sp(i.progress,i.progress*(info.points||0));setFallback('3/3 Speichern: '+pct(i.progress)+spText);prog?.update({state:'running',phase:2,ratio:0.7+(i.progress||0)*0.3,detail:'Dedupliziere & schreibe in die Webkonto-Datenbank'+spText,meta:[['Phase','3/3 Speichern'],['Abschnitt',pct(i.progress)],['Punkte',num(Math.round((i.progress||0)*(info.points||0)))+' / '+num(info.points||0)]]})}}catch{}}})()
-       const res=await (await pending).json();job=null;stop.hidden=true;file.disabled=ok.disabled=false;go.textContent='Hochladen und speichern';go.onclick=upload;ready()
+       const res=await (await pending).json();forget();job=null;pause.hidden=stop.hidden=true;review.disabled=file.disabled=ok.disabled=false;go.textContent='Hochladen und speichern';go.onclick=upload;ready()
        const summary=found({...info,points:res.points??info.points,events:res.events??info.events})+(res.duplicates?'. '+num(res.duplicates)+' bereits vorhandene Einträge übersprungen':'')
        setFallback('✓ Gespeichert: '+summary+'. Die Daten liegen jetzt in deinem Webkonto.')
        prog?.done('Alle Daten wurden erfolgreich ins Webkonto übernommen.',[['Punkte',num(res.points??info.points??0)],['Ereignisse',num(res.events??info.events??0)],...(res.duplicates?[['Duplikate',num(res.duplicates)]]:[])])
        refreshSpace();Cloud.clear();reload()}catch(e){setFallback(e.message);prog?.fail(e.message);go.textContent='Erneut speichern';go.disabled=false;go.onclick=save}}
-      await save()
+      if(review.checked){
+       const detail=found(info)
+       state.textContent='Vorschau · '+detail+'. Du kannst den Import auch später unter Meine Daten speichern.'
+       prog?.update({state:'running',phase:1,ratio:0.7,detail:'Bereit zur Übernahme'})
+       go.textContent='Jetzt speichern'
+       go.disabled=false
+       go.onclick=()=>{state.textContent='';save()}
+      }else await save()
       return
      }
      if(info.phase){
@@ -464,14 +524,14 @@ const MyData=(()=>{
      }
      await new Promise(resolve=>setTimeout(resolve,1000))
     }
-    job=null;stop.hidden=true;file.disabled=ok.disabled=false;ready();setFallback('✓ Gespeichert.');prog?.done('Im Webkonto gespeichert.',[['Status',steps[2]]]);refreshSpace()
-   }catch(e){if(!stopped){setFallback(e.message);prog?.fail(e.message);stop.hidden=true;file.disabled=ok.disabled=false;ready()}}
+    forget();job=null;pause.hidden=stop.hidden=true;review.disabled=file.disabled=ok.disabled=false;ready();setFallback('✓ Gespeichert.');prog?.done('Im Webkonto gespeichert.',[['Status',steps[2]]]);refreshSpace()
+   }catch(e){if(!stopped){setFallback(e.message);prog?.fail(e.message);pause.hidden=stop.hidden=true;review.disabled=file.disabled=ok.disabled=false;ready()}}
   }
   go.onclick=upload
  }
  function cover(){
   const el=$('.md-cover')
-  if(!el||!cfg.motion||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+  if(!el||el.hidden||!cfg.motion||matchMedia('(prefers-reduced-motion: reduce)').matches)return
   el.classList.add('md-live')
   for(const b of el.querySelectorAll('[data-count]')){
    const end=+b.dataset.count,t0=performance.now()
@@ -491,6 +551,12 @@ const MyData=(()=>{
 
   $('#mdSearch').onclick=()=>archive()
   all('[data-md-kind]').forEach(b=>b.onclick=()=>archive(b.dataset.mdKind))
+  if($('#mdShares'))$('#mdShares').onclick=()=>location.assign('freigaben.html')
+  if($('#mdSync'))$('#mdSync').onclick=async e=>{
+   const button=e.currentTarget
+   button.disabled=true
+   try{Cloud.clear();await reload()}finally{button.disabled=false}
+  }
   if($('#mdTracker'))$('#mdTracker').onclick=()=>tracker()
   if(new URLSearchParams(location.search).get('tracker')==='link'&&$('#curtain').hidden){
    window.history.replaceState(null,'','/#mehr')
@@ -523,7 +589,7 @@ const MyData=(()=>{
   for(;;){
    const info=await (await api('imports/'+job+'/status')).json()
    if(info.state==='failed')throw Error(reason(info.error))
-   if(info.state==='preview'){await api('imports/'+job+'/commit','POST');return info}
+   if(info.state==='preview'){await api('imports/'+job+'/commit?retry=1','POST');return info}
    progress('check');await new Promise(r=>setTimeout(r,2500))
   }
  }

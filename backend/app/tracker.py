@@ -31,10 +31,12 @@ class Fix(BaseModel):
     lat: float = Field(ge=-90,le=90)
     lon: float = Field(ge=-180,le=180)
     time: AwareDatetime
+    accuracy_m: float | None = Field(default=None, ge=0, le=100000)
     altitude: float|None = Field(default=None,ge=-12000,le=100000)
 
 
 class Batch(BaseModel):
+    battery_percent: int | None = Field(default=None, ge=0, le=100)
     batch: UUID
     consent: StrictBool
     points: list[Fix] = Field(min_length=1,max_length=256)
@@ -44,6 +46,39 @@ STREAM_LIFETIME = 300
 HEARTBEAT = 12
 FALLBACK = 4
 MIN_UPDATE = .5
+
+
+async def live_details(db, uid, track, seq):
+    """Use only the latest continuous visible leg. Never bridge hidden fixes."""
+    device = await (await db.execute("""
+        SELECT d.slot,d.label,sum(r.points),max(r.accuracy_m) FILTER (WHERE r.last_seq=%s),
+               max(r.battery_percent) FILTER (WHERE r.last_seq=%s),
+               max(r.received_at) FILTER (WHERE r.last_seq=%s)
+          FROM web1.receipts r JOIN web1.devices d
+            ON d.user_id=r.user_id AND d.token_digest=r.device AND d.enabled
+         WHERE r.user_id=%s AND r.track_id=%s GROUP BY d.slot,d.label""",
+        (seq,seq,seq,uid,track))).fetchone()
+    if not device:
+        return None
+    rows = await (await db.execute("""
+        WITH recent AS (
+            SELECT seq,position,recorded_at,lead(position) OVER w AS following,
+                   lead(recorded_at) OVER w AS next_time,lead(seq) OVER w AS next_seq
+            FROM web1.visible WHERE user_id=%s AND track_id=%s AND segment_no=0
+             AND seq BETWEEN %s AND %s WINDOW w AS (ORDER BY seq)
+        )
+        SELECT ST_Y(position),ST_X(position),recorded_at,
+           next_seq=seq+1 AND next_time-recorded_at BETWEEN interval '0 seconds' AND interval '5 minutes'
+           AND NOT EXISTS (SELECT FROM web1.zones WHERE
+             ST_DWithin(center,ST_MakeLine(position,following)::geography,radius))
+        FROM recent ORDER BY seq DESC""", (uid,track,max(0,seq-255),seq))).fetchall()
+    trail = []
+    for lat,lon,stamp,continuous in rows:
+        if trail and not continuous:
+            break
+        trail.append([lat,lon,stamp])
+    return dict(slot=device[0],label=device[1],points=int(device[2]),accuracy=device[3],
+                battery=device[4],received=device[5],trail=trail[::-1])
 
 
 def routes(connect,account,guard,broker):
@@ -161,11 +196,16 @@ def routes(connect,account,guard,broker):
             inserted = await insert_fixes(db, uid, track, enumerate(points, start), heights)
             if inserted and not (await (await db.execute("SELECT web1.reserve(%s)",(256*inserted,))).fetchone())[0]:
                 raise HTTPException(413)
-            await db.execute("INSERT INTO web1.receipts VALUES(%s,%s,%s,%s,%s)",(uid,track,token,data.batch,inserted))
+            await db.execute("""INSERT INTO web1.receipts
+                (user_id,track_id,device,batch,points,last_seq,accuracy_m,battery_percent,received_at)
+                VALUES(%s,%s,%s,%s,%s,%s,%s,%s,clock_timestamp())""",
+                (uid,track,token,data.batch,inserted,start+len(points)-1,points[-1].accuracy_m,data.battery_percent))
         return {"track":track,"duplicate":False}
 
     @router.get("/live/stream")
-    async def stream(request:Request):
+    async def stream(request:Request, details:bool=False, slot:int|None=None):
+        if slot is not None and not 1 <= slot <= 3:
+            raise HTTPException(422)
         async with await connect() as db:
             uid, _ = await account(request,db)
         per_device.take(uid, "stream", 20)
@@ -184,18 +224,19 @@ def routes(connect,account,guard,broker):
                     signal.clear()
                     try:
                         async with await connect() as db:
+                            await db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
                             owner, _ = await account(request,db)
                             if owner != uid:
                                 raise HTTPException(401)
                             tids = [r[0] for r in await (await db.execute("""SELECT DISTINCT r.track_id
                                FROM web1.receipts r JOIN web1.devices d
                                  ON d.user_id=r.user_id AND d.token_digest=r.device AND d.enabled
-                               WHERE r.user_id=%s""",(uid,))).fetchall()]
+                               WHERE r.user_id=%s AND (%s::int IS NULL OR d.slot=%s)""",(uid,slot,slot))).fetchall()]
                             row = None
                             hidden_last = None
                             if tids:
                                 row = await (await db.execute("""SELECT p.recorded_at,ST_Y(p.position),ST_X(p.position),
-                                   coalesce(p.altitude_m,p.estimate),p.dem_source FROM web1.visible p
+                                   coalesce(p.altitude_m,p.estimate),p.dem_source,p.track_id,p.seq FROM web1.visible p
                                    WHERE p.user_id=%s AND p.track_id = ANY(%s)
                                    ORDER BY p.recorded_at DESC,p.track_id DESC,p.segment_no DESC,p.seq DESC LIMIT 1""",
                                    (uid,tids))).fetchone()
@@ -204,6 +245,8 @@ def routes(connect,account,guard,broker):
                                    (uid,tids))).fetchone())[0]
                                 if latest_raw is not None and (row is None or latest_raw > row[0]):
                                     hidden_last = latest_raw
+                                if row:
+                                    row = row[:5] + ((await live_details(db,uid,row[5],row[6]),) if details else ())
                     except HTTPException as exc:
                         yield "event: auth\ndata: null\n\n" if exc.status_code == 401 else "event: unavailable\ndata: null\n\n"
                         return
