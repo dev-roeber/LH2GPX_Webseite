@@ -1,5 +1,6 @@
 import asyncio
 from .accounts import routes, cleanup
+from .apm import install_apm
 import json
 import logging
 import os
@@ -42,6 +43,7 @@ def create_app():
                   docs_url=None, redoc_url=None,
                   openapi_url="/api/v1/openapi.json" if env == "development" else None)
     api.state.ready = False
+    install_apm(api)
 
     @api.middleware("http")
     async def audit(request: Request, call_next):
