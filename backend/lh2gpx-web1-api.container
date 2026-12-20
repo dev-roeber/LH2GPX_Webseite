@@ -16,8 +16,8 @@ Secret=web1-identity,uid=10001,mode=0400
 Environment=WEB1_HOST=/run/postgresql
 Environment=WEB1_KEY=/run/secrets/web1-identity
 Environment=WEB1_PASSWORD=/run/secrets/web1-password
-Volume=%h/.config/lh2gpx-auth/config.json:/run/auth-config.json:ro
-Environment=LH2GPX_OIDC_CONFIG=/run/auth-config.json
+Volume=%h/.config/lh2gpx-auth:/run/lh2gpx-auth:ro
+Environment=LH2GPX_OIDC_CONFIG=/run/lh2gpx-auth/config.json
 PublishPort=127.0.0.1:18761:8000
 ReadOnly=true
 DropCapability=all

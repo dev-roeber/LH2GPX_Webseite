@@ -114,7 +114,14 @@ def apple_client_secret(provider_cfg: dict) -> str:
     from cryptography.hazmat.primitives.asymmetric import ec
     from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
 
-    key_bytes = Path(provider_cfg["private_key_file"]).read_bytes()
+    key_path = Path(provider_cfg["private_key_file"])
+    if not key_path.exists():
+        cfg_env = os.getenv("LH2GPX_OIDC_CONFIG", "").strip()
+        if cfg_env:
+            candidate = Path(cfg_env).parent / key_path.name
+            if candidate.exists():
+                key_path = candidate
+    key_bytes = key_path.read_bytes()
     key = serialization.load_pem_private_key(key_bytes, password=None)
     now = int(time.time())
     head = b64u(json.dumps({"alg": "ES256", "kid": provider_cfg["key_id"]}).encode())
