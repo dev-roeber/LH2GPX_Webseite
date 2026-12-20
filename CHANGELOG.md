@@ -1,11 +1,11 @@
 # Änderungen
 
-## 20.12.2026 · Einheitliche DB-Kontoverwaltung (`18f824b`, `cabdc43`)
+## 20.12.2026 · Einheitliche DB-Kontoverwaltung (`18f824b`, `cabdc43`, `61ed0bb`)
 
 - **Datenbank (Migration 025):** `web1.accounts` um Profilfelder (`email`, `email_verified`, `display_name`, `role`, `disabled`, dynamische `quota_bytes`, `created_at`, `last_login_at`) erweitert; neue Tabellen `web1.auth_identities` (`password`, `google`, `apple`, `passkey`), `web1.auth_challenges` und `web1.audit_log` (ohne GPS-/Standortdaten); `web1.sessions` um `id`, `created_at`, `last_seen_at`, `user_agent` und gekürzten `ip_hint` (`/24` bzw. `/48`) erweitert.
-- **Auth, Passkeys, OIDC & Rate-Limits (`backend/app/auth_core.py`, `auth_routes.py`, `webauthn.py`, `ratelimit.py`):** E-Mail/Passwort (`scrypt`), WebAuthn-Passkeys (ES256/RS256), Google-OIDC (PKCE S256, live aktiviert) und Apple-OIDC (ES256-JWT + `form_post`, vorbereitet), IP- und kontobezogene Rate-Limits sowie exponentielle Fehlversuchs-Sperre (`FailureLockout`).
+- **Auth, Passkeys, OIDC & Rate-Limits (`backend/app/auth_core.py`, `auth_routes.py`, `webauthn.py`, `ratelimit.py`):** E-Mail/Passwort (`scrypt`), WebAuthn-Passkeys (ES256/RS256), Google-OIDC (PKCE S256, live aktiviert) und Apple-OIDC (ES256-JWT + `form_post` via `urllib.parse.parse_qs`, live aktiviert & im Browser bestätigt), IP- und kontobezogene Rate-Limits sowie exponentielle Fehlversuchs-Sperre (`FailureLockout`).
 - **Einheitliche UI (`dist/login.html`, `account.html`, `admin.html`, `my-data.js`, `datenschutz.html`):** Passkey-Login, Registrierung/Anmeldung-Umschalter, Kontoprofil mit Passkey-/OIDC-/Passwort-/Sitzungsverwaltung, Admin-Ansicht (`admin.html`) für Rollen, Sperren, Kontingente und Audit-Log sowie aktualisierte Datenschutzerklärung.
-- **Betrieb & Routing (`deploy/subdomain.caddy`, `backend/lh2gpx-web1-api.container`, `deploy/web1-release.sh`):** `/auth/*` und `/api/v1/{account,admin}/*` auf das einheitliche API-Backend (`127.0.0.1:18761`) umgestellt; `~/.config/lh2gpx-auth` read-only als `/run/lh2gpx-auth` im API-Container gemountet; Release `cabdc43` live (API, DB Migration 25, Frontend).
+- **Betrieb & Routing (`deploy/subdomain.caddy`, `backend/lh2gpx-web1-api.container`, `deploy/web1-release.sh`):** `/auth/*` und `/api/v1/{account,admin}/*` auf das einheitliche API-Backend (`127.0.0.1:18761`) umgestellt; `~/.config/lh2gpx-auth` read-only als `/run/lh2gpx-auth` im API-Container gemountet; Container auf `61ed0bb`, DB auf Migration 25, Frontend auf `cabdc43`.
 
 ## 19.–20.12.2026 · bis `5026836`
 

@@ -1,6 +1,6 @@
 # LH2GPX Web · Roadmap
 
-Geprüft am 20.12.2026 (09:15 MEZ) gegen `cabdc43`. [Betrieb und Tests](deploy/WEB1.md) · [Änderungen](CHANGELOG.md). Abgehakte Funktionen können weiterhin offene Abnahmepunkte haben.
+Geprüft am 20.12.2026 (10:52 MEZ) gegen `61ed0bb`. [Betrieb und Tests](deploy/WEB1.md) · [Änderungen](CHANGELOG.md). Abgehakte Funktionen können weiterhin offene Abnahmepunkte haben.
 
 ### Entwicklungsstand auf `fix/lh2-20261220-w2` vom 20.12.2026
 

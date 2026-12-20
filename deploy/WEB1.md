@@ -1,12 +1,12 @@
 # Web1 auf devroeber
 
-## Betriebsnachweis vom 20.12.2026 · 09:05 MEZ (`cabdc43`)
+## Betriebsnachweis vom 20.12.2026 · 10:50 MEZ (`61ed0bb`)
 
-- GitHub `main`, `/var/www/lh2gpx/current` (`releases/cabdc438d0757aa2840fe39710230043051fd0c3`) und die laufenden Container-Images (`api`, `db`, `stage`) entsprechen `cabdc438d0757aa2840fe39710230043051fd0c3` (inkl. einheitlicher Kontoverwaltung aus `18f824b`).
+- Laufende Container-Images (`api`, `db`, `stage`) auf `61ed0bbb5723166d845223dcb5d6ad4b5bf4316b` (Apple-OIDC-`form_post`-Callback ohne `python-multipart` via `urllib.parse.parse_qs`, inkl. Unit-Test in `tests/test_auth_system.py`; `cabdc43` statisches Frontend unverändert unter `/var/www/lh2gpx/current`).
 - Live-Datenbank `web1` ist auf Migrationsstand **25** (`backend/db/025.sql`, lokal vorab gegen PostGIS via `backend/db/check.sh` geprüft). Das bestehende Konto `a71a440d-3ff7-4e2c-a377-d09b32c83010` wurde mit `email=devroeber@icloud.com`, `role=admin` und dem bisherigen `scrypt`-Passwort-Hash in `web1.auth_identities` übernommen.
-- `/etc/devroeber-caddy/Caddyfile` wurde (mit Backup `Caddyfile.bak-20261220-auth`) für `/auth/*` und `/api/v1/{account,admin}/*` auf `127.0.0.1:18761` umgestellt, mit `/usr/local/libexec/devroeber-caddy/caddy validate` geprüft und über `caddy-devroeber-public.service` neu geladen.
-- API-Container mountet `~/.config/lh2gpx-auth` read-only als `/run/lh2gpx-auth` (`LH2GPX_OIDC_CONFIG=/run/lh2gpx-auth/config.json`). Google-OIDC (PKCE S256) und Apple-OIDC (`de.devroeber.lh2gpx.web`, ES256-JWT + `form_post`, live aktiviert 10:46 MEZ) sind aktiv (`GET /auth/providers` → `{"providers":["google","apple"],"password":true,"passkey":true,"registration":true}`, `GET /auth/oidc/{google,apple}/start` → `302`).
-- Live-Prüfungen: `http://127.0.0.1:18762/api/v1/ready` (`200`), `https://lh2gpx.devroeber.de/{login,account,admin}.html` (`200`), `/auth/me` und `/api/v1/admin/users` ohne Sitzung (`401`), ES256-Client-Secret-Erzeugung im API-Container geprüft. Unit-Tests: Frontend `npm run check && npm test` (31/31), Backend `tests/test_auth_system.py` (5/5). Offen: interaktive End-to-End-Abnahme von Google-/Apple-Login, Passkey-Registrierung und Admin-Ansicht im Browser.
+- `/etc/devroeber-caddy/Caddyfile` wurde (mit Backup `Caddyfile.bak-20261220-auth`, SHA-256 `87ed27c326a7684ffe23c074bf6953b18f249d0dbd98d6717199107583850b98`) für `/auth/*` und `/api/v1/{account,admin}/*` auf `127.0.0.1:18761` umgestellt, mit `/usr/local/libexec/devroeber-caddy/caddy validate` geprüft und über `caddy-devroeber-public.service` neu geladen.
+- API-Container mountet `~/.config/lh2gpx-auth` read-only als `/run/lh2gpx-auth` (`LH2GPX_OIDC_CONFIG=/run/lh2gpx-auth/config.json`). Google-OIDC (PKCE S256) und Apple-OIDC (`de.devroeber.lh2gpx.web`, ES256-JWT + `form_post`) sind live aktiv (`GET /auth/providers` → `{"providers":["google","apple"],"password":true,"passkey":true,"registration":true}`, `GET /auth/oidc/{google,apple}/start` → `302`).
+- Live-Prüfungen: `http://127.0.0.1:18762/api/v1/ready` (`200`), `https://lh2gpx.devroeber.de/{login,account,admin}.html` (`200`), `/auth/me` und `/api/v1/admin/users` ohne Sitzung (`401`), Apple-Login live im Browser durch Sebastian bestätigt (10:51 MEZ). Unit-Tests: Frontend `npm run check && npm test` (31/31), Backend `tests/test_auth_system.py` (5/5). Offen: interaktive End-to-End-Abnahme von Google-Login, Passkey-Registrierung und Admin-Ansicht im Browser.
 
 ## Betriebsnachweis vom 20.12.2026 · 01:05–01:09 MEZ
 
