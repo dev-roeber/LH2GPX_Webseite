@@ -1,4 +1,5 @@
 """Unified DB authentication, OIDC (Google/Apple), Passkeys (WebAuthn), profile & admin routes."""
+import hmac
 import json
 import os
 import time
@@ -27,6 +28,7 @@ from .auth_core import (
     safe_next,
     validate_password,
 )
+from .dedup import lock_account
 from .webauthn import verify_authentication, verify_registration
 
 RP_ID = os.getenv("LH2GPX_RP_ID", "lh2gpx.devroeber.de")
@@ -226,6 +228,17 @@ def routes(app, connect, account, guard, ip_limits, lockout, session_cookie_name
 
     # ---------- OIDC (Google & Apple) ----------
 
+    async def recent_session(db, session):
+        row = await (await db.execute(
+            """SELECT s.user_id FROM web1.sessions s JOIN web1.accounts a USING (user_id)
+               WHERE s.digest = %s AND s.expires > now() AND NOT a.disabled
+               AND s.created_at > now() - interval '5 minutes' FOR UPDATE OF s""",
+            (session,),
+        )).fetchone()
+        if not row:
+            raise HTTPException(401, detail="Bitte melde dich erneut an.")
+        return str(row[0])
+
     @auth.get("/auth/oidc/{provider}/start")
     async def oidc_start(provider: str, request: Request, next: str | None = None, link: int = 0):
         client_ip = peer(request)
@@ -238,16 +251,26 @@ def routes(app, connect, account, guard, ip_limits, lockout, session_cookie_name
         verifier, challenge = pkce_pair()
         state = token_urlsafe(24)
 
-        link_user_id = None
+        nonce = token_urlsafe(32)
+        binding = token_urlsafe(32)
+        link_user_id = link_session = None
         if link:
-            tok = request.cookies.get(session_cookie_name, "")
-            if tok:
-                async with await connect() as db:
-                    row = await (await db.execute("SELECT uid FROM web1.resolve_session(%s)", (digest(tok),))).fetchone()
-                    if row:
-                        link_user_id = str(row[0])
+            link_session = digest(request.cookies.get(session_cookie_name, ""))
+            async with await connect() as db:
+                try:
+                    link_user_id = await recent_session(db, link_session)
+                except HTTPException as exc:
+                    if exc.status_code != 401:
+                        raise
+                    return RedirectResponse("/login.html?reauth=1&next=%2Faccount.html&error=" +
+                                            urllib.parse.quote("Bitte erneut anmelden und dann den Anbieter verknüpfen."),
+                                            status_code=302)
+            link_session = link_session.hex()
 
         payload = {
+            "nonce": nonce,
+            "binding": digest(binding).hex(),
+            "link_session": link_session,
             "provider": provider,
             "verifier": verifier,
             "next": safe_next(next),
@@ -260,7 +283,13 @@ def routes(app, connect, account, guard, ip_limits, lockout, session_cookie_name
                 (digest(state), json.dumps(payload)),
             )
         redirect_uri = f"{origin}/auth/oidc/{provider}/callback"
-        return RedirectResponse(build_oidc_authorize_url(provider, cfg, meta, redirect_uri, state, challenge), status_code=302)
+        response = RedirectResponse(build_oidc_authorize_url(
+            provider, cfg, meta, redirect_uri, state, challenge, nonce), status_code=302)
+        # Apple's cross-site form POST needs SameSite=None. Keep the primary cookie strict.
+        response.set_cookie("__Host-oidc-" + provider, binding, secure=True, httponly=True,
+                            samesite="none", max_age=600)
+        response.headers["Cache-Control"] = "no-store"
+        return response
 
     async def _handle_oidc_callback(provider: str, code: str, state: str, error_param: str | None, request: Request):
         if error_param or not code or not state:
@@ -278,13 +307,15 @@ def routes(app, connect, account, guard, ip_limits, lockout, session_cookie_name
         if not row:
             return RedirectResponse("/login.html?error=" + urllib.parse.quote("Anmelde-Sitzung abgelaufen."), status_code=302)
         ch = row[0]
-        if ch.get("provider") != provider:
+        binding = request.cookies.get("__Host-oidc-" + provider, "")
+        if (ch.get("provider") != provider or not binding or
+                not hmac.compare_digest(ch.get("binding", ""), digest(binding).hex())):
             raise HTTPException(400)
 
         meta = await oidc_metadata(provider, cfg)
         redirect_uri = f"{origin}/auth/oidc/{provider}/callback"
         try:
-            info = await exchange_oidc_code(provider, cfg, meta, code, redirect_uri, ch.get("verifier"))
+            info = await exchange_oidc_code(provider, cfg, meta, code, redirect_uri, ch.get("verifier"), ch["nonce"])
         except Exception:
             return RedirectResponse("/login.html?error=" + urllib.parse.quote("OIDC-Anmeldung fehlgeschlagen."), status_code=302)
 
@@ -298,6 +329,10 @@ def routes(app, connect, account, guard, ip_limits, lockout, session_cookie_name
 
         async with await connect() as db:
             if link_uid:
+                if not email or not email_verified:
+                    raise HTTPException(403, detail="Bestätigte E-Mail-Adresse erforderlich.")
+                if await recent_session(db, bytes.fromhex(ch["link_session"])) != link_uid:
+                    raise HTTPException(403)
                 try:
                     await db.execute(
                         """INSERT INTO web1.auth_identities (user_id, provider, subject, email, last_used_at)
@@ -325,23 +360,14 @@ def routes(app, connect, account, guard, ip_limits, lockout, session_cookie_name
                 await audit(db, uid, uid, f"login.{provider}", {"ip_hint": mask_ip(client_ip)})
                 return resp
 
-            # Match verified email to existing account if present
-            if email and email_verified:
-                by_email = await (await db.execute(
-                    "SELECT user_id, disabled FROM web1.accounts WHERE lower(email) = %s",
-                    (email,),
-                )).fetchone()
-                if by_email:
-                    if by_email[1]:
-                        return RedirectResponse("/login.html?error=" + urllib.parse.quote("Dieses Konto ist gesperrt."), status_code=302)
-                    uid = by_email[0]
-                    await db.execute(
-                        "INSERT INTO web1.auth_identities (user_id, provider, subject, email, last_used_at) VALUES (%s, %s, %s, %s, now())",
-                        (uid, provider, sub, email),
-                    )
-                    await open_user_session(db, uid, request, resp)
-                    await audit(db, uid, uid, f"login.{provider}", {"auto_linked": True})
-                    return resp
+            # A matching email alone does not authorize linking to a local account.
+            if not email or not email_verified:
+                raise HTTPException(403, detail="Bestätigte E-Mail-Adresse erforderlich.")
+            if await (await db.execute(
+                "SELECT 1 FROM web1.accounts WHERE lower(email) = %s", (email,),
+            )).fetchone():
+                return RedirectResponse("/login.html?error=" + urllib.parse.quote(
+                    "Bitte zuerst mit dem bestehenden Konto anmelden und den Anbieter verknüpfen."), status_code=302)
 
             if not registration_open():
                 return RedirectResponse("/login.html?error=" + urllib.parse.quote("Kein passendes Konto gefunden."), status_code=302)
@@ -602,8 +628,9 @@ def routes(app, connect, account, guard, ip_limits, lockout, session_cookie_name
                     email = normalize_email(body.email)
                 except ValueError:
                     raise HTTPException(400, detail="Ungültige E-Mail-Adresse.") from None
+                updates.append("email_verified = email_verified AND email IS NOT DISTINCT FROM %s")
+                params.append(email)
                 updates.append("email = %s")
-                updates.append("email_verified = false")
                 params.append(email)
             if updates:
                 params.append(uid)
@@ -647,6 +674,8 @@ def routes(app, connect, account, guard, ip_limits, lockout, session_cookie_name
                     "INSERT INTO web1.auth_identities (user_id, provider, subject, email, secret_hash) VALUES (%s, 'password', %s, %s, %s)",
                     (uid, acc[0].lower(), acc[0].lower(), hash_password(new_pw)),
                 )
+            await db.execute("DELETE FROM web1.sessions WHERE user_id = %s AND digest <> %s",
+                             (uid, digest(request.cookies.get(session_cookie_name, ""))))
             await audit(db, uid, uid, "account.password.change", {})
         return {"updated": True}
 
@@ -655,15 +684,16 @@ def routes(app, connect, account, guard, ip_limits, lockout, session_cookie_name
         guard(request)
         async with await connect() as db:
             uid, _ = await account(request, db)
-            total = (await (await db.execute(
-                "SELECT count(*) FROM web1.auth_identities WHERE user_id = %s",
-                (uid,),
-            )).fetchone())[0]
-            has_legacy = (await (await db.execute(
-                "SELECT identity_hash IS NOT NULL FROM web1.accounts WHERE user_id = %s",
-                (uid,),
-            )).fetchone())[0]
-            if total <= 1 and not has_legacy:
+            await lock_account(db, uid)
+            providers = list(load_oidc_providers())
+            remaining = await (await db.execute(
+                """SELECT 1 FROM web1.auth_identities WHERE user_id = %s AND id <> %s
+                   AND ((provider = 'password' AND secret_hash IS NOT NULL)
+                        OR (provider = 'passkey' AND credential_data <> '{}'::jsonb)
+                        OR provider = ANY(%s::text[])) LIMIT 1""",
+                (uid, identity_id, providers),
+            )).fetchone()
+            if not remaining:
                 raise HTTPException(409, detail="Der letzte Anmeldeweg kann nicht entfernt werden.")
             res = await db.execute(
                 "DELETE FROM web1.auth_identities WHERE id = %s AND user_id = %s RETURNING provider",

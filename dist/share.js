@@ -8,9 +8,35 @@ const token=location.hash.slice(1)
 const MONTHS=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez']
 const date=d=>new Date(d+'T12:00:00Z').toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'})
 function fail(text){$('#step').innerHTML='<span class="tag">Geteilter Link</span><h1>Nicht verfügbar.</h1><p>'+text+'</p>';$('.show-map').hidden=true;$('.show-main').classList.add('solo')}
-if(!/^[A-Za-z0-9_-]{32}$/.test(token))return fail('Der Link ist unvollständig.')
-fetch('api/v1/public/shares/'+token,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>r.ok?r.json():Promise.reject(r.status)).then(s=>{
- const until='Link gültig bis '+new Date(s.expires).toLocaleDateString('de-DE')
+if(token==='preview'&&window.opener){
+ const source=window.opener
+ window.addEventListener('message',e=>{
+  if(e.origin===location.origin&&e.source===source&&e.data?.revision){
+   $('#badge').textContent='Private Vorschau'
+   render(e.data)
+  }
+ })
+ source.postMessage('share-preview-ready',location.origin)
+}else if(/^[A-Za-z0-9_-]{32}$/.test(token)){
+ load()
+}else fail('Der Link ist unvollständig.')
+async function load(password){
+ try{
+  const headers=password?{'X-Share-Password':encodeURIComponent(password)}:{}
+  const r=await fetch('api/v1/public/shares/'+token,{headers,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'})
+  if(r.status===401||(password&&r.status===404)){
+   $('#step').innerHTML='<form class="show-form"><label>Passwort für diese Freigabe<input type="password" required maxlength="128" autocomplete="current-password"></label><button class="ui-btn ui-btn--primary">Öffnen</button><p role="status"></p></form>'
+   const form=$('#step form')
+   if(password)form.querySelector('p').textContent='Passwort falsch oder Link nicht mehr gültig.'
+   form.onsubmit=e=>{e.preventDefault();load(form.querySelector('input').value)}
+   return
+  }
+  if(!r.ok)return fail(r.status===404?'Dieser Link ist abgelaufen oder wurde zurückgezogen.':r.status===429?'Zu viele Aufrufe. Bitte gleich nochmal versuchen.':'Der Dienst ist gerade nicht erreichbar.')
+  render(await r.json())
+ }catch{fail('Der Dienst ist gerade nicht erreichbar.')}
+}
+function render(s){
+ const until=s.expires?'Link gültig bis '+new Date(s.expires).toLocaleDateString('de-DE'):'Private Vorschau · Noch nicht veröffentlicht'
  if(s.kind==='wrapped')return wrapped(s,until)
  const d=s.data,segs=d.segments
  $('#privacy').textContent='Geteilt wurde nur dieser Ausschnitt: ohne Anfang und Ende der Strecke, ohne Privatzonen und ohne Uhrzeiten. '+$('#privacy').textContent
@@ -19,7 +45,7 @@ fetch('api/v1/public/shares/'+token,{cache:'no-store',credentials:'omit',referre
  const run=()=>{ShowMap.fit(map,segs,{pitch:45});setTimeout(()=>ShowMap.play(map,segs,{ms:9000,onTick:f=>{const e=$('#prog');if(e)e.style.width=f*100+'%'}}),1900)}
  ready.then(m=>{ShowMap.routes(m,[{segs,color:'#2f7d50'}]);run()})
  $('#replay').onclick=run
-}).catch(code=>fail(code===404?'Dieser Link ist abgelaufen oder wurde zurückgezogen.':code===429?'Zu viele Aufrufe. Bitte gleich nochmal versuchen.':'Der Dienst ist gerade nicht erreichbar.'))
+}
 function wrapped(s,until){
  const d=s.data,max=Math.max(1,...d.months)
  $('.show-map').hidden=true;$('.show-main').classList.add('solo')

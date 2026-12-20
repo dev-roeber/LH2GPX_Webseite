@@ -12,12 +12,14 @@ from pathlib import Path
 from secrets import token_urlsafe
 
 import httpx
+import jwt
 
 EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,255}\.[^@\s]{2,63}$")
 APPLE_OIDC = {
     "authorization_endpoint": "https://appleid.apple.com/auth/authorize",
     "token_endpoint": "https://appleid.apple.com/auth/token",
     "issuer": "https://appleid.apple.com",
+    "jwks_uri": "https://appleid.apple.com/auth/keys",
 }
 GOOGLE_DISCOVERY = "https://accounts.google.com/.well-known/openid-configuration"
 _oidc_meta_cache: dict[str, tuple[dict, float]] = {}
@@ -158,13 +160,14 @@ def pkce_pair() -> tuple[str, str]:
     return verifier, challenge
 
 
-def build_oidc_authorize_url(name: str, cfg: dict, meta: dict, redirect_uri: str, state: str, code_challenge: str) -> str:
+def build_oidc_authorize_url(name: str, cfg: dict, meta: dict, redirect_uri: str, state: str, code_challenge: str, nonce: str) -> str:
     params = {
         "response_type": "code",
         "client_id": cfg["client_id"],
         "redirect_uri": redirect_uri,
         "scope": "openid email profile" if name == "google" else "name email",
         "state": state,
+        "nonce": nonce,
     }
     if name == "google":
         params["code_challenge"] = code_challenge
@@ -181,6 +184,7 @@ async def exchange_oidc_code(
     code: str,
     redirect_uri: str,
     code_verifier: str | None,
+    nonce: str,
     transport=None,
 ) -> dict:
     """Exchange authorization code for verified subject, email, email_verified and display_name."""
@@ -200,37 +204,34 @@ async def exchange_oidc_code(
             raise ValueError("OIDC token exchange failed")
         tokens = tok_resp.json()
 
-        if name == "google" and meta.get("userinfo_endpoint") and tokens.get("access_token"):
-            ui_resp = await client.get(
-                meta["userinfo_endpoint"],
-                headers={"Authorization": f"Bearer {tokens['access_token']}"},
-            )
-            if ui_resp.status_code == 200:
-                info = ui_resp.json()
-                sub = str(info.get("sub") or "")
-                if sub:
-                    return {
-                        "subject": sub,
-                        "email": (info.get("email") or "").strip().lower() or None,
-                        "email_verified": bool(info.get("email_verified", False)),
-                        "display_name": (info.get("name") or "").strip()[:120],
-                    }
+        token = tokens["id_token"]
+        header = jwt.get_unverified_header(token)
+        kid = header.get("kid")
+        if not isinstance(kid, str) or not kid or header.get("alg") != "RS256":
+            raise ValueError("Invalid signing key reference")
+        # Only trust provider configuration, never a URL supplied by the token.
+        response = await client.get(meta["jwks_uri"])
+        response.raise_for_status()
+        key = jwt.PyJWKSet.from_dict(response.json())[kid]
+        if key.algorithm_name != "RS256" or key.public_key_use not in (None, "sig"):
+            raise ValueError("Invalid signing key")
 
-    id_token = tokens.get("id_token", "")
-    parts = id_token.split(".")
-    if len(parts) != 3:
-        raise ValueError("Missing OIDC id_token")
-    claims = json.loads(unb64u(parts[1]))
-    now = time.time()
-    if claims.get("aud") != cfg["client_id"] or claims.get("exp", 0) <= now - 30:
-        raise ValueError("Invalid OIDC id_token claims")
-    sub = str(claims.get("sub") or "")
-    if not sub:
-        raise ValueError("Missing OIDC subject")
+    issuers = {"google": ["https://accounts.google.com", "accounts.google.com"],
+               "apple": ["https://appleid.apple.com"]}
+    claims = jwt.decode(token, key.key, algorithms=["RS256"], issuer=issuers[name],
+                        audience=cfg["client_id"], options={
+                            "require": ["iss", "aud", "exp", "iat", "sub", "nonce"],
+                            "strict_aud": True,
+                        })
+    if not nonce or not hmac.compare_digest(claims["nonce"], nonce):
+        raise ValueError("Invalid OIDC nonce")
+    if claims.get("azp", cfg["client_id"]) != cfg["client_id"] or not claims["sub"].strip():
+        raise ValueError("Invalid OIDC identity")
+    verified = claims.get("email_verified")
     return {
-        "subject": sub,
-        "email": (claims.get("email") or "").strip().lower() or None,
-        "email_verified": claims.get("email_verified") in (True, "true"),
+        "subject": claims["sub"],
+        "email": normalize_email(claims["email"]) if claims.get("email") else None,
+        "email_verified": verified is True or (name == "apple" and verified == "true"),
         "display_name": (claims.get("name") or "").strip()[:120],
     }
 

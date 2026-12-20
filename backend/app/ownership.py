@@ -64,7 +64,12 @@ def routes(connect, account, guard):
                 yield '{"version":1'
                 # Explicit allowlist. No credentials, device keys or session proofs.
                 for name, query in (
-                    ("account","SELECT user_id,created_at FROM web1.users"),
+                    ("account","""SELECT u.user_id,u.created_at,a.display_name,a.email,a.email_verified,
+                        a.role,a.quota_bytes,a.used_bytes,a.last_login_at
+                        FROM web1.users u JOIN web1.accounts a USING(user_id)
+                        WHERE u.user_id=web1.tenant()"""),
+                    ("identities","""SELECT provider,email,created_at,last_used_at
+                        FROM web1.auth_identities WHERE user_id=web1.tenant()"""),
                     ("imports","SELECT id,created,state,total,size,events,skipped,error,source,name FROM web1.imports"),
                     ("tracks","SELECT track_id FROM web1.tracks"),
                     ("points","""SELECT track_id,segment_no,seq,recorded_at,ST_Y(position) AS lat,
@@ -91,5 +96,5 @@ def routes(connect, account, guard):
                 yield "}"
         return StreamingResponse(rows(),media_type="application/json", headers={
             "Content-Disposition":'attachment; filename="LH2GPX-Konto.json"',
-            "X-Content-Type-Options":"nosniff"})
+            "Cache-Control":"no-store", "X-Content-Type-Options":"nosniff"})
     return router
