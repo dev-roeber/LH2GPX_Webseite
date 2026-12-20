@@ -138,6 +138,11 @@ def upload_routes(connect, account, guard):
             # Imports, live ingestion, sync and deletion must serialize per account.
             await lock_account(db, uid)
             size, _, state, total = await lookup(db,job,True)
+            if state == "done" and request.query_params.get("retry") == "1":
+                events, duplicates = await (await db.execute(
+                    "SELECT events,duplicate_count FROM web1.imports WHERE id=%s", (job,),
+                )).fetchone()
+                return {"track":job,"points":total,"events":events,"duplicates":duplicates,"replayed":True}
             if state != "preview":
                 raise HTTPException(409)
             await db.execute("SET LOCAL statement_timeout='300s'")
@@ -200,7 +205,7 @@ def upload_routes(connect, account, guard):
             delta = (points+events)*256-size
             if delta>0 and not (await (await db.execute("SELECT web1.reserve(%s)",(delta,))).fetchone())[0]:
                 raise HTTPException(413)
-            await db.execute("UPDATE web1.imports SET total=%s,events=%s,phase=NULL,progress=1 WHERE id=%s",(points,events,job))
+            await db.execute("UPDATE web1.imports SET total=%s,events=%s,duplicate_count=%s,phase=NULL,progress=1 WHERE id=%s",(points,events,duplicates,job))
             await db.execute("DELETE FROM web1.preview WHERE id=%s",(job,))
             await db.execute("DELETE FROM web1.preview_events WHERE id=%s",(job,))
             await db.execute("SELECT web1.settle_import(%s)",(job,))

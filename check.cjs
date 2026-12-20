@@ -199,3 +199,16 @@ test('Kameraflug hält Abstand zu Gelände, Gebäuden und Datumsgrenze',()=>{
  assert.ok(x.some(v=>v<0)&&x.every(v=>Math.abs(v)<=180))
  assert.deepEqual(guard.correction({...view,pitch:0},()=>500,300),{})
 })
+test('Ein später Webabruf ersetzt nach einer Zonenänderung keine aktuellen Daten',async()=>{
+ const vm=require('node:vm'),fs=require('node:fs')
+ let finish,calls=0
+ const fetch=async()=>{calls++;return calls===1?new Promise(ok=>{finish=ok}):Response.json([])}
+ const cloud=vm.runInNewContext(fs.readFileSync('dist/cloud.js','utf8')+'\nCloud',{fetch,AbortSignal})
+ const stale=cloud.records()
+ cloud.clear()
+ const current=await cloud.records()
+ finish(Response.json([[2025,1,1]]))
+ await stale
+ assert.equal(await cloud.records(),current)
+ assert.equal(calls,2)
+})

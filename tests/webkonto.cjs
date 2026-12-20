@@ -43,6 +43,10 @@ const server=createServer(async(req,res)=>{
   await page.waitForFunction(()=>document.querySelector('#mdCount')?.dataset.count==='4')
   assert.match(await page.locator('.md-caption').innerText(),/Im Webkonto/)
   assert.equal(await page.locator('#mdMove').count(),0)
+  const refreshed=page.waitForResponse(r=>r.url().includes('/api/v1/records?'))
+  await page.locator('#mdSync').click()
+  assert.equal((await refreshed).status(),200)
+  await page.waitForFunction(()=>document.querySelector('#mdCount')?.dataset.count==='4'&&!document.querySelector('#mdSync')?.disabled)
   assert.deepEqual(errors,[])
   console.log('webkonto ok')
  }finally{await browser?.close();server.close()}

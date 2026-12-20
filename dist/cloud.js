@@ -3,13 +3,19 @@
 // Loads simplified stretches year by year; full resolution only on demand.
 const Cloud=(()=>{
  const opts={headers:{'X-Web1':'1'},cache:'no-store',redirect:'error'}
- let pending=null,loaded=null,state='unknown',zone=''
+ let pending=null,loaded=null,state='unknown',zone='',generation=0
  const tz=()=>typeof cfg!=='undefined'&&cfg.timezone==='local'?Intl.DateTimeFormat().resolvedOptions().timeZone:'UTC'
- async function get(path,timeout=90000){
+ function valid(version){
+  if(version!==generation)throw new Error('Daten wurden inzwischen geändert. Bitte erneut laden.')
+ }
+ async function get(path,timeout=90000,version=generation){
   const res=await fetch('/api/v1/'+path,{...opts,signal:AbortSignal.timeout(timeout)})
+  valid(version)
   if(res.status===401){state='guest';if(typeof LH2GPX!=='undefined'&&LH2GPX.user)setTimeout(retry);throw Object.assign(Error('Bitte im Webkonto anmelden.'),{guest:true})}
   if(!res.ok)throw Error('Webkonto-Daten konnten nicht geladen werden ('+res.status+').')
-  return res.json()
+  const data=await res.json()
+  valid(version)
+  return data
  }
  const label=s=>s==='gpx'?'GPX':s==='google'||s==='mixed'?'Google':'Tracker'
  function track(row){
@@ -25,13 +31,15 @@ const Cloud=(()=>{
   const r=kind==='visit'?Core.record('visit',pts,name||'Aufenthalt',label(source),start,end):Core.record('activity',pts,mode||'Aktivität',label(source),start,end,metres||0,mode||'Aktivität')
   return Object.assign(Engine.metrics(r),{m:r.m,id:'cloud:'+id+':e'+seq,cloud:{track:id,event:seq}})
  }
- async function fetchAll(first){
+ async function fetchAll(first,version){
   let hasAcct=false
   try{hasAcct=localStorage.getItem('lh2gpx-acct')==='1'}catch{}
   if(!hasAcct&&typeof LH2GPX!=='undefined'&&LH2GPX.ready){
    await LH2GPX.ready.catch(()=>{})
+   valid(version)
    if(LH2GPX.signedIn===false){state='guest';throw Object.assign(Error('Bitte im Webkonto anmelden.'),{guest:true})}
   }
+  valid(version)
   const years=await get('records?tz='+encodeURIComponent(zone),30000)
   state='account'
   if(typeof document!=='undefined')document.dispatchEvent(new CustomEvent('lh2gpx:cloud',{detail:{state}}))
@@ -74,12 +82,13 @@ const Cloud=(()=>{
  // Newest year first: the page renders as soon as it arrived, older years follow
  // in the background and trigger Cloud.onupdate. Cached; clear() after changes.
  function records(){
-  if(zone!==tz()){pending=loaded=null;zone=tz()}
+  if(zone!==tz()){api.clear();zone=tz()}
   if(loaded)return Promise.resolve(loaded)
+  const version=generation
   pending??=new Promise((ok,no)=>{
    let sent=false
-   fetchAll(part=>{sent=true;ok(part)}).then(all=>{loaded=all;if(sent)Cloud.onupdate?.();else ok(all)})
-    .catch(e=>{pending=null
+   fetchAll(part=>{valid(version);sent=true;ok(part)},version).then(all=>{valid(version);loaded=all;if(sent)Cloud.onupdate?.();else ok(all)})
+    .catch(e=>{if(version!==generation){ok([]);return}pending=null
      // Neuestes Jahr wird schon angezeigt: fehlende ältere Jahre nicht still verschlucken.
      if(sent){if(typeof say==='function')say('Ältere Jahre konnten nicht geladen werden. '+e.message+' Bitte Seite neu laden.');return}
      if(e.guest)ok([]);else no(e)})
@@ -92,7 +101,7 @@ const Cloud=(()=>{
   const pts=await get('tracks/'+encodeURIComponent(c.track)+'/points?segment='+c.segment+'&first='+c.first+'&last='+c.last)
   return {...r,pts,packed:false}
  }
- const api={records,full,clear:()=>{pending=loaded=null},onupdate:null,state:()=>state}
+ const api={records,full,clear:()=>{generation++;pending=loaded=null},onupdate:null,state:()=>state}
  /* Anmeldung erst nach dem ersten Abruf erkannt (401 vorher): einmal neu laden statt leer bleiben */
  if(typeof document!=='undefined')document.addEventListener('lh2gpx:account',e=>{
   if(state==='guest'&&e.detail?.user)retry()

@@ -3,6 +3,28 @@ const nearMap=p=>[p[0],origin+Engine.wrap(p[1]-origin)]
 const pinMarkers=[]
 function clearPins(){for(const m of pinMarkers)m.remove();pinMarkers.length=0}
 const padded=(b,f)=>{const dx=(b.getEast()-b.getWest())*f,dy=(b.getNorth()-b.getSouth())*f;return new maplibregl.LngLatBounds([b.getWest()-dx,b.getSouth()-dy],[b.getEast()+dx,b.getNorth()+dy])}
+function clearAccountHeat(){
+ if(map.getLayer('account-heat'))map.removeLayer('account-heat')
+ if(map.getSource('account-heat'))map.removeSource('account-heat')
+}
+async function accountHeat(epoch){
+ clearAccountHeat()
+ // Device-only data and source or kind filters need the local renderer.
+ if(!heat||scope||cfg.range!=='all'||mapFilter.kind!=='all'||mapFilter.source!=='all'||
+    active.some(r=>!r.cloud)||active.reduce((n,r)=>n+(r.count||0),0)<100000)return false
+ const base=location.origin+'/api/v1/map/tiles/'
+ try{
+  const probe=await fetch(base+'0/0/0',{headers:{'X-Web1':'1'},cache:'no-store',signal:AbortSignal.timeout(6000)})
+  if(!probe.ok||!probe.headers.get('Content-Type')?.includes('mapbox-vector-tile')||epoch!==revisionMap)return false
+  map.addSource('account-heat',{type:'vector',tiles:[base+'{z}/{x}/{y}'],maxzoom:18})
+  map.addLayer({id:'account-heat',type:'heatmap',source:'account-heat','source-layer':'heat',
+   paint:{'heatmap-weight':['to-number',['get','weight'],1]}},'heat')
+  return true
+ }catch{
+  if(epoch===revisionMap)clearAccountHeat()
+  return false
+ }
+}
 function heatData(){
  const raw=[];let peak=1
  for(const {pts,step} of heatRows){
@@ -18,7 +40,29 @@ function heatData(){
  return raw.map(([p,w])=>({type:'Feature',properties:{w:w/peak},geometry:{type:'Point',coordinates:ll(p)}}))
 }
 async function drawMap(fit=true){
- const epoch=++revisionMap;popup?.remove()
+ const epoch=++revisionMap,notice=$('#mapNotice')
+ const text=notice.querySelector('span'),retry=notice.querySelector('button')
+ notice.hidden=retry.hidden=true
+ const timer=setTimeout(()=>{
+  if(epoch!==revisionMap)return
+  text.textContent='Karte wird geladen …'
+  notice.hidden=false
+ },450)
+ try{
+  await renderMapData(epoch,fit)
+  if(epoch===revisionMap)notice.hidden=true
+ }catch(error){
+  if(epoch!==revisionMap)return
+  clearOverlays()
+  clearPins()
+  $('#player').hidden=true
+  text.textContent=error.message||'Karte konnte nicht geladen werden.'
+  notice.hidden=retry.hidden=false
+  retry.onclick=()=>{Cloud.clear();reload()}
+ }finally{clearTimeout(timer)}
+}
+async function renderMapData(epoch,fit){
+ popup?.remove()
  stop();map.resize();await ready;if(epoch!==revisionMap)return
  clearOverlays();clearPins();active=chosen();heatRows=[];visitIndex=null;trackIndex.clear()
  if(draft&&!records.length)active=[]
@@ -31,11 +75,13 @@ async function drawMap(fit=true){
  }
  if(fit||!viewSet){fitBounds(flyNext);flyNext=false}
  mapBase();side()
+ const tiled=await accountHeat(epoch)
+ if(epoch!==revisionMap)return
  const budget=device().budget,per=Math.max(2,Math.floor(budget/Math.max(1,active.length)))
  let tick=performance.now(),flushed=tick
  const feats=[],singles=[],flush=()=>{setData('tracks',feats.slice());setData('pts',singles.slice());const d=feats.some(f=>f.properties.dash);if(d!==window.lhDash){window.lhDash=d;window.lhLegend?.()}}
  for(const r of active){
-  const full=r===selected&&!$('#player').hidden?replay:heat||r.packed&&!r.preview?await loadRoute(r):r
+  const full=r===selected&&!$('#player').hidden?replay:heat&&!tiled||r.packed&&!r.preview?await loadRoute(r):r
   if(epoch!==revisionMap)return
   const picked=r===selected,pts=full.pts,step=Math.max(1,Math.ceil(pts.length/(picked?8000:per)))
   if(heat)heatRows.push({pts:pts.filter((_,i)=>!(i%step)),step})

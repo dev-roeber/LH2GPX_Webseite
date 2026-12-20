@@ -16,7 +16,7 @@ def routes(connect, account, guard):
     async def imports(request: Request, after: UUID | None = None):
         async with await connect() as db:
             await account(request, db)
-            return await (await db.execute("""SELECT id,created,state,total,size,events,error,name FROM web1.imports
+            return await (await db.execute("""SELECT id,created,state,total,size,events,error,name,received,skipped,phase,progress,duplicate_count FROM web1.imports
                 WHERE id > %s ORDER BY id LIMIT 100""", (after or UUID(int=0),))).fetchall()
 
     @router.delete("/imports/{job}", status_code=204)

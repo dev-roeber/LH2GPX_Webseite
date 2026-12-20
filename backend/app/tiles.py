@@ -20,6 +20,7 @@ def tile_routes(connect, account):
         if not (0<=z<=22 and 0<=x<2**z and 0<=y<2**z and period.start<period.end):
             raise HTTPException(422)
         async with await connect() as db:
+            await db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
             uid, _ = await account(request,db)
             await db.execute("SET LOCAL statement_timeout='15s'")
             version = await (await db.execute("SELECT version FROM web1.map_version")).fetchone()

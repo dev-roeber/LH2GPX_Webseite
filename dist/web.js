@@ -38,15 +38,26 @@ function makeDemo(){
 makeDemo()
 const current=()=>records.length?records:demo
 Cloud.onupdate=()=>reload(true)
-async function recompute(){days=await cachedDays(current());if(!days.some(d=>d.day===selectedDay))selectedDay=days[0]?.day}
-async function reload(keepHeight=false){if(keepHeight!==true)heightView.clear();records=(await Cloud.records().catch(e=>{say(e.message);return []})).map(r=>heightView.get(r.id)||r);log=await get('history')||[];selected=null;scope=null;page=0;await recompute()
+async function recompute(version=reloadVersion){const next=await cachedDays(current());if(version!==reloadVersion)return;days=next;if(!days.some(d=>d.day===selectedDay))selectedDay=days[0]?.day}
+let reloadVersion=0
+async function reload(keepHeight=false){
+ const version=++reloadVersion
+ if(keepHeight!==true)heightView.clear()
+ const next=await Cloud.records().catch(e=>{if(version===reloadVersion)say(e.message);return []})
+ const history=await get('history')
+ if(version!==reloadVersion)return
+ records=next.map(r=>heightView.get(r.id)||r)
+ log=history||[];selected=null;scope=null;page=0;await recompute(version)
+ if(version!==reloadVersion)return
  // Erster Start: auf heute fokussieren (sonst den letzten Tag mit Daten) und hinfliegen.
  if(!firstFocus){firstFocus=true;const t=new Date(),k=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'),ds=dated();const d=ds.find(x=>x.day===k)||ds.reduce((a,b)=>!a||b.day>a.day?b:a,null);if(d){scope=d.day;flyNext=true}}
  render()}
 let firstFocus=false,flyNext=false
 const ll=p=>[p[1],p[0]],emptyFC={type:'FeatureCollection',features:[]},trackIndex=new Map()
 let viewSet=false,popup=null,liveParts=[],tileFail=false
-const map=new maplibregl.Map({container:'map',style:{version:8,sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#e7efe4'}}]},center:[10,51],zoom:4,minZoom:1,maxZoom:18,maxPitch:76,attributionControl:false,pixelRatio:typeof Tier==='object'?Tier.pixelRatio():undefined,maxTileCacheSize:matchMedia('(pointer:coarse)').matches?96:null,dragRotate:false,pitchWithRotate:false,locale:{'Map.Title':'Karte. Pfeiltasten verschieben, Plus und Minus zoomen','NavigationControl.ZoomIn':'Vergrößern','NavigationControl.ZoomOut':'Verkleinern'}})
+const map=new maplibregl.Map({container:'map',
+ transformRequest:url=>url.startsWith(location.origin+'/api/v1/map/tiles/')?{url,headers:{'X-Web1':'1'},credentials:'same-origin'}:{url},
+ style:{version:8,sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#e7efe4'}}]},center:[10,51],zoom:4,minZoom:1,maxZoom:18,maxPitch:76,attributionControl:false,pixelRatio:typeof Tier==='object'?Tier.pixelRatio():undefined,maxTileCacheSize:matchMedia('(pointer:coarse)').matches?96:null,dragRotate:false,pitchWithRotate:false,locale:{'Map.Title':'Karte. Pfeiltasten verschieben, Plus und Minus zoomen','NavigationControl.ZoomIn':'Vergrößern','NavigationControl.ZoomOut':'Verkleinern'}})
 map.touchZoomRotate.disableRotation()
 CamGuard.install(map)
 map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right')
@@ -60,7 +71,7 @@ const pointFeature=p=>({type:'Feature',properties:{},geometry:{type:'Point',coor
 const setMarker=p=>setData('replay',pointFeature(p)),clearMarker=()=>setData('replay',[])
 const drawLive=()=>setData('live',{type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:liveParts}})
 function showPopup(p,html){popup?.remove();popup=new maplibregl.Popup({maxWidth:'260px'}).setLngLat(ll(p)).setHTML(html).addTo(map);return popup}
-function clearOverlays(){for(const id of ['tracks','pts','heat','replay'])setData(id,[])}
+function clearOverlays(){if(typeof clearAccountHeat==='function')clearAccountHeat();for(const id of ['tracks','pts','heat','replay'])setData(id,[])}
 function initLayers(){
  for(const id of ['tracks','pts','heat','replay','live','loc'])map.addSource(id,{type:'geojson',data:emptyFC})
  const round={'line-cap':'round','line-join':'round'}
@@ -119,7 +130,7 @@ function periodNote(ds){const d=ds.filter(x=>x.day!=='Undatiert').map(x=>x.day).
 async function setRange(r){cfg.range=r;scope=null;selected=null;visibleCount=30;await save();drawMap()}
 function rangeDialog(){
  const ds=dated(),first=ds.at(-1)?.day||'',last=ds[0]?.day||'',cur=(cfg.range||'').includes('..')?cfg.range.split('..'):[first,last]
- const years=[...new Set(ds.map(d=>d.day.slice(0,4)))].map(y=>{const yd=ds.filter(d=>d.day.startsWith(y));return '<button class="range-year" data-y="'+y+'"><b>'+y+'</b><small>'+yd.length+' Tage · '+dist(sum(yd,'m'))+'</small></button>'}).join('')
+ const years=[...new Set(ds.map(d=>d.day.slice(0,4)))].map(y=>{const yd=ds.filter(d=>d.day.startsWith(y));return '<button class="range-year" data-y="'+y+'"><b>'+y+'</b><small>'+yd.length+(yd.length===1?' Tag':' Tage')+' · '+dist(sum(yd,'m'))+'</small></button>'}).join('')
  show('Zeitraum','<p>'+(ds.length?'Daten vorhanden vom '+date(first)+' bis '+date(last)+'.':'Noch keine datierten Daten.')+'</p><div class="grid two"><label>Von<input type="date" id="rgFrom" min="'+first+'" max="'+last+'" value="'+esc(cur[0])+'"></label><label>Bis<input type="date" id="rgTo" min="'+first+'" max="'+last+'" value="'+esc(cur[1])+'"></label></div><div class="row wrap gap-s"><button id="rgApply" class="ui-btn ui-btn--primary">Zeitraum anzeigen</button><button class="ui-btn ui-btn--secondary" id="rgAll">Alle Daten</button></div>'+(years?'<h3>Nach Jahr</h3><div class="range-years">'+years+'</div>':''))
  $('#rgApply').onclick=()=>{let a=$('#rgFrom').value||first,b=$('#rgTo').value||last;if(a>b)[a,b]=[b,a];close();setRange(a+'..'+b)}
  $('#rgAll').onclick=()=>{close();setRange('all')}
@@ -168,9 +179,25 @@ function dayGlyph(d){
   out='<svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><polyline pathLength="100" points="'+pts.join(' ')+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/><circle cx="'+pts[0][0]+'" cy="'+pts[0][1]+'" r="1.8" fill="currentColor"/><circle cx="'+pts.at(-1)[0]+'" cy="'+pts.at(-1)[1]+'" r="1.8" fill="var(--heat)"/></svg>'}
  glyphs.set(d,out);return out
 }
-function list(items){let out='',last=null
- for(const r of items){if(r.day!==last){last=r.day;const same=items.filter(x=>x.day===r.day);out+='<div class="day-head"><b>'+date(r.day)+'</b><small>'+same.length+' Einträge · '+dist(sum(same.filter(x=>x.kind!=='visit'),'m'))+'</small></div>'}out+=item(r)}
- return out}
+function list(items){
+ const totals=new Map()
+ for(const r of items){
+  const day=totals.get(r.day)||{count:0,metres:0}
+  day.count++
+  if(r.kind!=='visit')day.metres+=r.m||0
+  totals.set(r.day,day)
+ }
+ let out='',last=null
+ for(const r of items){
+  if(r.day!==last){
+   last=r.day
+   const {count,metres}=totals.get(last)
+   out+='<div class="day-head"><b>'+date(last)+'</b><small>'+count+(count===1?' Eintrag':' Einträge')+' · '+dist(metres)+'</small></div>'
+  }
+  out+=item(r)
+ }
+ return out
+}
 function wire(el){el.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>detail(days.flatMap(d=>d.items).find(r=>r.id===b.dataset.key)||current().find(r=>r.id===b.dataset.key)))}
 function numbers(ds){return '<div class="numbers">'+[[dist(sum(ds,'m')),'Strecke'],[ds.some(d=>d.ele!==false)?num(sum(ds,'up'),0)+' m':'–','Aufstieg'],[ds.length,ds.length===1?'Tag':'Tage'],[sum(ds,'visits'),'Aufenthalte']].map(([n,k])=>'<div><strong>'+n+'</strong><small>'+k+'</small></div>').join('')+'</div>'}
 function side(){
@@ -270,7 +297,7 @@ function dayView(){
   page=Math.max(0,Math.min(page,Math.ceil(list.length/20)-1))
   const subset=list.slice(page*20,page*20+20)
   if(!subset.some(d=>d.day===selectedDay))selectedDay=subset[0]?.day
-  $('#results').innerHTML='<small>'+list.length+' Tage · '+dist(sum(list,'m'))+'</small><div class="list">'+subset.map(d=>'<button class="item '+(selectedDay===d.day?'selected':'')+'" data-day="'+d.day+'">'+dayGlyph(d)+'<span><b>'+date(d.day)+'</b><small>'+d.items.length+' Einträge</small></span><b class="end">'+dist(d.m)+'</b></button>').join('')+'</div><div class="row"><button class="ui-btn ui-btn--secondary" id="back" '+(!page?'disabled':'')+'>Zurück</button><button class="ui-btn ui-btn--secondary" id="next" '+(page*20+20>=list.length?'disabled':'')+'>Weiter</button></div>'
+  $('#results').innerHTML='<small>'+list.length+(list.length===1?' Tag':' Tage')+' · '+dist(sum(list,'m'))+'</small><div class="list">'+subset.map(d=>'<button class="item '+(selectedDay===d.day?'selected':'')+'" data-day="'+d.day+'">'+dayGlyph(d)+'<span><b>'+date(d.day)+'</b><small>'+d.items.length+' Einträge</small></span><b class="end">'+dist(d.m)+'</b></button>').join('')+'</div><div class="row"><button class="ui-btn ui-btn--secondary" id="back" '+(!page?'disabled':'')+'>Zurück</button><button class="ui-btn ui-btn--secondary" id="next" '+(page*20+20>=list.length?'disabled':'')+'>Weiter</button></div>'
   $('#next').onclick=()=>{page++;search();scrollTo(0,0)};$('#back').onclick=()=>{page--;search();scrollTo(0,0)}
   all('[data-day]').forEach(b=>b.onclick=()=>{selectedDay=b.dataset.day;search();if(innerWidth<841)$('#dayDetail').scrollIntoView({block:'start'})})
   $('#rangeExport').disabled=!list.length;$('#rangeExport').onclick=()=>exportDialog(list.flatMap(d=>d.items))
@@ -285,6 +312,8 @@ async function displayDay(d){
  const el=$('#dayDetail')
  if(!d){el.textContent='Kein passender Tag.';return}
  el.innerHTML='<span class="tag">'+(records.length?'Tagesübersicht · '+(cfg.timezone==='local'?'Gerätezeit':'UTC'):'Beispieldaten')+'</span><h2>'+date(d.day)+'</h2>'+(d.items.some(r=>r.kind==='track')?'<div class="relief-card"><div class="relief"><canvas data-scene="day" data-day="'+esc(d.day)+'" aria-hidden="true"></canvas></div><div class="caption"><b data-scene-name></b><span>'+icon('cube')+'3D · ziehen</span></div></div>':'')+numbers([d])+'<div class="row wrap"><button class="ui-btn ui-btn--primary" id="dayMap">Auf Karte</button><button class="ui-btn ui-btn--secondary" id="dayFile">GPX</button><button class="ui-btn ui-btn--secondary" data-share>Teilen</button><button class="ui-btn ui-btn--secondary" id="weather">Wetter</button></div><div class="list">'+d.items.slice().sort((a,b)=>a.start-b.start).map(item).join('')+'</div><div id="photo"></div>'
+ const ids=new Set(d.items.filter(r=>r.kind==='track'&&r.cloud?.track).map(r=>r.cloud.track))
+ if(ids.size===1)el.querySelector('[data-share]').dataset.share=[...ids][0]
  wire(el);$('#dayMap').onclick=()=>pick(d.items.find(r=>r.kind==='track')||d.items[0]);$('#dayFile').onclick=()=>exportDialog(d.items);$('#weather').onclick=()=>weather(d)
  await dayExtras(d,el)
 }
@@ -294,7 +323,11 @@ function areaForm(){let b=map.getBounds();show('Offline-Gebiet','<div class="sta
  let a={id:Date.now(),name:$('#areaName').value,bounds:[[b.getSouth(),b.getWest()],[b.getNorth(),b.getEast()]],img};cfg.areas.push(a);await choose(false,a)}}
 async function choose(online,a){cfg.online=online;cfg.layer=cfg.layer||'vector';if(!online)cfg.lines=false;cfg.area=a?.id;await save();close();mapBase();if(a)map.fitBounds([[a.bounds[0][1],a.bounds[0][0]],[a.bounds[1][1],a.bounds[1][0]]])}
 
+let prefsVersion=0
 async function pullServerAccountPrefs(){
+ const version=++prefsVersion
+ const current=()=>version===prefsVersion&&Cloud.state()==='account'
+ const pending=new Set(pendingSettings.keys())
  if(typeof Cloud==='undefined'||Cloud.state()!=='account')return
  const h={'X-Web1':'1'}
  let tzChanged=false,uiChanged=false
@@ -302,6 +335,7 @@ async function pullServerAccountPrefs(){
   const r=await fetch('/api/v1/privacy',{headers:h,cache:'no-store'})
   if(r.ok){
    const zs=await r.json()
+   if(!current())return
    if(Array.isArray(zs)){
     const names=new Map((cfg.zones||[]).filter(z=>z.id&&z.name).map(z=>[z.id,z.name]))
     cfg.zones=zs.map((z,i)=>({id:z.id,name:names.get(z.id)||('Privatzone '+(i+1)),lat:z.lat,lon:z.lon,radius:z.radius}))
@@ -312,11 +346,12 @@ async function pullServerAccountPrefs(){
  }catch{}
  try{
   const r=await fetch('/api/v1/settings',{headers:h,cache:'no-store'})
-  if(r.ok){const s=(await r.json())?.data;if(s&&typeof s==='object'){
+  if(r.ok){const s=(await r.json())?.data;if(!current())return
+  if(s&&typeof s==='object'){
    let changed=false
-   if((s.units==='km'||s.units==='mi')&&cfg.unit!==s.units){cfg.unit=s.units;changed=uiChanged=true}
-   if(['system','light','dark'].includes(s.theme)&&cfg.theme!==s.theme){cfg.theme=s.theme;applyTheme();changed=true}
-   if((s.timezone==='local'||s.timezone==='UTC')&&cfg.timezone!==s.timezone){cfg.timezone=s.timezone;changed=tzChanged=true}
+   if(!pending.has('unit')&&(s.units==='km'||s.units==='mi')&&cfg.unit!==s.units){cfg.unit=s.units;changed=uiChanged=true}
+   if(!pending.has('theme')&&['system','light','dark'].includes(s.theme)&&cfg.theme!==s.theme){cfg.theme=s.theme;applyTheme();changed=true}
+   if(!pending.has('timezone')&&(s.timezone==='local'||s.timezone==='UTC')&&cfg.timezone!==s.timezone){cfg.timezone=s.timezone;changed=tzChanged=true}
    if(changed)await save()
   }}
  }catch{}
@@ -349,16 +384,29 @@ function pushServerSetting(k){
  pendingSettings.set(k,task)
 }
 function zoneForm(p){
- show('Privatzone hinzufügen','<form id="zoneForm" class="stack"><p>Eine Privatzone ist ein Kreis um einen Ort, z. B. dein Zuhause. Strecken und Karten-Koordinaten von Fotos darin werden im Webkonto und auf allen Geräten ausgeblendet.</p><label>Bezeichnung<input id="zoneName" required maxlength="70" value="Privatzone"></label><div class="grid"><label>Breitengrad<input type="number" step="any" min="-90" max="90" id="lat" value="'+p[0]+'" required></label><label>Längengrad<input type="number" step="any" min="-180" max="180" id="lon" value="'+p[1]+'" required></label></div><label>Radius in Metern<input id="rad" type="number" min="1" max="100000" required value="200"></label><button class="ui-btn ui-btn--primary">Speichern</button></form>')
- $('#zoneForm').onsubmit=async e=>{e.preventDefault();const z={name:$('#zoneName').value,lat:+$('#lat').value,lon:+$('#lon').value,radius:+$('#rad').value}
+ show('Privatzone hinzufügen','<form id="zoneForm" class="stack"><p>Eine Privatzone ist ein Kreis um einen Ort, z. B. dein Zuhause. Strecken und Karten-Koordinaten von Fotos darin werden im Webkonto und auf allen Geräten ausgeblendet.</p><label>Bezeichnung auf diesem Gerät<input id="zoneName" required maxlength="70" value="Privatzone"></label><div class="grid"><label>Breitengrad<input type="number" step="any" min="-90" max="90" id="lat" value="'+p[0]+'" required></label><label>Längengrad<input type="number" step="any" min="-180" max="180" id="lon" value="'+p[1]+'" required></label></div><label>Radius in Metern<input id="rad" type="number" min="1" max="100000" required value="200"></label><button class="ui-btn ui-btn--primary">Speichern</button></form>')
+ $('#zoneForm').onsubmit=async e=>{
+  e.preventDefault()
+  const submit=e.currentTarget.querySelector('button')
+  if(submit.disabled)return
+  submit.disabled=true
+  try{
+  const z={name:$('#zoneName').value,lat:+$('#lat').value,lon:+$('#lon').value,radius:+$('#rad').value}
   if(typeof Cloud!=='undefined'&&Cloud.state()==='account'){
    const r=await fetch('/api/v1/privacy',{method:'POST',headers:{'X-Web1':'1','Content-Type':'application/json'},body:JSON.stringify({lat:z.lat,lon:z.lon,radius:z.radius})})
    if(!r.ok)throw Error(r.status===409?'Höchstzahl an Privatzonen erreicht.':'Privatzone konnte im Webkonto nicht gespeichert werden ('+r.status+').')
-   const d=await r.json();if(d?.id)z.id=d.id
+   const d=await r.json();if(!d?.id)throw Error('Bestätigung fehlt. Bitte Webdaten neu laden.')
+   z.id=d.id;prefsVersion++
    document.dispatchEvent(new CustomEvent('lh2gpx:photos-changed'))
    Cloud.clear()
   }
-  cfg.zones.push(z);await save();close();if(typeof Cloud!=='undefined'&&Cloud.state()==='account')await reload();if(location.hash==='#mehr')more();say('Privatzone gespeichert.')}
+  const existing=z.id?cfg.zones.findIndex(item=>item.id===z.id):-1
+  if(existing<0)cfg.zones.push(z)
+  else cfg.zones[existing]=z
+  await save();close();if(typeof Cloud!=='undefined'&&Cloud.state()==='account')await reload();if(location.hash==='#mehr')more();say('Privatzone gespeichert.')
+  }catch(err){say(err.message||'Privatzone konnte nicht gespeichert werden.')}
+  finally{submit.disabled=false}
+ }
 }
 const OPT={system:'Wie Gerät',light:'Hell',dark:'Dunkel',UTC:'UTC (Weltzeit)',local:'Ortszeit',km:'Kilometer',mi:'Meilen'};
 function hint(t){return '<small class="hint">'+t+'</small>'}
@@ -366,19 +414,24 @@ function selectField(k,label,values,h){return '<label>'+label+'<select data-conf
 function check(k,label,h){return '<label class="row"><input type="checkbox" data-config="'+k+'" '+(cfg[k]?'checked':'')+'><span>'+label+(h?hint(h):'')+'</span></label>'}
 function more(){
  $('#mehr').innerHTML=MyData.view()+'<h2 class="md-settings">Einstellungen</h2><div class="grid"><section class="card"><h2>Darstellung & GPS</h2><div class="stack gap">'+selectField('theme','Design',['system','light','dark'],'Hell, Dunkel oder wie dein Gerät eingestellt ist.')+selectField('timezone','Tagesgrenzen',['local','UTC'],'Wann ein Tag beginnt: Ortszeit ist meist richtig.')+selectField('unit','Einheiten',['km','mi'],'Für Strecken und Tempo.')+selectField('mode','Unterwegs mit',['Zu Fuß','Wandern','Fahrrad','Auto','Bahn','Sonstiges'],'Standard-Art für eigene Aufnahmen.')+selectField('gap','Punktabstand',[5,10,25],'Bei Aufnahmen: kleiner = genauer, größer = weniger Daten.')+check('autoPause','Auto-Pause bei Stillstand','Pausiert die Aufnahme, wenn du stehst.')+check('motion','Kartenanimationen','Kamerafahrten und Übergänge. Aus = ruhiger, spart Akku.')+check('haptic','Vibration, wenn verfügbar','Kurzes Feedback bei Start, Stopp und Pause.')+'</div><p>Erlaube den Standortzugriff und lass die Seite geöffnet. Wenn du den Bildschirm sperrst, kann die Aufnahme pausieren.</p><a class="pill" href="#karte">Karte öffnen</a></section><section class="card"><h2>Privatsphäre</h2><p>Privatzonen schützen deine Standorte im Webkonto, beim Export und im App-Abgleich.</p>'+selectField('radius','Endpunktschutz',[0,100,200,500,1000],'Schneidet beim Export Anfang und Ende jedes Wegs ab, damit z. B. deine Haustür nicht sichtbar ist.')+cfg.zones.map((z,i)=>'<div class="line spread">'+esc(z.name)+' · '+z.radius+' m<button class="ui-btn ui-btn--secondary ui-btn--sm" data-zone="'+i+'">Entfernen</button></div>').join('')+'<div class="stack gap"><div class="opt"><button class="ui-btn ui-btn--secondary" id="newZone">Privatzone hinzufügen</button>'+hint('Ein Ort mit Radius (z. B. Zuhause). Strecken und Foto-Standorte darin werden ausgeblendet.')+'</div><div class="opt"><button id="pin">'+(cfg.pin?'PIN ändern oder entfernen':'Sichtschutz-PIN setzen')+'</button>'+hint('Beim Öffnen musst du deine PIN eingeben.')+'</div>'+check('autoLock','Beim Tabwechsel ausblenden','Verdeckt die Seite, sobald du den Tab verlässt.')+'</div><small>Der Sichtschutz ist keine Verschlüsselung; die Einstellungen werden in deinem Webkonto gespeichert.</small></section></div><section class="card"><h2>LH2GPX Web</h2><p>Webkonto auf deinem eigenen Server mit Synchronisierung zur iOS-App. Straßenkarte und Wetterabfragen sind optional. Für Wetter werden gerundete Ortsdaten an Open-Meteo gesendet, für Karten und Gelände die angeforderten Kacheln an OpenFreeMap, OpenStreetMap, OpenTopoMap, EOX, LGLN oder AWS.</p><div class="row wrap"><a href="tour.html">3D-Streckenlabor</a><a href="tour.html#tour">3D-Touren</a><a href="MAPLIBRE-LICENSE.txt">MapLibre-Lizenz</a><a href="OFL.txt">DM Sans</a></div></section>'
- all('[data-config]').forEach(el=>el.onchange=async()=>{let k=el.dataset.config;cfg[k]=el.type==='checkbox'?el.checked:typeof cfg[k]==='number'?+el.value:el.value;document.documentElement.classList.toggle('still',!cfg.motion);applyTheme();await save();pushServerSetting(k);if(k==='timezone'){await recompute();render()}})
+ all('[data-config]').forEach(el=>el.onchange=async()=>{let k=el.dataset.config;prefsVersion++;cfg[k]=el.type==='checkbox'?el.checked:typeof cfg[k]==='number'?+el.value:el.value;document.documentElement.classList.toggle('still',!cfg.motion);applyTheme();await save();pushServerSetting(k);if(k==='timezone'){await recompute();render()}})
  $('#heightLookup').onclick=heightsDialog
  MyData.bind();extraSettings()
  $('#newZone').onclick=()=>zoneForm(records.length?(selected||records[0]).pts[0]:[0,0])
  all('[data-zone]').forEach(b=>b.onclick=async()=>{
   const idx=+b.dataset.zone,z=cfg.zones[idx]
   if(z?.id&&typeof Cloud!=='undefined'&&Cloud.state()==='account'){
-   const r=await fetch('/api/v1/privacy/'+encodeURIComponent(z.id),{method:'DELETE',headers:{'X-Web1':'1'}})
+   if(!confirm('Privatzone entfernen? Verborgene Standorte können auf allen verbundenen Geräten wieder sichtbar werden.'))return
+   let r
+   try{r=await fetch('/api/v1/privacy/'+encodeURIComponent(z.id),{method:'DELETE',headers:{'X-Web1':'1'}})}
+   catch{return say('Verbindung unterbrochen. Bitte Webdaten neu laden.')}
    if(!r.ok)return say('Privatzone konnte im Webkonto nicht entfernt werden ('+r.status+').')
    document.dispatchEvent(new CustomEvent('lh2gpx:photos-changed'))
    Cloud.clear()
   }
-  cfg.zones.splice(idx,1);await save();if(typeof Cloud!=='undefined'&&Cloud.state()==='account')await reload();more()
+  prefsVersion++
+  cfg.zones=cfg.zones.filter(item=>z.id?item.id!==z.id:item!==z)
+  await save();if(typeof Cloud!=='undefined'&&Cloud.state()==='account')await reload();more()
  })
  if($('#clear'))$('#clear').onclick=async()=>{if(working||draft)return say('Import oder Aufnahme zuerst beenden.');if(!confirm('Alle lokalen Wege, Tagesfotos, Importvorschauen und den Importverlauf löschen? Einstellungen bleiben erhalten.'))return
  await tx(['routes','photos','pending','bridge','prefs','geometry','queued','stats','journal','gallery'],true,o=>{for(let k of ['routes','photos','pending','bridge','geometry','queued','stats','journal','gallery'])o(k).clear();for(let k of ['history','pendingInfo'])o('prefs').delete(k)})
@@ -415,10 +468,20 @@ function render(){
  if(cfg.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches)$('#'+name).animate([{opacity:.78,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:280,easing:'ease-out'})
  ;({karte:drawMap,tage:dayView,statistik:stats,mehr:more})[name]()
 }
-document.addEventListener('click',e=>{if(e.target.closest('[data-action="import"]'))importDialog();if(e.target.closest('[data-share]'))location.href='freigaben.html';if(cfg.haptic&&e.target.closest('button'))navigator.vibrate?.(10)})
+document.addEventListener('click',e=>{if(e.target.closest('[data-action="import"]'))importDialog();const share=e.target.closest('[data-share]')
+ if(share){
+  const track=share.closest('#side')?selected?.cloud?.track:share.dataset.share
+  location.href='freigaben.html'+(track?'#'+encodeURIComponent(track):'')
+ }
+ if(cfg.haptic&&e.target.closest('button'))navigator.vibrate?.(10)})
 window.onhashchange=()=>{scrollTo(0,0);render()}
 async function init(){
- try{await openDB();Object.assign(cfg,await get('settings'));if(cfg.tzv!==2){cfg.timezone='local';cfg.tzv=2;await save()}syncLocal();applyTheme();draft=await restoreGPS();document.documentElement.classList.toggle('still',!cfg.motion)
+ try{await openDB();Object.assign(cfg,await get('settings'))
+ try{
+  const theme=localStorage.getItem('lh2gpx-theme')
+  if(['system','light','dark'].includes(theme))cfg.theme=theme
+ }catch{}
+ if(cfg.tzv!==2){cfg.timezone='local';cfg.tzv=2;await save()}syncLocal();applyTheme();draft=await restoreGPS();document.documentElement.classList.toggle('still',!cfg.motion)
  if(cfg.pin)lock()
  await reload();session()
  if(await get('pendingInfo')||await get('job','journal'))say('Eine Importvorschau wartet unter „Importieren“.')

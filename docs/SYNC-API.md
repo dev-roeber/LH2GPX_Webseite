@@ -32,3 +32,9 @@ Der Server ist die Quelle der Wahrheit. Die App hält eine lokale Kopie und eine
 - Erst ziehen, dann schieben. Konflikte löst der Server: der Feed überschreibt die lokale Kopie.
 - Große Datenmengen (Punkte, Fotos) standardmäßig nur im WLAN, per Einstellung auch über Mobilfunk.
 - iCloud ist vorerst nicht vorgesehen; das Datenmodell (stabile Server-IDs plus `client_id`) lässt es später zu.
+
+## Entwicklungszweig W3 vom 20.12.2026
+
+Migration 027 (im ursprünglichen W3-Entwurf 025) ist vor dem API-Wechsel erforderlich. Änderungen an Privatzonen erzeugen für betroffene Fotos reguläre Einträge im Änderungsfeed. Auch Fotometadaten zählen zum Seitenlimit. Die bisherige zusätzliche Auswahl von bis zu 5000 Fotos entfällt. Der einmalige Nachtrag stellt die aktuell gefilterten Koordinaten aller verorteten Fotos bereit. Ein Client muss alle Seiten verarbeiten, bevor er den neuen Stand als vollständig anzeigt.
+
+Android liest den Änderungsfeed mit demselben Geräteschlüssel-Verfahren wie iOS. Der Android-Client lädt Punktseiten mit 2000 Zeilen, trennt lokale Originale von der Serverkopie und schreibt die Einheit über PUT /sync/settings. Einheiten und App-Abgleich sind vom Empfang der Live-Standorte unabhängig.

@@ -32,6 +32,13 @@ const Live=(()=>{
 
  /* ---------- Quellen ---------- */
  register('tracker',{name:'LH2GPX Tracker',note:'Zeigt den letzten Standort, den eines deiner Geräte gesendet hat.',start(){
+  let selected=0
+  st.selectDevice=slot=>{
+   selected=slot
+   stopConnection()
+   message('Gerät wird verbunden …')
+   connect()
+  }
   let active=true,stream=null,timer=0,watchdog=0,attempt=0,request=null,terminal=false
   function message(text){
    if(!active)return
@@ -65,9 +72,10 @@ const Live=(()=>{
     const {devices}=await response.json()
     if(!active||request!==controller)return
     request=null
+    st.devices=devices.filter(d=>d[2])
     let waiting=!devices.length?'Noch kein Gerät gekoppelt.':!devices.some(d=>d[2])?'Empfang aus. Öffne „Geräte verwalten“ und erlaube den Empfang.':'Warte auf einen Standort vom Tracker …'
     message(waiting)
-    const source=stream=new EventSource('/api/v1/live/stream')
+    const source=stream=new EventSource('/api/v1/live/stream?details=true'+(selected?'&slot='+selected:''))
     const valid=()=>active&&source===stream
     source.onopen=()=>{if(valid()){clearTimeout(watchdog);watchdog=setTimeout(schedule,32000)}}
     source.onmessage=event=>{
@@ -81,10 +89,10 @@ const Live=(()=>{
       if(!point)throw Error()
       point.height=Number.isFinite(data[3])?data[3]:null
       point.estimated=!!data[4]
-      const prev=st.pts[0]
-      if(prev?.time===point.time&&prev.lat===point.lat&&prev.lon===point.lon&&prev.height===point.height&&prev.estimated===point.estimated){st.err='';render();return}
-      // Latest snapshot only; never join fixes from different trackers.
-      st.pts=[point];st.err='';waiting='Warte auf einen sichtbaren Standort vom Tracker …';paint()
+      point.details=data[5]
+      const trail=(point.details?.trail||[]).slice(0,-1).map(([lat,lon,time])=>norm({lat,lon,time})).filter(Boolean)
+      clearInterval(st.replay)
+      st.pts=[...trail,point];st.err='';waiting='Warte auf einen sichtbaren Standort vom Tracker …';paint()
      }catch{message('Ungültiges Standortformat.')}
     }
     source.addEventListener('privacy',event=>{
@@ -198,6 +206,39 @@ const Live=(()=>{
   if(st.id==='tracker'){
    if(p)$('#liveBody').innerHTML='<div class="live-facts live-account"><span><small>Letzter Punkt</small><b id="liveAgo">'+ago(p.time)+'</b></span><span><small>Ortszeit</small><b>'+new Date(p.time).toLocaleTimeString('de-DE')+'</b></span><span><small>'+(p.estimated?'Gelände':'Höhe')+'</small><b>'+(p.height==null?'–':num(p.height,0)+' m')+'</b></span></div>'
    if(st.status){const status=document.createElement('small');status.id='liveStatus';status.textContent=st.status;$('#liveBody').append(status)}
+   if(p?.details){
+    const d=p.details,info=document.createElement('p'),delay=Date.parse(d.received)-p.time
+    const values=[d.label,num(d.points)+' Punkte auf dieser Strecke']
+    if(d.accuracy!=null)values.push('± '+num(d.accuracy,0)+' m')
+    if(d.battery!=null)values.push('Akku '+d.battery+' %')
+    if(Number.isFinite(delay)&&delay>=0)values.push('Übertragung '+Math.round(delay/1000)+' s')
+    info.textContent=values.join(' · ')
+    $('#liveBody').append(info)
+    if(st.pts.length>1){
+     const replay=document.createElement('button')
+     replay.className='ui-btn ui-btn--secondary ui-btn--sm'
+     replay.textContent='Verlauf abspielen'
+     replay.onclick=()=>{
+      clearInterval(st.replay)
+      const route=st.pts
+      let i=0
+      st.replay=setInterval(()=>{
+       if(!st.on||st.pts!==route||++i>=route.length){clearInterval(st.replay);return}
+       st.marker?.setLngLat([route[i].lon,route[i].lat])
+      },Math.max(40,6000/route.length))
+     }
+     $('#liveBody').append(replay)
+    }
+   }
+   if(st.devices?.length){
+    const select=document.createElement('select')
+    select.setAttribute('aria-label','Live-Gerät')
+    select.add(new Option('Alle Geräte · letzte Position','0'))
+    for(const d of st.devices)select.add(new Option(d[1]+' · '+num(d[3])+' Punkte',d[0]))
+    select.value=String(st.slot||0)
+    select.onchange=()=>{st.slot=Number(select.value);st.selectDevice(st.slot)}
+    $('#liveBody').append(select)
+   }
    const manage=document.createElement('button')
    manage.className='ui-btn ui-btn--secondary ui-btn--sm';manage.textContent='Geräte verwalten'
    manage.onclick=()=>{end(true);location.hash='mehr';MyData.tracker()}
@@ -218,12 +259,13 @@ const Live=(()=>{
   stop()
   $('#player').hidden=true
   try{st.stop=src.start()}catch(e){st.err=e.message}
-  st.tick=setInterval(()=>{const a=$('#liveAgo'),p=st.pts.at(-1);if(a&&p){a.textContent=ago(p.time);hud.querySelector('.live-badge').classList.toggle('on',Date.now()-p.time<120000)};if(p&&st.marker)st.marker.getElement().classList.toggle('stale',Date.now()-p.time>300000)},1000)
+  st.tick=setInterval(()=>{const a=$('#liveAgo'),p=st.pts.at(-1);if(a&&p){a.textContent=(st.id==='tracker'&&Date.now()-p.time>120000?'Kein neuer Empfang · ':'')+ago(p.time);hud.querySelector('.live-badge').classList.toggle('on',Date.now()-p.time<120000)};if(p&&st.marker)st.marker.getElement().classList.toggle('stale',Date.now()-p.time>300000)},1000)
   render()
  }
  function end(quiet){
   if(!st.on)return
   try{st.stop?.()}catch{}
+  clearInterval(st.replay);st.slot=0;st.devices=[];st.selectDevice=null
   st.stop=null;st.on=false;st.pts=[];hud.replaceChildren();clearInterval(st.tick);clearMap()
   btn.setAttribute('aria-pressed','false');document.documentElement.classList.remove('is-live');hud.hidden=true
   if(quiet!==true)drawMap(false)

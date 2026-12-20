@@ -1,4 +1,4 @@
-"""Two-way sync with the iOS app. The server is the source of truth.
+"""Two-way sync with the iOS and Android apps. The server is the source of truth.
 
 The app authenticates with its paired device token (Bearer), and only after the owner
 allowed sync for that device on the website. It pulls /sync/changes (with tombstones)
@@ -102,19 +102,6 @@ def sync_routes(connect, account, guard):
                      WHERE ST_DWithin(z.center,p.place,z.radius)) hidden) h
                     WHERE p.id=ANY(%s)""", (wanted["photo"],))).fetchall():
                     data[r[0]] = dict(client=r[1], taken=r[2], day=r[3], name=r[4], track=r[5], lat=r[6], lon=r[7])
-            # Zone changes hide or reveal photo locations: refresh located photos in the same page.
-            zone_photos = []
-            if any(r[1] == "zone" for r in rows):
-                seen_photos = {r[2] for r in rows if r[1] == "photo"}
-                for r in await (await db.execute("""SELECT p.id,p.client_id,p.taken,p.day,p.name,p.track,
-                    CASE WHEN hidden THEN NULL ELSE ST_Y(p.place::geometry) END,
-                    CASE WHEN hidden THEN NULL ELSE ST_X(p.place::geometry) END
-                    FROM web1.photos p, LATERAL (SELECT EXISTS(SELECT FROM web1.zones z
-                     WHERE ST_DWithin(z.center,p.place,z.radius)) hidden) h
-                    WHERE p.place IS NOT NULL LIMIT 5000""")).fetchall():
-                    if r[0] not in seen_photos:
-                        zone_photos.append(dict(kind="photo", id=r[0], deleted=False, client=r[1],
-                                                taken=r[2], day=r[3], name=r[4], track=r[5], lat=r[6], lon=r[7]))
             if wanted["zone"]:
                 for r in await (await db.execute("""SELECT id,ST_Y(center::geometry),ST_X(center::geometry),radius
                     FROM web1.zones WHERE id=ANY(%s)""", (wanted["zone"],))).fetchall():
@@ -131,7 +118,6 @@ def sync_routes(connect, account, guard):
                     continue
                 entry.update(data[i])
             out.append(entry)
-        out.extend(zone_photos)
         last = rows[-1] if rows else None
         return dict(changes=out, more=len(rows) == limit,
                     cursor=f"{last[0]}.{last[1]}.{last[2]}" if last else after)

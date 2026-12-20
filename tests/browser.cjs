@@ -73,8 +73,9 @@ const server=createServer(async(req,res)=>{
     }
     if(!window.linked)return new Response(null,{status:401})
     if(path.endsWith('/pairings/abc/confirm'))window.confirmed=true
+    if(path.startsWith('/api/v1/devices/1/sync?enabled=')&&opts.method==='POST')window.allowed=path.endsWith('=true')
     if(path.endsWith('/devices/1')&&opts.method==='DELETE')window.revoked=true
-    return Response.json({devices:window.confirmed&&!window.revoked?[[1,'Testgerät',false,0]]:[],pending:window.confirmed?[]:[['abc','Testgerät']]})
+    return Response.json({devices:window.confirmed&&!window.revoked?[[1,'Testgerät',false,0,!!window.allowed]]:[],pending:window.confirmed?[]:[['abc','Testgerät']]})
    }
   })
   pair.on('dialog',d=>d.accept())
@@ -93,6 +94,11 @@ const server=createServer(async(req,res)=>{
   await pair.getByText('Empfang erlauben',{exact:true}).click()
   await pair.getByText('Ja, Empfang erlauben').waitFor()
   await pair.locator('#mdPair').getByText('Abbrechen').click()
+  await pair.getByText('App-Abgleich erlauben',{exact:true}).click()
+  await pair.getByText('App-Abgleich erlaubt · Lesen und Ändern im Webkonto').waitFor()
+  await pair.getByText('Testgerät · Empfang aus').waitFor()
+  await pair.getByText('App-Abgleich stoppen',{exact:true}).click()
+  await pair.getByText('App-Abgleich aus · Keine Übertragung von Kontodaten').waitFor()
   await pair.getByText('Gerät entfernen').click()
   await pair.getByText('0 von 3 Geräten gekoppelt').waitFor()
   await pair.close()
