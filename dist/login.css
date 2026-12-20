@@ -14,7 +14,7 @@ body.login{min-height:100dvh;display:grid;grid-template-columns:1.2fr minmax(340
 .login-note{background:var(--surface-2);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--ink-2)}
 .login-divider{display:flex;align-items:center;gap:10px;color:var(--ink-2);font-size:13px}
 .login-divider::before,.login-divider::after{content:"";flex:1;height:1px;background:var(--line)}
-.pw{display:flex;gap:6px}.pw input{flex:1}
+.pw{display:flex;gap:6px}.pw input{flex:1;min-width:0}
 .provider{width:100%;background:var(--surface);border:1px solid var(--line);color:var(--ink)}
 .provider.apple{background:#000;color:#fff;border-color:#000}
 .provider svg{width:20px;height:20px}
@@ -29,6 +29,7 @@ body.login{min-height:100dvh;display:grid;grid-template-columns:1.2fr minmax(340
 #submit[aria-busy=true]{opacity:.7;pointer-events:none}
 @keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 @media(max-width:860px){body.login{grid-template-columns:1fr;padding:var(--s4)}.login-copy{padding:var(--s5) 0 var(--s4);align-self:start}.login-copy h1{font-size:42px}.login-copy p{font-size:16px}.login-card{padding:var(--s5)}.login-scene::after{background:linear-gradient(180deg,#07120c33,#07120ce6 65%)}}
+@media(max-width:420px){body.login{padding:var(--s3)}.login-copy h1{font-size:32px}.login-card{padding:var(--s4);min-width:0}.login-card h2{font-size:24px}.login-tabs button{padding:0 6px;font-size:13px}.login-foot{flex-wrap:wrap;gap:6px 10px}}
 
 @media(max-width:860px),(prefers-reduced-motion:reduce){
  .login-scene{background:linear-gradient(160deg,#102c2170,#07120ccc),url('sample.webp') center/cover}

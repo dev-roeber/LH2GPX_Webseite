@@ -143,7 +143,43 @@
    }
   }
  }
- const api={btn,toast,empty,error,skeleton,sheet,progress,activity}
+ const errText=(code,fallback='Ein Fehler ist aufgetreten.')=>{
+  if(!code)return fallback
+  const raw=String(code).trim()
+  const key=raw.toLowerCase()
+  const map={
+   invalid_credentials:'E-Mail oder Passwort stimmt nicht.',
+   rate_limited:'Zu viele Versuche. Bitte warte einen Moment und versuche es erneut.',
+   too_many_requests:'Zu viele Anfragen. Bitte warte kurz.',
+   database_unavailable:'Der Dienst ist kurzzeitig nicht erreichbar. Bitte gleich noch einmal versuchen.',
+   account_disabled:'Dieses Konto ist derzeit gesperrt.',
+   email_taken:'Diese E-Mail-Adresse ist bereits registriert.',
+   email_exists:'Diese E-Mail-Adresse ist bereits registriert.',
+   registration_closed:'Die Registrierung ist derzeit geschlossen.',
+   weak_password:'Das Passwort erfüllt nicht die Mindestanforderungen (mindestens 10 Zeichen).',
+   invalid_email:'Bitte gib eine gültige E-Mail-Adresse ein.',
+   not_authenticated:'Bitte melde dich zuerst an.',
+   unauthorized:'Bitte melde dich zuerst an.',
+   session_expired:'Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.',
+   forbidden:'Für diese Aktion fehlt die Berechtigung.',
+   admin_required:'Diese Ansicht ist nur für Administratoren verfügbar.',
+   last_login_method:'Der letzte aktive Anmeldeweg kann nicht entfernt werden.',
+   reauth_required:'Bitte melde dich für diese Sicherheitsaktion erneut an.',
+   quota_exceeded:'Dein Speicherlimit im Webkonto ist erreicht.',
+   provider_not_configured:'Dieser Anmeldeanbieter ist derzeit nicht aktiviert.',
+   oidc_failed:'Anmeldung über den externen Anbieter fehlgeschlagen.',
+   oidc_state_invalid:'Anmeldesitzung abgelaufen. Bitte starte die Anmeldung neu.',
+   oidc_email_unverified:'Die E-Mail-Adresse dieses Kontos ist beim Anbieter nicht bestätigt.',
+   oidc_account_conflict:'Dieser Anmeldeweg ist bereits mit einem anderen Konto verknüpft.',
+   passkey_failed:'Passkey-Anmeldung fehlgeschlagen.',
+   invalid_challenge:'Sicherheitsanfrage abgelaufen. Bitte erneut versuchen.',
+   not_found:'Der angeforderte Eintrag wurde nicht gefunden.',
+   conflict:'Die Aktion steht im Konflikt mit dem aktuellen Zustand.',
+   bad_request:'Ungültige Eingabe. Bitte prüfe deine Angaben.'
+  }
+  return map[key]||(raw.includes(' ')?raw:fallback)
+ }
+ const api={btn,toast,empty,error,skeleton,sheet,progress,activity,errText}
  if(typeof module==='object'&&module.exports)module.exports=api;else root.LH2GPXKit=api
 })(typeof self!=='undefined'?self:globalThis)
 /* Skip-Link: springt zum sichtbaren <main> (index.html hat mehrere, nur eins sichtbar) */

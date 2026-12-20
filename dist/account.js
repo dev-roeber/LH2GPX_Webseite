@@ -74,14 +74,15 @@
  for(const btn of $$('[data-tab]'))btn.onclick=()=>switchTab(btn.dataset.tab)
  for(const btn of $$('[data-jump]'))btn.onclick=()=>switchTab(btn.dataset.jump)
 
- if(q.get('error'))notify(q.get('error'),true)
+ const fmtErr=(raw,fb)=>window.LH2GPXKit?.errText?LH2GPXKit.errText(raw,fb):(raw||fb)
+ if(q.get('error'))notify(fmtErr(q.get('error'),'Anmeldung fehlgeschlagen.'),true)
  else if(q.get('linked')){notify('Anmeldeweg '+(provNames[q.get('linked')]||q.get('linked'))+' wurde verknüpft.',false);switchTab('security')}
 
  async function api(path,opts={}){
   const res=await fetch(path,{credentials:'same-origin',cache:'no-store',...opts,headers:{'X-Web1':'1',...(opts.headers||{})}})
   if(res.status===204)return null
   const data=await res.json().catch(()=>({}))
-  if(!res.ok)throw Object.assign(Error(data.detail||data.error||'Anfrage fehlgeschlagen ('+res.status+')'),{status:res.status})
+  if(!res.ok)throw Object.assign(Error(fmtErr(data.detail||data.error,'Anfrage fehlgeschlagen ('+res.status+')')),{status:res.status})
   return data
  }
 

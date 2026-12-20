@@ -2,10 +2,13 @@
 import hmac
 import json
 import os
+import shutil
 import time
 import urllib.parse
 from secrets import token_urlsafe
 from uuid import UUID
+
+_BOOT_MONO = time.monotonic()
 
 import psycopg
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -772,7 +775,21 @@ def routes(app, connect, account, guard, ip_limits, lockout, session_cookie_name
                    LIMIT 5"""
             )).fetchall()
             sys_stats = (await (await db.execute("SELECT web1.admin_system_stats()")).fetchone())[0]
+            db_size = (await (await db.execute("SELECT pg_database_size(current_database())::bigint")).fetchone())[0]
+            imp_active = (await (await db.execute("SELECT count(*) FROM web1.imports WHERE state IN ('running','queued')")).fetchone())[0]
+            exp_active = (await (await db.execute("SELECT count(*) FROM web1.exports WHERE state IN ('running','queued')")).fetchone())[0]
         oidc = load_oidc_providers()
+        try:
+            du = shutil.disk_usage("/")
+            disk_free, disk_total = du.free, du.total
+        except OSError:
+            disk_free, disk_total = 0, 0
+        mem_rss = 0
+        try:
+            with open("/proc/self/statm", encoding="utf-8") as fh:
+                mem_rss = int(fh.read().split()[1]) * os.sysconf("SC_PAGE_SIZE")
+        except (OSError, ValueError, IndexError):
+            pass
         return {
             "accounts": {
                 "total": acc_stats[0],
@@ -812,6 +829,15 @@ def routes(app, connect, account, guard, ip_limits, lockout, session_cookie_name
                 "registration": registration_open(),
             },
             "system": sys_stats,
+            "runtime": {
+                "uptime_s": max(0, int(time.monotonic() - _BOOT_MONO)),
+                "db_size_bytes": db_size,
+                "imports_active": imp_active,
+                "exports_active": exp_active,
+                "disk_free_bytes": disk_free,
+                "disk_total_bytes": disk_total,
+                "mem_rss_bytes": mem_rss,
+            },
         }
 
     @v1.post("/admin/users", status_code=201)

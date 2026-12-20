@@ -215,19 +215,59 @@ const Live=(()=>{
     info.textContent=values.join(' · ')
     $('#liveBody').append(info)
     if(st.pts.length>1){
-     const replay=document.createElement('button')
-     replay.className='ui-btn ui-btn--secondary ui-btn--sm'
-     replay.textContent='Verlauf abspielen'
-     replay.onclick=()=>{
-      clearInterval(st.replay)
-      const route=st.pts
-      let i=0
-      st.replay=setInterval(()=>{
-       if(!st.on||st.pts!==route||++i>=route.length){clearInterval(st.replay);return}
-       st.marker?.setLngLat([route[i].lon,route[i].lat])
-      },Math.max(40,6000/route.length))
+     const speeds=[1,2,5]
+     if(!st.replaySpeed)st.replaySpeed=1
+     const bar=document.createElement('div')
+     bar.className='live-replay'
+     bar.style.cssText='display:grid;gap:6px;margin:8px 0;padding:8px 10px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line)'
+     const top=document.createElement('div')
+     top.className='row spread'
+     const playBtn=document.createElement('button')
+     playBtn.className='ui-btn ui-btn--secondary ui-btn--sm'
+     const speedBtn=document.createElement('button')
+     speedBtn.className='ui-btn ui-btn--secondary ui-btn--sm'
+     speedBtn.textContent=st.replaySpeed+'×'
+     const stamp=document.createElement('small')
+     stamp.style.cssText='font-variant-numeric:tabular-nums;color:var(--ink-2)'
+     const range=document.createElement('input')
+     range.type='range';range.min='0';range.max=String(st.pts.length-1)
+     range.value=String(st.replayIdx??(st.pts.length-1))
+     range.setAttribute('aria-label','Live-Verlauf Zeitposition')
+     const showAt=idx=>{
+      const i=Math.max(0,Math.min(st.pts.length-1,idx))
+      st.replayIdx=i
+      const pt=st.pts[i]
+      range.value=String(i)
+      stamp.textContent=new Date(pt.time).toLocaleTimeString('de-DE')+' · '+(i+1)+'/'+st.pts.length
+      st.marker?.setLngLat([pt.lon,pt.lat])
+      if(st.follow)map.easeTo({center:[pt.lon,pt.lat],duration:120})
      }
-     $('#liveBody').append(replay)
+     const stopPlay=()=>{clearInterval(st.replay);st.replay=0;playBtn.textContent='Abspielen'}
+     const startPlay=()=>{
+      stopPlay()
+      const route=st.pts
+      if((st.replayIdx??route.length-1)>=route.length-1)showAt(0)
+      playBtn.textContent='Pause'
+      const stepMs=Math.max(40,Math.round(400/st.replaySpeed))
+      st.replay=setInterval(()=>{
+       if(!st.on||st.pts!==route){stopPlay();return}
+       const next=(st.replayIdx??0)+1
+       if(next>=route.length){stopPlay();return}
+       showAt(next)
+      },stepMs)
+     }
+     playBtn.textContent=st.replay?'Pause':'Abspielen'
+     playBtn.onclick=()=>st.replay?stopPlay():startPlay()
+     speedBtn.onclick=()=>{
+      st.replaySpeed=speeds[(speeds.indexOf(st.replaySpeed)+1)%speeds.length]
+      speedBtn.textContent=st.replaySpeed+'×'
+      if(st.replay)startPlay()
+     }
+     range.oninput=()=>{stopPlay();showAt(Number(range.value))}
+     showAt(st.replayIdx??(st.pts.length-1))
+     top.append(playBtn,speedBtn,stamp)
+     bar.append(top,range)
+     $('#liveBody').append(bar)
     }
    }
    if(st.devices?.length){

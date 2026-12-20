@@ -37,6 +37,15 @@ const server=createServer(async(req,res)=>{
    assert.deepEqual(lerr,[],name+': landing page errors')
    await lc.close()
   }
-  console.log('PASS: smoke (no page errors, late mapx.js, header fits, landing)')
+  // 320px Login-Überlauf-Check (R10)
+  const mc=await browser.newContext({viewport:{width:320,height:568}}),mp=await mc.newPage(),merr=[]
+  mp.on('pageerror',e=>merr.push(e.message))
+  await mp.goto('http://127.0.0.1:'+server.address().port+'/login.html')
+  await mp.locator('#loginCard').waitFor({timeout:15000})
+  const loginOver=await mp.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)
+  assert.deepEqual(merr,[],'login320: page errors')
+  assert.ok(loginOver<=2,'login320: overflows by '+loginOver+' px')
+  await mc.close()
+  console.log('PASS: smoke (no page errors, late mapx.js, header fits, landing, login320)')
  }catch(e){console.error(e);process.exitCode=1}finally{await browser?.close();server.close()}
 })()
