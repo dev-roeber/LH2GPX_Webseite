@@ -1,5 +1,13 @@
 # Änderungen
 
+## 1.0.0 · 20.12.2026 · Phase 1 & 2, R06/R09/R10, SEO-Paket & Versionierung (PRs #111–#115)
+
+- **Phase 1 Hardening (`PR #111`, `b926bff`):** Signierte OIDC-Validierung, Browserbindung, Schutz des letzten Anmeldewegs, private Share-Vorschau, Tages-/Zeitraumfilter, optionaler Passwortschutz, Privatzonen-Sync für Freigaben sowie PostGIS-Restore-Test im CI.
+- **Phase 2 (`PR #112`, `73b15b7`, Migration `027.sql`):** Wiederaufnehmbarer Server-Import mit Pause/Fortsetzen (`?retry=1`), W3/W4-Geräteabgleich mit paginierter Foto-Privatzonen-Invalidierung und getrennten Live-/Sync-Freigaben, erweitertes Live-Tracking (`/api/v1/live/stream?details=true&slot=1..3`), versionierte Statistik-Caches, gekachelte Server-Heatmap ab 100.000 Punkten (`/api/v1/map/tiles/{z}/{x}/{y}`) sowie leichte mobile Landingpage (`boot.js`) + Mobile-Lighthouse-Budget (`lighthouserc.mobile.cjs`).
+- **R06 / R09 / R10 (`PR #113`, `4c596dc`):** Live-Systemmetriken (`runtime`: DB-Größe, aktive Import-/Export-Queues, Uptime, Disk) in `/api/v1/admin/overview` & Admin-Cockpit, historischer Live-Player in `dist/live.js` (Play/Pause, Tempo 1×/2×/5×, Zeit-Scrubber), zentrale deutsche API-Fehlercodes (`LH2GPXKit.errText`) in `login.js`/`account.js`/`admin.js` sowie 320-px-Login-Fix + Test in `tests/smoke.cjs`.
+- **R11 SEO-Paket (`PR #114`, `5d4b61d`):** `FAQPage`-JSON-LD & `hreflang` auf `index.html`, `noindex, nofollow` auf internen Seiten, sprechende Titles/`<h1>` auf `demo.html`/`tour.html`, neue Themen-Landingpages (`google-zeitachse-exportieren.html`, `json-zu-gpx.html`, `gps-heatmap-3d.html`, `en.html`), aktualisierte `sitemap.txt` und verzögertes Desktop-App-Laden in `boot.js`.
+- **R12 Betrieb & Versionierung:** Branch-Protection auf `main` (alle 5 CI-Checks verpflichtend) + `delete_branch_on_merge`, Cleanup von 81 auf 2 Remote-Branches, Datadog HTTP-Uptime-Checks (`lh2gpx-web1-ready`, `lh2gpx-public-auth`) sowie sichtbare Versionierung (`v1.0.0`) im Footer, Admin-Cockpit, Impressum und `package.json`.
+
 ## 20.12.2026 · High-End Admin-, Konto- & Speicher-Cockpit, In-Flow-Ladeleiste & Feinschliff (`ec1e6bd` – `e796d18`)
 
 - **Admin-Cockpit v2 & Migration 026 (`backend/db/026.sql`, `admin.sql`, `dist/admin.html/css/js`):** 5-Tab-Cockpit (Übersicht mit Echtzeit-KPIs, Speicher-Donut & 7-Tage-Aktivität, Konten & Kontingente inkl. Detail-Sheet/Anlegen/Sperren/Löschen, systemweite Sitzungen, Fehler-Monitor `web1.errors`, Sicherheits-Audit-Log mit Export), iOS-Safe-Area-Header isoliert von `web.css`, resilientes Laden via `Promise.allSettled`, `shares.expires_at`-Fix inkl. PostGIS-Regressionstest `admin.sql`.
