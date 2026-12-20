@@ -110,6 +110,10 @@
  .lp-live{display:none}
  .lp-hud{justify-content:center}
  .lp-stage .maplibregl-ctrl-top-right{display:none}
+ .lp-w,.lp-grad .lp-w,.lp-hero-text .lp-lead,.lp-hero-text .lp-cta,.lp-hero-text .lp-oidc,.lp-hero-text .lp-try,.lp-eyebrow{animation:none}
+ .lp-rv{filter:none;transition:transform .45s var(--ease)}
+ .lp-sec{content-visibility:auto;contain-intrinsic-size:1px 420px}
+ .lp-dots,.lp-card,.lp-story .ui-btn--secondary{backdrop-filter:none;-webkit-backdrop-filter:none}
 }
 /* Inhalte unter der Bühne (Seiten-Theme) */
 .lp-marquee{overflow:hidden;margin:var(--s6) calc(-1*var(--s4)) 0;-webkit-mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
