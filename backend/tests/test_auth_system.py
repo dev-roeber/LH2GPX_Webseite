@@ -227,3 +227,11 @@ def test_auth_endpoints_without_db(tmp_path, monkeypatch):
         assert c.get("/auth/me").status_code == 401
         assert c.post("/auth/login", json={"user": "bad", "password": "x"}).status_code == 400
         assert c.get("/api/v1/admin/users", headers={"X-Web1": "1"}).status_code in (401, 503)
+        apple_cb = c.post(
+            "/auth/oidc/apple/callback",
+            content="error=user_cancelled_authorize&state=abc",
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+            follow_redirects=False,
+        )
+        assert apple_cb.status_code == 302
+        assert "/login.html?error=" in apple_cb.headers["location"]

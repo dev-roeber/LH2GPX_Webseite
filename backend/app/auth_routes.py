@@ -350,14 +350,11 @@ def routes(app, connect, account, guard, ip_limits, lockout, session_cookie_name
 
     @auth.post("/auth/oidc/{provider}/callback")
     async def oidc_callback_post(provider: str, request: Request):
-        form = await request.form()
-        return await _handle_oidc_callback(
-            provider,
-            str(form.get("code") or ""),
-            str(form.get("state") or ""),
-            str(form.get("error")) if form.get("error") else None,
-            request,
-        )
+        raw = (await request.body()).decode("utf-8", "replace")
+        form = urllib.parse.parse_qs(raw, keep_blank_values=True)
+        get_val = lambda k: (form.get(k) or [""])[0]
+        err_val = get_val("error") or None
+        return await _handle_oidc_callback(provider, get_val("code"), get_val("state"), err_val, request)
 
     # ---------- Passkeys (WebAuthn) ----------
 
