@@ -19,6 +19,9 @@ body.login{min-height:100dvh;display:grid;grid-template-columns:1.2fr minmax(340
 .provider.apple{background:#000;color:#fff;border-color:#000}
 .provider svg{width:20px;height:20px}
 .login-guest{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.login-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-control)}
+.login-tabs button{min-height:36px;border:0;border-radius:calc(var(--r-control) - 3px);background:transparent;color:var(--ink-2);font:700 var(--fs-s)/1 var(--font);cursor:pointer;transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease)}
+.login-tabs button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);box-shadow:var(--shadow-1)}
 .login-fine{text-align:center}
 #submit[aria-busy=true]{opacity:.7;pointer-events:none}
 @keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}

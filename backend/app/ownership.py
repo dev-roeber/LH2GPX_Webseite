@@ -1,5 +1,4 @@
 """Authenticated account data controls. No IDs, files or GPS data in logs."""
-import time
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -7,26 +6,7 @@ from fastapi.responses import StreamingResponse
 
 from .accounts import SESSION, cookie, digest
 from .dedup import lock_account
-
-
-class AccountLimits:
-    """One bounded table per API process, shared by all sessions of a user."""
-    def __init__(self):
-        self.windows = {}
-
-    def take(self, uid, group, limit):
-        now = time.monotonic()
-        key = (uid, group)
-        if len(self.windows) >= 8192:
-            self.windows = {k:v for k,v in self.windows.items() if v[1] > now}
-            if key not in self.windows and len(self.windows) >= 8192:
-                raise HTTPException(429, headers={"Retry-After":"60"})
-        count, end = self.windows.get(key, (0, now+60))
-        if now >= end:
-            count, end = 0, now+60
-        if count >= limit:
-            raise HTTPException(429, headers={"Retry-After":str(1+int(end-now))})
-        self.windows[key] = count+1, end
+from .ratelimit import AccountLimits
 
 
 def routes(connect, account, guard):

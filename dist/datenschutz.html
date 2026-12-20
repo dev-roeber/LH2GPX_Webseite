@@ -20,7 +20,14 @@
 <p>Zur Stabilität der Anwendung zählen wir technische Fehler nach Fehlerkategorie und bekannter Codeposition. Der Browser sendet dabei keine freien Fehlermeldungen, Stacktraces, Standortdaten oder Kontokennungen. Die IP-Adresse wird für die Begrenzung der Anfragen vorübergehend im Arbeitsspeicher verarbeitet und nicht in der Fehlerstatistik gespeichert.</p>
 <h2>Fotos</h2>
 <p>Fotos, die du im Webkonto speicherst, verkleinern wir auf höchstens 1600 Pixel und speichern sie ohne Metadaten (Ort und Kamera werden entfernt). Die Zuordnung zu Tag und Strecke berechnet dein Browser vorher aus Aufnahmezeit und GPS.</p>
+<h2>Anmeldung, Passkeys und Kontosystem</h2>
+<p>Für das Webkonto kannst du dich mit E-Mail und Passwort, einem Passkey (WebAuthn) sowie – sofern aktiviert – über Google oder Apple (OIDC) anmelden. Passwörter speichern wir ausschließlich als kryptographischen Hash (scrypt). Bei Passkeys speichern wir nur die Credential-ID und den öffentlichen Schlüssel; biometrische Daten verlassen dein Gerät nicht.</p>
+<p>Bei der Anmeldung über Google oder Apple erhalten wir vom jeweiligen Anbieter eine eindeutige Kennung sowie – abhängig von deiner Freigabe – E-Mail-Adresse und Namen. Die Verarbeitung erfolgt zur Bereitstellung deines Kontos (Art. 6 Abs. 1 lit. b DSGVO).</p>
+<p>Aktive Sitzungen speichern wir serverseitig im geschützten Cookie (<code>__Host-web1</code>) samt Browser-Kennung und auf das Netz gekürztem IP-Hinweis (IPv4 /24 bzw. IPv6 /48), damit du fremde Sitzungen in deinem Profil erkennen und beenden kannst.</p>
+<h2>Missbrauchsschutz und Sicherheitsprotokoll</h2>
+<p>Zum Schutz vor automatisierten Anmeldeversuchen und Überlastung begrenzt der Server Anfrageraten und wiederholte Fehlversuche vorübergehend anhand von IP-Adresse und Konto im Arbeitsspeicher (Art. 6 Abs. 1 lit. f DSGVO).</p>
+<p>Sicherheits- und Verwaltungsereignisse (z. B. Anmeldungen, Änderungen an Passwort oder Passkeys sowie Kontingent- oder Statusänderungen durch Administratoren) werden in einem Audit-Log ohne GPS- oder Standortdaten protokolliert.</p>
 <h2>Deine Daten herunterladen oder löschen</h2>
-<p>Öffne „Meine Daten“ und wähle unter „Im Webkonto“ die Option „Daten herunterladen oder löschen“. Du kannst gespeicherte Daten einschließlich genauer Standorte herunterladen, einzelne Importe entfernen oder dein gesamtes Webkonto löschen. Dabei werden auch die Verbindungen zu deinen Geräten getrennt.</p>
-<p>Die Löschung betrifft den aktiven Serverbestand. In älteren Sicherungen können noch Kopien enthalten sein. Deine separate Anmeldung, heruntergeladene Dateien und deine Sammlung im Browser bleiben erhalten.</p>
+<p>Öffne „Meine Daten“ oder dein <a href="account.html">Kontoprofil</a>. Du kannst gespeicherte Daten einschließlich genauer Standorte herunterladen, einzelne Importe entfernen oder dein gesamtes Webkonto löschen. Dabei werden auch alle Anmeldewege, Passkeys, Sitzungen und Gerätekopplungen gelöscht.</p>
+<p>Die Löschung betrifft den aktiven Serverbestand. In älteren Sicherungen können noch Kopien enthalten sein. Heruntergeladene Dateien und deine lokale Sammlung im Browser bleiben erhalten.</p>
 </article></main></body></html>

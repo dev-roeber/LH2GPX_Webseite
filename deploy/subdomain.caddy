@@ -343,9 +343,24 @@ https://lh2gpx.devroeber.de {
             header_up -Authorization
         }
     }
+    @account_mgmt {
+        path_regexp account_mgmt ^/api/v1/(account/(profile|password|identities/[0-9a-f-]+|sessions/(revoke-others|[0-9a-f-]+))|admin/(users(/[0-9a-f-]+)?|audit))$
+        method GET POST PATCH DELETE
+        header X-Web1 1
+    }
+    handle @account_mgmt {
+        request_body {
+            max_size 32KiB
+        }
+        reverse_proxy 127.0.0.1:18761 {
+            header_up -Authorization
+            header_down Cache-Control "no-store"
+        }
+    }
     @auth path /auth/*
-    reverse_proxy @auth 127.0.0.1:8622 {
+    reverse_proxy @auth 127.0.0.1:18761 {
         header_up X-Forwarded-Proto https
+        header_down Cache-Control "no-store"
     }
     file_server
 }

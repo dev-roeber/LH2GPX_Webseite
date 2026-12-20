@@ -286,10 +286,11 @@ const MyData=(()=>{
     return
    }
    if(!res.ok)throw Error()
-   const {used,quota,devices,device_limit,plan,parts={}}=await res.json()
+   const {used,quota,devices,device_limit,plan,parts={},role}=await res.json()
    if(![used,quota,device_limit].every(Number.isSafeInteger)||used<0||quota<=0||!Array.isArray(devices))throw Error()
    el.innerHTML=meter(used,quota,'Belegter Serverspeicher')+
-    '<dl><dt>Tarif</dt><dd>'+(plan==='free'?'Kostenlos':'Webkonto')+'</dd><dt>Gekoppelte Geräte</dt><dd>'+devices.length+' von '+device_limit+'</dd>'+Object.entries({google:'Google-Zeitachse',gpx:'GPX',mixed:'Gemischte Importe',tracker:'Tracker',pending:'Unfertige Importe',other:'Sonstiges'}).filter(([k])=>parts[k]>0).map(([k,t])=>'<dt>'+t+'</dt><dd>'+capacity(parts[k])+'</dd>').join('')+'</dl>'
+    '<dl><dt>Tarif</dt><dd>'+(plan==='free'?'Kostenlos':'Webkonto')+'</dd><dt>Gekoppelte Geräte</dt><dd>'+devices.length+' von '+device_limit+'</dd>'+Object.entries({google:'Google-Zeitachse',gpx:'GPX',mixed:'Gemischte Importe',tracker:'Tracker',pending:'Unfertige Importe',other:'Sonstiges'}).filter(([k])=>parts[k]>0).map(([k,t])=>'<dt>'+t+'</dt><dd>'+capacity(parts[k])+'</dd>').join('')+'</dl>'+
+    '<div class="row wrap gap"><a class="ui-btn ui-btn--secondary ui-btn--sm" href="account.html">Profil &amp; Passkeys</a>'+(role==='admin'?'<a class="ui-btn ui-btn--secondary ui-btn--sm" href="admin.html">Admin-Ansicht</a>':'')+'</div>'
   }catch{el.textContent='Wir können deinen Speicher im Konto gerade nicht prüfen. Tippe später auf „Aktualisieren“.'}
  }
  async function refreshSpace(){

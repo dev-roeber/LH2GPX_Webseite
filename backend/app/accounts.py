@@ -14,6 +14,7 @@ from pydantic import BaseModel, StrictBool
 
 from .guests import Guests, LIMITS
 from .identity import identity
+from .ratelimit import AccountLimits, FailureLockout, IpLimits
 
 ORIGIN = "https://lh2gpx.devroeber.de"
 SESSION = "__Host-web1"
@@ -51,25 +52,19 @@ def routes(app):
     if len(key) < 32:
         raise ValueError("Invalid identity key")
 
-    from .ownership import AccountLimits, routes as ownership_routes
-    limits = AccountLimits()
+    from .ownership import routes as ownership_routes
+    limits = app.state.account_limits = AccountLimits()
+    ip_limits = app.state.ip_limits = IpLimits(key)
+    lockout = app.state.lockout = FailureLockout(key)
 
     def guard(req):
         if req.headers.get("origin") != ORIGIN or req.headers.get("x-web1") != "1":
             raise HTTPException(403)
         # Authenticated writes and device-limited endpoints are limited by verified user/device ID below.
-        if req.url.path.startswith(("/api/v1/uploads", "/api/v1/imports/", "/api/v1/account", "/api/v1/photos", "/api/v1/sync/", "/api/v1/live/ingest", "/api/v1/privacy", "/api/v1/settings")):
+        if req.url.path.startswith(("/api/v1/uploads", "/api/v1/imports/", "/api/v1/account", "/api/v1/admin", "/api/v1/photos", "/api/v1/sync/", "/api/v1/live/ingest", "/api/v1/privacy", "/api/v1/settings", "/auth/passkey/register")):
             return
         # One bucket per client IP (from Caddy), not one for all users behind the proxy.
-        source = hmac.digest(key, peer(req).encode(), "sha256")
-        now = time.time()
-        count, expiry = attempts.get(source, (0, 0))
-        if now >= expiry:
-            count, expiry = 0, now+60
-        if count >= 30 or (len(attempts) >= 4096 and source not in attempts):
-            raise HTTPException(429)
-        attempts[source] = (count+1, expiry)
-        return source
+        return ip_limits.take(peer(req), "guard", 30, 60)
 
     pools = app.state.pools = {}
 
@@ -113,6 +108,8 @@ def routes(app):
         if not getattr(req.state, "metered", False):
             if path == "/api/v1/account/export":
                 limits.take(row[0], "export", 3)
+            elif path.startswith("/api/v1/admin"):
+                limits.take(row[0], "admin", 60)
             elif path == "/api/v1/uploads" or path.endswith("/commit"):
                 limits.take(row[0], "create", 12)
             elif path.startswith(("/api/v1/uploads/", "/api/v1/imports", "/api/v1/tracks", "/api/v1/account", "/api/v1/photos", "/api/v1/privacy", "/api/v1/settings")):
@@ -154,14 +151,29 @@ def routes(app):
     @router.get("/auth/me")
     async def me(request: Request):
         async with await connect() as db:
-            _, used = await account(request, db)
+            uid, used = await account(request, db)
+            info = await (await db.execute(
+                "SELECT email, display_name, role, quota_bytes FROM web1.accounts WHERE user_id = %s",
+                (uid,),
+            )).fetchone()
             slots = await (await db.execute("SELECT slot FROM web1.devices ORDER BY slot")).fetchall()
             # Storage by origin, in the units the quota counts (256 bytes per point or stay).
             parts = dict(await (await db.execute("""SELECT kind,sum(bytes)::bigint FROM (
                 SELECT CASE WHEN state<>'done' THEN 'pending' ELSE coalesce(source,'other') END kind,
                  CASE WHEN state='done' THEN (total::bigint+events)*256 ELSE size END bytes FROM web1.imports
                 UNION ALL SELECT 'tracker',points::bigint*256 FROM web1.receipts) s GROUP BY kind""")).fetchall())
-        return dict(plan="free", used=used, quota=2**30, device_limit=3, devices=[x[0] for x in slots], parts=parts)
+        quota = info[3] if info else 2**30
+        return dict(
+            plan="free",
+            used=used,
+            quota=quota,
+            email=info[0] if info else None,
+            display_name=info[1] if info else "",
+            role=info[2] if info else "user",
+            device_limit=3,
+            devices=[x[0] for x in slots],
+            parts=parts,
+        )
 
     @router.post("/auth/logout")
     async def logout(request: Request, response: Response):
@@ -243,6 +255,12 @@ def routes(app):
     app.include_router(share_routes(connect, account, guard, key))
     from .sync import sync_routes
     app.include_router(sync_routes(connect, account, guard))
+    from .auth_routes import routes as auth_routes
+    auth_router, account_admin_router = auth_routes(
+        app, connect, account, guard, ip_limits, lockout, SESSION, cookie, digest, peer, ORIGIN
+    )
+    app.include_router(auth_router)
+    app.include_router(account_admin_router)
 
 
 async def cleanup(app):
@@ -250,6 +268,12 @@ async def cleanup(app):
     while True:
         await asyncio.sleep(5)
         app.state.guests.purge()
+        if hasattr(app.state, "ip_limits"):
+            app.state.ip_limits.purge()
+        if hasattr(app.state, "lockout"):
+            app.state.lockout.purge()
+        if hasattr(app.state, "account_limits"):
+            app.state.account_limits.purge()
         now = time.time()
         for mapping, expiry in [(app.state.pending, lambda x: x+300),
                                 (app.state.attempts, lambda x: x[1]),
