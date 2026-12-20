@@ -64,8 +64,8 @@ const MyData=(()=>{
    row('heightLookup','peaks','Geländehöhen ergänzen','Fehlende Höhen mit deiner Zustimmung',empty)+
    row('mdHistory','time','Importverlauf',log.length?num(log.length)+' gespeicherte Vorgänge':'Noch keine Importe')+
    row('openAtlas','pin','3D-Globus','Deine Wege weltweit ansehen')+'</div>'+
-   '</div></div><div class="md-head md-space-title"><h2>Speicher</h2><button class="ui-btn ui-btn--secondary ui-btn--sm" id="mdRefreshSpace">Aktualisieren</button></div>'+
-   '<div class="md-space"><section class="card md-box"><h3>Im Webkonto</h3><p class="md-explain">Online gespeichert. Bleibt erhalten, auch wenn du den Browser wechselst oder leerst.</p><div id="mdRemote" role="status"></div><div class="md-actions"><button class="ui-btn ui-btn--secondary" id="mdCloud">Import im Webkonto speichern</button><button class="ui-btn ui-btn--secondary" id="mdManage">Daten herunterladen oder löschen</button><a href="datenschutz.html">Datenschutz</a><button class="ui-btn ui-btn--secondary" id="mdDevices">Geräte verwalten</button></div></section></div>'+
+   '</div></div><div class="md-head md-space-title"><h2>Speicher &amp; Konto</h2><button class="ui-btn ui-btn--secondary ui-btn--sm" id="mdRefreshSpace">Aktualisieren</button></div>'+
+   '<div class="md-space"><section class="card md-box md-space-card"><div class="md-space-head"><div><h3>Im Webkonto</h3><p class="md-explain">Online gespeichert. Bleibt erhalten, auch wenn du den Browser wechselst oder leerst.</p></div><span class="md-live-badge" id="mdCloudBadge"><i></i>Online</span></div><div id="mdRemote" role="status"></div><div class="md-action-grid"><button class="md-tile md-tile--primary" id="mdCloud"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span>Import speichern</span><small>Dateien ins Konto</small></button><button class="md-tile" id="mdManage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Importe &amp; Export</span><small>Herunterladen / löschen</small></button><button class="md-tile" id="mdDevices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg><span>Geräte verwalten</span><small>iPhone &amp; Tracker</small></button><a class="md-tile" href="datenschutz.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg><span>Datenschutz</span><small>Speicherung &amp; Rechte</small></a></div></section></div>'+
    '</section>'
  }
  function history(){
@@ -288,9 +288,32 @@ const MyData=(()=>{
    if(!res.ok)throw Error()
    const {used,quota,devices,device_limit,plan,parts={},role}=await res.json()
    if(![used,quota,device_limit].every(Number.isSafeInteger)||used<0||quota<=0||!Array.isArray(devices))throw Error()
-   el.innerHTML=meter(used,quota,'Belegter Serverspeicher')+
-    '<dl><dt>Tarif</dt><dd>'+(plan==='free'?'Kostenlos':'Webkonto')+'</dd><dt>Gekoppelte Geräte</dt><dd>'+devices.length+' von '+device_limit+'</dd>'+Object.entries({google:'Google-Zeitachse',gpx:'GPX',mixed:'Gemischte Importe',tracker:'Tracker',pending:'Unfertige Importe',other:'Sonstiges'}).filter(([k])=>parts[k]>0).map(([k,t])=>'<dt>'+t+'</dt><dd>'+capacity(parts[k])+'</dd>').join('')+'</dl>'+
-    '<div class="row wrap gap"><a class="ui-btn ui-btn--secondary ui-btn--sm" href="account.html">Profil &amp; Passkeys</a>'+(role==='admin'?'<a class="ui-btn ui-btn--secondary ui-btn--sm" href="admin.html">Admin-Ansicht</a>':'')+'</div>'
+   const ratio=Math.max(0,Math.min(1,used/quota))
+   const pctStr=used&&ratio<.0001?'< 0,01 %':num(ratio*100,2)+' %'
+   const circ=2*Math.PI*36
+   const off=circ*(1-ratio)
+   const segDefs=[
+    ['google','Google-Zeitachse','md-seg-0'],
+    ['gpx','GPX','md-seg-1'],
+    ['tracker','Tracker','md-seg-2'],
+    ['mixed','Gemischt','md-seg-3'],
+    ['pending','Unfertig','md-seg-4'],
+    ['other','Sonstiges','md-seg-4'],
+   ]
+   const activeSegs=segDefs.filter(([k])=>parts[k]>0)
+   const segBar=activeSegs.length
+    ?activeSegs.map(([k,,cls])=>'<i class="'+cls+'" style="width:'+Math.max(2,(parts[k]/quota)*100).toFixed(2)+'%"></i>').join('')
+    :'<i class="md-seg-0" style="width:'+(ratio*100).toFixed(2)+'%"></i>'
+   const segLegend=activeSegs.map(([k,t,cls])=>'<div class="md-seg-chip"><span><i class="'+cls+'"></i>'+t+'</span><b>'+capacity(parts[k])+'</b></div>').join('')
+   el.innerHTML=
+    '<div class="md-space-hero">'+
+     '<div class="md-donut"><svg viewBox="0 0 84 84" aria-hidden="true"><circle class="track" cx="42" cy="42" r="36"/><circle class="fill'+(ratio>=.85?' fill--warn':'')+'" cx="42" cy="42" r="36" stroke-dasharray="'+circ.toFixed(1)+'" stroke-dashoffset="'+off.toFixed(1)+'"/></svg><div><b>'+Math.round(ratio*100)+'%</b><small>belegt</small></div></div>'+
+     '<div class="md-space-nums"><div class="md-volume"><strong>'+capacity(used)+'</strong><span>'+esc(pctStr)+'</span></div><small>'+capacity(Math.max(0,quota-used))+' frei von '+capacity(quota)+'</small>'+(ratio>=.9?'<p class="md-warn" role="status">Fast voll. Prüfe vor dem nächsten Import den freien Speicher.</p>':'')+'</div>'+
+    '</div>'+
+    '<div class="md-segbar" role="img" aria-label="Speicheraufteilung: '+esc(pctStr)+' belegt">'+segBar+'</div>'+
+    (segLegend?'<div class="md-seg-legend">'+segLegend+'</div>':'')+
+    '<div class="md-mini-kpis"><div><small>Tarif</small><strong>'+(plan==='free'?'Kostenlos':'Webkonto')+'</strong></div><div><small>Gekoppelte Geräte</small><strong>'+devices.length+' von '+device_limit+'</strong></div></div>'+
+    '<div class="md-account-links"><a class="md-acc-link" href="account.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2"/></svg><span>Profil &amp; Passkeys</span></a>'+(role==='admin'?'<a class="md-acc-link md-acc-link--admin" href="admin.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg><span>Admin-Cockpit</span></a>':'')+'</div>'
   }catch{el.textContent='Wir können deinen Speicher im Konto gerade nicht prüfen. Tippe später auf „Aktualisieren“.'}
  }
  async function refreshSpace(){

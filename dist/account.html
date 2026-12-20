@@ -1,81 +1,298 @@
-<!doctype html><html lang="de" data-theme="system"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f6f1e6" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0f1611" media="(prefers-color-scheme: dark)"><meta name="robots" content="noindex"><title>LH2GPX · Konto &amp; Profil</title><link rel="icon" href="icon.png"><link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="components.css"><link rel="stylesheet" href="web.css"><link rel="stylesheet" href="showcase.css"><script src="report.js"></script><script defer src="kit.js"></script><script defer src="account.js"></script></head>
-<body class="show"><a class="ui-skip ui-btn ui-btn--primary" href="#inhalt">Zum Inhalt springen</a>
-<header class="show-head">
- <a href="./" class="brand" aria-label="LH2GPX Startseite"><svg viewBox="0 0 42 46" aria-hidden="true"><path class="mark-bg" d="M21 45C14 37 2 28 2 20a19 19 0 1 1 38 0c0 8-12 18-19 25Z"/><path class="mark-fg" d="m6 26 12-19 7 11 4-5 8 13-9-8-4 6-6-10Z"/><path class="mark-fg" d="M22 37Q8 31 22 28Q29 26 21 24Q34 26 23 30Q15 32 22 37"/></svg>LH2GPX</a>
- <div class="row gap">
-  <a id="adminLink" class="pill" href="admin.html" hidden>Admin</a>
-  <a class="pill" href="./#mehr">Zur App</a>
-  <button type="button" id="logoutBtn" class="ui-btn ui-btn--secondary ui-btn--sm" hidden>Abmelden</button>
+<!doctype html><html lang="de" data-theme="system"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f6f1e6" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0f1611" media="(prefers-color-scheme: dark)"><meta name="robots" content="noindex"><title>LH2GPX · Konto &amp; Sicherheit</title><link rel="icon" href="icon.png"><link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="components.css"><link rel="stylesheet" href="web.css"><link rel="stylesheet" href="showcase.css"><link rel="stylesheet" href="account.css"><script src="report.js"></script><script defer src="kit.js"></script><script defer src="account.js"></script></head>
+<body class="acc-body"><a class="ui-skip ui-btn ui-btn--primary" href="#inhalt">Zum Inhalt springen</a>
+
+<!-- MOBILER HEADER -->
+<header class="acc-mobile-head">
+ <div class="acc-mobile-top">
+  <a href="./" class="brand" aria-label="LH2GPX Startseite"><svg viewBox="0 0 42 46" width="24" height="26" aria-hidden="true"><path class="mark-bg" d="M21 45C14 37 2 28 2 20a19 19 0 1 1 38 0c0 8-12 18-19 25Z"/><path class="mark-fg" d="m6 26 12-19 7 11 4-5 8 13-9-8-4 6-6-10Z"/><path class="mark-fg" d="M22 37Q8 31 22 28Q29 26 21 24Q34 26 23 30Q15 32 22 37"/></svg>LH2GPX</a>
+  <div class="acc-mobile-actions">
+   <a id="adminLinkMob" class="pill" href="admin.html" hidden>Admin</a>
+   <a class="pill" href="./#mehr">App</a>
+   <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-theme-toggle>Design</button>
+   <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-logout hidden>Abmelden</button>
+  </div>
  </div>
+ <nav class="acc-mobile-tabs" role="tablist" aria-label="Kontobereiche mobil">
+  <button type="button" class="acc-nav-btn" role="tab" aria-selected="true" data-tab="overview">Übersicht</button>
+  <button type="button" class="acc-nav-btn" role="tab" aria-selected="false" data-tab="profile">Profil</button>
+  <button type="button" class="acc-nav-btn" role="tab" aria-selected="false" data-tab="security">Sicherheit <span class="acc-nav-count" data-badge="identities">0</span></button>
+  <button type="button" class="acc-nav-btn" role="tab" aria-selected="false" data-tab="sessions">Sitzungen <span class="acc-nav-count" data-badge="sessions">0</span></button>
+  <button type="button" class="acc-nav-btn" role="tab" aria-selected="false" data-tab="data">Daten</button>
+ </nav>
 </header>
-<main id="inhalt" class="show-main solo" tabindex="-1"><section class="show-side">
- <div>
-  <span class="tag">Webkonto</span>
-  <h1>Konto &amp; Sicherheit.</h1>
-  <p id="accLead">Verwalte Profil, Passkeys, verknüpfte Anmeldungen und aktive Sitzungen zentral für dein LH2GPX-Konto.</p>
- </div>
 
- <div id="accState" role="status" aria-live="polite"></div>
- <div id="accLoading" class="stack" aria-hidden="true"><span class="ui-skeleton ui-skeleton--card"></span><span class="ui-skeleton ui-skeleton--card"></span></div>
+<div class="acc-shell">
+ <!-- DESKTOP SIDEBAR -->
+ <aside class="acc-side" aria-label="Kontonavigation">
+  <div class="acc-side-brand">
+   <a href="./" class="brand"><svg viewBox="0 0 42 46" aria-hidden="true"><path class="mark-bg" d="M21 45C14 37 2 28 2 20a19 19 0 1 1 38 0c0 8-12 18-19 25Z"/><path class="mark-fg" d="m6 26 12-19 7 11 4-5 8 13-9-8-4 6-6-10Z"/><path class="mark-fg" d="M22 37Q8 31 22 28Q29 26 21 24Q34 26 23 30Q15 32 22 37"/></svg>LH2GPX</a>
+   <span class="acc-badge">Webkonto</span>
+  </div>
 
- <section id="accGuest" class="ui-empty" hidden>
-  <span class="ui-empty__title">Nicht angemeldet</span>
-  <p>Melde dich an, um Profil, Passkeys, Sitzungen und Einstellungen zu verwalten.</p>
-  <a class="ui-btn ui-btn--primary" href="login.html?next=%2Faccount.html">Anmelden</a>
- </section>
-
- <div id="accBody" class="stack" hidden>
-  <form id="profileForm" class="show-form card">
-   <div class="row spread wrap gap">
-    <h2>Profil</h2>
-    <span class="tag" id="accQuota"></span>
+  <div class="acc-user-card" id="sideUserCard" hidden>
+   <div class="acc-avatar" id="sideAvatar">?</div>
+   <div class="acc-user-card-info">
+    <strong id="sideName">–</strong>
+    <small id="sideEmail">–</small>
    </div>
-   <small id="accMeta" class="show-note"></small>
-   <label>Anzeigename<input id="displayName" type="text" maxlength="120" autocomplete="name" placeholder="Dein Name"></label>
-   <label>E-Mail-Adresse<input id="emailInput" type="email" maxlength="254" autocomplete="email" placeholder="name@beispiel.de"></label>
+  </div>
+
+  <nav class="acc-nav" role="tablist" aria-label="Kontobereiche">
+   <button type="button" class="acc-nav-btn" role="tab" aria-selected="true" data-tab="overview">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+    <span>Übersicht</span>
+   </button>
+   <button type="button" class="acc-nav-btn" role="tab" aria-selected="false" data-tab="profile">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2"/></svg>
+    <span>Profil &amp; Daten</span>
+   </button>
+   <button type="button" class="acc-nav-btn" role="tab" aria-selected="false" data-tab="security">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>
+    <span>Sicherheit</span>
+    <span class="acc-nav-count" data-badge="identities">0</span>
+   </button>
+   <button type="button" class="acc-nav-btn" role="tab" aria-selected="false" data-tab="sessions">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
+    <span>Sitzungen &amp; Geräte</span>
+    <span class="acc-nav-count" data-badge="sessions">0</span>
+   </button>
+   <button type="button" class="acc-nav-btn" role="tab" aria-selected="false" data-tab="data">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    <span>Export &amp; Löschung</span>
+   </button>
+  </nav>
+
+  <div class="acc-side-foot">
+   <a id="adminLink" class="ui-btn ui-btn--secondary ui-btn--sm ui-btn--block" href="admin.html" hidden>Admin-Cockpit</a>
    <div class="row wrap gap">
-    <button class="ui-btn ui-btn--primary" type="submit">Profil speichern</button>
-    <a class="ui-btn ui-btn--secondary" href="./#mehr">App-Einstellungen &amp; Privatzonen</a>
+    <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-theme-toggle style="flex:1">Design</button>
+    <button type="button" id="logoutBtn" class="ui-btn ui-btn--secondary ui-btn--sm" data-logout style="flex:1" hidden>Abmelden</button>
    </div>
-  </form>
+   <a class="ui-btn ui-btn--ghost ui-btn--sm ui-btn--block" href="./#mehr">← Zurück zur App</a>
+  </div>
+ </aside>
 
-  <section class="card stack">
-   <h2>Passkeys &amp; Anmeldewege</h2>
-   <p>Melde dich per Fingerabdruck, Face ID oder Sicherheitsschlüssel an oder verknüpfe Google und Apple.</p>
-   <ul id="identitiesList" class="show-list"></ul>
-   <div class="show-form">
-    <label>Neuer Passkey (Bezeichnung)<input id="passkeyLabel" type="text" maxlength="60" placeholder="z. B. iPhone oder MacBook"></label>
-    <div class="row wrap gap">
-     <button type="button" id="addPasskeyBtn" class="ui-btn ui-btn--primary">Passkey hinzufügen</button>
-     <a id="linkGoogleBtn" class="ui-btn ui-btn--secondary" href="auth/oidc/google/start?link=1&amp;next=%2Faccount.html" hidden>Google verknüpfen</a>
-     <a id="linkAppleBtn" class="ui-btn ui-btn--secondary" href="auth/oidc/apple/start?link=1&amp;next=%2Faccount.html" hidden>Apple verknüpfen</a>
+ <!-- HAUPTBEREICH -->
+ <main id="inhalt" class="acc-main" tabindex="-1">
+  <div class="acc-topbar">
+   <div>
+    <span class="tag" id="accSecTag">Webkonto</span>
+    <h1 id="accSecTitle">Konto &amp; Sicherheit</h1>
+    <p id="accSecSub">Dein persönliches Kontrollzentrum für Profil, Passkeys, Anmeldewege, aktive Sitzungen und Speicher.</p>
+   </div>
+   <div class="row gap wrap">
+    <button type="button" id="accRefreshBtn" class="ui-btn ui-btn--secondary ui-btn--sm">Aktualisieren</button>
+   </div>
+  </div>
+
+  <div id="accState" role="status" aria-live="polite"></div>
+
+  <div id="accLoading" class="stack" aria-hidden="true">
+   <span class="ui-skeleton ui-skeleton--card"></span>
+   <div class="acc-kpis">
+    <span class="ui-skeleton ui-skeleton--card"></span>
+    <span class="ui-skeleton ui-skeleton--card"></span>
+    <span class="ui-skeleton ui-skeleton--card"></span>
+   </div>
+  </div>
+
+  <section id="accGuest" class="ui-empty" hidden>
+   <span class="ui-empty__title">Nicht angemeldet</span>
+   <p>Melde dich an, um Profil, Passkeys, Sitzungen und Einstellungen zu verwalten.</p>
+   <a class="ui-btn ui-btn--primary" href="login.html?next=%2Faccount.html">Anmelden</a>
+  </section>
+
+  <div id="accBody" class="stack" hidden>
+   <!-- TAB 1: ÜBERSICHT -->
+   <section id="panel-overview" class="acc-panel" role="tabpanel">
+    <article class="acc-hero">
+     <div class="acc-ring" id="secRing"></div>
+     <div class="acc-hero-copy">
+      <div class="row gap wrap">
+       <h2 id="secHeadline">Sicherheitsstatus</h2>
+       <span class="acc-badge" id="secStatusBadge">–</span>
+      </div>
+      <p id="secAdvice">Wir prüfen deine aktiven Sicherheitsmaßnahmen …</p>
+      <div class="acc-checks" id="secChecks"></div>
+     </div>
+    </article>
+
+    <div class="acc-kpis" id="accKpis"></div>
+
+    <div class="acc-bento">
+     <section class="acc-card">
+      <div class="acc-card-head">
+       <h2>Speicherverteilung</h2>
+       <span class="acc-badge" id="accQuota">–</span>
+      </div>
+      <div class="acc-segbar" id="accSegBar"></div>
+      <div class="acc-legend" id="accLegend"></div>
+      <small id="accMeta" class="show-note"></small>
+     </section>
+
+     <section class="acc-card">
+      <div class="acc-card-head">
+       <h2>Schnellaktionen</h2>
+       <span class="acc-badge acc-badge--neutral">Direktzugriff</span>
+      </div>
+      <div class="acc-quick">
+       <button type="button" class="acc-quick-btn" data-jump="security">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>
+        <span>Passkey &amp; Login</span>
+       </button>
+       <button type="button" class="acc-quick-btn" data-jump="sessions">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
+        <span>Sitzungen prüfen</span>
+       </button>
+       <a class="acc-quick-btn" href="./#mehr">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+        <span>App &amp; Privatzonen</span>
+       </a>
+       <a class="acc-quick-btn" href="/api/v1/account/export" download>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span>Export (JSON)</span>
+       </a>
+      </div>
+     </section>
     </div>
-   </div>
-  </section>
+   </section>
 
-  <form id="pwForm" class="show-form card">
-   <h2>Passwort</h2>
-   <label id="curPwWrap">Aktuelles Passwort<input id="curPw" type="password" autocomplete="current-password"></label>
-   <label>Neues Passwort (mind. 10 Zeichen)<input id="newPw" type="password" minlength="10" maxlength="128" autocomplete="new-password" required></label>
-   <div><button class="ui-btn ui-btn--secondary" type="submit">Passwort speichern</button></div>
-  </form>
+   <!-- TAB 2: PROFIL -->
+   <section id="panel-profile" class="acc-panel" role="tabpanel" hidden>
+    <form id="profileForm" class="acc-card acc-form">
+     <div class="acc-prof-head">
+      <div class="acc-avatar acc-avatar--lg" id="profAvatar">?</div>
+      <div class="stack" style="gap:4px">
+       <div class="row gap wrap">
+        <h2 id="profTitle">Profil</h2>
+        <span class="acc-badge" id="profRoleBadge">Mitglied</span>
+        <span class="acc-badge acc-badge--neutral" id="profVerBadge" hidden>E-Mail bestätigt</span>
+       </div>
+       <div class="row gap wrap">
+        <span class="acc-mono" id="profUid"></span>
+        <button type="button" id="copyUidBtn" class="ui-btn ui-btn--ghost ui-btn--sm" style="min-height:26px;padding:0 8px;font-size:12px">ID kopieren</button>
+       </div>
+       <small id="profCreated" class="show-note"></small>
+      </div>
+     </div>
+     <label>Anzeigename<input id="displayName" type="text" maxlength="120" autocomplete="name" placeholder="Dein Name"></label>
+     <label>E-Mail-Adresse<input id="emailInput" type="email" maxlength="254" autocomplete="email" placeholder="name@beispiel.de"></label>
+     <div class="row wrap gap">
+      <button class="ui-btn ui-btn--primary" type="submit">Profil speichern</button>
+      <a class="ui-btn ui-btn--secondary" href="./#mehr">App-Einstellungen &amp; Privatzonen</a>
+     </div>
+    </form>
+   </section>
 
-  <section class="card stack">
-   <div class="row spread wrap gap">
-    <h2>Aktive Sitzungen</h2>
-    <button type="button" id="revokeOthersBtn" class="ui-btn ui-btn--secondary ui-btn--sm">Alle anderen abmelden</button>
-   </div>
-   <ul id="sessionsList" class="show-list"></ul>
-  </section>
+   <!-- TAB 3: SICHERHEIT & PASSKEYS -->
+   <section id="panel-security" class="acc-panel" role="tabpanel" hidden>
+    <section class="acc-card">
+     <div class="acc-card-head">
+      <h2>Verknüpfte Anmeldewege</h2>
+      <span class="acc-badge" id="identCountBadge">0 aktiv</span>
+     </div>
+     <p>Melde dich per Fingerabdruck, Face ID oder Sicherheitsschlüssel an oder verknüpfe Google und Apple für schnellen Zugriff.</p>
+     <ul id="identitiesList" class="acc-list"></ul>
+    </section>
 
-  <section class="card stack">
-   <h2>Daten &amp; Kontolöschung</h2>
-   <p>Lade alle gespeicherten Daten als JSON herunter oder lösche dein gesamtes Webkonto unwiderruflich.</p>
-   <div class="row wrap gap">
-    <a class="ui-btn ui-btn--secondary" href="/api/v1/account/export" download>Kontodaten herunterladen (JSON)</a>
-    <button type="button" id="deleteAccBtn" class="ui-btn ui-btn--danger">Konto löschen</button>
-   </div>
-   <small class="show-note">Hinweise zu Speicherung, Passkeys und Löschung findest du in der <a href="datenschutz.html">Datenschutzerklärung</a>.</small>
-  </section>
+    <div class="acc-bento">
+     <section class="acc-card">
+      <div class="acc-card-head">
+       <h2>Neuen Passkey &amp; OIDC verknüpfen</h2>
+       <span class="acc-badge">Empfohlen</span>
+      </div>
+      <p>Passkeys sind phishing-sicher und ersetzen das Passwort durch Biometrie oder Gerätesperre.</p>
+      <div class="acc-form">
+       <label>Bezeichnung für neuen Passkey<input id="passkeyLabel" type="text" maxlength="60" placeholder="z. B. iPhone, MacBook oder YubiKey"></label>
+       <div class="row wrap gap">
+        <button type="button" id="addPasskeyBtn" class="ui-btn ui-btn--primary">Passkey hinzufügen</button>
+        <a id="linkGoogleBtn" class="ui-btn ui-btn--secondary" href="auth/oidc/google/start?link=1&amp;next=%2Faccount.html" hidden>Google verknüpfen</a>
+        <a id="linkAppleBtn" class="ui-btn ui-btn--secondary" href="auth/oidc/apple/start?link=1&amp;next=%2Faccount.html" hidden>Apple verknüpfen</a>
+       </div>
+      </div>
+     </section>
+
+     <form id="pwForm" class="acc-card acc-form">
+      <div class="acc-card-head">
+       <h2 id="pwHeading">Passwort</h2>
+       <span class="acc-badge acc-badge--neutral" id="pwStatusBadge">scrypt</span>
+      </div>
+      <label id="curPwWrap">Aktuelles Passwort<input id="curPw" type="password" autocomplete="current-password"></label>
+      <label>Neues Passwort (mind. 10 Zeichen)
+       <div class="acc-pw-wrap">
+        <input id="newPw" type="password" minlength="10" maxlength="128" autocomplete="new-password" required>
+        <button type="button" id="togglePwBtn" class="acc-pw-toggle">Zeigen</button>
+       </div>
+      </label>
+      <div class="acc-meter">
+       <div class="acc-meter-bar"><i id="pwStrengthBar"></i></div>
+       <small id="pwStrengthText">Mindestens 10 Zeichen, idealerweise mit Zahlen und Sonderzeichen.</small>
+      </div>
+      <div><button class="ui-btn ui-btn--secondary" type="submit">Passwort speichern</button></div>
+     </form>
+    </div>
+   </section>
+
+   <!-- TAB 4: SITZUNGEN & GERÄTE -->
+   <section id="panel-sessions" class="acc-panel" role="tabpanel" hidden>
+    <section class="acc-card">
+     <div class="acc-card-head">
+      <h2>Aktive Browser-Sitzungen</h2>
+      <button type="button" id="revokeOthersBtn" class="ui-btn ui-btn--secondary ui-btn--sm">Alle anderen abmelden</button>
+     </div>
+     <p>Beende fremde oder nicht mehr genutzte Browser-Sitzungen mit einem Klick.</p>
+     <ul id="sessionsList" class="acc-list"></ul>
+    </section>
+
+    <section class="acc-card">
+     <div class="acc-card-head">
+      <h2>Gekoppelte Tracker-Geräte</h2>
+      <a class="ui-btn ui-btn--secondary ui-btn--sm" href="./#mehr">In App verwalten</a>
+     </div>
+     <p>Geräte mit aktivem LH2GPX-Tracker oder automatischem Cloud-Abgleich.</p>
+     <ul id="devicesList" class="acc-list"></ul>
+    </section>
+   </section>
+
+   <!-- TAB 5: EXPORT & LÖSCHUNG -->
+   <section id="panel-data" class="acc-panel" role="tabpanel" hidden>
+    <section class="acc-card">
+     <div class="acc-card-head">
+      <h2>DSGVO-Datenexport</h2>
+      <span class="acc-badge">JSON</span>
+     </div>
+     <p>Lade eine vollständige Kopie deiner gespeicherten Kontodaten, Strecken-Metadaten, Privatzonen und Einstellungen herunter. Bewahre die Datei sicher auf, da sie auch genaue Standorte enthalten kann.</p>
+     <div class="row wrap gap">
+      <a class="ui-btn ui-btn--primary" href="/api/v1/account/export" download>Kontodaten herunterladen (JSON)</a>
+      <a class="ui-btn ui-btn--secondary" href="datenschutz.html">Datenschutzerklärung lesen</a>
+     </div>
+    </section>
+
+    <section class="acc-danger">
+     <h2>Gefahrenzone · Konto unwiderruflich löschen</h2>
+     <p>Alle gespeicherten GPS-Strecken, Fotos, Privatzonen, Passkeys, verknüpften Logins und Gerätekopplungen in deinem Webkonto werden sofort und dauerhaft gelöscht. Dieser Vorgang kann nicht rückgängig gemacht werden.</p>
+     <div>
+      <button type="button" id="deleteAccBtn" class="ui-btn ui-btn--danger">Konto dauerhaft löschen …</button>
+     </div>
+    </section>
+   </section>
+  </div>
+ </main>
+</div>
+
+<!-- 2-STUFEN LÖSCH-DIALOG -->
+<dialog id="deleteDialog" class="ui-sheet">
+ <div class="ui-sheet__head">
+  <h2 class="ui-sheet__title">Konto endgültig löschen?</h2>
+  <button type="button" class="ui-sheet__close" id="closeDeleteDlg" aria-label="Schließen">✕</button>
  </div>
-</section></main></body></html>
+ <form id="deleteForm" class="acc-form">
+  <p style="margin:0;color:var(--ink-2);font-size:14px;line-height:1.45">Tippe zur Bestätigung das Wort <strong>LÖSCHEN</strong> ein. Alle Daten im Webkonto werden unwiderruflich entfernt.</p>
+  <label>Bestätigung<input id="deleteConfirmInput" type="text" autocomplete="off" placeholder="LÖSCHEN" required></label>
+  <div class="row gap wrap">
+   <button type="submit" id="confirmDeleteBtn" class="ui-btn ui-btn--danger" disabled>Jetzt unwiderruflich löschen</button>
+   <button type="button" id="cancelDeleteBtn" class="ui-btn ui-btn--secondary">Abbrechen</button>
+  </div>
+ </form>
+</dialog>
+</body></html>
