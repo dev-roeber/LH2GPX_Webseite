@@ -71,7 +71,11 @@
   const res=await fetch(path,{credentials:'same-origin',cache:'no-store',...opts,headers:{'X-Web1':'1',...(opts.headers||{})}})
   if(res.status===204)return null
   const data=await res.json().catch(()=>({}))
-  if(!res.ok)throw Object.assign(Error(data.detail||data.error||'Fehler ('+res.status+')'),{status:res.status})
+  if(!res.ok){
+   const raw=data.detail||data.error||''
+   const msg=window.LH2GPXKit?.errText?LH2GPXKit.errText(raw,'Fehler ('+res.status+')'):(raw||'Fehler ('+res.status+')')
+   throw Object.assign(Error(msg),{status:res.status})
+  }
   return data
  }
 
@@ -109,15 +113,23 @@
 
  function initials(u){return ((u.display_name||u.email||u.user_id||'?').trim().slice(0,2)).toUpperCase()}
 
+ function fmtUptime(s){
+  if(!Number.isFinite(s)||s<0)return '–'
+  const d=Math.floor(s/86400),h=Math.floor((s%86400)/3600),m=Math.floor((s%3600)/60)
+  return d?d+'d '+h+'h':h?h+'h '+m+'m':m+'m'
+ }
  function renderOverview(ov){
-  const a=ov.accounts,st=ov.storage,sy=ov.system||{}
+  const a=ov.accounts,st=ov.storage,sy=ov.system||{},rt=ov.runtime||{}
   const pct=st.quota_bytes>0?Math.min(100,(st.used_bytes/st.quota_bytes)*100):0
+  const queues=(rt.imports_active||0)+(rt.exports_active||0)
+  const diskPct=rt.disk_total_bytes>0?Math.round(((rt.disk_total_bytes-rt.disk_free_bytes)/rt.disk_total_bytes)*100):0
   $('#kpiGrid').innerHTML=`
    <article class="adm-kpi"><span class="adm-kpi-label">Konten</span><span class="adm-kpi-val">${a.total}</span><span class="adm-kpi-sub">${a.active} aktiv · ${a.admins} Admin · ${a.disabled} gesperrt</span></article>
    <article class="adm-kpi"><span class="adm-kpi-label">Aktivität (7 T.)</span><span class="adm-kpi-val">${a.logins_7d}</span><span class="adm-kpi-sub">${a.logins_24h} Logins (24h) · +${a.new_7d} neu</span></article>
    <article class="adm-kpi${pct>85?' adm-kpi--warn':''}"><span class="adm-kpi-label">Speicher</span><span class="adm-kpi-val">${fmtBytes(st.used_bytes)}</span><span class="adm-kpi-sub">von ${fmtBytes(st.quota_bytes)} (${pct.toFixed(1)} %)</span></article>
    <article class="adm-kpi"><span class="adm-kpi-label">Sitzungen &amp; Geräte</span><span class="adm-kpi-val">${ov.sessions_active}</span><span class="adm-kpi-sub">${sy.devices_total??0} Geräte · ${sy.devices_sync_enabled??0} Sync</span></article>
    <article class="adm-kpi${(sy.errors_24h||0)>0?' adm-kpi--warn':''}"><span class="adm-kpi-label">Fehler (24h)</span><span class="adm-kpi-val">${sy.errors_24h??0}</span><span class="adm-kpi-sub">${sy.errors_unique??0} eindeutige Einträge</span></article>
+   <article class="adm-kpi${diskPct>85?' adm-kpi--warn':''}"><span class="adm-kpi-label">System &amp; Queues</span><span class="adm-kpi-val">${fmtBytes(rt.db_size_bytes||0)}</span><span class="adm-kpi-sub">${queues} aktive Jobs · Uptime ${fmtUptime(rt.uptime_s)} · Disk ${diskPct}%</span></article>
   `
   // Storage Donut
   const circ=251.33

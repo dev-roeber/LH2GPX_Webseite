@@ -2,7 +2,7 @@
 ;(()=>{
  const $=s=>document.querySelector(s),q=new URLSearchParams(location.search)
  const next=(n=>n&&n.startsWith('/')&&!n.startsWith('//')?n:'./')(q.get('next'))
- const err=m=>{const e=$('#loginError');e.hidden=!m;e.textContent=m||'';if(m){e.style.animation='none';e.offsetWidth;e.style.animation=''}}
+ const err=m=>{const e=$('#loginError');const txt=m?(window.LH2GPXKit?.errText?LH2GPXKit.errText(m,m):m):'';e.hidden=!txt;e.textContent=txt;if(txt){e.style.animation='none';e.offsetWidth;e.style.animation=''}}
  if(q.get('error'))err(q.get('error'))
  try{const t=localStorage.getItem('lh2gpx-theme');if(t)document.documentElement.dataset.theme=t}catch{}
 
