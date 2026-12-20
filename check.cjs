@@ -195,10 +195,33 @@ test('Kameraflug hält Abstand zu Gelände, Gebäuden und Datumsgrenze',()=>{
  const tower=guard.correction(view,()=>0,220)
  assert.equal(tower.pitch,0)
  assert.ok(tower.zoom<16)
+ // Lokales Gebäude nur weit weg beeinflusst Kamera nicht; Gebäude am Kamerapunkt hebt Pitch an
+ const farTower=guard.correction(view,()=>0,([,lat])=>lat>52.01?220:0)
+ assert.deepEqual(farTower,{})
+ const nearTower=guard.correction(view,()=>0,([,lat])=>lat<51.998?180:0)
+ assert.ok(nearTower.pitch<65)
+ // Gelände-Überhöhung wird im Abstand berücksichtigt
+ const exagHill=guard.correction(view,([,lat])=>lat<51.999?110:20,0,{exaggeration:2})
+ assert.ok(exagHill.pitch<65)
+ // Robuste Gebäudehöhen-Extraktion (OpenFreeMap + LoD2 + OSM-Stockwerke)
+ assert.equal(guard.featureHeight({render_height:24}),24)
+ assert.equal(guard.featureHeight({measuredHeight:18.5}),18.5)
+ assert.equal(guard.featureHeight({'building:levels':'4'}),12.8)
  const x=[]
  guard.correction({...view,center:{lat:0,lng:179.999},bearing:-90},([lng])=>{x.push(lng);return 0},0)
  assert.ok(x.some(v=>v<0)&&x.every(v=>Math.abs(v)<=180))
  assert.deepEqual(guard.correction({...view,pitch:0},()=>500,300),{})
+})
+test('Region3D liefert regionale DGM1/LoD2/DOP20-Abdeckung und Lizenzen',()=>{
+ const reg=require('./dist/region.js')
+ const ol=reg.coverage(8.21,53.14)
+ assert.equal(ol.aerial?.id,'ni-dop20')
+ assert.equal(ol.aerial?.license,'CC BY 4.0')
+ assert.equal(ol.terrain?.id,'global-dem')
+ assert.equal(ol.buildings?.id,'global-b3d')
+ const muc=reg.coverage(11.57,48.13)
+ assert.equal(muc.aerial,null)
+ assert.equal(muc.terrain?.id,'global-dem')
 })
 test('Ein später Webabruf ersetzt nach einer Zonenänderung keine aktuellen Daten',async()=>{
  const vm=require('node:vm'),fs=require('node:fs')
