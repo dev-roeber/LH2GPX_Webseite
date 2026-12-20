@@ -30,7 +30,7 @@ const server=createServer(async(req,res)=>{
    lp.on('pageerror',e=>lerr.push(e.message))
    await lp.goto('http://127.0.0.1:'+server.address().port+'/')
    await lp.locator('#landing h1').waitFor({timeout:15000})
-   assert.ok(await lp.locator('#landing [data-lp-map]').isVisible(),name+': hero map')
+   assert.ok(await lp.locator(name==='desktop'?'#landing [data-lp-map]':'#landing .lp-stage.lp-flat').isVisible(),name+': hero stage')
    assert.ok(!(await lp.locator('body > header').isVisible()),name+': app header hidden on landing')
    await lp.evaluate(()=>document.querySelectorAll('#landing a[href="#karte"]')[1].click())
    await lp.locator('body > header').waitFor({timeout:15000})

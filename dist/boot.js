@@ -3,7 +3,14 @@
 window.lightLanding=document.documentElement.classList.contains('landing-mode')&&
  (matchMedia('(max-width:860px)').matches||navigator.connection?.saveData===true)
 if(!window.lightLanding){
- const sources=[...document.querySelector('#appScripts').content.querySelectorAll('script')]
+ const tpl=document.querySelector('#appScripts').content
+ for(const entry of tpl.querySelectorAll('link[rel="stylesheet"]')){
+  const link=document.createElement('link')
+  link.rel='stylesheet'
+  link.href=entry.getAttribute('href')
+  document.head.append(link)
+ }
+ const sources=[...tpl.querySelectorAll('script')]
  const loaded=sources.map(entry=>new Promise((resolve,reject)=>{
   const script=document.createElement('script')
   script.async=false
