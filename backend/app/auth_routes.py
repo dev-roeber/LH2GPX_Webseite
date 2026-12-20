@@ -77,6 +77,8 @@ class AdminUserPatchBody(BaseModel):
     role: str | None = None
     disabled: bool | None = None
     quota_bytes: int | None = Field(default=None, ge=0)
+    display_name: str | None = Field(default=None, max_length=120)
+    email_verified: bool | None = None
 
 
 def _same_origin_post(request: Request, origin: str) -> None:
@@ -692,45 +694,222 @@ def routes(app, connect, account, guard, ip_limits, lockout, session_cookie_name
 
     # ---------- Admin View (/api/v1/admin/*) ----------
 
-    @v1.get("/admin/users")
-    async def admin_users(request: Request, q: str = "", limit: int = 50, offset: int = 0):
-        limit = max(1, min(limit, 100))
-        offset = max(0, offset)
+    @v1.get("/admin/overview")
+    async def admin_overview(request: Request):
         async with await connect() as db:
             await require_admin(request, db)
-            pattern = f"%{q.strip().lower()}%" if q.strip() else "%"
-            rows = await (await db.execute(
-                """SELECT a.user_id, a.email, a.display_name, a.role, a.disabled,
-                          a.used_bytes, a.quota_bytes, a.created_at, a.last_login_at,
-                          (SELECT count(*) FROM web1.auth_identities i WHERE i.user_id = a.user_id),
-                          (SELECT count(*) FROM web1.devices d WHERE d.user_id = a.user_id)
-                   FROM web1.accounts a
-                   WHERE (%s = '%%' OR lower(coalesce(a.email,'')) LIKE %s OR lower(a.display_name) LIKE %s OR a.user_id::text LIKE %s)
-                   ORDER BY a.created_at DESC
-                   LIMIT %s OFFSET %s""",
-                (pattern, pattern, pattern, pattern, limit, offset),
+            acc_stats = await (await db.execute(
+                """SELECT
+                       count(*),
+                       count(*) FILTER (WHERE NOT disabled),
+                       count(*) FILTER (WHERE disabled),
+                       count(*) FILTER (WHERE role = 'admin'),
+                       count(*) FILTER (WHERE created_at > now() - interval '7 days'),
+                       count(*) FILTER (WHERE last_login_at > now() - interval '24 hours'),
+                       count(*) FILTER (WHERE last_login_at > now() - interval '7 days'),
+                       coalesce(sum(used_bytes), 0)::bigint,
+                       coalesce(sum(quota_bytes), 0)::bigint
+                   FROM web1.accounts"""
+            )).fetchone()
+            sessions_active = (await (await db.execute(
+                "SELECT count(*) FROM web1.sessions WHERE expires > now()"
+            )).fetchone())[0]
+            ident_rows = await (await db.execute(
+                "SELECT provider, count(*) FROM web1.auth_identities GROUP BY provider"
             )).fetchall()
+            sys_stats = (await (await db.execute("SELECT web1.admin_system_stats()")).fetchone())[0]
+        oidc = load_oidc_providers()
+        return {
+            "accounts": {
+                "total": acc_stats[0],
+                "active": acc_stats[1],
+                "disabled": acc_stats[2],
+                "admins": acc_stats[3],
+                "new_7d": acc_stats[4],
+                "logins_24h": acc_stats[5],
+                "logins_7d": acc_stats[6],
+            },
+            "storage": {
+                "used_bytes": acc_stats[7],
+                "quota_bytes": acc_stats[8],
+            },
+            "sessions_active": sessions_active,
+            "identities_by_provider": dict(ident_rows),
+            "auth_config": {
+                "google": "google" in oidc,
+                "apple": "apple" in oidc,
+                "password": True,
+                "passkey": True,
+                "registration": registration_open(),
+            },
+            "system": sys_stats,
+        }
+
+    @v1.get("/admin/users")
+    async def admin_users(
+        request: Request,
+        q: str = "",
+        role: str = "all",
+        status: str = "all",
+        sort: str = "newest",
+        limit: int = 50,
+        offset: int = 0,
+    ):
+        limit = max(1, min(limit, 100))
+        offset = max(0, offset)
+        order_map = {
+            "newest": "a.created_at DESC",
+            "storage": "a.used_bytes DESC, a.created_at DESC",
+            "login": "a.last_login_at DESC NULLS LAST, a.created_at DESC",
+            "email": "lower(coalesce(a.email, a.user_id::text)) ASC",
+        }
+        order_sql = order_map.get(sort, order_map["newest"])
+        where = ["1=1"]
+        params: list = []
+        if q.strip():
+            pat = f"%{q.strip().lower()}%"
+            where.append("(lower(coalesce(a.email,'')) LIKE %s OR lower(a.display_name) LIKE %s OR a.user_id::text LIKE %s)")
+            params.extend([pat, pat, pat])
+        if role in {"user", "admin"}:
+            where.append("a.role = %s")
+            params.append(role)
+        if status == "active":
+            where.append("NOT a.disabled")
+        elif status == "disabled":
+            where.append("a.disabled")
+
+        where_sql = " AND ".join(where)
+        async with await connect() as db:
+            await require_admin(request, db)
+            rows = await (await db.execute(
+                f"""SELECT a.user_id, a.email, a.email_verified, a.display_name, a.role, a.disabled,
+                           a.used_bytes, a.quota_bytes, a.created_at, a.last_login_at,
+                           coalesce((SELECT array_agg(DISTINCT i.provider ORDER BY i.provider)
+                                     FROM web1.auth_identities i WHERE i.user_id = a.user_id), ARRAY[]::text[]),
+                           (SELECT count(*) FROM web1.sessions s WHERE s.user_id = a.user_id AND s.expires > now()),
+                           coalesce(c.devices_count, 0),
+                           coalesce(c.imports_count, 0)
+                    FROM web1.accounts a
+                    LEFT JOIN web1.admin_user_counts() c ON c.user_id = a.user_id
+                    WHERE {where_sql}
+                    ORDER BY {order_sql}
+                    LIMIT %s OFFSET %s""",
+                (*params, limit, offset),
+            )).fetchall()
+            filtered_total = (await (await db.execute(
+                f"SELECT count(*) FROM web1.accounts a WHERE {where_sql}",
+                params,
+            )).fetchone())[0]
             totals = await (await db.execute(
-                "SELECT count(*), coalesce(sum(used_bytes), 0)::bigint FROM web1.accounts"
+                "SELECT count(*), coalesce(sum(used_bytes), 0)::bigint, coalesce(sum(quota_bytes), 0)::bigint FROM web1.accounts"
             )).fetchone()
         return {
             "total_users": totals[0],
+            "filtered_users": filtered_total,
             "total_used_bytes": totals[1],
+            "total_quota_bytes": totals[2],
             "users": [
                 {
                     "user_id": str(r[0]),
                     "email": r[1],
-                    "display_name": r[2],
-                    "role": r[3],
-                    "disabled": r[4],
-                    "used_bytes": r[5],
-                    "quota_bytes": r[6],
-                    "created_at": r[7].isoformat() if r[7] else None,
-                    "last_login_at": r[8].isoformat() if r[8] else None,
-                    "identities": r[9],
-                    "devices": r[10],
+                    "email_verified": r[2],
+                    "display_name": r[3],
+                    "role": r[4],
+                    "disabled": r[5],
+                    "used_bytes": r[6],
+                    "quota_bytes": r[7],
+                    "created_at": r[8].isoformat() if r[8] else None,
+                    "last_login_at": r[9].isoformat() if r[9] else None,
+                    "providers": list(r[10] or []),
+                    "identities": len(r[10] or []),
+                    "sessions": r[11],
+                    "devices": r[12],
+                    "imports": r[13],
                 }
                 for r in rows
+            ],
+        }
+
+    @v1.get("/admin/users/{target_uid}")
+    async def admin_user_detail(target_uid: UUID, request: Request):
+        async with await connect() as db:
+            await require_admin(request, db)
+            acc = await (await db.execute(
+                """SELECT user_id, email, email_verified, display_name, role, disabled,
+                          used_bytes, quota_bytes, created_at, last_login_at
+                   FROM web1.accounts WHERE user_id = %s""",
+                (target_uid,),
+            )).fetchone()
+            if not acc:
+                raise HTTPException(404)
+            idents = await (await db.execute(
+                """SELECT id, provider, email, credential_data->>'label', created_at, last_used_at
+                   FROM web1.auth_identities WHERE user_id = %s ORDER BY created_at""",
+                (target_uid,),
+            )).fetchall()
+            sessions = await (await db.execute(
+                """SELECT id, created_at, last_seen_at, expires, user_agent, ip_hint
+                   FROM web1.sessions WHERE user_id = %s AND expires > now()
+                   ORDER BY last_seen_at DESC""",
+                (target_uid,),
+            )).fetchall()
+            devices = await (await db.execute(
+                "SELECT slot, label, enabled, sync FROM web1.admin_user_devices(%s)",
+                (target_uid,),
+            )).fetchall()
+            logs = await (await db.execute(
+                """SELECT id, created_at, actor_user_id, action, detail
+                   FROM web1.audit_log
+                   WHERE target_user_id = %s OR actor_user_id = %s
+                   ORDER BY id DESC LIMIT 25""",
+                (target_uid, target_uid),
+            )).fetchall()
+        return {
+            "user_id": str(acc[0]),
+            "email": acc[1],
+            "email_verified": acc[2],
+            "display_name": acc[3],
+            "role": acc[4],
+            "disabled": acc[5],
+            "used_bytes": acc[6],
+            "quota_bytes": acc[7],
+            "created_at": acc[8].isoformat() if acc[8] else None,
+            "last_login_at": acc[9].isoformat() if acc[9] else None,
+            "identities": [
+                {
+                    "id": str(r[0]),
+                    "provider": r[1],
+                    "email": r[2],
+                    "label": r[3] or r[1],
+                    "created_at": r[4].isoformat() if r[4] else None,
+                    "last_used_at": r[5].isoformat() if r[5] else None,
+                }
+                for r in idents
+            ],
+            "sessions": [
+                {
+                    "id": str(r[0]),
+                    "created_at": r[1].isoformat() if r[1] else None,
+                    "last_seen_at": r[2].isoformat() if r[2] else None,
+                    "expires": r[3].isoformat() if r[3] else None,
+                    "user_agent": r[4],
+                    "ip_hint": r[5],
+                }
+                for r in sessions
+            ],
+            "devices": [
+                {"slot": r[0], "label": r[1], "enabled": r[2], "sync": r[3]}
+                for r in devices
+            ],
+            "audit": [
+                {
+                    "id": r[0],
+                    "created_at": r[1].isoformat() if r[1] else None,
+                    "actor_user_id": str(r[2]) if r[2] else None,
+                    "action": r[3],
+                    "detail": r[4],
+                }
+                for r in logs
             ],
         }
 
@@ -768,6 +947,14 @@ def routes(app, connect, account, guard, ip_limits, lockout, session_cookie_name
                 updates.append("quota_bytes = %s")
                 params.append(body.quota_bytes)
                 changes["quota_bytes"] = body.quota_bytes
+            if body.display_name is not None:
+                updates.append("display_name = %s")
+                params.append(body.display_name.strip()[:120])
+                changes["display_name"] = True
+            if body.email_verified is not None:
+                updates.append("email_verified = %s")
+                params.append(body.email_verified)
+                changes["email_verified"] = body.email_verified
             if updates:
                 params.append(target_uid)
                 await db.execute(f"UPDATE web1.accounts SET {', '.join(updates)} WHERE user_id = %s", params)
@@ -776,18 +963,107 @@ def routes(app, connect, account, guard, ip_limits, lockout, session_cookie_name
                 await audit(db, actor_uid, target_uid, "admin.user.update", changes)
         return {"updated": True}
 
-    @v1.get("/admin/audit")
-    async def admin_audit(request: Request, limit: int = 100):
+    @v1.post("/admin/users/{target_uid}/revoke-sessions")
+    async def admin_revoke_user_sessions(target_uid: UUID, request: Request):
+        guard(request)
+        async with await connect() as db:
+            actor_uid = await require_admin(request, db)
+            res = await db.execute("DELETE FROM web1.sessions WHERE user_id = %s", (target_uid,))
+            await audit(db, actor_uid, target_uid, "admin.user.revoke_sessions", {"count": res.rowcount})
+        return {"revoked": res.rowcount}
+
+    @v1.delete("/admin/users/{target_uid}", status_code=204)
+    async def admin_delete_user(target_uid: UUID, request: Request):
+        guard(request)
+        if request.headers.get("x-confirm-delete") != str(target_uid):
+            raise HTTPException(403, detail="Löschbestätigung fehlt.")
+        async with await connect() as db:
+            actor_uid = await require_admin(request, db)
+            if target_uid == actor_uid:
+                raise HTTPException(409, detail="Eigenes Admin-Konto kann hier nicht gelöscht werden.")
+            deleted = (await (await db.execute("SELECT web1.admin_delete_user(%s)", (target_uid,))).fetchone())[0]
+            if not deleted:
+                raise HTTPException(404)
+            await audit(db, actor_uid, None, "admin.user.delete", {"deleted_uid": str(target_uid)})
+        return Response(status_code=204)
+
+    @v1.get("/admin/errors")
+    async def admin_errors(request: Request, kind: str = "all", days: int = 14, limit: int = 80):
+        days = max(1, min(days, 90))
         limit = max(1, min(limit, 200))
         async with await connect() as db:
             await require_admin(request, db)
+            where = ["last > now() - (%s || ' days')::interval"]
+            params: list = [days]
+            if kind in {"client", "api"}:
+                where.append("kind = %s")
+                params.append(kind)
             rows = await (await db.execute(
-                """SELECT id, created_at, actor_user_id, target_user_id, action, detail
-                   FROM web1.audit_log
-                   ORDER BY id DESC
-                   LIMIT %s""",
-                (limit,),
+                f"""SELECT fingerprint, kind, message, place, release, count, first, last
+                    FROM web1.errors
+                    WHERE {' AND '.join(where)}
+                    ORDER BY last DESC
+                    LIMIT %s""",
+                (*params, limit),
             )).fetchall()
+        return {
+            "errors": [
+                {
+                    "fingerprint": r[0],
+                    "kind": r[1],
+                    "message": r[2],
+                    "place": r[3],
+                    "release": r[4],
+                    "count": r[5],
+                    "first": r[6].isoformat() if r[6] else None,
+                    "last": r[7].isoformat() if r[7] else None,
+                }
+                for r in rows
+            ]
+        }
+
+    @v1.delete("/admin/errors/{fingerprint}", status_code=204)
+    async def admin_delete_error(fingerprint: str, request: Request):
+        guard(request)
+        if len(fingerprint) != 64:
+            raise HTTPException(400)
+        async with await connect() as db:
+            actor_uid = await require_admin(request, db)
+            res = await db.execute("DELETE FROM web1.errors WHERE fingerprint = %s RETURNING fingerprint", (fingerprint,))
+            if not await res.fetchone():
+                raise HTTPException(404)
+            await audit(db, actor_uid, None, "admin.error.resolve", {"fingerprint": fingerprint[:12]})
+        return Response(status_code=204)
+
+    @v1.get("/admin/audit")
+    async def admin_audit(request: Request, action: str = "", limit: int = 100, offset: int = 0):
+        limit = max(1, min(limit, 200))
+        offset = max(0, offset)
+        async with await connect() as db:
+            await require_admin(request, db)
+            if action.strip():
+                rows = await (await db.execute(
+                    """SELECT l.id, l.created_at, l.actor_user_id, l.target_user_id, l.action, l.detail,
+                              a1.email, a2.email
+                       FROM web1.audit_log l
+                       LEFT JOIN web1.accounts a1 ON a1.user_id = l.actor_user_id
+                       LEFT JOIN web1.accounts a2 ON a2.user_id = l.target_user_id
+                       WHERE l.action LIKE %s
+                       ORDER BY l.id DESC
+                       LIMIT %s OFFSET %s""",
+                    (action.strip() + "%", limit, offset),
+                )).fetchall()
+            else:
+                rows = await (await db.execute(
+                    """SELECT l.id, l.created_at, l.actor_user_id, l.target_user_id, l.action, l.detail,
+                              a1.email, a2.email
+                       FROM web1.audit_log l
+                       LEFT JOIN web1.accounts a1 ON a1.user_id = l.actor_user_id
+                       LEFT JOIN web1.accounts a2 ON a2.user_id = l.target_user_id
+                       ORDER BY l.id DESC
+                       LIMIT %s OFFSET %s""",
+                    (limit, offset),
+                )).fetchall()
         return {
             "entries": [
                 {
@@ -797,6 +1073,8 @@ def routes(app, connect, account, guard, ip_limits, lockout, session_cookie_name
                     "target_user_id": str(r[3]) if r[3] else None,
                     "action": r[4],
                     "detail": r[5],
+                    "actor_email": r[6],
+                    "target_email": r[7],
                 }
                 for r in rows
             ]
