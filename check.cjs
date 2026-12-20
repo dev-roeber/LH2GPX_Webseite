@@ -184,3 +184,18 @@ test('Design-Tokens zentral und Komponenten nur mit Tokens',()=>{
 test('Export als KML und GeoJSON',()=>{const t=C.record('track',[[53.1,8.2,Date.UTC(2021,0,1),5],[53.11,8.21,Date.UTC(2021,0,1,0,1),6]],'A & B','GPX'),v=C.record('visit',[[53,8,Date.UTC(2021,0,1),null]],'Café','GPX'),xml=C.exportXML([t,v]).xml
  const g=JSON.parse(C.convertGPX(xml,'geojson'));assert.equal(g.features.length,2);const line=g.features.find(f=>f.geometry.type==='MultiLineString');assert.deepEqual(line.geometry.coordinates[0][0],[8.2,53.1,5]);assert.equal(line.properties.coordTimes[0].length,2)
  const k=C.convertGPX(xml,'kml');assert.match(k,/<gx:Track><when>2021-01-01T00:00:00/);assert.match(k,/<gx:coord>8.21 53.11 6<\/gx:coord>/);assert.match(k,/<name>A &amp; B<\/name>/);assert.match(k,/<name>Café<\/name>/)})
+
+test('Kameraflug hält Abstand zu Gelände, Gebäuden und Datumsgrenze',()=>{
+ const guard=require('./dist/camguard.js')
+ const view={center:{lat:52,lng:8},pitch:65,bearing:0,zoom:16,cameraToCenterDistance:800,pixelsPerMeter:2}
+ assert.deepEqual(guard.correction(view,()=>25,0),{})
+ const hill=guard.correction(view,([,lat])=>lat<51.999?200:25,0)
+ assert.ok(hill.pitch<65)
+ const tower=guard.correction(view,()=>0,220)
+ assert.equal(tower.pitch,0)
+ assert.ok(tower.zoom<16)
+ const x=[]
+ guard.correction({...view,center:{lat:0,lng:179.999},bearing:-90},([lng])=>{x.push(lng);return 0},0)
+ assert.ok(x.some(v=>v<0)&&x.every(v=>Math.abs(v)<=180))
+ assert.deepEqual(guard.correction({...view,pitch:0},()=>500,300),{})
+})

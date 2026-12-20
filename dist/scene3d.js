@@ -110,6 +110,10 @@ const Scene3D=(()=>{
  void main(){float lit=step(vt,prog),x=(prog-vt)*26.,head=exp(-x*x),side=1.-abs(vs);
   vec3 base=mix(vec3(.62,.78,.72),vec3(.45,1.,.66),lit);vec3 c=base+vec3(1.,.82,.42)*head*1.3;
   float a=glow>.5?side*side*(.10+.22*lit+.6*head):(.35+.65*lit)*smoothstep(0.,.5,side)+head*side;
+  if(glow>1.5){
+   c=mix(vec3(.05,.46,.58),vec3(.99,.78,.28),vs);
+   a=(.18+.34*lit)*vs+.35*smoothstep(.92,1.,vs);
+  }
   o=vec4(c*a,a);}`
  const VS_P=`#version 300 es
  layout(location=0) in vec3 p;uniform mat4 m;uniform float size;void main(){gl_Position=m*vec4(p,1.);gl_PointSize=size;}`
@@ -199,10 +203,10 @@ const Scene3D=(()=>{
   if(!gl)return fallback(canvas,info)
   let tp,rp,pp,qp,dp,wp
   try{tp=program(gl,VS_T,FS_T);rp=program(gl,VS_R,FS_R);pp=program(gl,VS_P,FS_P);qp=program(gl,VS_Q,FS_Q);dp=program(gl,VS_D,FS_D);wp=program(gl,VS_W,FS_W)}catch(e){console.warn(e);return fallback(canvas,info)}
-  let G,N,H,vT,nT,P,len,total,core,halo,y0,y1,vE,at,vStops,bS,bE,reliefU=opts.heights?(opts.relief??.75):info.relief
+  let G,N,H,vT,nT,P,len,total,core,halo,profileBand,y0,y1,vE,at,vStops,bS,bE,reliefU=opts.heights?(opts.relief??.75):info.relief
   const breaks=opts.breaks||new Set(),stops=(opts.stops||[]).slice(1,-1),groundAt=(x,z)=>sample(H,N,x,z)
   function build(o){
-   for(const v of [vT,core?.vao,halo?.vao,vE,vStops,bS,bE])if(v)gl.deleteVertexArray(v)
+   for(const v of [vT,core?.vao,halo?.vao,profileBand?.vao,vE,vStops,bS,bE])if(v)gl.deleteVertexArray(v)
   G=geometry(info,o);N=G.N;H=G.H
   vT=vao(gl,[[0,G.pos,3],[1,G.nor,3],[2,G.wv,1]],G.idx),nT=G.idx.length
   P=info.path;len=[0];for(let i=1;i<P.length;i++)len.push(len[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]))
@@ -214,6 +218,22 @@ const Scene3D=(()=>{
     v.push(p[0]+nx,y,p[1]+nz,p[0]-nx,y,p[1]-nz);t.push(len[i]/total,len[i]/total);s.push(1,-1)})
    return {vao:vao(gl,[[0,new Float32Array(v),3],[1,new Float32Array(t),1],[2,new Float32Array(s),1]]),n:v.length/3}}
   core=ribbon(opts.interactive?.009:.013,.014),halo=ribbon(opts.interactive?.04:.055,.012)
+  // Vertical profile curtain. Only join consecutive, measured heights in one segment.
+  profileBand=null
+  if(info.hasEle&&opts.interactive){
+   const v=[],t=[],s=[]
+   function edge(i,top){
+    const p=P[i],y=groundAt(p[0],p[1])+.015
+    v.push(p[0],y+(top?.045+.22*p[2]:0),p[1])
+    t.push(len[i]/total);s.push(top?1:0)
+   }
+   for(let i=1;i<P.length;i++){
+    if(breaks.has(i)||![P[i-1][2],P[i][2]].every(Number.isFinite))continue
+    edge(i-1,false);edge(i-1,true);edge(i,true)
+    edge(i-1,false);edge(i,true);edge(i,false)
+   }
+   if(v.length)profileBand={vao:vao(gl,[[0,new Float32Array(v),3],[1,new Float32Array(t),1],[2,new Float32Array(s),1]]),n:v.length/3}
+  }
   y0=groundAt(P[0][0],P[0][1]),y1=groundAt(P.at(-1)[0],P.at(-1)[1])
   vE=vao(gl,[[0,new Float32Array([P[0][0],y0+.02,P[0][1],P.at(-1)[0],y1+.02,P.at(-1)[1]]),3]])
   at=f=>{let i=len.findIndex(v=>v/total>=f);if(i<0)i=P.length-1;const p=P[i];return [p[0],groundAt(p[0],p[1])+.03,p[1]]}
@@ -281,6 +301,10 @@ const Scene3D=(()=>{
    gl.bindVertexArray(vT);gl.drawElements(gl.TRIANGLES,nT,gl.UNSIGNED_INT,0)
    gl.depthMask(false)
    gl.useProgram(rp);gl.uniformMatrix4fv(U.rp('m'),false,mat);gl.uniform1f(U.rp('prog'),prog)
+   if(profileBand){
+    gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.uniform1f(U.rp('glow'),2)
+    gl.bindVertexArray(profileBand.vao);gl.drawArrays(gl.TRIANGLES,0,profileBand.n)
+   }
    gl.blendFunc(gl.ONE,gl.ONE);gl.uniform1f(U.rp('glow'),1);gl.bindVertexArray(halo.vao);gl.drawArrays(gl.TRIANGLE_STRIP,0,halo.n)
    gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.uniform1f(U.rp('glow'),0);gl.bindVertexArray(core.vao);gl.drawArrays(gl.TRIANGLE_STRIP,0,core.n)
    gl.blendFunc(gl.ONE,gl.ONE)

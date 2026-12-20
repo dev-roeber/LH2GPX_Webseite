@@ -48,6 +48,7 @@ const ll=p=>[p[1],p[0]],emptyFC={type:'FeatureCollection',features:[]},trackInde
 let viewSet=false,popup=null,liveParts=[],tileFail=false
 const map=new maplibregl.Map({container:'map',style:{version:8,sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#e7efe4'}}]},center:[10,51],zoom:4,minZoom:1,maxZoom:18,maxPitch:76,attributionControl:false,pixelRatio:typeof Tier==='object'?Tier.pixelRatio():undefined,maxTileCacheSize:matchMedia('(pointer:coarse)').matches?96:null,dragRotate:false,pitchWithRotate:false,locale:{'Map.Title':'Karte. Pfeiltasten verschieben, Plus und Minus zoomen','NavigationControl.ZoomIn':'Vergrößern','NavigationControl.ZoomOut':'Verkleinern'}})
 map.touchZoomRotate.disableRotation()
+CamGuard.install(map)
 map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right')
 map.addControl(new maplibregl.AttributionControl({compact:true}),'bottom-right')
 // MapLibre opens the compact attribution until the first drag. On phones the
@@ -323,6 +324,7 @@ async function pullServerAccountPrefs(){
  else if(uiChanged)render()
 }
 document.addEventListener('lh2gpx:cloud',e=>{if(e.detail?.state==='account')pullServerAccountPrefs()})
+const pendingSettings=new Map()
 function pushServerSetting(k){
  if(typeof Cloud==='undefined'||Cloud.state()!=='account')return
  const patch={}
@@ -330,7 +332,21 @@ function pushServerSetting(k){
  else if(k==='theme')patch.theme=cfg.theme
  else if(k==='timezone')patch.timezone=cfg.timezone
  else return
- fetch('/api/v1/settings',{method:'PUT',headers:{'X-Web1':'1','Content-Type':'application/json'},body:JSON.stringify(patch)}).catch(()=>{})
+ // Serialize edits per setting. Never retry a stale value after another edit.
+ const previous=pendingSettings.get(k)||Promise.resolve()
+ const task=previous.then(async()=>{
+  for(let attempt=0;attempt<2;attempt++){
+   if(Cloud.state()!=='account'||pendingSettings.get(k)!==task)return
+   try{
+    const r=await fetch('/api/v1/settings',{method:'PUT',headers:{'X-Web1':'1','Content-Type':'application/json'},body:JSON.stringify(patch)})
+    if(r.ok)return
+    if(r.status<500)break
+   }catch{}
+   if(!attempt)await new Promise(resolve=>setTimeout(resolve,1200))
+  }
+  if(pendingSettings.get(k)===task)say('Einstellung nur lokal gespeichert. Bitte erneut auswählen.')
+ }).finally(()=>{if(pendingSettings.get(k)===task)pendingSettings.delete(k)})
+ pendingSettings.set(k,task)
 }
 function zoneForm(p){
  show('Privatzone hinzufügen','<form id="zoneForm" class="stack"><p>Eine Privatzone ist ein Kreis um einen Ort, z. B. dein Zuhause. Strecken und Karten-Koordinaten von Fotos darin werden im Webkonto und auf allen Geräten ausgeblendet.</p><label>Bezeichnung<input id="zoneName" required maxlength="70" value="Privatzone"></label><div class="grid"><label>Breitengrad<input type="number" step="any" min="-90" max="90" id="lat" value="'+p[0]+'" required></label><label>Längengrad<input type="number" step="any" min="-180" max="180" id="lon" value="'+p[1]+'" required></label></div><label>Radius in Metern<input id="rad" type="number" min="1" max="100000" required value="200"></label><button class="ui-btn ui-btn--primary">Speichern</button></form>')

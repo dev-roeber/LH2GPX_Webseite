@@ -321,12 +321,32 @@ const MX=(()=>{
  }
 
  /* ---------- 3D ---------- */
+ const regionalTiles=new Set(Region3D.tiles)
+ function localRoofs(enabled){
+  if(!Region3D.roofs)return
+  if(!enabled){
+   if(map.getLayer('local-roofs'))map.removeLayer('local-roofs')
+   if(map.getSource('local-roofs'))map.removeSource('local-roofs')
+   return
+  }
+  if(!map.getSource('local-roofs'))map.addSource('local-roofs',{type:'geojson',data:new URL('region-roofs.json',location.href).href,attribution:Region3D.credit})
+  if(!map.getLayer('local-roofs'))map.addLayer({id:'local-roofs',type:'fill-extrusion',source:'local-roofs',minzoom:15,paint:{
+   'fill-extrusion-height':['get','render_height'],'fill-extrusion-base':['get','base'],
+   'fill-extrusion-color':['case',['>', ['get','base'],0],'#af7051','#ccb7a3'],
+   'fill-extrusion-opacity':1
+  }},before())
+ }
  let demReady=false,compass=null,tilted=false
  function demProtocol(){
   if(demReady)return;demReady=true
   maplibregl.addProtocol('demterrain',(params,ac)=>new Promise((ok,no)=>{
    const sig=ac?.signal,aborted=()=>Object.assign(Error('Aborted'),{name:'AbortError'})
    if(sig?.aborted)return no(aborted())
+   const [z,x,y]=params.url.slice('demterrain://'.length).split('/').map(Number)
+   const tile=[z,x,y].join('-')
+   const factor=2**Math.max(0,z-14)
+   const globalURL='https://s3.amazonaws.com/elevation-tiles-prod/terrarium/'+[Math.min(z,14),Math.floor(x/factor),Math.floor(y/factor)].join('/')+'.png'
+   let regional=regionalTiles.has(tile)
    const im=new Image();im.crossOrigin='anonymous'
    let dead=false
    const clean=()=>{sig?.removeEventListener('abort',stop);im.onload=im.onerror=null}
@@ -335,18 +355,26 @@ const MX=(()=>{
    im.onload=()=>{
     im.onload=im.onerror=null
     if(dead||sig?.aborted)return
-    const c=document.createElement('canvas');c.width=c.height=256;c.getContext('2d').drawImage(im,0,0)
+    const c=document.createElement('canvas');c.width=c.height=256
+    const ctx=c.getContext('2d'),size=regional?256:256/factor
+    // Do not interpolate packed Terrarium bytes across a channel boundary.
+    ctx.imageSmoothingEnabled=false
+    ctx.drawImage(im,regional?0:x%factor*size,regional?0:y%factor*size,size,size,0,0,256,256)
     c.toBlob(b=>{
      if(dead||sig?.aborted)return
      if(!b){dead=true;clean();return no(Error('Höhenkachel leer.'))}
      b.arrayBuffer().then(data=>{if(dead||sig?.aborted)return;dead=true;clean();ok({data})},e=>{if(dead||sig?.aborted)return;dead=true;clean();no(e)})
     },'image/png')
    }
-   im.onerror=()=>{if(dead||sig?.aborted)return;dead=true;clean();no(Error('Höhendaten nicht verfügbar.'))}
-   im.src='https://s3.amazonaws.com/elevation-tiles-prod/terrarium/'+params.url.slice(13)+'.png'
+   im.onerror=()=>{
+    if(dead||sig?.aborted)return
+    if(regional){regional=false;im.src=globalURL;return}
+    dead=true;clean();no(Error('Höhendaten nicht verfügbar.'))
+   }
+   im.src=regional?'dgm-'+tile+'.png':globalURL
   }))
  }
- const demSource={type:'raster-dem',tiles:['demterrain://{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:14,attribution:'<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen Terrain</a>'}
+ const demSource={type:'raster-dem',tiles:['demterrain://{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:regionalTiles.size?17:14,attribution:(regionalTiles.size?Region3D.credit+' · ':'')+'<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen Terrain</a>'}
  function enableRotate(on){
   if(on){map.dragRotate.enable();map.touchZoomRotate.enableRotation();map.touchPitch?.enable?.();map.keyboard.enable()
    if(!compass){compass=new maplibregl.NavigationControl({showZoom:false,visualizePitch:true});map.addControl(compass,'top-right')}}
@@ -415,6 +443,7 @@ const MX=(()=>{
  const snowy=()=>!!wx3&&(wx3.kind==='snow'||wx3.snowDepth>.01)
  function apply3D(){
   if(!map.getLayer('heat'))return
+  localRoofs(tilted&&cfg.online&&opt('buildings')&&(typeof Tier!=='object'||Tier.level()>0))
   if(!tilted){
    try{if(map.getTerrain?.())map.setTerrain(null)}catch{}
    for(const id of ['hill3d','b3d','wood3d','water3d','glow3d','glowres3d'])if(map.getLayer(id))map.removeLayer(id)
@@ -441,6 +470,7 @@ const MX=(()=>{
     ensureOfm()
     const h=['coalesce',['get','render_height'],8],bs=opt('bStyle'),c=s.alt<-4&&bs==='natur'&&!snowy()?['#2b2a33','#6a5636','#ffd27a']:snowy()&&bs==='natur'?['#dfe5ea','#eef2f5','#ffffff']:wx3&&(wx3.kind==='rain'||wx3.kind==='storm')&&bs==='natur'&&!dk?['#9f978a','#bcb4a6','#d9d1c4']:bs==='glas'?['#1d2b3a','#2f4f6f','#8fd3ff']:bs==='hoehe'?['#f4d7a1','#e98a4f','#8b3fa8']:bs==='hell'?['#eeeae3','#f6f3ee','#ffffff']:dk?['#26303a','#394856','#6f93b8']:darkBase()?['#bdb3a2','#dcd3c4','#fbf8f2']:['#c4baa9','#ddd4c5','#f4efe6']
     if(!map.getLayer('b3d'))map.addLayer({id:'b3d',type:'fill-extrusion',source:'ofm','source-layer':'building',minzoom:13,filter:['!=',['get','hide_3d'],true],paint:{'fill-extrusion-height':['interpolate',['linear'],['zoom'],13,0,14.6,h],'fill-extrusion-base':['interpolate',['linear'],['zoom'],13,0,14.6,['coalesce',['get','render_min_height'],0]],'fill-extrusion-opacity':.93,'fill-extrusion-vertical-gradient':true}},before())
+    if(map.getLayer('local-roofs'))map.moveLayer('local-roofs',before())
     map.setPaintProperty('b3d','fill-extrusion-color',['interpolate',['linear'],h,0,c[0],25,c[1],120,c[2]]);map.setPaintProperty('b3d','fill-extrusion-opacity',+opt('bOpacity')||.93)
    }else if(map.getLayer('b3d'))map.removeLayer('b3d')
    forest(opt('forest')&&T>1)

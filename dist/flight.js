@@ -45,7 +45,7 @@ const Flight=(()=>{
   const cams=await prepare();if(!cams?.length)return
   const id=++job;lock(true);$('#flyBtn').setAttribute('aria-pressed','true')
   const ms=calm()?0:cams.length/FPS*1000,t0=performance.now()
-  map.jumpTo(cams[0])
+  cam(cams[0])
   await new Promise(done=>{
    const step=now=>{
     if(id!==job)return done()

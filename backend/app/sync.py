@@ -6,6 +6,7 @@ first, then pushes its own data. Uploads carry app-side ids, so retries are harm
 """
 import asyncio
 import json
+import zlib
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -15,9 +16,9 @@ from psycopg.types.json import Jsonb
 from pydantic import AwareDatetime, BaseModel, Field
 
 from .accounts import digest
-from .dedup import lock_account, unseen_fixes
+from .dedup import insert_fixes, lock_account, unseen_fixes
 from .elevation import sample
-from .geo import Circle
+from .geo import Circle, ensure_zone
 from .ownership import AccountLimits
 from .render import photo, photo_semaphore
 from .stats import report, zone
@@ -189,7 +190,21 @@ def sync_routes(connect, account, guard):
                         rows.append(row)
                 if rows:
                     yield json.dumps({"track": str(current), "points": rows}) + "\n"
-        return StreamingResponse(lines(), media_type="application/x-ndjson")
+        async def compressed():
+            encoder = zlib.compressobj(level=3, wbits=31)
+            async for line in lines():
+                chunk = await asyncio.to_thread(encoder.compress, line.encode())
+                if chunk:
+                    yield chunk
+            yield encoder.flush()
+
+        headers = {"Vary": "Accept-Encoding", "Cache-Control": "private, no-store"}
+        # Bare gzip tokens only. Parameterised or unknown offers fall back to identity.
+        accepts = {part.strip().lower() for part in request.headers.get("accept-encoding", "").split(",")}
+        if "gzip" in accepts:
+            headers["Content-Encoding"] = "gzip"
+            return StreamingResponse(compressed(), media_type="application/x-ndjson", headers=headers)
+        return StreamingResponse(lines(), media_type="application/x-ndjson", headers=headers)
 
     @router.put("/sync/tracks/{client}")
     async def upload(request: Request, client: UUID, data: Points):
@@ -217,12 +232,7 @@ def sync_routes(connect, account, guard):
                         RETURNING track_id""", (uid, client))).fetchone())[0]
                     await db.execute("INSERT INTO web1.segments VALUES(%s,%s,0)", (uid, track))
                 heights = await asyncio.to_thread(lambda: [sample(p.lat, p.lon, p.altitude) for _, p in indexed])
-                async with db.cursor() as cur:
-                    await cur.executemany("""INSERT INTO web1.points VALUES(%s,%s,0,%s,%s,ST_Point(%s,%s,4326),%s,%s,%s)
-                        ON CONFLICT DO NOTHING""",
-                        [(uid, track, i, p.time, p.lon, p.lat, p.altitude, h, src)
-                         for (i, p), (h, src) in zip(indexed, heights, strict=True)])
-                    inserted = cur.rowcount
+                inserted = await insert_fixes(db, uid, track, indexed, heights)
                 if inserted and not (await (await db.execute("SELECT web1.reserve(%s)", (256*inserted,))).fetchone())[0]:
                     raise HTTPException(413)
             return {"track": track, "stored": inserted}
@@ -298,14 +308,7 @@ def sync_routes(connect, account, guard):
         guard(request)
         async with await connect() as db:
             uid = await device(request, db)
-            await lock_account(db, uid)
-            count = (await (await db.execute("SELECT count(*) FROM web1.zones")).fetchone())[0]
-            if count >= 50:
-                raise HTTPException(409, detail="zone_limit")
-            row = await (await db.execute("""INSERT INTO web1.zones(user_id,center,radius)
-                VALUES(%s,ST_Point(%s,%s,4326)::geography,%s) RETURNING id""",
-                (uid, circle.lon, circle.lat, circle.radius))).fetchone()
-        return {"id": row[0]}
+            return await ensure_zone(db, uid, circle)
 
     @router.delete("/sync/zones/{item}")
     async def remove_zone(request: Request, item: UUID):

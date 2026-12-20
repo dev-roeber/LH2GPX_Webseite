@@ -1,0 +1,6 @@
+defusedxml
+numpy
+Pillow
+pyproj
+rasterio
+shapely

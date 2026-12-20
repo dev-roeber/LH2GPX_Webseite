@@ -52,6 +52,22 @@ def analyse(rows, zone):
     return dict(days=days,visits=visits,gaps=gaps,jumps=jumps,segments=segments)
 
 
+async def ensure_zone(db, uid, circle):
+    """Serialise web and app writers. A lost response must not consume another slot."""
+    await db.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (str(uid),))
+    existing = await (await db.execute("""SELECT id FROM web1.zones
+        WHERE user_id=%s AND radius=%s AND ST_Equals(center::geometry,ST_Point(%s,%s,4326))
+        ORDER BY id LIMIT 1""", (uid, circle.radius, circle.lon, circle.lat))).fetchone()
+    if existing:
+        return {"id": existing[0]}
+    if (await (await db.execute("SELECT count(*) FROM web1.zones")).fetchone())[0] >= 50:
+        raise HTTPException(409, detail="zone_limit")
+    row = await (await db.execute("""INSERT INTO web1.zones(user_id,center,radius)
+        VALUES(%s,ST_Point(%s,%s,4326)::geography,%s) RETURNING id""",
+        (uid, circle.lon, circle.lat, circle.radius))).fetchone()
+    return {"id": row[0]}
+
+
 def geo_routes(connect, account, guard):
     router = APIRouter(prefix="/api/v1")
 
@@ -68,14 +84,7 @@ def geo_routes(connect, account, guard):
         guard(request)
         async with await connect() as db:
             uid, _ = await account(request, db)
-            await db.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (str(uid),))
-            count = (await (await db.execute("SELECT count(*) FROM web1.zones")).fetchone())[0]
-            if count >= 50:
-                raise HTTPException(409, detail="zone_limit")
-            row = await (await db.execute("""INSERT INTO web1.zones(user_id,center,radius)
-                VALUES(%s,ST_Point(%s,%s,4326)::geography,%s) RETURNING id""",
-                (uid,circle.lon,circle.lat,circle.radius))).fetchone()
-        return {"id":row[0]}
+            return await ensure_zone(db, uid, circle)
 
     @router.delete("/privacy/{zone}")
     async def remove(request: Request, zone: UUID):

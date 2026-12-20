@@ -73,6 +73,10 @@ def test_sync(client, monkeypatch):
     pts = client.get("/api/v1/sync/tracks/"+up["track"]+"/points", headers=app).json()
     assert [p[1] for p in pts] == [0, 1, 2, 3, 4]
     bulk = client.get("/api/v1/sync/tracks/00000000-0000-0000-0000-000000000000/points", headers=app)
+    assert bulk.headers["content-encoding"] == "gzip"
+    raw = client.get("/api/v1/sync/tracks/00000000-0000-0000-0000-000000000000/points",
+                     headers={**app, "Accept-Encoding": "gzip;q=0"})
+    assert "content-encoding" not in raw.headers and raw.content == bulk.content
     [line] = [json.loads(x) for x in bulk.text.splitlines()]
     assert line["track"] == up["track"] and [p[1] for p in line["points"]] == [0, 1, 2, 3, 4]
 
@@ -93,6 +97,9 @@ def test_sync(client, monkeypatch):
     assert client.put("/api/v1/settings", json={"theme": "dark"}).status_code == 200
     assert client.get("/api/v1/settings").json()["data"] == {"units": "km", "theme": "dark"}
     zone = client.post("/api/v1/sync/zones", headers=app, json={"lat": 53.1, "lon": 8.2, "radius": 25}).json()
+    circle = {"lat": 53.1, "lon": 8.2, "radius": 25}
+    assert client.post("/api/v1/sync/zones", headers=app, json=circle).json() == zone
+    assert client.post("/api/v1/privacy", json=circle).json() == zone
     assert len(client.get("/api/v1/privacy").json()) == 1
     assert client.get("/api/v1/photos", params={"located": True}).json() == []  # hidden by privacy zone on map too
     feed = pull(feed["cursor"])
@@ -113,6 +120,18 @@ def test_sync(client, monkeypatch):
 
     # Statistics come from the server engine.
     assert "zone" in client.get("/api/v1/sync/stats/2026", headers=app).json()
+
+    # Points across the date line and near the equator must invalidate cached tracks.
+    for i, (lat, lon, center) in enumerate([(0, -179.9998, 179.9998), (0.0009, 0, 0)]):
+        payload = {"start": 5+i, "points": [{"lat": lat, "lon": lon, "time": f"2026-06-0{i+1}T00:00:00Z"}]}
+        assert client.put("/api/v1/sync/tracks/"+client_id, headers=app, json=payload).status_code == 200
+        cursor = pull()["cursor"]
+        circle = {"lat": 0, "lon": center, "radius": 100}
+        zid = client.post("/api/v1/privacy", json=circle).json()["id"]
+        changed = pull(cursor)
+        assert any(c["kind"] == "track" for c in changed["changes"])
+        assert client.delete("/api/v1/privacy/"+zid).status_code == 200
+        assert any(c["kind"] == "track" for c in pull(changed["cursor"])["changes"])
 
     # Revoking sync, or the device, locks the app out again.
     client.post("/api/v1/devices/1/sync?enabled=false")

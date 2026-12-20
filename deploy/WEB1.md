@@ -76,3 +76,7 @@ Ein dedizierter LISTEN-Kanal je API-Prozess, begrenzte Abonnements (3 je Konto/3
 ## Ortsnamen (Photon)
 
 `backend/ops/geonames.sh` (Timer alle 15 Minuten, `deploy/enable-geonames.sh`) fragt für neue Aufenthaltsorte (auf ~100 m gerundet) den lokalen Photon-Container `dawarich-photon` (Deutschland-Extrakt) und speichert den Namen in `web1.geonames` (Migration 023, ohne Nutzerbezug). Die Statistik nimmt für Lieblingsorte ohne Namen oder mit reinem Typ (HOME, UNKNOWN …) den nächsten Namen im Umkreis von ~150 m. Es gehen keine Koordinaten an Dritte.
+
+## Vorbereitung W2 am 20.12.2026
+
+Migration 024 ersetzt die Triggerfunktion für neue Zonenänderungen. Die Prüfung verwendet denselben geographischen Abstand wie die Sicht der sichtbaren Punkte. Bestehende Geräte-Caches können einen Vollabgleich erfordern. Die Migration wurde separat in einer Wegwerfdatenbank geprüft. Sie ist nicht produktiv angewendet. Abnahme, Freigabe und produktiver Rollout bleiben getrennt. Hinweise zur optionalen regionalen 3D-Vorschau stehen in [REGIONAL-3D](../docs/REGIONAL-3D.md).

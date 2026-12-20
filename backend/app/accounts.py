@@ -78,7 +78,8 @@ def routes(app):
             raise HTTPException(503)
         return dict(host=os.environ["WEB1_HOST"], dbname="web1", user="web1_api",
                     password=Path(os.environ["WEB1_PASSWORD"]).read_text().strip(),
-                    connect_timeout=3, options="-c statement_timeout=3000")
+                    # JIT compilation costs 200-350 ms on sync queries that run in a few ms.
+                    connect_timeout=3, options="-c statement_timeout=3000 -c jit=off")
 
     async def connect_listener():
         # A single dedicated autocommit LISTEN connection per API process;

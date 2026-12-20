@@ -2,12 +2,16 @@
 
 Geprüft am 20.12.2026 gegen `5026836`. [Betrieb und Tests](deploy/WEB1.md) · [Änderungen](CHANGELOG.md). Abgehakte Funktionen können weiterhin offene Abnahmepunkte haben.
 
-### Aus dem Abgleich mit dem Tracker
+### Entwicklungsstand auf `fix/lh2-20261220-w2` vom 20.12.2026
 
-- [ ] Bei wiederholtem `POST /sync/zones` nach verlorener Antwort doppelte Privatzonen vermeiden. Aktuell erzeugt jeder erfolgreiche Aufruf eine neue ID.
-- [ ] Die Streckenaktualisierung in `db/018.sql` gegen die exakte Sichtbarkeitsprüfung in `db/011.sql` testen. Grenzfälle sind der Rand eines Kreises am Äquator und der Datumswechselmeridian. Auch bereits geladene Strecken auf dem Gerät prüfen.
-- [ ] Bei großen Konten Datenvolumen und Speicher beim Nachladen mehrerer Strecken messen. Der iOS-Client lädt dann den gesamten sichtbaren Bestand.
-- [ ] Fehlgeschlagene Speicherung von Einstellungen melden und erneut versuchen. `pushServerSetting` in `dist/web.js` prüft den HTTP-Status bisher nicht.
+Diese Punkte beschreiben den Branch vor Merge und Freigabe. Der oben genannte Betriebsstand bleibt getrennt.
+
+- [x] Identische Kreise im Web und Geräteabgleich je Konto zusammenführen. Ein wiederholter Aufruf verwendet die bestehende ID.
+- [x] Migration 024 für die räumliche Prüfung von Privatzonen, mit Regressionstests am Äquator und Datumswechselmeridian.
+- [x] Live-Abfrage auf letzte Sequenz je Strecke umgestellt. Punkte gebündelt einfügen, NDJSON bei passendem Accept-Encoding komprimieren.
+- [x] Einstellungen je Schlüssel in Reihenfolge speichern, vorübergehende Fehler einmal wiederholen und Misserfolg anzeigen.
+- [ ] Migration 024 vor dem produktiven Einsatz prüfen und gesondert freigeben. Auf Geräten auch ältere Caches nach Zonenänderungen kontrollieren.
+- [ ] Datenvolumen, Laufzeit und Speicher großer Konten nach dem Update erneut messen.
 - [ ] Reale Timeline-Dateien von Android und iOS sowie die Gerätekopplung mit Live-Versand, Widerruf, Offline-Abgleich und Privatzonen abnehmen.
 - [ ] Fehlerberichte auswerten und Alarmierung festlegen. Die Erfassung ist vorhanden.
 
@@ -94,13 +98,13 @@ Tracker-App, eigenes Modul. Beide Richtungen, der Server ist die Quelle der Wahr
 - [x] Landingpage 2.0: Karte als Bühne mit Globus-Anflug, Scroll-Kapiteln, Bento, FAQ; Standbild-Fallback (Stufe 0/ohne WebGL 2), reduzierte Bewegung; SEO + Open-Graph (`og.png`, JSON-LD, Canonical, `robots.txt`) (PRs 91, 92)
 - [x] Kapitel „Wetter“: Weltreise zu 9 Orten mit passender Wetterlage auf echten Straßen (vorberechnet, `demo-world.json`) (PR 97)
 - [x] Alle Kapitel wie das Wetterkapitel (Verfolgerkamera, Wetter je Kapitel), Demo-Woche auf echten Wegen (`demo-week-routes.js`), neue Strecken-Darstellung mit Kontur, Pfeilen, Namen; Strecke bleibt bei Regen/Schnee/Nebel sichtbar (PR 102)
-- [ ] Kamera fliegt nicht durch Gelände/Gebäude (Landing und App-Flug): Entwurf `CamGuard` vorhanden, noch nicht eingebaut, von Sebastian pausiert (19.12.)
+- [ ] Kameraschutz für App und Landingpage auf realen Geräten abnehmen. Am 20.12. wieder aufgenommen und im Entwicklungszweig integriert.
 - [ ] LCP < 2,5 s mobil im echten Gerät bestätigen (Lighthouse-CI läuft)
 
 ## Phase 3 · 3D und Animation
 - [x] Animierte Wiedergabe als Kometenschweif (MapLibre `line-gradient`, liegt auf dem Gelände; statt deck.gl `TripsLayer`, spart ~300 kB), Farbe nach Tempo/Höhe wie bisher (PR 85)
 - [x] Realistische Karte Teil 1: LGLN DOP20-Luftbilder (WMS, CC BY 4.0, „LGLN (Jahr)“) im 3D-Modus in Niedersachsen, weltweit OpenFreeMap-Gebäude (PR 88; CSP: `sudo bash deploy/apply-csp-lgln.sh`)
-- [ ] Realistische Karte Teil 2: LGLN LoD2-Dachformen (CityGML → Kacheln auf dem Server)
+- [ ] Regionales DGM1 und LoD2 mit echten Daten abnehmen. [Werkzeug und Grenzen](docs/REGIONAL-3D.md) für die vorbereitete Verarbeitung von Höhenrastern und CityGML.
 - [x] Himmel, Nebel, Schummerung (Karte nach Sonnenstand, jetzt auch Demo/Landing/Freigaben-Karte) (PR 85)
 - [x] Globus (`atlas.js`) als MapLibre-Globus mit Atmosphäre und Flug zu den Wegen (PR 85)
 - [x] Kamera-Flüge über Touren (Knopf „Flug“ in der Zeitachse), Video-Export als MP4 (WebCodecs + mediabunny, Namensnennung im Bild) (PR 85)
@@ -112,7 +116,7 @@ Tracker-App, eigenes Modul. Beide Richtungen, der Server ist die Quelle der Wahr
 - [x] Kartenstil neu gegliedert mit Erklärungen, Effekte standardmäßig „Alle“, Anflug auf heute bzw. Live-Punkt (PR 100)
 - [x] Automatische Nachtkarte, Jahreszeiten, echte Wolkendecke, Sonnenlauf im Zeitraffer, Wetterwechsel mit Wetterleiste, Mond mit Phase und Polarlicht (Kp, GFZ), DWD-Regenradar synchron zur Wiedergabe (PR 103, CSP maps.dwd.de)
 - [x] Qualitäts- und Stabilitätsfixes: Waldflächen im 3D-Modus hangfolgend (`fill` statt `fill-extrusion`), Höhenkachel-Abbruch (`abortController` in `demterrain`/`lpdem`), Gäste ohne unnötige 401-Aufrufe, `wood-pattern`-Warnung behoben, `elevation` threadsicher parallelisiert (`332fddc`, `af08587`)
-- [ ] Offen: DGM1-Gelände, LoD2-Dächer, Höhenprofil als 3D-Band, Kamera-Kollisionsschutz (siehe Landingpage), 3D weiter optimieren (Sebastian: 3D bleibt Mittelpunkt)
+- [ ] Höhenband im Streckenlabor und Kameraführung auf Hardware prüfen. Integration des Höhenbands in den Jahresrückblick bleibt offen.
 - [x] Übergänge mit View Transitions API: Seiten, Kartenstil-Tabs, Landing → App, Design-Wechsel als Kreis vom Knopf; Kopfzeile bleibt stehen (PR 87)
 - [x] „Modern“ (OpenFreeMap) als Standardkarte, 3D-Einstellungen ausgebaut (Schummerung, Gebäudestil/-deckkraft, Dunst, Kameraflug-Länge/-Abstand), echtes Wetter im 3D-Modus (Himmel/Nebel/Licht nach Wetterlage, Regen/Schnee/Gewitter als Partikel, folgt der Wiedergabe) (PR 86)
 - [x] Geräte-Stufen: `tier.js` (Auto/Alle/Reduziert/Flach unter Kartenstil → 3D), Pixeldichte gedeckelt (PR 85)

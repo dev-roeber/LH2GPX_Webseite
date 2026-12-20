@@ -11,6 +11,7 @@ const ShowMap=(()=>{
  function create(el,center,o={}){
   const dk=o.dark??dark()
   const map=new maplibregl.Map({container:el,locale:{'Map.Title':'Karte. Pfeiltasten verschieben, Plus und Minus zoomen'},style:'https://tiles.openfreemap.org/styles/'+(dk?'dark':'liberty'),center:[center[1],center[0]],zoom:12.5,pitch:0,attributionControl:false,maxPitch:75,pixelRatio:tier()<2?Math.min(devicePixelRatio||1,1.5):undefined})
+  if(typeof CamGuard!=='undefined')CamGuard.install(map)
   map.on('style.load',()=>{if(map.getLayer('landcover_wood')&&map.getPaintProperty('landcover_wood','fill-pattern')==='wood-pattern')try{map.setPaintProperty('landcover_wood','fill-pattern',undefined)}catch{};if(!map.hasImage('wood-pattern'))try{map.addImage('wood-pattern',{width:1,height:1,data:new Uint8Array(4)})}catch{}})
   map.addControl(new maplibregl.AttributionControl({compact:true}),'bottom-right')
   map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'top-right')
