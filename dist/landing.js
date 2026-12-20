@@ -135,10 +135,20 @@ const Landing=(()=>{
     const e=$('[data-lp-pkm]');if(e)e.textContent='Woche · '+(Math.min(1,f)*total/1000).toLocaleString('de-DE',{maximumFractionDigits:1})+' km'
     if(root.classList.contains('landing-mode'))requestAnimationFrame(step)};requestAnimationFrame(step)})
   io.observe(svg)}
+ /* ---------- OIDC-Schnellanmeldung (Google & Apple) ---------- */
+ function oidc(){const boxes=$$('[data-lp-oidc]');if(!boxes.length)return
+  const logos={google:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.2a5.3 5.3 0 0 1-2.3 3.5v2.9h3.7c2.2-2 3.4-5 3.4-8.5Z"/><path fill="#34A853" d="M12 23.5c3.1 0 5.7-1 7.6-2.8l-3.7-2.9c-1 .7-2.3 1.1-3.9 1.1-3 0-5.5-2-6.4-4.8H1.8v3A11.5 11.5 0 0 0 12 23.5Z"/><path fill="#FBBC05" d="M5.6 14.1a6.9 6.9 0 0 1 0-4.4v-3H1.8a11.5 11.5 0 0 0 0 10.4l3.8-3Z"/><path fill="#EA4335" d="M12 4.6c1.7 0 3.2.6 4.4 1.7l3.3-3.3A11.5 11.5 0 0 0 1.8 6.7l3.8 3C6.5 6.6 9 4.6 12 4.6Z"/></svg>',apple:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8s2 .8 3.4.8 2.3-1.3 3.1-2.5c1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1ZM13.9 5c.7-.8 1.2-2 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.9-1.4Z"/></svg>'}
+  const names={google:'Mit Google',apple:'Mit Apple'}
+  fetch('auth/providers',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(p=>{
+   const list=(p&&Array.isArray(p.providers)?p.providers:[]).filter(k=>logos[k])
+   if(!list.length)return
+   const html=list.map(k=>'<a class="lp-oidc-btn" href="auth/oidc/'+encodeURIComponent(k)+'/start?next=%2F%23karte">'+logos[k]+'<span>'+(names[k]||k)+'</span></a>').join('')
+   for(const box of boxes){box.innerHTML=html;box.hidden=false}
+  }).catch(()=>{})}
  addEventListener('DOMContentLoaded',()=>{
   if(!root.classList.contains('landing-mode'))return
   if(typeof Cloud!=='undefined'&&Cloud.state()==='account'){try{localStorage.setItem('lh2gpx-acct','1')}catch{};leave();return}
-  reveal();counters();spotlight();jumps();head();phone()
+  reveal();counters();spotlight();jumps();head();phone();oidc()
   // Karte erst nach dem ersten Bild starten (LCP bleibt die Überschrift); Stufe 0 bekommt das Standbild.
   const start=()=>(typeof Tier==='object'?Tier.ready.then(()=>Tier.level()):Promise.resolve(2)).then(l=>{if(!root.classList.contains('landing-mode'))return;l===0||!document.createElement('canvas').getContext('webgl2')?flat():stage()})
   'requestIdleCallback' in window?requestIdleCallback(start,{timeout:900}):setTimeout(start,300)
