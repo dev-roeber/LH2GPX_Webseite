@@ -25,7 +25,7 @@ BEGIN
         'devices_sync_enabled', (SELECT count(*) FROM web1.devices WHERE sync),
         'imports_by_state', coalesce((SELECT jsonb_object_agg(state, cnt) FROM (SELECT state, count(*) cnt FROM web1.imports GROUP BY state) s), '{}'::jsonb),
         'exports_by_state', coalesce((SELECT jsonb_object_agg(state, cnt) FROM (SELECT state, count(*) cnt FROM web1.exports GROUP BY state) s), '{}'::jsonb),
-        'shares_active', (SELECT count(*) FROM web1.shares WHERE expires > now()),
+        'shares_active', (SELECT count(*) FROM web1.shares WHERE expires_at > now()),
         'errors_24h', (SELECT coalesce(sum(count), 0) FROM web1.errors WHERE last > now() - interval '24 hours'),
         'errors_unique', (SELECT count(*) FROM web1.errors),
         'db_migration', (SELECT max(version) FROM web1.migrations)

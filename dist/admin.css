@@ -7,7 +7,7 @@ body.adm-body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);f
 .adm-side-brand{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:var(--s3);border-bottom:1px solid var(--line)}
 .adm-side-brand .brand{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:16px;color:var(--ink);text-decoration:none}
 .adm-side-brand .brand svg{width:26px;height:28px}
-.adm-nav{display:grid;gap:4px}
+body.adm-body nav.adm-nav{position:static;inset:auto;display:grid;gap:4px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 .adm-nav-btn{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:0 12px;border:1px solid transparent;border-radius:var(--r-control);background:transparent;color:var(--ink-2);font:700 var(--fs-m)/1 var(--font);cursor:pointer;text-align:left;transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease),border-color var(--t-fast) var(--ease)}
 .adm-nav-btn svg{width:18px;height:18px;flex:none;opacity:.85}
 .adm-nav-btn:hover{background:var(--surface-2);color:var(--ink)}
@@ -22,12 +22,15 @@ body.adm-body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);f
 .adm-kbd-hint{font-size:11.5px;color:var(--ink-2);display:flex;gap:8px;flex-wrap:wrap;padding:0 2px}
 .adm-kbd-hint kbd{padding:1px 5px;border-radius:4px;background:var(--surface-2);border:1px solid var(--line);font:700 11px/1.3 var(--font);color:var(--ink)}
 
-/* Mobile Header (hidden on desktop) */
-.adm-mobile-head{display:none;position:sticky;top:0;z-index:20;padding:var(--s3) var(--s3);background:color-mix(in srgb,var(--chrome) 90%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--chrome-line);gap:var(--s2);flex-direction:column}
-.adm-mobile-top{display:flex;align-items:center;justify-content:space-between;gap:var(--s2)}
-.adm-mobile-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
-.adm-mobile-tabs::-webkit-scrollbar{display:none}
-.adm-mobile-tabs .adm-nav-btn{width:auto;min-height:36px;padding:0 11px;font-size:var(--fs-s);white-space:nowrap}
+/* Mobile Header (hidden on desktop; explicitly overrides global web.css header/nav rules) */
+body.adm-body header.adm-mobile-head{display:none;position:sticky;top:0;z-index:40;height:auto;align-items:stretch;justify-content:flex-start;flex-direction:column;gap:10px;padding:max(10px,env(safe-area-inset-top)) var(--s3) 10px;background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:saturate(1.5) blur(16px);-webkit-backdrop-filter:saturate(1.5) blur(16px);border-bottom:1px solid var(--line)}
+.adm-mobile-top{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);min-height:38px}
+.adm-mobile-top .brand{display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:16px;color:var(--ink);text-decoration:none}
+.adm-mobile-top .brand svg{width:24px;height:26px}
+.adm-mobile-top .pill{min-height:36px;padding:0 12px;font-size:13.5px}
+body.adm-body nav.adm-mobile-tabs{position:static;inset:auto;left:auto;right:auto;bottom:auto;z-index:auto;display:flex;align-items:center;justify-content:flex-start;gap:6px;padding:2px 0;border:0;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+body.adm-body nav.adm-mobile-tabs::-webkit-scrollbar{display:none}
+body.adm-body nav.adm-mobile-tabs .adm-nav-btn{width:auto;flex:none;min-height:36px;padding:0 12px;font-size:13.5px;white-space:nowrap}
 
 /* Main Content Area */
 .adm-main{min-width:0;padding:var(--s5) clamp(16px,3vw,36px) var(--s6);display:grid;align-content:start;gap:var(--s5);max-width:1240px;width:100%;margin:0 auto}
@@ -137,7 +140,7 @@ body.adm-body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);f
 @media(max-width:960px){
  .adm-shell{grid-template-columns:1fr}
  .adm-side{display:none}
- .adm-mobile-head{display:flex}
+ body.adm-body header.adm-mobile-head{display:flex}
  .adm-main{padding:var(--s4) var(--s3) var(--s6)}
 }
 @media(max-width:760px){

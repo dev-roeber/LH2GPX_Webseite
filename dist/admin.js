@@ -289,24 +289,27 @@
 
  async function loadAll(silent=false){
   if(!silent)notify('')
-  try{
-   const [ov]=await Promise.all([api('/api/v1/admin/overview'),loadUsers(),loadSessions(),loadErrors(),loadAudit()])
-   renderOverview(ov)
-   $('#adminLoading').hidden=true
-   $('#adminDenied').hidden=true
-   $('#adminApp').hidden=false
-   $('#openCreateBtn').hidden=false
-   $('#lastUpdated').textContent='Stand: '+new Date().toLocaleTimeString('de-DE')
-  }catch(err){
-   $('#adminLoading').hidden=true
-   if(err.status===401||err.status===403){
-    $('#adminDenied').hidden=false
-    $('#adminApp').hidden=true
-    $('#openCreateBtn').hidden=true
-   }else{
-    notify(err.message,true)
-   }
+  const results=await Promise.allSettled([
+   api('/api/v1/admin/overview').then(renderOverview),
+   loadUsers(),
+   loadSessions(),
+   loadErrors(),
+   loadAudit(),
+  ])
+  $('#adminLoading').hidden=true
+  const authErr=results.find(r=>r.status==='rejected'&&(r.reason?.status===401||r.reason?.status===403))
+  if(authErr){
+   $('#adminDenied').hidden=false
+   $('#adminApp').hidden=true
+   $('#openCreateBtn').hidden=true
+   return
   }
+  $('#adminDenied').hidden=true
+  $('#adminApp').hidden=false
+  $('#openCreateBtn').hidden=false
+  $('#lastUpdated').textContent='Stand: '+new Date().toLocaleTimeString('de-DE')
+  const firstErr=results.find(r=>r.status==='rejected')
+  if(firstErr)notify(firstErr.reason?.message||'Teilweise Ladefehler',true)
  }
 
  // User Detail Sheet
