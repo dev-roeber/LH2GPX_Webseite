@@ -2,7 +2,7 @@
 (()=>{
  let sent=0;const seen=new Set();
  const codes=new Set(['Error','TypeError','ReferenceError','RangeError','SyntaxError','URIError','EvalError','AbortError','NetworkError','DOMException']);
- const files=new Set('web.js geo.js storage.js insights.js engine.js terrain.js my-data.js gps.js extras.js atlas.js kit.js core.js cloud.js import-worker.js maplibre.js maplibre-gl.js maplibre-gl-worker.js tour.js scene3d.js ui.js live.js weather3d.js login.js mapx.js report.js redirect.js'.split(' '));
+ const files=new Set('web.js geo.js storage.js insights.js engine.js terrain.js my-data.js gps.js extras.js atlas.js kit.js core.js cloud.js import-worker.js maplibre.js maplibre-gl.js maplibre-gl-worker.js mediabunny.js tour.js scene3d.js ui.js live.js weather3d.js wxfx.js login.js account.js admin.js landing.js demo.js demo-week.js demo-week-routes.js demo-world.js share.js freigaben.js daybar.js flight.js year3d.js showmap.js tier.js gate.js mapx.js report.js redirect.js theme-sync.js'.split(' '));
  const kind=name=>codes.has(name)?name:'UnknownError';
  const where=(file,line,col)=>{
   try{
@@ -16,7 +16,7 @@
   const key=message+'|'+place;if(seen.has(key))return;seen.add(key);sent++;
   try{fetch('/api/v1/errors',{method:'POST',keepalive:true,credentials:'omit',
    headers:{'Content-Type':'application/json','X-Web1':'1'},
-   body:JSON.stringify({message,place,release:'ui-32'})}).catch(()=>{});}catch{}
+   body:JSON.stringify({message,place,release:'ui-33'})}).catch(()=>{});}catch{}
  };
  addEventListener('error',e=>{if(e.message)send(kind(e.error&&e.error.name),where(e.filename,e.lineno,e.colno));});
  addEventListener('unhandledrejection',e=>send(kind(e.reason&&e.reason.name),'unknown'));

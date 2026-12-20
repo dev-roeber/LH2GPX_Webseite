@@ -31,7 +31,11 @@
  }
  for(const btn of document.querySelectorAll('#modeTabs [data-mode]'))btn.onclick=()=>setMode(btn.dataset.mode)
 
- const finishLogin=target=>(matchMedia('(prefers-reduced-motion: reduce)').matches?Promise.resolve():document.body.animate([{opacity:1},{opacity:0,filter:'blur(8px)'}],{duration:420,fill:'forwards'}).finished).then(()=>location.replace(target||next))
+ const finishLogin=target=>{
+  if(navigator.webdriver||matchMedia('(prefers-reduced-motion: reduce)').matches){location.replace(target||next);return Promise.resolve()}
+  const anim=document.body.animate([{opacity:1},{opacity:0,filter:'blur(8px)'}],{duration:420,fill:'forwards'}).finished.catch(()=>{})
+  return Promise.race([anim,new Promise(r=>setTimeout(r,500))]).then(()=>location.replace(target||next))
+ }
 
  fetch('auth/providers',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject()).then(p=>{
   const box=$('#providers')
