@@ -1,5 +1,70 @@
 # LH2GPX Web · Roadmap
 
+## Release-Programm 1.0 – zwölf Ausbaupakete (bestätigt am 20.12.2026)
+
+**Planungsauftrag:** Sebastian hat die Aufnahme aller zwölf Pakete aus dem technischen Audit in die Roadmap bestätigt. Dies ist keine Freigabe zur Implementierung, zum Merge oder Deployment. Die nachfolgenden R01–R12 sind eine ergänzende Release-Sicht, keine Ablösung oder Neunummerierung der bisherigen Architekturpakete, P0-Liste oder Phasen. Bereits implementierte Teilfunktionen und laufende Arbeiten bleiben erhalten; offene Restarbeiten und Abnahmen werden beim Start jedes Pakets gegen aktuellen Code, Live-Stand, CI und Vault abgeglichen. Der Audit-Bezug ist der geprüfte Stand `90e6887` (20.12.2026); durch parallele Weiterentwicklung können Einzelbefunde inzwischen behoben sein.
+
+### R01 – Sicherheit und Authentifizierung · Release-kritisch
+- [ ] Vollständige OIDC-Validierung (Apple/Google: Signatur, Aussteller, Audience, Ablaufzeit, Nonce/State), sichere Kontoverknüpfung mit verifizierter E-Mail und erneuter Authentifizierung; negative Tests.
+- [ ] E-Mail-Verifikation, Passwort-Wiederherstellung, bestätigter E-Mail-Wechsel, Schutz vor automatisierten Registrierungen, Sicherheitsbenachrichtigungen bei neuen Anmeldungen, verbesserte Sitzungsverwaltung und Schutz des letzten nutzbaren Anmeldewegs.
+- [ ] Sicherheits-Score auf nachvollziehbare tatsächliche Schutzmerkmale umstellen; Autorisierung, RLS/Mandantentrennung, Abhängigkeiten und Secret-Scan einschließlich Git-Historie prüfen.
+
+### R02 – Importzentrum 2.0 · Release-kritisch
+- [ ] Persistentes Importjournal und Auftragsübersicht; Upload fortsetzen, pausieren und abbrechen; serverseitige Hintergrundverarbeitung bei geschlossenem Browser; Checkpoints und idempotente Wiederaufnahme.
+- [ ] Phasen, MB/s, Punkte/s, ETA, gültige/ungültige/doppelte Punkte, Vorschau, Bestandsvergleich und verständliche Fehlerdiagnostik.
+- [ ] Reale, datenschutzgerecht bereitgestellte Google-Timeline-Exporte (Android/iOS) und weitere zugesagte Formate testen; synthetische Lasttests bis zur vorgesehenen Obergrenze von zehn Millionen Punkten, einschließlich Speichergrenzen, Abbrüchen und parallelen Jobs.
+
+### R03 – App- und Web-Synchronisierung · Release-kritisch
+- [ ] W3/W4 und aktuelle Main-Änderungen konfliktarm konsolidieren; konkurrierende Migrationen 025/026 anhand des dann aktuellen Schemas auf die nächste freie Version umnummerieren und separat testen.
+- [ ] Inkrementeller und fortsetzbarer Abgleich, Netzwechsel, Offline-Puffer, Retry/Backoff, Konfliktbehandlung, Fotos, Privatzonen, Einstellungen, Sync-Journal und API-Versionskompatibilität.
+- [ ] Mehrere reale Geräte (iPhone/iPad/Apple Watch/Android je nach verfügbarer App) mit Live-Versand, Widerruf, Offline-Abgleich und Privatzonen testen; bestehende App-Repos/Verträge berücksichtigen; keine stillen Datenübertragungen.
+
+### R04 – Performance und serverseitige Kartenengine · Hohe Priorität
+- [ ] Serverseitige Vector Tiles, zoom- und ausschnittsabhängige Geometrien und Heatmaps, Zeitfilter, progressive Darstellung; Nutzer-/Filter-/Privatzonencaches sicher invalidieren.
+- [ ] Statistik-Cache, weniger Neuberechnungen, adaptive Grafikqualität, WebGL-/2D-Fallback; große Konten, Netz- und Gerätebudgets messen.
+- [ ] Verbindliche mobile Performance-Grenzen (LCP, CLS, TBT/Interaktion, Übertragungsgröße); Cold/Warm Cache und reale Safari-/iOS-/Android-Hardware prüfen.
+
+### R05 – Hochwertige 3D-Kartenwelt · Produktdifferenzierung
+- [ ] Echte regionale DGM1-/LoD2-Daten und Luftbilder mit Abdeckung, Quellenangaben, Lizenzen und Hardwareabnahme integrieren; Kamera-Kollisionsschutz auf realen Gebäuden und Terrain.
+- [ ] Interaktive 3D-Höhenreliefs/-profile, realistische Sonnen-/Schatten-, Wetter-, Jahreszeiten- und Tag-/Nachtübergänge; animierte Tracks, Globus und hochwertiger Videoexport.
+- [ ] Höhenband und interaktiven 3D-Jahresrückblick ausbauen; bestehende Grafikfunktionen und reduzierte Bewegung erhalten, Datenschutz und Performance prüfen.
+
+### R06 – Live-Tracking-Cockpit · Kernfunktion
+- [ ] Live-Position und bisherige Strecke, Empfangsqualität, GPS-Genauigkeit, Akkustand (sofern verfügbar), Latenz, letzte Übertragung, Offline-Erkennung, mehrere Geräte und gerätebezogene Statistik.
+- [ ] Automatische Wiederverbindung, verständlicher Privatzonenstatus, historische Live-Strecken abspielen; Tests mit Netzwechsel, Tokenwiderruf und mehreren Geräten.
+
+### R07 – Statistik und persönliche Entdeckungen · Produktqualität
+- [ ] Jahres-/Monatsvergleich, besuchte Städte/Länder/Regionen, Rekorde, Lieblingsorte, häufige Strecken, Verkehrsmittel, Bewegungsmuster, Höhenmeter, Wetterstatistik und interaktive Kalender-Heatmaps.
+- [ ] Automatische Tages-, Monats-, Jahresberichte und persönliche Reisechronik; einheitliche serverseitige Statistik, keine Doppelzählung, konsistente Zeitzonen/Privatzonen.
+
+### R08 – Datenschutz und Freigaben · Release-kritisch
+- [ ] Vorschau exakt wie öffentliche Freigabe, Ablauf/Widerruf, optionaler Passwortschutz, Tage/Strecken/Zeiträume, Start/Ziel verbergen und sensible Streckenabschnitte serverseitig ausschließen.
+- [ ] Race Condition zwischen Privatzonenänderung und Freigabeerstellung beheben und gleichzeitige Anfragen testen; betroffene Freigaben automatisch entziehen/invalidieren; vorhandenen W4-Ansatz abgleichen.
+- [ ] Vollständiger Datenexport einschließlich neuer Profilinformationen ohne Secrets, Löschprozesse und Backup-Aufbewahrung prüfen; strikte Kontentrennung, keine Standortdaten in Admin-/Monitoring-Logs.
+
+### R09 – Admin- und Monitoring-Cockpit · Betriebsqualität
+- [ ] API-Latenzen/Fehlerquoten, CPU/RAM/Speicher, Datenbankzustand, Import-/Export-Queues, Live-Verbindungen, Sync-Fehler, Backups, Release-Versionen, Fehlergruppierung und Alarmierung.
+- [ ] Bestehendes Admin-Cockpit gezielt erweitern; Netdata/Datadog datensparsam anbinden und sensible Daten/Koordinaten ausschließen.
+- [ ] Älteren SQLite-Sicherungsdienst (`quick_check`-Fehler im Audit) getrennt vom erfolgreichen Web1-Backup/PITR diagnostizieren; Relevanz, Recovery und Alarmierung klären.
+
+### R10 – Einheitliches Design und Bedienbarkeit · Produktqualität
+- [ ] Konsistentes Designsystem, Dialoge/Buttons/Status, Dark Mode, iPhone/iPad/Desktop, 320-px-Login-Überlauf nachprüfen und beheben, größere Schrift, Tastatur/Screenreader, reduzierte Bewegung.
+- [ ] Onboarding, interaktive Produkttouren, Hilfecenter/Importanleitungen; verständliche API-Fehlercodes und lokalisierte Rückmeldungen statt generischem Fehlertext.
+- [ ] Live- und synthetische eingeloggte Browserabnahme (Chromium/WebKit/Firefox, reale Geräte) aller Kernabläufe.
+
+### R11 – SEO, Reichweite und datenschutzfreundliches Webtracking · Produktqualität
+- [ ] Search Console, indexierbare URLs, Metadaten/strukturierte Daten, Deutsch/Englisch, eigenständige SEO-Landingpages zu Timeline-Import, GPX, Heatmap und 3D.
+- [ ] Datenschutzfreundliche Besucherstatistik und aggregierte Conversion-Messung für Demo, Registrierung und erfolgreiche Importe; keine persönlichen GPS-Koordinaten oder Auth-Secrets erfassen.
+
+### R12 – Produktionsreife und Deployment · Release-kritisch
+- [ ] Isoliertes vollständiges Staging, versionsgebundenes Frontend-/Backend-Deployment, Branch-Schutz nach Freigabe, CI mit Regressionen und Migrationstests; kompatible Rollbacks.
+- [ ] Backup und Restore praktisch abnehmen, Langzeit-/Lasttests, Quoten und Kontentrennung, echte Geräteabnahme, Release-Versionierung und aktualisierte Repository-/Vault-Dokumentation.
+- [ ] Jede Änderung über Branch/PR, geprüfte Tests und gesonderte Produktionsfreigabe; keine ungeprüften Merges oder produktiven Migrationen. Aktuellen Stand und mögliche Paralleländerungen erneut abgleichen.
+
+**Vorgeschlagene Reihenfolge:** zuerst R01/R08/R12 und kritische Auditbefunde (Sicherheit, Migration, Backups); danach R02/R03/R06/R04 (Kernfunktionen); anschließend R05/R07/R09/R10/R11 (Produktqualität, Betrieb, Reichweite); zum Schluss gesamtheitliche Release-Candidate-Abnahme in R12. KI, Zahlungsabonnements, soziale Funktionen und weitere komplexe Erweiterungen können nach einem stabilen ersten Release folgen. Keine Termine oder Fertigstellungsquoten ohne Prüfung.
+
+---
+
 Geprüft am 20.12.2026 (10:52 MEZ) gegen `61ed0bb`. [Betrieb und Tests](deploy/WEB1.md) · [Änderungen](CHANGELOG.md). Abgehakte Funktionen können weiterhin offene Abnahmepunkte haben.
 
 ### Entwicklungsstand auf `fix/lh2-20261220-w2` vom 20.12.2026
