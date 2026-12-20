@@ -129,8 +129,10 @@ const Landing=(()=>{
    map.getContainer().querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show')
    $('.lp-stage')?.classList.add('lp-ready');chapters()})}
  /* ---------- iPhone-Modell: Tracks der Demo-Woche zeichnen sich ---------- */
- function phone(){const svg=$('[data-lp-tracks]');if(!svg||typeof DemoWeek==='undefined')return
+ function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.async=false;s.src=src;s.onload=res;s.onerror=rej;document.head.append(s)})}
+ function phone(){const svg=$('[data-lp-tracks]');if(!svg)return
   const build=()=>{
+   if(typeof DemoWeek==='undefined'||typeof ShowMap==='undefined')return
    const all=DemoWeek.WEEK.filter((d,i)=>i!==5).flatMap(d=>d.segs).flat(),la=all.map(p=>p[0]),lo=all.map(p=>p[1]),[a,b,c,d]=[Math.min(...la),Math.max(...la),Math.min(...lo),Math.max(...lo)]
    const cos=Math.cos(53.15*Math.PI/180),k=Math.min(260/((d-c)*cos),420/(b-a)),cx=(c+d)/2,cy=(a+b)/2,xy=p=>[150+(p[1]-cx)*cos*k,280-(p[0]-cy)*k]
    let h='';for(let i=0;i<=300;i+=30)h+='<line class="grid" x1="'+i+'" y1="0" x2="'+i+'" y2="560"/>';for(let j=0;j<=560;j+=30)h+='<line class="grid" x1="0" y1="'+j+'" x2="300" y2="'+j+'"/>'
@@ -142,7 +144,17 @@ const Landing=(()=>{
     const e=$('[data-lp-pkm]');if(e)e.textContent='Woche · '+(Math.min(1,f)*total/1000).toLocaleString('de-DE',{maximumFractionDigits:1})+' km'
     if(root.classList.contains('landing-mode'))requestAnimationFrame(step)};requestAnimationFrame(step)
   }
-  const io=new IntersectionObserver(es=>{if(!es[0].isIntersecting)return;io.disconnect();build()},{rootMargin:'200px'})
+  const ensureAndBuild=async()=>{
+   if(typeof DemoWeek!=='undefined'&&typeof ShowMap!=='undefined')return build()
+   if(window.appReady){await Promise.resolve(window.appReady);return build()}
+   try{
+    if(typeof ShowMap==='undefined')await loadScript('showmap.js')
+    if(typeof DemoRoutes==='undefined')await loadScript('demo-week-routes.js')
+    if(typeof DemoWeek==='undefined')await loadScript('demo-week.js')
+    build()
+   }catch{}
+  }
+  const io=new IntersectionObserver(es=>{if(!es[0].isIntersecting)return;io.disconnect();ensureAndBuild()},{rootMargin:'200px'})
   io.observe(svg)}
  /* ---------- OIDC-Schnellanmeldung (Google & Apple) ---------- */
  function oidc(){const boxes=$$('[data-lp-oidc]');if(!boxes.length)return
