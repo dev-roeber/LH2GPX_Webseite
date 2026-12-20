@@ -130,16 +130,19 @@ const Landing=(()=>{
    $('.lp-stage')?.classList.add('lp-ready');chapters()})}
  /* ---------- iPhone-Modell: Tracks der Demo-Woche zeichnen sich ---------- */
  function phone(){const svg=$('[data-lp-tracks]');if(!svg||typeof DemoWeek==='undefined')return
-  const all=DemoWeek.WEEK.filter((d,i)=>i!==5).flatMap(d=>d.segs).flat(),la=all.map(p=>p[0]),lo=all.map(p=>p[1]),[a,b,c,d]=[Math.min(...la),Math.max(...la),Math.min(...lo),Math.max(...lo)]
-  const cos=Math.cos(53.15*Math.PI/180),k=Math.min(260/((d-c)*cos),420/(b-a)),cx=(c+d)/2,cy=(a+b)/2,xy=p=>[150+(p[1]-cx)*cos*k,280-(p[0]-cy)*k]
-  let h='';for(let i=0;i<=300;i+=30)h+='<line class="grid" x1="'+i+'" y1="0" x2="'+i+'" y2="560"/>';for(let j=0;j<=560;j+=30)h+='<line class="grid" x1="0" y1="'+j+'" x2="300" y2="'+j+'"/>'
-  DemoWeek.WEEK.forEach((day,i)=>day.segs.forEach(sg=>{h+='<path class="t" style="color:'+ShowMap.COLORS[i]+';stroke:'+ShowMap.COLORS[i]+'" d="M'+sg.map(p=>xy(p).map(v=>v.toFixed(1)).join(' ')).join('L')+'"/>'}))
-  svg.innerHTML=h;const paths=[...svg.querySelectorAll('path.t')];if(still())return
-  const io=new IntersectionObserver(es=>{if(!es[0].isIntersecting)return;io.disconnect();let t0=null;const total=DemoWeek.total
+  const build=()=>{
+   const all=DemoWeek.WEEK.filter((d,i)=>i!==5).flatMap(d=>d.segs).flat(),la=all.map(p=>p[0]),lo=all.map(p=>p[1]),[a,b,c,d]=[Math.min(...la),Math.max(...la),Math.min(...lo),Math.max(...lo)]
+   const cos=Math.cos(53.15*Math.PI/180),k=Math.min(260/((d-c)*cos),420/(b-a)),cx=(c+d)/2,cy=(a+b)/2,xy=p=>[150+(p[1]-cx)*cos*k,280-(p[0]-cy)*k]
+   let h='';for(let i=0;i<=300;i+=30)h+='<line class="grid" x1="'+i+'" y1="0" x2="'+i+'" y2="560"/>';for(let j=0;j<=560;j+=30)h+='<line class="grid" x1="0" y1="'+j+'" x2="300" y2="'+j+'"/>'
+   DemoWeek.WEEK.forEach((day,i)=>day.segs.forEach(sg=>{h+='<path class="t" style="color:'+ShowMap.COLORS[i]+';stroke:'+ShowMap.COLORS[i]+'" d="M'+sg.map(p=>xy(p).map(v=>v.toFixed(1)).join(' ')).join('L')+'"/>'}))
+   svg.innerHTML=h;const paths=[...svg.querySelectorAll('path.t')];if(still())return
+   let t0=null;const total=DemoWeek.total
    paths.forEach(p=>{const L=p.getTotalLength();p.style.strokeDasharray=L;p.style.strokeDashoffset=L;p.dataset.l=L})
    const step=t=>{t0??=t;const f=((t-t0)/9000)%1.15,n=paths.length;paths.forEach((p,i)=>{const g=Math.min(1,Math.max(0,f*n-i));p.style.strokeDashoffset=p.dataset.l*(1-g)})
     const e=$('[data-lp-pkm]');if(e)e.textContent='Woche · '+(Math.min(1,f)*total/1000).toLocaleString('de-DE',{maximumFractionDigits:1})+' km'
-    if(root.classList.contains('landing-mode'))requestAnimationFrame(step)};requestAnimationFrame(step)})
+    if(root.classList.contains('landing-mode'))requestAnimationFrame(step)};requestAnimationFrame(step)
+  }
+  const io=new IntersectionObserver(es=>{if(!es[0].isIntersecting)return;io.disconnect();build()},{rootMargin:'200px'})
   io.observe(svg)}
  /* ---------- OIDC-Schnellanmeldung (Google & Apple) ---------- */
  function oidc(){const boxes=$$('[data-lp-oidc]');if(!boxes.length)return
