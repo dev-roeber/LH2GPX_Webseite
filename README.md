@@ -62,7 +62,7 @@ Designsystem „Gelände“ aus LH2GPX 2.0: Tokens in `dist/web.css` (Hell, Dunk
 
 ## Anmeldung und Freischaltungen
 
-**Stand 20.12.2026 (live geprüft gegen `cabdc43`):** Die Anmeldung läuft einheitlich über das FastAPI-Backend (`backend/app/auth_routes.py`, `auth_core.py`, `webauthn.py`, `ratelimit.py`) und PostgreSQL (Migration 025: `web1.accounts`, `web1.auth_identities`, `web1.auth_challenges`, `web1.sessions`, `web1.audit_log`). Unterstützt werden E-Mail/Passwort (`scrypt`, Anmeldung & Registrierung), Passkeys (WebAuthn ES256/RS256), Google-OIDC (PKCE S256, live aktiv) sowie Apple-OIDC (ES256-JWT + `form_post`, im Code/Container vorbereitet, Client-Daten noch nicht hinterlegt). Profil, Passkeys, Sitzungen und Kontolöschung liegen unter `dist/account.html`, die Admin-Ansicht (Rollen, Kontingente, Sperren, Audit-Log ohne GPS-Daten) unter `dist/admin.html`. Caddy leitet `/auth/*` und `/api/v1/{account,admin}/*` direkt an `127.0.0.1:18761` weiter; `~/.config/lh2gpx-auth` ist read-only als `/run/lh2gpx-auth` im API-Container gemountet.
+**Stand 20.12.2026 (live geprüft gegen `cabdc43`):** Die Anmeldung läuft einheitlich über das FastAPI-Backend (`backend/app/auth_routes.py`, `auth_core.py`, `webauthn.py`, `ratelimit.py`) und PostgreSQL (Migration 025: `web1.accounts`, `web1.auth_identities`, `web1.auth_challenges`, `web1.sessions`, `web1.audit_log`). Unterstützt werden E-Mail/Passwort (`scrypt`, Anmeldung & Registrierung), Passkeys (WebAuthn ES256/RS256), Google-OIDC (PKCE S256, live aktiv) sowie Apple-OIDC (ES256-JWT + `form_post`, live aktiv). Profil, Passkeys, Sitzungen und Kontolöschung liegen unter `dist/account.html`, die Admin-Ansicht (Rollen, Kontingente, Sperren, Audit-Log ohne GPS-Daten) unter `dist/admin.html`. Caddy leitet `/auth/*` und `/api/v1/{account,admin}/*` direkt an `127.0.0.1:18761` weiter; `~/.config/lh2gpx-auth` ist read-only als `/run/lh2gpx-auth` im API-Container gemountet.
 
 *Historisch (bis 19.12.2026, abgelöst durch das einheitliche DB-Kontosystem):* `deploy/auth/lh2gpx_auth.py` war der frühere eigenständige Zugangsschutz auf `127.0.0.1:8622` mit JSON-Konfiguration.
 
@@ -104,14 +104,14 @@ Als Nächstes (siehe ROADMAP):
 
 - 3D weiter ausbauen (3D bleibt Mittelpunkt): Kamera ohne Flug durch Gelände und Gebäude (Entwurf vorhanden, pausiert), DGM1-Gelände, LGLN-LoD2-Dächer, Höhenprofil als 3D-Band.
 - Google `Timeline.json` vom Handy mit echten Dateien prüfen; LCP mobil auf echtem Gerät bestätigen.
-- Phase 4: Staging, Lizenzen vor Bezahlfunktionen, Apple-OIDC-Client, SMTP-Funktionen (E-Mail-Verifikation, Passwort-Reset, Magic Link), Auswertung des Fehler-Monitorings; Branch-Schutz für main.
+- Phase 4: Staging, Lizenzen vor Bezahlfunktionen, SMTP-Funktionen (E-Mail-Verifikation, Passwort-Reset, Magic Link), Auswertung des Fehler-Monitorings; Branch-Schutz für main.
 - Verschlüsselte Sicherung/Wiederherstellung ist noch lokal; esbuild-Bündelung bewusst zurückgestellt.
 
 Abnahme und Grenzen:
 
 - Echte Abnahme auf Mobilgeräten (iPhone Safari, Konto, Tracker, App-Sync) steht aus; automatische Tests nutzen synthetische Daten. In automatisierten Browsern bleibt die Karte flach.
 - `/map/tiles` der API ist in Caddy nicht freigegeben. Caddy-Änderungen und neue Kartenquellen in der CSP brauchen ein sudo-Skript des Betreibers (`deploy/apply-csp-*.sh`, `deploy/enable-*.sh`).
-- Apple-Login ist vorbereitet, aber noch nicht konfiguriert; kein Zahlungsanbieter angebunden. KI-Funktionen sind bewusst zurückgestellt. GPS im Browser zeichnet nur im sichtbaren Tab auf.
+- Kein Zahlungsanbieter angebunden. KI-Funktionen sind bewusst zurückgestellt. GPS im Browser zeichnet nur im sichtbaren Tab auf.
 - Keine Lizenzdatei. `main` hat keinen Branch-Schutz: jeder Push mit grüner CI geht automatisch live (Deploy-Timer alle 10 Minuten, wartet auf grüne CI des main-Stands). Backend-Releases werden getrennt gebaut und aktiviert, nur vom aktuellen main-Stand.
 
 ## Live-Modus
