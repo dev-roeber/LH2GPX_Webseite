@@ -1,5 +1,7 @@
 # P0 development programme · 18.12.2026
 
+**Einordnung am 20.12.2026.** Die folgenden Abschnitte dokumentieren den damaligen Plan oder Verlauf. Für den geprüften Betrieb auf `5026836` gelten der [Betriebsnachweis](../deploy/WEB1.md), die [offenen Arbeiten](../ROADMAP.md) und die [Sync-API](SYNC-API.md). Der Tracker nutzt bereits Gerätekopplung, Live-Versand und Abgleich. Eine vollständige Geräteabnahme steht aus.
+
 Sebastian prioritised the following eleven packages. Work sequentially; do not mark a
 package complete without passing its acceptance tests and documenting actual deployment
 status. Existing P0 prerequisites (01 autonomous import finalisation, 03 reliability,

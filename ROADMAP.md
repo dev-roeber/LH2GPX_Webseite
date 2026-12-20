@@ -1,6 +1,17 @@
 # LH2GPX Web · Roadmap
 
-Stand: 19.12.2026, live geprüft: Website `af08587` (Cache `fix2`), Backend `332fddc`, Anmeldedienst aktualisiert. Ausführlicher Bericht mit Begründungen: Claude-Doc „LH2GPX Web: Prüfbericht und Ausbauplan“.
+Geprüft am 20.12.2026 gegen `5026836`. [Betrieb und Tests](deploy/WEB1.md) · [Änderungen](CHANGELOG.md). Abgehakte Funktionen können weiterhin offene Abnahmepunkte haben.
+
+### Aus dem Abgleich mit dem Tracker
+
+- [ ] Bei wiederholtem `POST /sync/zones` nach verlorener Antwort doppelte Privatzonen vermeiden. Aktuell erzeugt jeder erfolgreiche Aufruf eine neue ID.
+- [ ] Die Streckenaktualisierung in `db/018.sql` gegen die exakte Sichtbarkeitsprüfung in `db/011.sql` testen. Grenzfälle sind der Rand eines Kreises am Äquator und der Datumswechselmeridian. Auch bereits geladene Strecken auf dem Gerät prüfen.
+- [ ] Bei großen Konten Datenvolumen und Speicher beim Nachladen mehrerer Strecken messen. Der iOS-Client lädt dann den gesamten sichtbaren Bestand.
+- [ ] Fehlgeschlagene Speicherung von Einstellungen melden und erneut versuchen. `pushServerSetting` in `dist/web.js` prüft den HTTP-Status bisher nicht.
+- [ ] Reale Timeline-Dateien von Android und iOS sowie die Gerätekopplung mit Live-Versand, Widerruf, Offline-Abgleich und Privatzonen abnehmen.
+- [ ] Fehlerberichte auswerten und Alarmierung festlegen. Die Erfassung ist vorhanden.
+
+Die Detailplanung unten enthält Überschneidungen bei Kamera und Dächern. Die vorhandene statische Vorschau deckt die geplante Vorabprüfung vor `main` nur teilweise ab. Bestehende Geräteverwaltung, Einstellungen, Export und Kontolimits sind Teilfunktionen der geplanten Kontoverwaltung. Die öffentliche Anbieterabfrage meldete Passwortanmeldung und keine externen Anbieter. Branch-Schutz war laut GitHub für `main` deaktiviert.
 
 Regel: Jeder erledigte Punkt wird hier abgehakt (`- [x]`), mit PR-Nummer dahinter, z. B. `(#52)`.
 

@@ -1,5 +1,12 @@
 # Änderungen
 
+## 19.–20.12.2026 · bis `5026836`
+
+- `1fe8b1e` ergänzt die Fotokarte und den Abgleich von Privatzonen und Einstellungen.
+- `dab6e53` zeigt Fortschritt für Import, Export, Fotos und Webkonto.
+- `85ddae4` ändert die Live-Abfrage und den Privatzonenhinweis.
+- `5026836` korrigiert unter anderem Anfragelimits, Speicherverbrauch, gleichzeitige Einstellungsänderungen, Live-Anzeige und mobile Bedienung. [Prüfstand](deploy/WEB1.md).
+
 ## Qualität, 3D-Korrekturen, Gäste ohne 401 & SEO · 19.12.2026 (`332fddc`, `af08587`, PRs 106–109)
 
 - **3D-Wald hangfolgend (`dist/mapx.js`):** `wood3d` von `fill-extrusion` auf hangfolgendes `fill` umgestellt — keine schwebenden Platten mehr in Bergregionen; Jahreszeiten-, Schnee- und Nachtfarben bleiben erhalten. Beim Abschalten von 3D/Effekten werden alle 3D-Ebenen inkl. Wellen sauber entfernt.

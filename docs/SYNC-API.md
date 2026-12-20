@@ -1,5 +1,9 @@
 # Sync-API iOS-App ↔ Webkonto (v1)
 
+**Geprüft am 20.12.2026 gegen `backend/app/sync.py` und `tracker.py` in `5026836`.** Alle Kurzpfade beginnen mit `/api/v1`. Für Live-Versand und Abgleich gelten getrennte Geräteschalter. Einmalcodes sind 120 Sekunden gültig. Nach `POST /devices/claim` muss der Besitzer das Gerät im Browser bestätigen. `POST /live/ingest` erwartet eine stabile Batch-UUID, ausdrückliche Zustimmung und 1 bis 256 Punkte.
+
+Einzelstrecken unterstützen `limit` von 1 bis 200000. Zum Fortsetzen `after_segment` und `after_seq` gemeinsam mit den Werten des letzten Punkts senden. Ohne Seiteneinteilung führen mehr als 200000 Punkte zu HTTP 413. Der NDJSON-Abruf mit der Null-UUID liefert sämtliche sichtbaren Strecken. Der iOS-Stand `652cdc9` puffert diese Antwort vollständig.
+
 Der Server ist die Quelle der Wahrheit. Die App hält eine lokale Kopie und eine Warteschlange.
 
 ## Anmeldung
@@ -7,13 +11,13 @@ Der Server ist die Quelle der Wahrheit. Die App hält eine lokale Kopie und eine
 - Jede Anfrage: `Authorization: Bearer <Geräte-Token>`, `Origin: https://lh2gpx.devroeber.de`, `X-Web1: 1`.
 - `401` = Gerät entfernt oder Abgleich aus: lokale Kontodaten behalten, Sync pausieren, Hinweis zeigen.
 - Limits: 600 Anfragen/min, 300/min für schwere Abrufe (Punkte, Fotos, Statistik). `429` mit `Retry-After`.
-- Ab Phase 4 ersetzt die Konto-Anmeldung den Geräte-Token; Endpunkte bleiben.
+- Eine spätere Umstellung der Anmeldung ist geplant. Der Geräte-Token wird aktuell benötigt.
 
 ## Ablauf eines Abgleichs
 1. **Ziehen:** `GET /sync/changes?after=<cursor>&limit=500` wiederholen, solange `more` true ist. Cursor erst speichern, wenn die Seite lokal übernommen ist. Leerer Cursor = alles.
    - Einträge `{kind, id, deleted, …}` mit `kind` = `track | photo | zone | settings`.
    - `deleted: true` → lokal löschen (Server gewinnt).
-   - `track`: `client, first, last, points` (ms seit 1970, nur sichtbare Punkte). Punkte neu laden: `GET /sync/tracks/{id}/points`; beim ersten Abgleich alle auf einmal mit der Null-UUID `GET /sync/tracks/00000000-0000-0000-0000-000000000000/points` (NDJSON, eine Zeile `{track, points}` pro Strecke) → `[[segment, seq, ms, lat, lon, höhe], …]`. Eine neue Privatzone meldet betroffene Strecken erneut.
+   - `track`: `client, first, last, points` (ms seit 1970, nur sichtbare Punkte). Punkte neu laden: `GET /sync/tracks/{id}/points`; bei mehr als einer fehlenden Strecke alle auf einmal mit der Null-UUID `GET /sync/tracks/00000000-0000-0000-0000-000000000000/points` (NDJSON, eine Zeile `{track, points}` pro Strecke) → `[[segment, seq, ms, lat, lon, höhe], …]`. Eine neue Privatzone meldet betroffene Strecken erneut.
    - `photo`: `client, taken, day, name, track, lat, lon` (Ort `null`, wenn in einer Privatzone). Bild: `GET /sync/photos/{id}` (JPEG, max. 1600 px).
    - `zone`: `lat, lon, radius`. `settings`: `data` (JSON-Objekt), `changed`.
    - Änderungen laufender Importe erscheinen erst nach deren Abschluss.
@@ -21,7 +25,7 @@ Der Server ist die Quelle der Wahrheit. Die App hält eine lokale Kopie und eine
    - Strecke: `PUT /sync/tracks/{client_id}` `{start, points:[{lat, lon, time, altitude?}]}` mit max. 2000 Punkten; `seq = start + index`. Bereits gespeicherte Punkte (gleiche Zeit und Ort, auch live gesendete) werden übersprungen. Antwort `{track, stored}`.
    - Foto: `POST /sync/photos/{client_id}?taken=<ISO mit Zone>&lat=&lon=&name=`, Body = JPEG/PNG ≤ 8 MB. Wiederholung liefert `duplicate: true`.
    - Löschen: `DELETE /sync/tracks/{id}`, `DELETE /sync/photos/{id}`, `DELETE /sync/zones/{id}`.
-   - Privatzone: `POST /sync/zones` `{lat, lon, radius}`. Einstellungen: `PUT /sync/settings` (ganzes Objekt, ≤ 8 KB).
+   - Privatzone: `POST /sync/zones` `{lat, lon, radius}`. Einstellungen: `PUT /sync/settings` als Änderung einzelner Schlüssel. Fehlende Schlüssel bleiben erhalten, `null` löscht. Bis zu 64 Schlüssel pro Anfrage, Schlüssellänge 1–64, maximal 8000 Zeichen nach Python-JSON-Serialisierung für Anfrage und Ergebnis. Auch `PUT /settings` im Webkonto nutzt diese Zusammenführung. Für neue Zonen gibt es keinen Wiederholungsschutz. Nach 50 Zonen folgt HTTP 409.
 3. **Statistik:** `GET /sync/stats/{jahr}?tz=Europe/Berlin` (dieselbe Engine wie die Website), nach Streckenänderungen neu laden.
 
 ## Regeln

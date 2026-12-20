@@ -1,5 +1,11 @@
 # Fehlende Höhen aus Koordinaten · Plan vom 17.12.2026
 
+## Umsetzung am 20.12.2026
+
+`backend/app/elevation.py` liest lokale Copernicus-GLO-30-Kacheln. Live-Eingang und App-Abgleich rufen `sample` auf. Die Sicht `web1.visible` unterscheidet Originalhöhe und Schätzung. Beim Abruf über die Sync-API hat der Originalwert Vorrang. Die Verfügbarkeit aller Kacheln und eine vollständige Nachberechnung des Bestands wurden hier nicht geprüft.
+
+## Ursprüngliche Planung vom 17.12.2026
+
 **Entschieden** – Fehlende Standort-Höhen über Koordinaten ergänzen. Status geplant. Keine Bestandsübertragung. Die aktuelle Karten-Zeitachse zeigt bis dahin bei fehlenden Höhen Distanzbalken.
 
 ## Datenquellen und Auswahl

@@ -1,5 +1,7 @@
 # LH2GPX Web 1.0 – Serverzentrierte Architektur und Roadmap
 
+**Einordnung am 20.12.2026.** Die folgenden Abschnitte dokumentieren den damaligen Plan oder Verlauf. Für den geprüften Betrieb auf `5026836` gelten der [Betriebsnachweis](../deploy/WEB1.md), die [offenen Arbeiten](../ROADMAP.md) und die [Sync-API](SYNC-API.md). Der Tracker nutzt bereits Gerätekopplung, Live-Versand und Abgleich. Eine vollständige Geräteabnahme steht aus.
+
 **Planungsstand aus PR #13 bis #31.** Die Kopplung und Webkonto-Importe sind inzwischen öffentlich verfügbar. Maßgeblich für den Betrieb ist die [Release-Anleitung](../deploy/WEB1.md).
 **Quelle:** Produktentscheidungen und vollständiger Planungsentwurf von Sebastian im LH2GPX-Projektgespräch vom 17.12.2026. Die Webanwendung bleibt eigenständig; die native LH2GPX-Tracker-App kann später als optionaler GPS-Datenlieferant gekoppelt werden. Kanonischer Wissensstand: Obsidian Vault auf devroeber; diese Roadmap dokumentiert den abgestimmten Planungsumfang, nicht freigegebene technische Detailentscheidungen.
 

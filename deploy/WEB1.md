@@ -1,5 +1,15 @@
 # Web1 auf devroeber
 
+## Betriebsnachweis vom 20.12.2026 · 01:05–01:09 MEZ
+
+- GitHub `main` und das Ziel von `/var/www/lh2gpx/current` entsprachen `5026836ca30ee882e6ff1dfc9c6a017f3f4d8107`. Der Vergleich mit `dist/` war ohne Abweichung. Für `index.html`, `sw.js`, `web.js` und `live.js` stimmten auch die öffentlichen SHA-256-Prüfsummen mit Git überein.
+- Die Images für DB, API, Import, Export und Vorschau trugen denselben Commit. Alle 26 Python-Module in `/srv/app` des API-Containers entsprachen Git. DB und API meldeten sich als gesund. Import und Export liefen, ein echter Auftrag wurde hier nicht ausgelöst.
+- `GET /api/v1/health` antwortete intern auf Port 8000 mit 200 und über die öffentliche Domain mit 404. Für die Funktionsprüfung den internen Endpunkt verwenden. Die statische Vorschau ist keine vollständige Vorabumgebung.
+- [Web-CI](https://github.com/dev-roeber/LH2GPX_Webseite/actions/runs/50553061154) und [Backend-CI](https://github.com/dev-roeber/LH2GPX_Webseite/actions/runs/50553061141) erfolgreich. Lokaler Chromium-Aufruf der Startseite und vier Ansichten bei 390 und 1280 Pixeln ohne beobachteten JavaScript- oder HTTP-Fehler. Keine Konto- oder Geräteabnahme.
+- Beim isolierten PostGIS-Lauf aus dem Git-Archiv bestanden 55 von 56 Tests. In `test_consent` scheiterte die Gastvorschau. Der separate Parser lief auf dem instrumentierten Host beim Lesen unter dem 256-MiB-Limit in einen MemoryError. Ein separater Container aus dem API-Image lieferte für dieselbe synthetische Eingabe einen Punkt. Das belegt die Parserfunktion im Image, der vollständige Gastablauf bleibt separat zu prüfen.
+
+Die folgenden datierten Abschnitte dokumentieren frühere Stände und Betriebsverfahren.
+
 ## Abgleich vom 17.12.2026
 
 Vor der Vereinheitlichung lief die Website mit 3b325be (PR #32 und #35, Cache map-3), die API und der Import mit 0e67cde, der Export mit ba3b327. Die private Vorschau enthielt noch redesign-9. Die API verarbeitet auch Tiles. Der Anmeldedienst und der öffentliche Caddy laufen außerhalb der fünf Web1-Container. Die vorherigen Web1-PRs #13–21, #23–27 und #31 bilden eine zusammenhängende Historie bis 58dc95a. #22 war bereits gemergt. #34 enthält deren Backend samt Korrekturen und Migration 012. Das frühere dist/web1.js war ein Prototyp. Die aktuelle Oberfläche bleibt erhalten. Der Gast-Prototyp ist nicht öffentlich aktiviert.

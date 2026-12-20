@@ -7,7 +7,7 @@ LH2GPX zeigt deine Wege auf einer Karte. Seit 18.12.2026 kommen alle Daten der A
 ## Wo die Daten liegen
 
 - **Webkonto** — Importe (Google Takeout JSON/ZIP, GPX) gehen direkt auf den Server. Der Upload ist fortsetzbar (tus) und zeigt für Hochladen, Prüfen und Speichern einen Live-Fortschritt mit Prozent, Rate und Restzeit. Nach der Prüfung wird automatisch gespeichert, eine hängende Vorschau lässt sich in der Importliste speichern. Doppelte Strecken werden kontoweit beim Speichern erkannt. Das kostenlose Konto umfasst 1 GiB und drei Geräte. Unter Meine Daten → Speicher steht die Belegung nach Quelle.
-- **Tracker und GPS** — Die iOS-Tracker-App wird per QR- oder Einmalcode gekoppelt und im Browser bestätigt. Ihre Punkte landen im Webkonto, Pakete mit weniger als 10 Minuten Abstand werden zu einer zusammenhängenden Strecke verbunden. Die Live-Karte zeigt die letzte Position per Server-Sent Events. Auch die GPS-Aufnahme im Browser speichert ins Webkonto.
+- **Tracker und GPS** — Die iOS-Tracker-App wird per QR- oder Einmalcode gekoppelt und im Browser bestätigt. Ihre Punkte landen im Webkonto, Pakete mit höchstens 10 Minuten Abstand werden zu einer zusammenhängenden Strecke verbunden. Die Live-Karte zeigt die letzte Position per Server-Sent Events. Auch die GPS-Aufnahme im Browser speichert ins Webkonto.
 - **Statistik** — Tageswerte rechnet der Server exakt; Abschnitte enden in der eingestellten Zeitzone um Mitternacht. Vereinfachte Linien für die Karte erzeugt der Server, Strecken über Privatzonen werden getrennt, das neueste Jahr lädt zuerst.
 - **Formate und Export** — Import von GPX, Google Takeout/Timeline, KML/KMZ, GeoJSON, FIT, TCX, gz sowie Strava- und Apple-Health-Exporten; große Importe setzen nach Abbruch am letzten Checkpoint fort (bis 10 Mio. Punkte). Export als GPX, KML oder GeoJSON pro Zeitraum.
 - **Fotos und Orte** — Tagesfotos liegen im Webkonto (verkleinert, ohne Metadaten) und hängen per EXIF-Zeit an Strecken. Die Statistik zeigt Lieblingsorte und erkannte Verkehrsmittel; „Alle Daten“ fasst alle Jahre zusammen.
@@ -26,7 +26,7 @@ Der Deploy-Timer veröffentlicht den statischen Teil aus `main` nach bestandener
 
 Übersicht, Filter, Importverlauf, Speicher nach Quelle, Export (GPX/CSV, Gesamtbestand oder Kartenzeitraum), Kopplung von Trackern und der Löschbereich arbeiten auf den Webkonto-Daten. Geräte koppeln: erneut anmelden, Konto ausdrücklich verknüpfen, im Tracker ab TestFlight 2.0 (354) den Code scannen oder eingeben, dann nur das eigene Gerät bestätigen. „Gerät entfernen“ widerruft den Schlüssel. Das Verbinden startet keine Aufnahme.
 
-[Plan für fehlende Standort-Höhen](docs/ELEVATION.md)
+[Höhen aus Geländedaten](docs/ELEVATION.md)
 
 ## Lokal starten
 
@@ -96,11 +96,9 @@ npm ci; npm run check; npm test; npm run benchmark; npx playwright install chrom
 
 Die [Betriebsanleitung](deploy/WEB1.md) beschreibt Voraussetzungen, Veröffentlichung, Tests und Rückkehr zum vorherigen Stand. Für eine lokale Vorschau ohne Konto reicht ein statischer Webserver. Der produktive Betrieb benötigt zusätzlich die API, Datenbank, Hintergrunddienste und den Anmeldedienst.
 
-## Offene Punkte (Stand main `af08587`, 19.12.2026)
+## Stand und offene Punkte am 20.12.2026
 
-Live geprüft am 19.12.2026: Website läuft auf `af08587` (Cache `fix2`), Web1-Backend (alle 5 Container) auf `332fddc` und der Anmeldedienst `lh2gpx-auth` mit `signed_in`-Status — alle Dienste gesund, Gäste auf `/` und `/#karte` ohne 401-Fehler und ohne `wood-pattern`-Warnungen. Der folgende Doku-Commit ändert nur Markdown-Dateien. Details in [CHANGELOG](CHANGELOG.md) und [ROADMAP](ROADMAP.md).
-
-Erledigt: Phase 0 (Stabilität), Phase 1 (Formate, Server-Statistik, Fotos, Lieblingsorte mit Ortsnamen über Photon, Import-Checkpoints), iOS-App-Sync (Backend und App), App-Fotos auf der Karte, Live-Stream per `LISTEN/NOTIFY`, kontoweite Deduplizierung, Point-in-Time-Recovery, schlankes Fehler-Monitoring, Phase 2 (Design-Tokens, Komponenten, Barrierefreiheit, Lighthouse im CI, MapLibre 6 als ES-Modul), Landingpage mit Kartenbühne und Wetter-Weltreise, Phase 3 (3D-Karte als Standard, Wetter in 3D, Luftbilder Niedersachsen, Jahr in 3D, Nachtkarte, Jahreszeiten, Mond, Polarlicht, Regenradar).
+Website und Web1 laufen auf `5026836`. Der [Betriebsnachweis](deploy/WEB1.md) enthält Prüfumfang und Grenzen. Die letzten Änderungen betreffen Live-Positionen, Fotoebenen, Privatzonen, den Abgleich von Einstellungen und die Fortschrittsanzeige. Der iOS-Tracker steht auf `652cdc9` im [Entwicklungszweig](https://github.com/dev-roeber/iOS-App/pull/52). Für Android ist die gleiche Funktionalität vorgesehen. Eine Geräteabnahme steht aus.
 
 Als Nächstes (siehe ROADMAP):
 
