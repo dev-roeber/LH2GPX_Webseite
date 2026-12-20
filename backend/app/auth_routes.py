@@ -73,6 +73,15 @@ class PasswordChangeBody(BaseModel):
     new_password: str
 
 
+class AdminUserCreateBody(BaseModel):
+    email: str
+    password: str
+    display_name: str = Field(default="", max_length=120)
+    role: str = "user"
+    quota_bytes: int = Field(default=1073741824, ge=0)
+    email_verified: bool = True
+
+
 class AdminUserPatchBody(BaseModel):
     role: str | None = None
     disabled: bool | None = None
@@ -717,6 +726,21 @@ def routes(app, connect, account, guard, ip_limits, lockout, session_cookie_name
             ident_rows = await (await db.execute(
                 "SELECT provider, count(*) FROM web1.auth_identities GROUP BY provider"
             )).fetchall()
+            activity_rows = await (await db.execute(
+                """SELECT to_char(d::date, 'YYYY-MM-DD') AS day,
+                          count(l.id) FILTER (WHERE l.action LIKE 'login.%%') AS logins,
+                          count(l.id) AS total
+                   FROM generate_series((now() - interval '6 days')::date, now()::date, interval '1 day') d
+                   LEFT JOIN web1.audit_log l ON l.created_at::date = d::date
+                   GROUP BY d::date
+                   ORDER BY d::date"""
+            )).fetchall()
+            top_rows = await (await db.execute(
+                """SELECT user_id, email, display_name, role, used_bytes, quota_bytes
+                   FROM web1.accounts
+                   ORDER BY used_bytes DESC, created_at ASC
+                   LIMIT 5"""
+            )).fetchall()
             sys_stats = (await (await db.execute("SELECT web1.admin_system_stats()")).fetchone())[0]
         oidc = load_oidc_providers()
         return {
@@ -735,6 +759,21 @@ def routes(app, connect, account, guard, ip_limits, lockout, session_cookie_name
             },
             "sessions_active": sessions_active,
             "identities_by_provider": dict(ident_rows),
+            "activity_7d": [
+                {"day": r[0], "logins": r[1], "events": r[2]}
+                for r in activity_rows
+            ],
+            "top_storage": [
+                {
+                    "user_id": str(r[0]),
+                    "email": r[1],
+                    "display_name": r[2],
+                    "role": r[3],
+                    "used_bytes": r[4],
+                    "quota_bytes": r[5],
+                }
+                for r in top_rows
+            ],
             "auth_config": {
                 "google": "google" in oidc,
                 "apple": "apple" in oidc,
@@ -744,6 +783,84 @@ def routes(app, connect, account, guard, ip_limits, lockout, session_cookie_name
             },
             "system": sys_stats,
         }
+
+    @v1.post("/admin/users", status_code=201)
+    async def admin_create_user(body: AdminUserCreateBody, request: Request):
+        guard(request)
+        if body.role not in {"user", "admin"}:
+            raise HTTPException(400, detail="Ungültige Rolle.")
+        try:
+            email = normalize_email(body.email)
+            pw = validate_password(body.password)
+        except ValueError as exc:
+            raise HTTPException(400, detail=str(exc)) from None
+        pw_hash = hash_password(pw)
+        dummy_digest = digest(token_urlsafe(32))
+        try:
+            async with await connect() as db:
+                actor_uid = await require_admin(request, db)
+                new_uid = (await (await db.execute(
+                    "SELECT web1.create_account_with_identity(%s, %s, %s, 'password', %s, %s, '{}'::jsonb, %s, interval '1 second', '', '')",
+                    (email, body.email_verified, body.display_name.strip()[:120], email, pw_hash, dummy_digest),
+                )).fetchone())[0]
+                await db.execute("DELETE FROM web1.sessions WHERE digest = %s", (dummy_digest,))
+                await db.execute(
+                    "UPDATE web1.accounts SET role = %s, quota_bytes = %s, last_login_at = NULL WHERE user_id = %s",
+                    (body.role, body.quota_bytes, new_uid),
+                )
+                await audit(db, actor_uid, new_uid, "admin.user.create", {"role": body.role, "quota_bytes": body.quota_bytes})
+        except psycopg.errors.UniqueViolation:
+            raise HTTPException(409, detail="Für diese E-Mail-Adresse existiert bereits ein Konto.") from None
+        return {"user_id": str(new_uid), "email": email}
+
+    @v1.get("/admin/sessions")
+    async def admin_sessions(request: Request, limit: int = 100):
+        limit = max(1, min(limit, 200))
+        current_digest = digest(request.cookies.get(session_cookie_name, ""))
+        async with await connect() as db:
+            await require_admin(request, db)
+            rows = await (await db.execute(
+                """SELECT s.id, s.user_id, a.email, a.display_name, a.role,
+                          s.digest = %s, s.created_at, s.last_seen_at, s.expires, s.user_agent, s.ip_hint
+                   FROM web1.sessions s
+                   JOIN web1.accounts a USING (user_id)
+                   WHERE s.expires > now()
+                   ORDER BY s.last_seen_at DESC
+                   LIMIT %s""",
+                (current_digest, limit),
+            )).fetchall()
+        return {
+            "sessions": [
+                {
+                    "id": str(r[0]),
+                    "user_id": str(r[1]),
+                    "email": r[2],
+                    "display_name": r[3],
+                    "role": r[4],
+                    "current": bool(r[5]),
+                    "created_at": r[6].isoformat() if r[6] else None,
+                    "last_seen_at": r[7].isoformat() if r[7] else None,
+                    "expires": r[8].isoformat() if r[8] else None,
+                    "user_agent": r[9],
+                    "ip_hint": r[10],
+                }
+                for r in rows
+            ]
+        }
+
+    @v1.delete("/admin/sessions/{session_id}", status_code=204)
+    async def admin_revoke_session(session_id: UUID, request: Request):
+        guard(request)
+        async with await connect() as db:
+            actor_uid = await require_admin(request, db)
+            row = await (await db.execute(
+                "DELETE FROM web1.sessions WHERE id = %s RETURNING user_id",
+                (session_id,),
+            )).fetchone()
+            if not row:
+                raise HTTPException(404)
+            await audit(db, actor_uid, row[0], "admin.session.revoke", {"session_id": str(session_id)})
+        return Response(status_code=204)
 
     @v1.get("/admin/users")
     async def admin_users(
@@ -1021,6 +1138,18 @@ def routes(app, connect, account, guard, ip_limits, lockout, session_cookie_name
                 for r in rows
             ]
         }
+
+    @v1.delete("/admin/errors")
+    async def admin_clear_errors(request: Request, kind: str = "all"):
+        guard(request)
+        async with await connect() as db:
+            actor_uid = await require_admin(request, db)
+            if kind in {"client", "api"}:
+                res = await db.execute("DELETE FROM web1.errors WHERE kind = %s", (kind,))
+            else:
+                res = await db.execute("DELETE FROM web1.errors")
+            await audit(db, actor_uid, None, "admin.error.clear_all", {"kind": kind, "count": res.rowcount})
+        return {"deleted": res.rowcount}
 
     @v1.delete("/admin/errors/{fingerprint}", status_code=204)
     async def admin_delete_error(fingerprint: str, request: Request):

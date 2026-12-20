@@ -1,139 +1,255 @@
 <!doctype html><html lang="de" data-theme="system"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f6f1e6" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0f1611" media="(prefers-color-scheme: dark)"><meta name="robots" content="noindex"><title>LH2GPX · Administration</title><link rel="icon" href="icon.png"><link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="components.css"><link rel="stylesheet" href="web.css"><link rel="stylesheet" href="showcase.css"><link rel="stylesheet" href="admin.css"><script src="report.js"></script><script defer src="kit.js"></script><script defer src="admin.js"></script></head>
-<body class="show"><a class="ui-skip ui-btn ui-btn--primary" href="#inhalt">Zum Inhalt springen</a>
-<header class="show-head adm-head">
- <div class="row gap">
-  <a href="./" class="brand" aria-label="LH2GPX Startseite"><svg viewBox="0 0 42 46" aria-hidden="true"><path class="mark-bg" d="M21 45C14 37 2 28 2 20a19 19 0 1 1 38 0c0 8-12 18-19 25Z"/><path class="mark-fg" d="m6 26 12-19 7 11 4-5 8 13-9-8-4 6-6-10Z"/><path class="mark-fg" d="M22 37Q8 31 22 28Q29 26 21 24Q34 26 23 30Q15 32 22 37"/></svg>LH2GPX</a>
-  <span class="adm-badge">Admin</span>
+<body class="adm-body"><a class="ui-skip ui-btn ui-btn--primary" href="#inhalt">Zum Inhalt springen</a>
+
+<!-- MOBILER HEADER -->
+<header class="adm-mobile-head">
+ <div class="adm-mobile-top">
+  <div class="row gap">
+   <a href="./" class="brand" aria-label="LH2GPX Startseite"><svg viewBox="0 0 42 46" width="24" height="26" aria-hidden="true"><path class="mark-bg" d="M21 45C14 37 2 28 2 20a19 19 0 1 1 38 0c0 8-12 18-19 25Z"/><path class="mark-fg" d="m6 26 12-19 7 11 4-5 8 13-9-8-4 6-6-10Z"/><path class="mark-fg" d="M22 37Q8 31 22 28Q29 26 21 24Q34 26 23 30Q15 32 22 37"/></svg>LH2GPX</a>
+   <span class="adm-badge">Admin</span>
+  </div>
+  <div class="row gap">
+   <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-theme-toggle>Design</button>
+   <a class="pill" href="./#mehr">App</a>
+  </div>
  </div>
- <div class="adm-head-right">
-  <button type="button" id="refreshBtn" class="ui-btn ui-btn--secondary ui-btn--sm" aria-label="Aktualisieren">Aktualisieren</button>
-  <button type="button" id="themeBtn" class="ui-btn ui-btn--secondary ui-btn--sm" aria-label="Design wechseln">Design</button>
-  <a class="pill" href="account.html">Mein Konto</a>
-  <a class="pill" href="./#mehr">Zur App</a>
- </div>
+ <nav class="adm-mobile-tabs" role="tablist" aria-label="Admin-Bereiche mobil">
+  <button type="button" class="adm-nav-btn" role="tab" aria-selected="true" data-tab="overview">Übersicht</button>
+  <button type="button" class="adm-nav-btn" role="tab" aria-selected="false" data-tab="users">Konten <span class="adm-nav-count" data-badge="users">0</span></button>
+  <button type="button" class="adm-nav-btn" role="tab" aria-selected="false" data-tab="security">Sitzungen <span class="adm-nav-count" data-badge="sessions">0</span></button>
+  <button type="button" class="adm-nav-btn" role="tab" aria-selected="false" data-tab="errors">Fehler <span class="adm-nav-count" data-badge="errors">0</span></button>
+  <button type="button" class="adm-nav-btn" role="tab" aria-selected="false" data-tab="audit">Audit <span class="adm-nav-count" data-badge="audit">0</span></button>
+ </nav>
 </header>
 
-<main id="inhalt" class="adm-wrap" tabindex="-1">
- <div class="adm-hero">
-  <div>
-   <span class="tag">System &amp; Kontoverwaltung</span>
-   <h1>LH2GPX Administration</h1>
-   <p>Echtzeit-Überblick über Konten, Speicher-Kontingente, Anmeldewege, Fehler-Monitor und Sicherheits-Audit – vollständig ohne Zugriff auf GPS- oder Standortdaten.</p>
+<div class="adm-shell">
+ <!-- DESKTOP SIDEBAR -->
+ <aside class="adm-side" aria-label="Admin-Navigation">
+  <div class="adm-side-brand">
+   <a href="./" class="brand"><svg viewBox="0 0 42 46" aria-hidden="true"><path class="mark-bg" d="M21 45C14 37 2 28 2 20a19 19 0 1 1 38 0c0 8-12 18-19 25Z"/><path class="mark-fg" d="m6 26 12-19 7 11 4-5 8 13-9-8-4 6-6-10Z"/><path class="mark-fg" d="M22 37Q8 31 22 28Q29 26 21 24Q34 26 23 30Q15 32 22 37"/></svg>LH2GPX</a>
+   <span class="adm-badge">Admin</span>
   </div>
-  <small id="lastUpdated" class="show-note"></small>
- </div>
 
- <div id="adminState" role="status" aria-live="polite"></div>
-
- <div id="adminLoading" class="stack" aria-hidden="true">
-  <div class="adm-kpis">
-   <span class="ui-skeleton ui-skeleton--card"></span>
-   <span class="ui-skeleton ui-skeleton--card"></span>
-   <span class="ui-skeleton ui-skeleton--card"></span>
-   <span class="ui-skeleton ui-skeleton--card"></span>
-  </div>
-  <span class="ui-skeleton ui-skeleton--card"></span>
- </div>
-
- <section id="adminDenied" class="ui-empty" hidden>
-  <span class="ui-empty__title">Administrator-Zugriff erforderlich</span>
-  <p>Dieser Bereich ist nur für Konten mit Administrator-Rolle zugänglich.</p>
-  <div class="row gap wrap">
-   <a class="ui-btn ui-btn--primary" href="login.html?next=%2Fadmin.html">Anmelden</a>
-   <a class="ui-btn ui-btn--secondary" href="account.html">Zum Konto</a>
-  </div>
- </section>
-
- <div id="adminApp" class="stack" hidden>
-  <nav class="adm-tabs" role="tablist" aria-label="Admin-Bereiche">
-   <button type="button" class="adm-tab" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true" data-tab="overview">Übersicht</button>
-   <button type="button" class="adm-tab" role="tab" id="tab-users" aria-controls="panel-users" aria-selected="false" data-tab="users">Konten <span class="adm-tab-count" id="badgeUsers">0</span></button>
-   <button type="button" class="adm-tab" role="tab" id="tab-errors" aria-controls="panel-errors" aria-selected="false" data-tab="errors">Fehler-Monitor <span class="adm-tab-count" id="badgeErrors">0</span></button>
-   <button type="button" class="adm-tab" role="tab" id="tab-audit" aria-controls="panel-audit" aria-selected="false" data-tab="audit">Audit-Log <span class="adm-tab-count" id="badgeAudit">0</span></button>
+  <nav class="adm-nav" role="tablist" aria-label="Admin-Bereiche">
+   <button type="button" class="adm-nav-btn" role="tab" aria-selected="true" data-tab="overview">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+    <span>Übersicht</span>
+   </button>
+   <button type="button" class="adm-nav-btn" role="tab" aria-selected="false" data-tab="users">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    <span>Konten</span>
+    <span class="adm-nav-count" data-badge="users">0</span>
+   </button>
+   <button type="button" class="adm-nav-btn" role="tab" aria-selected="false" data-tab="security">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>
+    <span>Sicherheit</span>
+    <span class="adm-nav-count" data-badge="sessions">0</span>
+   </button>
+   <button type="button" class="adm-nav-btn" role="tab" aria-selected="false" data-tab="errors">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></svg>
+    <span>Fehler-Monitor</span>
+    <span class="adm-nav-count" data-badge="errors">0</span>
+   </button>
+   <button type="button" class="adm-nav-btn" role="tab" aria-selected="false" data-tab="audit">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg>
+    <span>Audit-Log</span>
+    <span class="adm-nav-count" data-badge="audit">0</span>
+   </button>
   </nav>
 
-  <!-- TAB 1: ÜBERSICHT -->
-  <section id="panel-overview" class="adm-panel" role="tabpanel" aria-labelledby="tab-overview">
-   <div class="adm-kpis" id="kpiGrid"></div>
-   <div class="adm-bento">
+  <div class="adm-side-foot">
+   <div class="adm-live-pill">
+    <span class="row gap" style="gap:6px"><i class="adm-dot" aria-hidden="true"></i><span id="sideStatusText">Verbunden</span></span>
+    <button type="button" id="autoRefreshBtn" class="adm-pill" aria-pressed="false" style="min-height:26px;padding:0 8px">30s</button>
+   </div>
+   <div class="adm-kbd-hint"><span><kbd>/</kbd> Suche</span><span><kbd>R</kbd> Reload</span><span><kbd>1–5</kbd> Tabs</span></div>
+   <div class="row wrap gap">
+    <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-theme-toggle style="flex:1">Design</button>
+    <a class="ui-btn ui-btn--secondary ui-btn--sm" href="account.html" style="flex:1">Konto</a>
+   </div>
+   <a class="ui-btn ui-btn--ghost ui-btn--sm ui-btn--block" href="./#mehr">← Zurück zur App</a>
+  </div>
+ </aside>
+
+ <!-- HAUPTBEREICH -->
+ <main id="inhalt" class="adm-main" tabindex="-1">
+  <div class="adm-topbar">
+   <div>
+    <span class="tag" id="sectionTag">System &amp; Kontoverwaltung</span>
+    <h1 id="sectionTitle">Übersicht</h1>
+    <p id="sectionSub">Echtzeit-Kennzahlen, Konten, Sitzungen, Fehler-Monitor und Audit-Log – strikt ohne Zugriff auf GPS- oder Standortdaten.</p>
+   </div>
+   <div class="adm-top-actions">
+    <small id="lastUpdated" class="show-note"></small>
+    <button type="button" id="refreshBtn" class="ui-btn ui-btn--secondary ui-btn--sm">Aktualisieren</button>
+    <button type="button" id="openCreateBtn" class="ui-btn ui-btn--primary ui-btn--sm" hidden>+ Neues Konto</button>
+   </div>
+  </div>
+
+  <div id="adminState" role="status" aria-live="polite"></div>
+
+  <div id="adminLoading" class="stack" aria-hidden="true">
+   <div class="adm-kpis">
+    <span class="ui-skeleton ui-skeleton--card"></span>
+    <span class="ui-skeleton ui-skeleton--card"></span>
+    <span class="ui-skeleton ui-skeleton--card"></span>
+    <span class="ui-skeleton ui-skeleton--card"></span>
+   </div>
+   <span class="ui-skeleton ui-skeleton--card"></span>
+  </div>
+
+  <section id="adminDenied" class="ui-empty" hidden>
+   <span class="ui-empty__title">Administrator-Zugriff erforderlich</span>
+   <p>Dieser Bereich ist nur für Konten mit Administrator-Rolle zugänglich.</p>
+   <div class="row gap wrap">
+    <a class="ui-btn ui-btn--primary" href="login.html?next=%2Fadmin.html">Anmelden</a>
+    <a class="ui-btn ui-btn--secondary" href="account.html">Zum Konto</a>
+   </div>
+  </section>
+
+  <div id="adminApp" class="stack" hidden>
+   <!-- TAB 1: ÜBERSICHT -->
+   <section id="panel-overview" class="adm-panel" role="tabpanel">
+    <div class="adm-kpis" id="kpiGrid"></div>
+
+    <div class="adm-bento">
+     <section class="adm-card">
+      <div class="adm-card-head">
+       <h2>Speicher &amp; Kontingent</h2>
+       <span class="adm-badge" id="storagePctBadge">0 %</span>
+      </div>
+      <div class="adm-donut-wrap">
+       <div class="adm-donut">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+         <circle class="track" cx="50" cy="50" r="40"/>
+         <circle id="storageDonutArc" class="fill" cx="50" cy="50" r="40" stroke-dasharray="251.33" stroke-dashoffset="251.33"/>
+        </svg>
+        <div class="adm-donut-center"><b id="donutPct">0 %</b><small>belegt</small></div>
+       </div>
+       <div class="stack" style="flex:1;min-width:160px;gap:6px" id="storageSummary"></div>
+      </div>
+      <div>
+       <small class="show-note" style="display:block;margin-bottom:6px">Größte Konten (Klick zum Verwalten)</small>
+       <ul id="topStorageList" class="adm-sublist"></ul>
+      </div>
+     </section>
+
+     <section class="adm-card">
+      <div class="adm-card-head">
+       <h2>Aktivität (7 Tage)</h2>
+       <small class="show-note">Logins (grün) vs. alle Events</small>
+      </div>
+      <div class="adm-spark" id="activitySpark"></div>
+      <div class="adm-dist" id="providerDist"></div>
+     </section>
+    </div>
+
     <section class="adm-card">
      <div class="adm-card-head">
       <h2>Systemstatus &amp; Dienste</h2>
       <span class="adm-badge" id="dbMigrationBadge">DB –</span>
      </div>
      <div class="adm-kv" id="systemKv"></div>
-     <div>
-      <small class="show-note" style="display:block;margin-bottom:6px">Aktive Anmeldeverfahren</small>
-      <div class="adm-chips" id="authProviderBadges"></div>
-     </div>
+     <div class="adm-chips" id="authProviderBadges"></div>
     </section>
+   </section>
+
+   <!-- TAB 2: KONTEN -->
+   <section id="panel-users" class="adm-panel" role="tabpanel" hidden>
+    <div class="adm-toolbar">
+     <form id="searchForm" class="adm-search">
+      <input id="searchInput" type="search" placeholder="E-Mail, Name oder Konto-ID suchen (/) …" aria-label="Konten suchen">
+      <button class="ui-btn ui-btn--secondary ui-btn--sm" type="submit">Suchen</button>
+     </form>
+     <div class="adm-filters" role="group" aria-label="Status-Filter">
+      <button type="button" class="adm-pill" data-filter="all" aria-pressed="true">Alle</button>
+      <button type="button" class="adm-pill" data-filter="active" aria-pressed="false">Aktiv</button>
+      <button type="button" class="adm-pill" data-filter="disabled" aria-pressed="false">Gesperrt</button>
+      <button type="button" class="adm-pill" data-filter="admin" aria-pressed="false">Admins</button>
+      <select id="sortSelect" class="adm-select" aria-label="Sortierung">
+       <option value="newest">Neueste zuerst</option>
+       <option value="storage">Meister Speicher</option>
+       <option value="login">Letzter Login</option>
+       <option value="email">E-Mail A–Z</option>
+      </select>
+      <button type="button" id="exportUsersCsvBtn" class="ui-btn ui-btn--secondary ui-btn--sm">CSV</button>
+     </div>
+    </div>
+    <div id="usersList" class="adm-users"></div>
+   </section>
+
+   <!-- TAB 3: SICHERHEIT & SITZUNGEN -->
+   <section id="panel-security" class="adm-panel" role="tabpanel" hidden>
+    <div class="adm-bento">
+     <section class="adm-card">
+      <div class="adm-card-head">
+       <h2>Schutzmechanismen &amp; Limits</h2>
+       <span class="adm-badge">Aktiv</span>
+      </div>
+      <div class="adm-kv">
+       <div class="adm-kv-item"><small>Login-Rate-Limit</small><strong>20 / Min. / IP</strong></div>
+       <div class="adm-kv-item"><small>Registrierung</small><strong>5 / Min. / IP</strong></div>
+       <div class="adm-kv-item"><small>Fehlversuchs-Sperre</small><strong>ab 5 · max 15 Min.</strong></div>
+       <div class="adm-kv-item"><small>Admin-API-Limit</small><strong>60 / Min. / Konto</strong></div>
+       <div class="adm-kv-item"><small>Sitzungs-Cookie</small><strong>__Host-web1 (30 T.)</strong></div>
+       <div class="adm-kv-item"><small>IP-Speicherung</small><strong>Gekürzt (/24, /48)</strong></div>
+      </div>
+     </section>
+     <section class="adm-card">
+      <div class="adm-card-head">
+       <h2>Konfigurierte Anmeldeverfahren</h2>
+      </div>
+      <div class="adm-chips" id="secProviderBadges"></div>
+      <small class="show-note">Änderungen in <code>~/.config/lh2gpx-auth/config.json</code> werden live ohne Container-Neustart übernommen.</small>
+     </section>
+    </div>
 
     <section class="adm-card">
      <div class="adm-card-head">
-      <h2>Anmeldewege &amp; Verbreitung</h2>
-      <small class="show-note" id="identTotalNote"></small>
+      <h2>Alle aktiven Sitzungen</h2>
+      <small class="show-note" id="sessionsCountNote"></small>
      </div>
-     <div class="adm-dist" id="providerDist"></div>
+     <div id="globalSessionsList" class="stack"></div>
     </section>
-   </div>
-  </section>
+   </section>
 
-  <!-- TAB 2: KONTEN -->
-  <section id="panel-users" class="adm-panel" role="tabpanel" aria-labelledby="tab-users" hidden>
-   <div class="adm-toolbar">
-    <form id="searchForm" class="adm-search">
-     <input id="searchInput" type="search" placeholder="E-Mail, Name oder Konto-ID suchen …" aria-label="Konten suchen">
-     <button class="ui-btn ui-btn--secondary ui-btn--sm" type="submit">Suchen</button>
-    </form>
-    <div class="adm-filters" role="group" aria-label="Status-Filter">
-     <button type="button" class="adm-pill" data-filter="all" aria-pressed="true">Alle</button>
-     <button type="button" class="adm-pill" data-filter="active" aria-pressed="false">Aktiv</button>
-     <button type="button" class="adm-pill" data-filter="disabled" aria-pressed="false">Gesperrt</button>
-     <button type="button" class="adm-pill" data-filter="admin" aria-pressed="false">Admins</button>
-     <select id="sortSelect" class="adm-select" aria-label="Sortierung">
-      <option value="newest">Neueste zuerst</option>
-      <option value="storage">Meister Speicher</option>
-      <option value="login">Letzter Login</option>
-      <option value="email">E-Mail A–Z</option>
-     </select>
+   <!-- TAB 4: FEHLER-MONITOR -->
+   <section id="panel-errors" class="adm-panel" role="tabpanel" hidden>
+    <div class="adm-toolbar">
+     <div class="adm-filters" role="group" aria-label="Fehlerquelle">
+      <button type="button" class="adm-pill" data-err-kind="all" aria-pressed="true">Alle Quellen</button>
+      <button type="button" class="adm-pill" data-err-kind="client" aria-pressed="false">Client (Browser)</button>
+      <button type="button" class="adm-pill" data-err-kind="api" aria-pressed="false">API (Server)</button>
+     </div>
+     <div class="row wrap gap">
+      <select id="errDaysSelect" class="adm-select" aria-label="Zeitraum">
+       <option value="7">Letzte 7 Tage</option>
+       <option value="14" selected>Letzte 14 Tage</option>
+       <option value="30">Letzte 30 Tage</option>
+      </select>
+      <button type="button" id="clearErrorsBtn" class="ui-btn ui-btn--danger ui-btn--sm">Alle erledigen</button>
+     </div>
     </div>
-   </div>
-   <div id="usersList" class="adm-users"></div>
-  </section>
+    <div id="errorsList" class="stack"></div>
+   </section>
 
-  <!-- TAB 3: FEHLER-MONITOR -->
-  <section id="panel-errors" class="adm-panel" role="tabpanel" aria-labelledby="tab-errors" hidden>
-   <div class="adm-toolbar">
-    <div class="adm-filters" role="group" aria-label="Fehlerquelle">
-     <button type="button" class="adm-pill" data-err-kind="all" aria-pressed="true">Alle Quellen</button>
-     <button type="button" class="adm-pill" data-err-kind="client" aria-pressed="false">Client (Browser)</button>
-     <button type="button" class="adm-pill" data-err-kind="api" aria-pressed="false">API (Server)</button>
+   <!-- TAB 5: AUDIT-LOG -->
+   <section id="panel-audit" class="adm-panel" role="tabpanel" hidden>
+    <div class="adm-toolbar">
+     <div class="adm-filters" role="group" aria-label="Audit-Kategorie">
+      <button type="button" class="adm-pill" data-audit-filter="" aria-pressed="true">Alle</button>
+      <button type="button" class="adm-pill" data-audit-filter="login" aria-pressed="false">Anmeldungen</button>
+      <button type="button" class="adm-pill" data-audit-filter="admin" aria-pressed="false">Admin-Aktionen</button>
+      <button type="button" class="adm-pill" data-audit-filter="passkey" aria-pressed="false">Passkeys</button>
+      <button type="button" class="adm-pill" data-audit-filter="account" aria-pressed="false">Konto</button>
+     </div>
+     <button type="button" id="exportAuditBtn" class="ui-btn ui-btn--secondary ui-btn--sm">JSON exportieren</button>
     </div>
-    <select id="errDaysSelect" class="adm-select" aria-label="Zeitraum">
-     <option value="7">Letzte 7 Tage</option>
-     <option value="14" selected>Letzte 14 Tage</option>
-     <option value="30">Letzte 30 Tage</option>
-    </select>
-   </div>
-   <div id="errorsList" class="stack"></div>
-  </section>
-
-  <!-- TAB 4: AUDIT-LOG -->
-  <section id="panel-audit" class="adm-panel" role="tabpanel" aria-labelledby="tab-audit" hidden>
-   <div class="adm-toolbar">
-    <div class="adm-filters" role="group" aria-label="Audit-Kategorie">
-     <button type="button" class="adm-pill" data-audit-filter="" aria-pressed="true">Alle</button>
-     <button type="button" class="adm-pill" data-audit-filter="login" aria-pressed="false">Anmeldungen</button>
-     <button type="button" class="adm-pill" data-audit-filter="admin" aria-pressed="false">Admin-Aktionen</button>
-     <button type="button" class="adm-pill" data-audit-filter="passkey" aria-pressed="false">Passkeys</button>
-     <button type="button" class="adm-pill" data-audit-filter="account" aria-pressed="false">Konto</button>
-    </div>
-    <button type="button" id="exportAuditBtn" class="ui-btn ui-btn--secondary ui-btn--sm">Als JSON exportieren</button>
-   </div>
-   <div id="auditList" class="stack"></div>
-  </section>
- </div>
-</main>
+    <div id="auditList" class="stack"></div>
+   </section>
+  </div>
+ </main>
+</div>
 
 <!-- DETAIL-SHEET FÜR EINZELNES KONTO -->
 <dialog id="userSheet" class="ui-sheet adm-sheet" aria-labelledby="sheetTitle">
@@ -143,25 +259,32 @@
     <div id="sheetAvatar" class="adm-avatar"></div>
     <div>
      <h2 id="sheetTitle" style="margin:0;font-size:20px">Konto</h2>
-     <small id="sheetUid" class="adm-mono"></small>
+     <div class="row gap" style="gap:6px">
+      <small id="sheetUid" class="adm-mono"></small>
+      <button type="button" id="copyUidBtn" class="adm-pill" style="min-height:24px;padding:0 8px">Kopieren</button>
+     </div>
     </div>
    </div>
-   <button type="button" id="sheetClose" class="ui-btn ui-btn--secondary ui-btn--sm" aria-label="Schließen">Schließen</button>
+   <button type="button" id="sheetClose" class="ui-btn ui-btn--secondary ui-btn--sm">Schließen</button>
   </div>
 
   <form id="sheetForm" class="show-form card">
    <label>Anzeigename<input id="sheetName" type="text" maxlength="120"></label>
    <div class="row wrap gap">
-    <label style="flex:1 1 160px">Rolle
+    <label style="flex:1 1 150px">Rolle
      <select id="sheetRole">
       <option value="user">Mitglied</option>
       <option value="admin">Administrator</option>
      </select>
     </label>
-    <label style="flex:1 1 160px">Kontingent (MB)
+    <label style="flex:1 1 150px">Kontingent (MB)
      <input id="sheetQuota" type="number" step="128" min="0">
     </label>
    </div>
+   <label class="row gap" style="align-items:center;cursor:pointer">
+    <input id="sheetVerified" type="checkbox" style="width:auto">
+    <span>E-Mail als verifiziert markiert</span>
+   </label>
    <div class="adm-presets">
     <button type="button" class="adm-pill" data-preset-mb="1024">1 GB</button>
     <button type="button" class="adm-pill" data-preset-mb="5120">5 GB</button>
@@ -169,9 +292,9 @@
     <button type="button" class="adm-pill" data-preset-mb="51200">50 GB</button>
    </div>
    <div class="row wrap gap">
-    <button type="submit" class="ui-btn ui-btn--primary">Änderungen speichern</button>
+    <button type="submit" class="ui-btn ui-btn--primary">Speichern</button>
     <button type="button" id="sheetToggleBtn" class="ui-btn ui-btn--danger">Konto sperren</button>
-    <button type="button" id="sheetRevokeBtn" class="ui-btn ui-btn--secondary">Alle Sitzungen beenden</button>
+    <button type="button" id="sheetRevokeBtn" class="ui-btn ui-btn--secondary">Sitzungen beenden</button>
    </div>
   </form>
 
@@ -179,17 +302,14 @@
    <h3 style="margin:0;font-size:15px">Anmeldewege</h3>
    <ul id="sheetIdentities" class="adm-sublist"></ul>
   </section>
-
   <section class="stack">
    <h3 style="margin:0;font-size:15px">Aktive Sitzungen</h3>
    <ul id="sheetSessions" class="adm-sublist"></ul>
   </section>
-
   <section class="stack">
    <h3 style="margin:0;font-size:15px">Gekoppelte Geräte</h3>
    <ul id="sheetDevices" class="adm-sublist"></ul>
   </section>
-
   <section class="stack">
    <h3 style="margin:0;font-size:15px">Letzte Konto-Aktivität</h3>
    <ul id="sheetAudit" class="adm-sublist"></ul>
@@ -197,9 +317,47 @@
 
   <section class="adm-danger-zone">
    <h3>Gefahrenbereich</h3>
-   <p style="margin:0;font-size:13.5px">Löscht das Konto inklusive aller Strecken, Fotos, Passkeys, Geräte und Sitzungen unwiderruflich.</p>
+   <p style="margin:0;font-size:13px">Löscht das Konto inklusive aller Strecken, Fotos, Passkeys, Geräte und Sitzungen unwiderruflich.</p>
    <div><button type="button" id="sheetDeleteBtn" class="ui-btn ui-btn--danger ui-btn--sm">Konto dauerhaft löschen</button></div>
   </section>
+ </div>
+</dialog>
+
+<!-- NEUES KONTO ANLEGEN -->
+<dialog id="createSheet" class="ui-sheet adm-sheet" aria-labelledby="createTitle">
+ <div class="adm-sheet-body">
+  <div class="row spread gap">
+   <h2 id="createTitle" style="margin:0;font-size:20px">Neues Konto anlegen</h2>
+   <button type="button" id="createClose" class="ui-btn ui-btn--secondary ui-btn--sm">Schließen</button>
+  </div>
+  <form id="createForm" class="show-form card">
+   <label>E-Mail-Adresse<input id="newEmail" type="email" required maxlength="254" placeholder="name@beispiel.de"></label>
+   <label>Anzeigename (optional)<input id="newName" type="text" maxlength="120" placeholder="Vor- und Nachname"></label>
+   <label>Initialpasswort (mind. 10 Zeichen)
+    <div class="row gap">
+     <input id="newPw" type="text" required minlength="10" maxlength="128" style="flex:1">
+     <button type="button" id="genPwBtn" class="ui-btn ui-btn--secondary ui-btn--sm">Generieren</button>
+    </div>
+   </label>
+   <div class="row wrap gap">
+    <label style="flex:1 1 150px">Rolle
+     <select id="newRole">
+      <option value="user">Mitglied</option>
+      <option value="admin">Administrator</option>
+     </select>
+    </label>
+    <label style="flex:1 1 150px">Kontingent (MB)
+     <input id="newQuota" type="number" step="128" min="0" value="1024">
+    </label>
+   </div>
+   <div class="adm-presets">
+    <button type="button" class="adm-pill" data-new-preset="1024">1 GB</button>
+    <button type="button" class="adm-pill" data-new-preset="5120">5 GB</button>
+    <button type="button" class="adm-pill" data-new-preset="10240">10 GB</button>
+    <button type="button" class="adm-pill" data-new-preset="51200">50 GB</button>
+   </div>
+   <button type="submit" class="ui-btn ui-btn--primary">Konto anlegen</button>
+  </form>
  </div>
 </dialog>
 </body></html>

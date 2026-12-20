@@ -344,7 +344,7 @@ https://lh2gpx.devroeber.de {
         }
     }
     @account_mgmt {
-        path_regexp account_mgmt ^/api/v1/(account/(profile|password|identities/[0-9a-f-]+|sessions/(revoke-others|[0-9a-f-]+))|admin/(overview|users(/[0-9a-f-]+(/revoke-sessions)?)?|errors(/[0-9a-f]{64})?|audit))$
+        path_regexp account_mgmt ^/api/v1/(account/(profile|password|identities/[0-9a-f-]+|sessions/(revoke-others|[0-9a-f-]+))|admin/(overview|users(/[0-9a-f-]+(/revoke-sessions)?)?|sessions(/[0-9a-f-]+)?|errors(/[0-9a-f]{64})?|audit))$
         method GET POST PATCH DELETE
         header X-Web1 1
     }
