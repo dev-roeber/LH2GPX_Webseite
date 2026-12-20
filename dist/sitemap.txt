@@ -1,4 +1,8 @@
 https://lh2gpx.devroeber.de/
+https://lh2gpx.devroeber.de/en.html
+https://lh2gpx.devroeber.de/google-zeitachse-exportieren.html
+https://lh2gpx.devroeber.de/json-zu-gpx.html
+https://lh2gpx.devroeber.de/gps-heatmap-3d.html
 https://lh2gpx.devroeber.de/demo.html
 https://lh2gpx.devroeber.de/tour.html
 https://lh2gpx.devroeber.de/impressum.html
