@@ -131,7 +131,8 @@
 .md-donut>div{position:absolute;text-align:center;line-height:1.05}
 .md-donut b{display:block;font-size:16px;font-variant-numeric:tabular-nums}
 .md-donut small{font-size:10px;color:var(--ink-2);font-weight:700}
-.md-space-nums{min-width:0;flex:1;display:grid;gap:4px}
+.md-space-nums{min-width:0;flex:1;display:grid;gap:5px}
+.md-space-nums .md-space-prog{height:6px;margin:2px 0;width:100%;border-radius:var(--r-pill)}
 .md-space-nums small{color:var(--ink-2);font-size:13px}
 .md-segbar{height:10px;display:flex;gap:2px;border-radius:var(--r-pill);background:var(--surface-2);overflow:hidden;margin:12px 0 8px}
 .md-segbar i{display:block;height:100%;min-width:4px}
