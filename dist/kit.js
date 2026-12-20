@@ -26,27 +26,48 @@
   d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();return d
  }
  const fmtDur=ms=>{const s=Math.max(0,Math.round(ms/1000));if(s<60)return s+' s';const m=Math.floor(s/60);return m+' min '+(s%60)+' s'}
- const progress=({title='',steps=[],phase=0,ratio=null,detail='',meta=[],state='running',dismissible=false,onDismiss}={})=>{
+ const progress=({title='',steps=[],phase=0,ratio=null,detail='',meta=[],state='running',dismissible=false,collapsible=false,expanded=false,onDismiss}={})=>{
   const root=el('div','ui-prog')
-  const head=el('div','ui-prog__head'),titleWrap=el('div','ui-prog__title'),dot=el('span','ui-prog__dot'),titleEl=el('span',null,title)
+  if(collapsible)root.dataset.collapsible='1'
+  let isOpen=!collapsible||expanded
+  root.dataset.expanded=isOpen?'1':'0'
+  const head=el('div','ui-prog__head'),titleWrap=el('div','ui-prog__title'),dot=el('span','ui-prog__dot'),titleEl=el('span','ui-prog__name',title),inlineDetail=el('span','ui-prog__inline','')
   titleEl.id='ui-prog-'+Math.random().toString(36).slice(2,8)
-  dot.setAttribute('aria-hidden','true');titleWrap.append(dot,titleEl)
-  const right=el('div');right.style.cssText='display:flex;align-items:center;gap:8px;flex:none'
+  dot.setAttribute('aria-hidden','true');titleWrap.append(dot,titleEl,inlineDetail)
+  const right=el('div','ui-prog__actions')
   const pctEl=el('span','ui-prog__pct','');right.append(pctEl)
   let ticker=0
   const stopTick=()=>{if(ticker){clearInterval(ticker);ticker=0}}
-  if(dismissible){const closeBtn=el('button','ui-prog__close','×');closeBtn.type='button';closeBtn.setAttribute('aria-label','Ausblenden');closeBtn.addEventListener('click',()=>{stopTick();root.remove();onDismiss?.()});right.append(closeBtn)}
+  let toggleBtn=null
+  const setOpen=v=>{
+   isOpen=Boolean(v)
+   root.dataset.expanded=isOpen?'1':'0'
+   if(toggleBtn){toggleBtn.setAttribute('aria-expanded',String(isOpen));toggleBtn.setAttribute('aria-label',isOpen?'Details einklappen':'Details anzeigen');toggleBtn.textContent=isOpen?'▴':'▾'}
+  }
+  if(collapsible){
+   toggleBtn=el('button','ui-prog__toggle',isOpen?'▴':'▾')
+   toggleBtn.type='button'
+   toggleBtn.setAttribute('aria-expanded',String(isOpen))
+   toggleBtn.setAttribute('aria-label',isOpen?'Details einklappen':'Details anzeigen')
+   toggleBtn.addEventListener('click',e=>{e.stopPropagation();setOpen(!isOpen)})
+   head.addEventListener('click',e=>{if(!e.target.closest('button'))setOpen(!isOpen)})
+   right.append(toggleBtn)
+  }
+  if(dismissible){const closeBtn=el('button','ui-prog__close','×');closeBtn.type='button';closeBtn.setAttribute('aria-label','Ausblenden');closeBtn.addEventListener('click',e=>{e.stopPropagation();stopTick();root.remove();onDismiss?.()});right.append(closeBtn)}
   head.append(titleWrap,right)
   const track=el('div','ui-prog__track'),fill=el('div','ui-prog__fill');track.setAttribute('role','progressbar');track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax','100');track.setAttribute('aria-labelledby',titleEl.id);track.append(fill)
+  const body=el('div','ui-prog__body')
   const stepsEl=el('div','ui-prog__steps'),detailEl=el('p','ui-prog__detail',''),metaEl=el('div','ui-prog__meta')
   detailEl.setAttribute('role','status');detailEl.setAttribute('aria-live','polite')
-  root.append(head,track,stepsEl,detailEl,metaEl)
+  body.append(stepsEl,detailEl,metaEl)
+  root.append(head,track,body)
   const started=Date.now()
   let finishedAt=null,durNode=null
   let cur={title,steps:steps.slice(),phase,ratio,detail,meta:meta.slice(),state}
   const render=()=>{
    root.dataset.state=cur.state||'running'
    titleEl.textContent=cur.title||''
+   inlineDetail.textContent=cur.detail?'· '+cur.detail:''
    const indet=cur.ratio==null&&cur.state==='running'
    root.dataset.indeterminate=indet?'1':'0'
    const clamped=cur.state==='done'?1:(cur.ratio==null?0:Math.max(0,Math.min(1,cur.ratio)))
@@ -94,20 +115,29 @@
  }
  let dock
  const activeTasks=new Map()
+ const mountDock=()=>{
+  if(dock&&dock.isConnected)return dock
+  dock=el('div','ui-activity-dock')
+  dock.setAttribute('aria-label','Laufende Vorgänge')
+  const anchor=document.getElementById('session')||document.querySelector('body > header')
+  if(anchor)anchor.after(dock)
+  else document.body.prepend(dock)
+  return dock
+ }
  const activity={
   start(id,opts={}){
    if(typeof document==='undefined')return {update(){},done(){},fail(){},remove(){}}
-   if(!dock||!dock.isConnected){dock=el('div','ui-activity-dock');dock.setAttribute('aria-label','Laufende Vorgänge');document.body.append(dock)}
+   mountDock()
    const prev=activeTasks.get(id);if(prev){clearTimeout(prev.timer);prev.handle.stop?.();prev.handle.el.remove()}
    const rec={handle:null,timer:null}
    const cleanup=()=>{clearTimeout(rec.timer);rec.handle?.stop?.();if(activeTasks.get(id)===rec)activeTasks.delete(id)}
-   const handle=progress({...opts,dismissible:true,onDismiss:cleanup})
+   const handle=progress({...opts,dismissible:true,collapsible:true,expanded:false,onDismiss:cleanup})
    rec.handle=handle
    dock.append(handle.el)
    activeTasks.set(id,rec)
    return {
     update:p=>{if(activeTasks.get(id)!==rec)return;clearTimeout(rec.timer);handle.update(p)},
-    done:(detail,meta,ms=3600)=>{if(activeTasks.get(id)!==rec)return;handle.done(detail,meta);clearTimeout(rec.timer);if(ms)rec.timer=setTimeout(()=>{handle.el.remove();cleanup()},ms)},
+    done:(detail,meta,ms=3200)=>{if(activeTasks.get(id)!==rec)return;handle.done(detail,meta);clearTimeout(rec.timer);if(ms)rec.timer=setTimeout(()=>{handle.el.remove();cleanup()},ms)},
     fail:(detail,meta,ms=8000)=>{if(activeTasks.get(id)!==rec)return;handle.fail(detail,meta);clearTimeout(rec.timer);if(ms)rec.timer=setTimeout(()=>{handle.el.remove();cleanup()},ms)},
     remove:()=>{clearTimeout(rec.timer);handle.el.remove();cleanup()}
    }

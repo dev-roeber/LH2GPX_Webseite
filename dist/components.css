@@ -51,12 +51,19 @@
 
 /* Animierte Phasen-Fortschrittsanzeige (inline & globales Aktivitäts-Dock) */
 .ui-prog{display:grid;gap:var(--s3);padding:var(--s4);border-radius:var(--r-card);background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-1);color:var(--ink)}
-.ui-prog__head{display:flex;align-items:center;justify-content:space-between;gap:var(--s3)}
-.ui-prog__title{display:flex;align-items:center;gap:var(--s2);font-weight:700;font-size:var(--fs-m);min-width:0}
+.ui-prog__head{display:flex;align-items:center;justify-content:space-between;gap:var(--s2)}
+.ui-prog__title{display:flex;align-items:center;gap:var(--s2);font-weight:700;font-size:var(--fs-m);min-width:0;flex:1}
+.ui-prog__name{white-space:nowrap}
+.ui-prog__inline{display:none;font-weight:400;font-size:var(--fs-s);color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.ui-prog__actions{display:flex;align-items:center;gap:var(--s1);flex:none}
+.ui-prog__body{display:grid;gap:var(--s3)}
+.ui-prog[data-collapsible="1"][data-expanded="0"] .ui-prog__body{display:none}
+.ui-prog[data-collapsible="1"][data-expanded="0"] .ui-prog__inline{display:inline}
+.ui-prog[data-collapsible="1"] .ui-prog__head{cursor:pointer}
 .ui-prog__dot{width:10px;height:10px;border-radius:50%;background:var(--sync);flex:none;box-shadow:0 0 0 0 color-mix(in srgb,var(--sync) 45%,transparent);animation:uiProgPulse 1.5s ease-out infinite}
 .ui-prog[data-state="done"] .ui-prog__dot{background:var(--accent);animation:none}
 .ui-prog[data-state="error"] .ui-prog__dot{background:var(--danger);animation:none}
-.ui-prog__pct{font-variant-numeric:tabular-nums;font-weight:700;font-size:var(--fs-m);color:var(--sync);flex:none}
+.ui-prog__pct{font-variant-numeric:tabular-nums;font-weight:700;font-size:var(--fs-s);color:var(--sync);flex:none}
 .ui-prog[data-state="done"] .ui-prog__pct{color:var(--accent)}
 .ui-prog[data-state="error"] .ui-prog__pct{color:var(--danger)}
 .ui-prog__track{position:relative;height:9px;border-radius:var(--r-pill);background:var(--surface-2);overflow:hidden}
@@ -76,13 +83,20 @@
 .ui-prog__meta{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:var(--fs-s);color:var(--ink-2);font-variant-numeric:tabular-nums}
 .ui-prog__meta span{display:inline-flex;align-items:center;gap:4px}
 .ui-prog__meta b{color:var(--ink);font-weight:700}
-.ui-prog__close{all:unset;box-sizing:border-box;display:inline-grid;place-items:center;min-width:36px;min-height:36px;border-radius:var(--r-control);cursor:pointer;color:var(--ink-2);font-size:18px;line-height:1}
-.ui-prog__close:hover{background:var(--surface-2);color:var(--ink)}
-.ui-prog__close:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
+.ui-prog__close,.ui-prog__toggle{all:unset;box-sizing:border-box;display:inline-grid;place-items:center;min-width:32px;min-height:32px;border-radius:var(--r-control);cursor:pointer;color:var(--ink-2);font-size:16px;line-height:1}
+.ui-prog__close:hover,.ui-prog__toggle:hover{background:var(--surface-2);color:var(--ink)}
+.ui-prog__close:focus-visible,.ui-prog__toggle:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
 
-.ui-activity-dock{position:fixed;right:var(--s4);bottom:calc(var(--s4) + var(--nav-h));z-index:calc(var(--z-toast) - 1);display:grid;gap:var(--s2);width:min(92vw,390px);pointer-events:none}
-.ui-activity-dock .ui-prog{pointer-events:auto;box-shadow:var(--shadow-3);backdrop-filter:blur(14px);background:color-mix(in srgb,var(--surface) 92%,transparent);animation:uiToastIn var(--motion-enter) var(--ease-spring) both}
-@media(max-width:840px){.ui-activity-dock{top:calc(var(--head) + var(--s2));bottom:auto;left:50%;right:auto;translate:-50% 0}}
+/* In-flow sticky status bar directly below <header>: zero overlap with map controls or page cards */
+.ui-activity-dock{position:sticky;top:var(--head);z-index:calc(var(--z-toast) - 2);display:grid;width:100%}
+.ui-activity-dock:empty{display:none}
+.ui-activity-dock .ui-prog{gap:0;padding:0;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;background:color-mix(in srgb,var(--surface) 95%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px)}
+.ui-activity-dock .ui-prog__head{padding:var(--s2) max(3vw,var(--s4));min-height:40px}
+.ui-activity-dock .ui-prog__title{font-size:var(--fs-s)}
+.ui-activity-dock .ui-prog__track{height:3px;border-radius:0;background:color-mix(in srgb,var(--line) 65%,transparent)}
+.ui-activity-dock .ui-prog__fill{border-radius:0}
+.ui-activity-dock .ui-prog__body{padding:var(--s3) max(3vw,var(--s4)) var(--s4);border-top:1px solid color-mix(in srgb,var(--line) 55%,transparent);background:color-mix(in srgb,var(--surface-2) 45%,var(--surface))}
+@media(max-width:840px){.ui-activity-dock .ui-prog__head{padding:var(--s1) var(--s3)}.ui-activity-dock .ui-prog__body{padding:var(--s3)}}
 @keyframes uiProgSweep{to{transform:translateX(220%)}}
 @keyframes uiProgSlide{0%{transform:translateX(-110%)}100%{transform:translateX(290%)}}
 @keyframes uiProgPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--sync) 48%,transparent)}70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
