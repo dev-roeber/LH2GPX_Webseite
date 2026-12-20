@@ -18,7 +18,7 @@ LH2GPX zeigt deine Wege auf einer Karte. Seit 18.12.2026 kommen alle Daten der A
 
 ## Architektur und Betrieb
 
-Caddy liefert `dist/` aus und leitet die Anmeldung an den separaten Anmeldedienst sowie ausgewählte Aufrufe unter `/api/v1/` an FastAPI weiter. PostgreSQL mit PostGIS speichert die Kontodaten und Aufträge. Die Datenbank ist nur über einen privaten Unix-Socket erreichbar. API, Import- und Exportdienst verwenden dasselbe Python-Image. Die API enthält auch die Tile-Funktionen. Es gibt keinen eigenen Tile-Container und keine öffentliche Freigabe sämtlicher Backend-Funktionen.
+Caddy liefert `dist/` aus und leitet `/auth/*` sowie die freigegebenen Endpunkte unter `/api/v1/` direkt an das einheitliche FastAPI-Backend (`127.0.0.1:18761`) weiter. PostgreSQL mit PostGIS speichert Konten, Anmeldewege, Sitzungen, Audit-Log, Standortdaten und Aufträge. Die Datenbank ist nur über einen privaten Unix-Socket erreichbar. API, Import- und Exportdienst verwenden dasselbe Python-Image. Die API enthält auch die Tile-Funktionen. Es gibt keinen eigenen Tile-Container und keine öffentliche Freigabe sämtlicher Backend-Funktionen.
 
 Der Deploy-Timer veröffentlicht den statischen Teil aus `main` nach bestandener Web-CI. Die fünf Web1-Container werden getrennt aus einem geprüften Commit gebaut und mit Quadlet gestartet. Caddy-Änderungen brauchen einen eigenen, geprüften Schritt. Die vollständige Umstellung der lokalen Verarbeitung auf den Server, öffentliche Server-Tiles und die Abnahme großer Datenbestände sind offen.
 
@@ -62,9 +62,9 @@ Designsystem „Gelände“ aus LH2GPX 2.0: Tokens in `dist/web.css` (Hell, Dunk
 
 ## Anmeldung und Freischaltungen
 
-`dist/login.html` ist die Login-Seite. `deploy/auth/lh2gpx_auth.py` ist ein eigenständiger Python-Dienst (nur Standardbibliothek; Apple benötigt zusätzlich `cryptography`) auf 127.0.0.1:8622. Er speichert keine Standortdaten, prüft scrypt-Passworthashes, bremst Fehlversuche, setzt ein signiertes HttpOnly-Cookie (30 Tage) und liefert unter `/auth/me` die freigeschalteten Funktionen des Kontos. In der App blendet `data-feature="…"` Elemente nur bei passender Freischaltung ein; aktuell ist keine Funktion gesperrt. Ohne laufenden Dienst bleibt die App unverändert nutzbar und zeigt keinen Konto-Knopf.
+**Stand 20.12.2026 (live geprüft gegen `cabdc43`):** Die Anmeldung läuft einheitlich über das FastAPI-Backend (`backend/app/auth_routes.py`, `auth_core.py`, `webauthn.py`, `ratelimit.py`) und PostgreSQL (Migration 025: `web1.accounts`, `web1.auth_identities`, `web1.auth_challenges`, `web1.sessions`, `web1.audit_log`). Unterstützt werden E-Mail/Passwort (`scrypt`, Anmeldung & Registrierung), Passkeys (WebAuthn ES256/RS256), Google-OIDC (PKCE S256, live aktiv) sowie Apple-OIDC (ES256-JWT + `form_post`, im Code/Container vorbereitet, Client-Daten noch nicht hinterlegt). Profil, Passkeys, Sitzungen und Kontolöschung liegen unter `dist/account.html`, die Admin-Ansicht (Rollen, Kontingente, Sperren, Audit-Log ohne GPS-Daten) unter `dist/admin.html`. Caddy leitet `/auth/*` und `/api/v1/{account,admin}/*` direkt an `127.0.0.1:18761` weiter; `~/.config/lh2gpx-auth` ist read-only als `/run/lh2gpx-auth` im API-Container gemountet.
 
-Stand 19.12.2026 (am Server geprüft): Der Dienst läuft auf devroeber, Caddy leitet `/auth/*` weiter. Aktiv ist nur E-Mail/Passwort (`/auth/providers` meldet `{"password": true, "providers": [], "signed_in": false}` ohne Sitzung). Google und Apple sind im Code vorbereitet, aber nicht eingerichtet.
+*Historisch (bis 19.12.2026, abgelöst durch das einheitliche DB-Kontosystem):* `deploy/auth/lh2gpx_auth.py` war der frühere eigenständige Zugangsschutz auf `127.0.0.1:8622` mit JSON-Konfiguration.
 
 Einrichtung auf devroeber (einmalig, bereits erfolgt):
 1. `deploy/auth/lh2gpx_auth.py` nach `~/.local/lib/lh2gpx-auth/` kopieren (als sebastian, kein root).
@@ -104,14 +104,14 @@ Als Nächstes (siehe ROADMAP):
 
 - 3D weiter ausbauen (3D bleibt Mittelpunkt): Kamera ohne Flug durch Gelände und Gebäude (Entwurf vorhanden, pausiert), DGM1-Gelände, LGLN-LoD2-Dächer, Höhenprofil als 3D-Band.
 - Google `Timeline.json` vom Handy mit echten Dateien prüfen; LCP mobil auf echtem Gerät bestätigen.
-- Phase 4: Staging, Lizenzen vor Bezahlfunktionen, Kontoverwaltung mit Google/Apple-Login, Auswertung des Fehler-Monitorings; Branch-Schutz für main.
+- Phase 4: Staging, Lizenzen vor Bezahlfunktionen, Apple-OIDC-Client, SMTP-Funktionen (E-Mail-Verifikation, Passwort-Reset, Magic Link), Auswertung des Fehler-Monitorings; Branch-Schutz für main.
 - Verschlüsselte Sicherung/Wiederherstellung ist noch lokal; esbuild-Bündelung bewusst zurückgestellt.
 
 Abnahme und Grenzen:
 
 - Echte Abnahme auf Mobilgeräten (iPhone Safari, Konto, Tracker, App-Sync) steht aus; automatische Tests nutzen synthetische Daten. In automatisierten Browsern bleibt die Karte flach.
 - `/map/tiles` der API ist in Caddy nicht freigegeben. Caddy-Änderungen und neue Kartenquellen in der CSP brauchen ein sudo-Skript des Betreibers (`deploy/apply-csp-*.sh`, `deploy/enable-*.sh`).
-- Google- und Apple-Login sind nicht eingerichtet, kein Zahlungsanbieter angebunden. KI-Funktionen sind bewusst zurückgestellt. GPS im Browser zeichnet nur im sichtbaren Tab auf.
+- Apple-Login ist vorbereitet, aber noch nicht konfiguriert; kein Zahlungsanbieter angebunden. KI-Funktionen sind bewusst zurückgestellt. GPS im Browser zeichnet nur im sichtbaren Tab auf.
 - Keine Lizenzdatei. `main` hat keinen Branch-Schutz: jeder Push mit grüner CI geht automatisch live (Deploy-Timer alle 10 Minuten, wartet auf grüne CI des main-Stands). Backend-Releases werden getrennt gebaut und aktiviert, nur vom aktuellen main-Stand.
 
 ## Live-Modus

@@ -1,6 +1,6 @@
 # LH2GPX Web · Roadmap
 
-Geprüft am 20.12.2026 gegen `5026836`. [Betrieb und Tests](deploy/WEB1.md) · [Änderungen](CHANGELOG.md). Abgehakte Funktionen können weiterhin offene Abnahmepunkte haben.
+Geprüft am 20.12.2026 (09:15 MEZ) gegen `cabdc43`. [Betrieb und Tests](deploy/WEB1.md) · [Änderungen](CHANGELOG.md). Abgehakte Funktionen können weiterhin offene Abnahmepunkte haben.
 
 ### Entwicklungsstand auf `fix/lh2-20261220-w2` vom 20.12.2026
 
@@ -146,15 +146,15 @@ Reihenfolge: 1 Geräte-Stufen → 2 Himmel/Nebel → 4 Globus → 3 TripsLayer �
 - [ ] Staging-Umgebung vor main
 - [ ] Lizenzen (Open-Meteo, Kartendienste) vor Bezahlfunktionen klären. Sentinel-2 cloudless: nur Ausgabe 2016 ist CC BY 4.0, ab 2018 nicht-kommerziell (NC)
 
-### Kontoverwaltung (Teil von Phase 4, ca. 6–9 Tage)
-- [ ] Ein Kontosystem in der Datenbank statt Zugangsschutz-Konfigdatei + separatem Webkonto
-- [ ] Anmeldung mit Google und Apple (Clients legt Sebastian an)
-- [ ] E-Mail + Passwort oder Magic Link, Passkeys, optional TOTP
-- [ ] E-Mail bestätigen, Passwort zurücksetzen, E-Mail ändern, Hinweis bei neuem Gerät (SMTP)
-- [ ] Profil und Einstellungen (Name, Avatar, Sprache, Zeitzone, Einheiten, Privatzonen, Freigabedauer)
-- [ ] Sitzungen und Geräte: Liste, einzeln oder alle abmelden (ersetzt 30-Tage-Cookie)
-- [ ] Mehrere Anmeldewege verknüpfen und trennen
-- [ ] Kontoseite mit Export, Löschen (7 Tage Bedenkzeit), Speicher und Kontingent
-- [ ] Admin-Ansicht: Nutzer, Speicher, sperren, Kontingente, Einladungen, Audit-Log (ohne Standortdaten)
-- [ ] Rate-Limits pro Konto und IP, Sperre nach Fehlversuchen, Datenschutzerklärung anpassen
+### Kontoverwaltung (Teil von Phase 4, umgesetzt am 20.12.2026 in `18f824b` / `cabdc43`)
+- [x] Ein Kontosystem in der Datenbank (`web1.accounts`, `web1.auth_identities`, `web1.auth_challenges`, `web1.audit_log`, Migration 025, live 20.12.2026) statt separater Zugangsschutz-Konfigdatei + Webkonto
+- [x] Anmeldung mit Google (OIDC Code-Flow + PKCE S256, live aktiviert 20.12.2026) und Apple (OIDC + ES256-JWT + `form_post` im Code/Container vorbereitet; Apple-Client-Daten & `.p8` noch nicht hinterlegt)
+- [x] E-Mail + Passwort (`scrypt`, Anmeldung & Registrierung) und Passkeys (WebAuthn ES256/RS256 Registrierung & Login)
+- [ ] Magic Link, optional TOTP, E-Mail bestätigen, Passwort zurücksetzen, E-Mail-Wechsel per Bestätigungslink, Hinweis bei neuem Gerät (SMTP)
+- [x] Profil und Einstellungen (Anzeigename, E-Mail, Passwortwechsel, Verknüpfung mit App-Einstellungen & Privatzonen unter `account.html` / `#mehr`)
+- [x] Sitzungen und Geräte: Liste aktiver Sitzungen mit Browser & gekürztem IP-Hinweis (`/24`/`/48`), einzeln oder alle anderen abmelden (30-Tage-DB-Sitzung in `__Host-web1`)
+- [x] Mehrere Anmeldewege verknüpfen und trennen (Passkey, Passwort, Google, Apple; letzter Anmeldeweg geschützt)
+- [x] Kontoseite (`account.html`) mit JSON-Export, sofortiger Kontolöschung, Speicher und Kontingent; offen: 7 Tage Bedenkzeit vor endgültiger Löschung
+- [x] Admin-Ansicht (`admin.html`): Nutzerliste, Suche, Speicher, Rolle (`user`/`admin`), Sperren/Entsperren, dynamische Kontingente (`quota_bytes`), Audit-Log (ohne Standortdaten); offen: Einladungs-Links
+- [x] Rate-Limits pro Konto und IP (`ratelimit.py`), exponentielle Sperre nach Fehlversuchen, Datenschutzerklärung (`dist/datenschutz.html`) angepasst
 - [ ] Später: Tarife und Bezahlung

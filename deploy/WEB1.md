@@ -1,5 +1,13 @@
 # Web1 auf devroeber
 
+## Betriebsnachweis vom 20.12.2026 · 09:05 MEZ (`cabdc43`)
+
+- GitHub `main`, `/var/www/lh2gpx/current` (`releases/cabdc438d0757aa2840fe39710230043051fd0c3`) und die laufenden Container-Images (`api`, `db`, `stage`) entsprechen `cabdc438d0757aa2840fe39710230043051fd0c3` (inkl. einheitlicher Kontoverwaltung aus `18f824b`).
+- Live-Datenbank `web1` ist auf Migrationsstand **25** (`backend/db/025.sql`, lokal vorab gegen PostGIS via `backend/db/check.sh` geprüft). Das bestehende Konto `a71a440d-3ff7-4e2c-a377-d09b32c83010` wurde mit `email=devroeber@icloud.com`, `role=admin` und dem bisherigen `scrypt`-Passwort-Hash in `web1.auth_identities` übernommen.
+- `/etc/devroeber-caddy/Caddyfile` wurde (mit Backup `Caddyfile.bak-20261220-auth`) für `/auth/*` und `/api/v1/{account,admin}/*` auf `127.0.0.1:18761` umgestellt, mit `/usr/local/libexec/devroeber-caddy/caddy validate` geprüft und über `caddy-devroeber-public.service` neu geladen.
+- API-Container mountet `~/.config/lh2gpx-auth` read-only als `/run/lh2gpx-auth` (`LH2GPX_OIDC_CONFIG=/run/lh2gpx-auth/config.json`). Google-OIDC ist live aktiv (`GET /auth/providers` → `{"providers":["google"],"password":true,"passkey":true,"registration":true}`, `GET /auth/oidc/google/start` → `302` zu Google mit PKCE S256). Apple-OIDC ist im Code vorbereitet, aber noch nicht in `config.json` aktiviert.
+- Live-Prüfungen: `http://127.0.0.1:18762/api/v1/ready` (`200`), `https://lh2gpx.devroeber.de/{login,account,admin}.html` (`200`), `/auth/me` und `/api/v1/admin/users` ohne Sitzung (`401`). Unit-Tests: Frontend `npm run check && npm test` (31/31), Backend `tests/test_auth_system.py` (5/5). Offen: interaktive End-to-End-Abnahme von Google-Login, Passkey-Registrierung und Admin-Ansicht im Browser sowie Einrichtung von Apple-OIDC.
+
 ## Betriebsnachweis vom 20.12.2026 · 01:05–01:09 MEZ
 
 - GitHub `main` und das Ziel von `/var/www/lh2gpx/current` entsprachen `5026836ca30ee882e6ff1dfc9c6a017f3f4d8107`. Der Vergleich mit `dist/` war ohne Abweichung. Für `index.html`, `sw.js`, `web.js` und `live.js` stimmten auch die öffentlichen SHA-256-Prüfsummen mit Git überein.
