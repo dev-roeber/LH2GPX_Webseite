@@ -4,20 +4,24 @@ A share stores a frozen snapshot: privacy zones are already removed by
 web1.legs(), the first and last TRIM metres are cut so start and end (often
 home) are not revealed, timestamps become offsets from the start and only the
 date stays. The review holds numbers only, never coordinates."""
+import asyncio
 import hashlib
 import hmac
 import json
 import math
 import re
 import time
+from datetime import date, datetime, time as day_time, timedelta
+from zoneinfo import ZoneInfo
 from secrets import token_urlsafe
 from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, SecretStr
 
 from .accounts import peer
+from .dedup import lock_account
 from .stats import compute, zone
 
 TRIM = 300
@@ -26,6 +30,11 @@ TOKEN = re.compile(r"^[A-Za-z0-9_-]{32}$")
 
 
 class Create(BaseModel):
+    first_day: date | None = None
+    last_day: date | None = None
+    preview: bool = False
+    revision: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+    password: SecretStr | None = Field(default=None, min_length=10, max_length=128)
     kind: Literal["track", "wrapped"]
     track: UUID | None = None
     year: int | None = Field(default=None, ge=1001, le=9998)
@@ -95,6 +104,16 @@ def review(data):
 def routes(connect, account, guard, key):
     router = APIRouter(prefix="/api/v1")
     seen = {}
+    workers = asyncio.Semaphore(2)
+
+    async def lookup_digest(token, password):
+        if password is None:
+            return hashlib.sha256(token.encode()).digest()
+        # A protected link has no password-free database lookup, even on rollback.
+        async with workers:
+            return await asyncio.to_thread(hashlib.scrypt, password.encode(), salt=token.encode(),
+                                           n=32768, r=8, p=1, maxmem=2**26, dklen=32)
+
 
     def throttle(request):
         source = hmac.digest(key, peer(request).encode(), "sha256")
@@ -115,9 +134,21 @@ def routes(connect, account, guard, key):
         guard(request)
         if (body.kind == "track") != (body.track is not None) or (body.kind == "wrapped") != (body.year is not None):
             raise HTTPException(422)
+        bounds = None
+        if body.first_day or body.last_day:
+            if (body.kind != "track" or not body.first_day or not body.last_day
+                    or body.first_day > body.last_day or body.last_day == date.max):
+                raise HTTPException(422)
+            zone(body.tz)
+            tz = ZoneInfo(body.tz)
+            bounds = (datetime.combine(body.first_day, day_time.min, tz).timestamp()*1000,
+                      datetime.combine(body.last_day+timedelta(days=1), day_time.min, tz).timestamp()*1000)
         async with await connect() as db:
             uid, _ = await account(request, db)
             await db.execute("SET LOCAL statement_timeout='15s'")
+            # Serialize the snapshot and insert with zone creation. Otherwise a
+            # concurrent zone could invalidate existing links before this insert.
+            await lock_account(db, uid)
             await db.execute("SELECT web1.expire_shares()")
             if (await (await db.execute("SELECT count(*) FROM web1.shares")).fetchone())[0] >= 50:
                 raise HTTPException(409)
@@ -128,9 +159,14 @@ def routes(connect, account, guard, key):
                 if len(rows) > 50000:
                     raise HTTPException(413)
                 groups = []
+                split = True
                 for reason, y, x, t, h in rows:
-                    if reason or not groups:
+                    if bounds and not bounds[0] <= float(t) < bounds[1]:
+                        split = True
+                        continue
+                    if reason or split:
                         groups.append([])
+                    split = False
                     groups[-1].append([y, x, float(t), h])
                 payload = snapshot(groups)
             else:
@@ -138,10 +174,20 @@ def routes(connect, account, guard, key):
                 payload = review(await compute(db, body.year, body.tz))
             if not payload:
                 raise HTTPException(404)
+            snapshot_data = dict(kind=body.kind, title=body.title.strip(), data=payload)
+            revision = hashlib.sha256(json.dumps(snapshot_data, sort_keys=True).encode()).hexdigest()
+            if body.preview:
+                return dict(**snapshot_data, revision=revision)
+            if body.revision and not hmac.compare_digest(body.revision, revision):
+                raise HTTPException(412)
             token = token_urlsafe(24)
+            password = body.password.get_secret_value() if body.password else None
+            if password:
+                token = "pw_" + token[3:]
+            lookup = await lookup_digest(token, password)
             row = await (await db.execute("""INSERT INTO web1.shares(user_id,digest,kind,track_id,year,title,payload,expires_at)
                VALUES(%s,%s,%s,%s,%s,%s,%s,now()+%s*interval '1 day') RETURNING id,expires_at""",
-               (uid, hashlib.sha256(token.encode()).digest(), body.kind, body.track, body.year,
+               (uid, lookup, body.kind, body.track, body.year,
                 body.title.strip(), json.dumps(payload), body.days))).fetchone()
         return dict(id=row[0], token=token, url="/share.html#"+token, expires=row[1])
 
@@ -168,11 +214,17 @@ def routes(connect, account, guard, key):
         throttle(request)
         if not TOKEN.match(token):
             raise HTTPException(404)
+        password = request.headers.get("x-share-password")
+        if password is not None:
+            if not token.startswith("pw_") or len(password) > 1024:
+                raise HTTPException(404)
+            from urllib.parse import unquote
+            password = unquote(password)
+        lookup = await lookup_digest(token, password)
         async with await connect() as db:
-            row = await (await db.execute("SELECT * FROM web1.shared(%s)",
-                                          (hashlib.sha256(token.encode()).digest(),))).fetchone()
+            row = await (await db.execute("SELECT * FROM web1.shared(%s)", (lookup,))).fetchone()
         if not row:
-            raise HTTPException(404)
+            raise HTTPException(401 if token.startswith("pw_") and password is None else 404)
         return dict(kind=row[0], title=row[1], data=row[2], created=row[3], expires=row[4])
 
     return router

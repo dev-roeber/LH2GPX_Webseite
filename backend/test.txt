@@ -27,7 +27,7 @@ click==8.5.1
     # via
     #   -c requirements.txt
     #   uvicorn
-cryptography==46.0.7
+cryptography==50.0.2
     # via
     #   -c requirements.txt
     #   -r requirements.in
@@ -109,6 +109,10 @@ pydantic-core==2.50.5
     #   pydantic
 pygments==2.21.0
     # via pytest
+pyjwt==2.15.1
+    # via
+    #   -c requirements.txt
+    #   -r requirements.in
 pytest==9.2.0
     # via -r test.in
 qrcode==8.3.1

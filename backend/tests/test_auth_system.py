@@ -4,10 +4,11 @@ import os
 import struct
 import time
 
+import jwt
 import httpx
 import pytest
 from cryptography.hazmat.primitives import hashes
-from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
@@ -105,7 +106,7 @@ async def test_oidc_url_and_exchange():
         {"authorization_endpoint": "https://accounts.google.com/o/oauth2/v2/auth"},
         "https://lh2gpx.devroeber.de/auth/oidc/google/callback",
         "st1",
-        "ch1",
+        "ch1", "nonce1",
     )
     assert "code_challenge=ch1" in url_g and "code_challenge_method=S256" in url_g
 
@@ -115,25 +116,50 @@ async def test_oidc_url_and_exchange():
         {"authorization_endpoint": "https://appleid.apple.com/auth/authorize"},
         "https://lh2gpx.devroeber.de/auth/oidc/apple/callback",
         "st2",
-        "ch2",
+        "ch2", "nonce2",
     )
-    assert "response_mode=form_post" in url_a
+    assert "response_mode=form_post" in url_a and "nonce=nonce2" in url_a
+    assert "nonce=nonce1" in url_g
 
-    def handler(req: httpx.Request) -> httpx.Response:
-        if "token" in str(req.url):
-            return httpx.Response(200, json={"access_token": "tok1", "id_token": "a.b.c"})
-        return httpx.Response(200, json={"sub": "g-123", "email": "seb@example.com", "email_verified": True, "name": "Seb"})
 
-    info = await exchange_oidc_code(
-        "google",
-        {"client_id": "cid", "client_secret": "sec"},
-        {"token_endpoint": "https://oauth2.googleapis.com/token", "userinfo_endpoint": "https://openidconnect.googleapis.com/v1/userinfo"},
-        "code1",
-        "https://lh2gpx.devroeber.de/auth/oidc/google/callback",
-        "ver1",
-        transport=httpx.MockTransport(handler),
-    )
-    assert info == {"subject": "g-123", "email": "seb@example.com", "email_verified": True, "display_name": "Seb"}
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("provider", ["google", "apple"])
+async def test_signed_oidc(provider, monkeypatch):
+    monkeypatch.setattr("app.auth_core.apple_client_secret", lambda cfg: "test")
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    jwk = json.loads(jwt.algorithms.RSAAlgorithm.to_jwk(key.public_key()))
+    now = int(time.time())
+    issuer = "https://appleid.apple.com" if provider == "apple" else "https://accounts.google.com"
+    claims = dict(iss=issuer, aud="client", exp=now+300, iat=now, sub="123", nonce="test",
+                  email="Test@example.org", email_verified="true" if provider == "apple" else True)
+
+    async def exchange(token):
+        def handler(req):
+            if req.url.path == "/token":
+                return httpx.Response(200, json={"id_token": token, "access_token": "unused"})
+            assert req.url.path == "/keys"
+            return httpx.Response(200, json={"keys": [dict(jwk, kid="test")]})
+        return await exchange_oidc_code(
+            provider, {"client_id": "client"},
+            {"token_endpoint": issuer+"/token", "jwks_uri": issuer+"/keys"},
+            "code", "https://example.org/callback", "verifier", "test",
+            transport=httpx.MockTransport(handler),
+        )
+
+    def sign(**changes):
+        return jwt.encode({**claims, **changes}, key, algorithm="RS256", headers={"kid": "test"})
+
+    valid = sign()
+    assert await exchange(valid) == dict(subject="123", email="test@example.org",
+                                          email_verified=True, display_name="")
+    assert not (await exchange(sign(email_verified="false")))["email_verified"]
+    header, _, signature = valid.split(".")
+    for bad in [sign(iss="other"), sign(aud="other"), sign(exp=now-1), sign(sub=""),
+                sign(nonce="other"), sign(azp="other"), sign(iat=now+3600),
+                header+"."+sign(sub="changed").split(".")[1]+"."+signature]:
+        with pytest.raises((jwt.InvalidTokenError, ValueError)):
+            await exchange(bad)
 
 
 def test_webauthn_es256_roundtrip():

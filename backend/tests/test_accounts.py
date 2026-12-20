@@ -354,6 +354,20 @@ def test_shares(client, monkeypatch):
         assert process(db)
     assert client.post(api+"imports/"+uid+"/commit").is_success
     assert client.post(api+"shares",json={"kind":"track"}).status_code==422
+    body = {"kind": "track", "track": uid, "title": "Preview"}
+    dates = {"first_day":"2026-05-02", "last_day":"2026-05-02", "tz":"Europe/Berlin"}
+    assert client.post(api+"shares", json={**body, **dates, "preview":True}).status_code == 404
+    preview = client.post(api+"shares", json={**body, "preview": True}).json()
+    assert client.get(api+"shares").json() == []
+    assert client.post(api+"shares", json={**body, "revision": "0"*64}).status_code == 412
+    protected = client.post(api+"shares", json={
+        **body, "revision": preview["revision"], "password": "test-only-password",
+    }).json()
+    url = api+"public/shares/"+protected["token"]
+    assert client.get(url).status_code == 401
+    assert client.get(url, headers={"X-Share-Password": "wrong"}).status_code == 404
+    assert client.get(url, headers={"X-Share-Password": "test-only-password"}).json()["data"] == preview["data"]
+    assert client.delete(api+"shares/"+protected["id"]).is_success
     share = client.post(api+"shares",json={"kind":"track","track":uid,"days":7,"title":"Runde"}).json()
     year = client.post(api+"shares",json={"kind":"wrapped","year":2026}).json()
     assert client.post(api+"shares",json={"kind":"wrapped","year":2020}).status_code==404
@@ -365,7 +379,32 @@ def test_shares(client, monkeypatch):
     assert client.get(api+"public/shares/x").status_code==404
     assert client.delete(api+"shares/"+share["id"]).is_success
     assert client.get(api+"public/shares/"+share["token"]).status_code==404
-    client.post(api+"privacy",json={"lat":0,"lon":0,"radius":10})
+    # Hold the share transaction open while a second request creates a zone.
+    import asyncio
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+    from app import shares, geo
+    locked, attempted = threading.Event(), threading.Event()
+    lock = shares.lock_account
+
+    async def hold(db, owner):
+        await lock(db, owner)
+        locked.set()
+        assert await asyncio.to_thread(attempted.wait, 5)
+
+    async def signal(db, owner):
+        attempted.set()
+        await lock(db, owner)
+
+    monkeypatch.setattr(shares, "lock_account", hold)
+    monkeypatch.setattr(geo, "lock_account", signal)
+    with ThreadPoolExecutor() as pool:
+        pending = pool.submit(client.post, api+"shares", json=body)
+        assert locked.wait(5)
+        assert client.post(api+"privacy",json={"lat":53.115,"lon":8.2,"radius":100}).is_success
+        concurrent = pending.result().json()
+    assert client.get(api+"public/shares/"+concurrent["token"]).status_code == 404
+    assert client.post(api+"shares",json={**body,"revision":preview["revision"]}).status_code == 412
     assert client.get(api+"public/shares/"+year["token"]).status_code==200
 
 
@@ -539,3 +578,50 @@ def test_error_reports(client):
         assert row == ("client", 2)
         assert db.execute("SELECT message,place,release FROM web1.errors WHERE message='UnknownError'").fetchone() == ("UnknownError","unknown","unknown")
         assert not db.execute("SELECT FROM web1.errors WHERE message LIKE '%private%' OR place LIKE '%secret%' OR release LIKE '%private%'").fetchone()
+
+
+@pytest.mark.skipif(not os.getenv("WEB1_TEST_DB"), reason="requires disposable PostGIS")
+def test_oidc_binding_and_explicit_link(client, monkeypatch):
+    from urllib.parse import parse_qs, urlsplit
+    from app import auth_routes
+
+    email = os.urandom(8).hex()+"@example.org"
+    client.headers.update({"Origin": accounts.ORIGIN, "X-Web1":"1"})
+    monkeypatch.setattr(auth_routes, "load_oidc_providers", lambda: {"google":{"client_id":"test"}})
+
+    async def metadata(*args):
+        return {"authorization_endpoint":"https://example.org/login"}
+
+    async def exchange(*args):
+        return dict(subject=email, email=email, email_verified=True, display_name="Test")
+
+    monkeypatch.setattr(auth_routes, "oidc_metadata", metadata)
+    monkeypatch.setattr(auth_routes, "exchange_oidc_code", exchange)
+
+    def start(link=0):
+        response = client.get("/auth/oidc/google/start", params={"link":link}, follow_redirects=False)
+        query = parse_qs(urlsplit(response.headers["location"]).query)
+        assert query["nonce"]
+        return query["state"][0]
+
+    def callback(state):
+        return client.get("/auth/oidc/google/callback", params={"code":"test","state":state},
+                          follow_redirects=False)
+
+    assert client.post("/auth/register", json={"email":email,"password":"test-only-password"}).status_code == 201
+    profile = "/api/v1/account/profile"
+    identity = client.get(profile).json()["identities"][0]["id"]
+    assert client.delete("/api/v1/account/identities/"+identity).status_code == 409
+    wrong = start()
+    state = start()
+    assert callback(wrong).status_code == 400
+    assert callback(state).headers["location"].startswith("/login.html?error=")
+    assert len(client.get(profile).json()["identities"]) == 1
+    state = start(1)
+    assert callback(state).headers["location"] == "/account.html?linked=google"
+    assert callback(state).headers["location"].startswith("/login.html?error=")
+    assert len(client.get(profile).json()["identities"]) == 2
+    export = client.get("/api/v1/account/export").json()
+    assert export["account"][0]["email"] == email
+    assert len(export["identities"]) == 2
+    assert all(set(item) == {"provider","email","created_at","last_used_at"} for item in export["identities"])

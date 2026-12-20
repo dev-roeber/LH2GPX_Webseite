@@ -5,6 +5,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from .dedup import lock_account
+
 
 class Circle(BaseModel):
     lat: float = Field(ge=-90, le=90)
@@ -54,7 +56,7 @@ def analyse(rows, zone):
 
 async def ensure_zone(db, uid, circle):
     """Serialise web and app writers. A lost response must not consume another slot."""
-    await db.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (str(uid),))
+    await lock_account(db, uid)
     existing = await (await db.execute("""SELECT id FROM web1.zones
         WHERE user_id=%s AND radius=%s AND ST_Equals(center::geometry,ST_Point(%s,%s,4326))
         ORDER BY id LIMIT 1""", (uid, circle.radius, circle.lon, circle.lat))).fetchone()

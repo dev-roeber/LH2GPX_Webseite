@@ -87,38 +87,38 @@
 
  function initials(p){return ((p.display_name||p.email||p.user_id||'?').trim().slice(0,2)).toUpperCase()}
 
- function renderSecurityScore(prof){
+ function renderSecurityScore(prof,enabled){
   const idents=prof.identities||[]
-  const hasEmail=Boolean(prof.email)
+  const hasEmail=Boolean(prof.email && prof.email_verified)
   const hasPasskey=idents.some(i=>i.provider==='passkey')
-  const providers=new Set(idents.map(i=>i.provider))
-  const hasBackup=providers.size>=2||idents.length>=2
-  const cleanSessions=(prof.sessions||[]).length<=5
+  const providers=new Set(idents.map(i=>i.provider).filter(k=>['password','passkey',...enabled].includes(k)))
+  const hasBackup=providers.size>=2
+
 
   let score=0
-  if(hasEmail)score+=20
-  if(hasPasskey)score+=35
+  if(hasEmail)score+=25
+  if(hasPasskey)score+=50
   if(hasBackup)score+=25
-  if(cleanSessions)score+=20
+
 
   const circ=2*Math.PI*46
   const off=circ*(1-score/100)
-  const level=score>=80?'Sehr hoch':score>=55?'Gut':'Ausbaufähig'
-  $('#secRing').innerHTML=`<svg viewBox="0 0 110 110" aria-hidden="true"><circle class="track" cx="55" cy="55" r="46"/><circle class="fill${score<55?' fill--warn':''}" cx="55" cy="55" r="46" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/></svg><div class="acc-ring-val"><b>${score}%</b><small>Schutz</small></div>`
+  const level=score===100?'Vollständig':score>=50?'Teilweise':'Offen'
+  $('#secRing').innerHTML=`<svg viewBox="0 0 110 110" aria-hidden="true"><circle class="track" cx="55" cy="55" r="46"/><circle class="fill${score<55?' fill--warn':''}" cx="55" cy="55" r="46" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/></svg><div class="acc-ring-val"><b>${score}%</b><small>Checkliste</small></div>`
   $('#secStatusBadge').textContent=level
   $('#secStatusBadge').className='acc-badge'+(score<55?' acc-badge--danger':'')
 
   const tips=[]
   if(!hasPasskey)tips.push('einen Passkey (Face ID / Touch ID) hinzuzufügen')
   if(!hasBackup)tips.push('einen zweiten Anmeldeweg als Backup zu verknüpfen')
-  if(!hasEmail)tips.push('eine E-Mail-Adresse im Profil zu hinterlegen')
-  $('#secAdvice').textContent=tips.length?'Empfehlung: Erhöhe den Schutz deines Kontos, indem du '+tips.join(' und ')+'.':'Dein Konto nutzt moderne Anmeldewege und erfüllt alle Sicherheitsstufen.'
+  if(!hasEmail)tips.push('deine E-Mail-Adresse zu bestätigen')
+  $('#secAdvice').textContent=tips.length?'Empfehlung: Erhöhe den Schutz deines Kontos, indem du '+tips.join(' und ')+'.':'Alle drei Empfehlungen sind umgesetzt.'
 
   const pills=[
    {ok:hasPasskey,label:hasPasskey?'✓ Passkey aktiv':'Passkey fehlt'},
    {ok:hasBackup,label:hasBackup?'✓ Backup-Login':'Nur 1 Login-Weg'},
-   {ok:hasEmail,label:hasEmail?'✓ E-Mail hinterlegt':'Keine E-Mail'},
-   {ok:cleanSessions,label:`✓ ${(prof.sessions||[]).length} aktive Sitzung${(prof.sessions||[]).length===1?'':'en'}`},
+   {ok:hasEmail,label:hasEmail?'✓ E-Mail bestätigt':'E-Mail unbestätigt'},
+   {ok:true,label:`${(prof.sessions||[]).length} aktive Sitzung${(prof.sessions||[]).length===1?'':'en'}`},
   ]
   $('#secChecks').innerHTML=pills.map(p=>`<span class="acc-badge${p.ok?'':' acc-badge--neutral'}">${esc(p.label)}</span>`).join('')
  }
@@ -186,7 +186,7 @@
    $('#identCountBadge').textContent=idents.length+' aktiv'
 
    // Overview KPIs + Security Score + Storage
-   renderSecurityScore(prof)
+   renderSecurityScore(prof,prov.providers||[])
    renderStorage(prof,me)
    const usedPct=prof.quota_bytes>0?((prof.used_bytes/prof.quota_bytes)*100).toFixed(1):'0.0'
    $('#accKpis').innerHTML=`

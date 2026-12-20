@@ -5,8 +5,14 @@
 <div id="state" role="status"></div>
 <form class="show-form card" id="form"><h2>Neuer Link</h2>
 <label>Was teilen?<select id="what"></select></label>
+<div id="period" hidden><label>Von (optional)<input type="date" id="firstDay"></label>
+<label>Bis einschließlich<input type="date" id="lastDay"></label>
+<p class="show-note">Ein einzelnes Datum begrenzt die Strecke auf diesen Tag.</p></div>
 <label>Titel (optional)<input id="title" maxlength="80" placeholder="z. B. Radtour ans Meer"></label>
 <label>Gültig für<select id="days"><option value="1">1 Tag</option><option value="7">7 Tage</option><option value="30" selected>30 Tage</option><option value="365">1 Jahr</option></select></label>
-<button class="ui-btn ui-btn--primary ui-btn--block" type="submit">Link erstellen</button><div id="made" aria-live="polite"></div></form>
+<label>Passwort (optional)<input id="sharePassword" type="password" minlength="10" maxlength="128" autocomplete="new-password" placeholder="Mindestens 10 Zeichen"></label>
+<p class="show-note">Ein Passwort bitte getrennt vom Link weitergeben. Die Vorschau öffnet sich in einem neuen Tab.</p>
+<button class="ui-btn ui-btn--secondary ui-btn--block" type="submit" value="preview">Vorschau öffnen</button>
+<button class="ui-btn ui-btn--primary ui-btn--block" type="submit" value="publish" id="publish" disabled>Link erstellen</button><div id="made" aria-live="polite"></div></form>
 <div class="card"><h2>Aktive Links</h2><ul class="show-list" id="list"></ul></div>
 </section></main></body></html>
