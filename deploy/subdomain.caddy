@@ -18,7 +18,10 @@ https://lh2gpx.devroeber.de {
     @static_assets {
         path *.woff *.woff2 *.png *.webp *.svg /maplibre-gl.js /maplibre-gl-worker.js /maplibre-gl.css /mediabunny.js
     }
-    header @static_assets Cache-Control "public, max-age=604800, stale-while-revalidate=86400"
+    header @static_assets {
+        defer
+        Cache-Control "public, max-age=604800, stale-while-revalidate=86400"
+    }
     @tracker_read {
         path /api/v1/devices
         method GET
