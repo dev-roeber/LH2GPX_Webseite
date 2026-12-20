@@ -23,7 +23,7 @@ Vor der Vereinheitlichung lief die Website mit 3b325be (PR #32 und #35, Cache ma
 
 ## Release auf dem bestehenden Host
 
-Vorausgesetzt sind rootless Podman mit Quadlet, der getrennte Anmeldedienst, die vorhandenen Podman-Secrets, Storage Box, private Socket- und Datenvolumes, web1-hba.conf und eine initialisierte Web1-Datenbank mit allen Migrationen bis 023 (Stand 18.12.2026). Die Datenbank- und Staging-Basisimages sind in den Quadlets per Digest festgelegt. Sie müssen ebenso wie das Python-Basisimage vor dem Build lokal vorliegen. Kontodaten, Rasterdateien, Schlüssel und Backups gehören nicht ins Repository.
+Vorausgesetzt sind rootless Podman mit Quadlet, der getrennte Anmeldedienst, die vorhandenen Podman-Secrets, Storage Box, private Socket- und Datenvolumes, web1-hba.conf und eine initialisierte Web1-Datenbank mit allen Migrationen bis 024 (W2, 20.12.2026). Die Datenbank- und Staging-Basisimages sind in den Quadlets per Digest festgelegt. Sie müssen ebenso wie das Python-Basisimage vor dem Build lokal vorliegen. Kontodaten, Rasterdateien, Schlüssel und Backups gehören nicht ins Repository.
 
 Nach grüner CI den vollständigen SHA von main prüfen. In einem sauberen Archiv dieses Commits als Dienstbenutzer ausführen. Die Befehle setzen ein Wartungsfenster für den kurzen API-Ausfall voraus. Der statische Webserver läuft weiter.
 
@@ -79,4 +79,4 @@ Ein dedizierter LISTEN-Kanal je API-Prozess, begrenzte Abonnements (3 je Konto/3
 
 ## Vorbereitung W2 am 20.12.2026
 
-Migration 024 ersetzt die Triggerfunktion für neue Zonenänderungen. Die Prüfung verwendet denselben geographischen Abstand wie die Sicht der sichtbaren Punkte. Bestehende Geräte-Caches können einen Vollabgleich erfordern. Die Migration wurde separat in einer Wegwerfdatenbank geprüft. Sie ist nicht produktiv angewendet. Abnahme, Freigabe und produktiver Rollout bleiben getrennt. Hinweise zur optionalen regionalen 3D-Vorschau stehen in [REGIONAL-3D](../docs/REGIONAL-3D.md).
+Migration 024 ersetzt die Triggerfunktion für neue Zonenänderungen. Die Prüfung verwendet denselben geographischen Abstand wie die Sicht der sichtbaren Punkte. Bestehende Geräte-Caches können einen Vollabgleich erfordern. Vor der Aktivierung muss die Migration in der Zieldatenbank bestätigt sein. Das Skript prüft Version 24. Hinweise zur optionalen regionalen 3D-Vorschau stehen in [REGIONAL-3D](../docs/REGIONAL-3D.md).
