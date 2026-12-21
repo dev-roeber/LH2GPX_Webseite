@@ -66,6 +66,12 @@ def test_sync(client, monkeypatch):
                       json={"start": 0, "points": fixes(0, 3)}).json() == {"track": up["track"], "stored": 0}
     assert client.put("/api/v1/sync/tracks/"+client_id, headers=app,
                       json={"start": 3, "points": fixes(3, 2)}).json()["stored"] == 2
+    conflict = fixes(0, 3)
+    conflict[0]["lat"] += 0.01
+    assert client.put("/api/v1/sync/tracks/"+client_id+"?strict=true", headers=app,
+                      json={"start":0,"points":conflict}).status_code == 409
+    assert client.put("/api/v1/sync/tracks/"+client_id+"?strict=true", headers=app,
+                      json={"start":0,"points":fixes(0,3)}).json()["stored"] == 0
     feed = pull(first["cursor"])
     [track] = feed["changes"]
     assert track["kind"] == "track" and track["client"] == client_id and track["points"] == 5

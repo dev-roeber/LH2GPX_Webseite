@@ -11,6 +11,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import StreamingResponse
+from fastapi.encoders import jsonable_encoder
 from PIL import Image
 from psycopg.types.json import Jsonb
 from pydantic import AwareDatetime, BaseModel, Field
@@ -148,7 +149,15 @@ def sync_routes(connect, account, guard):
                     WHERE track_id=%s ORDER BY segment_no,seq LIMIT %s""", (track, fetch_limit))).fetchall()
         if not paged and len(rows) > 200000:
             raise HTTPException(413)
-        return rows
+        # Version-compatible compressed page; never cache private coordinates.
+        headers = {"Vary": "Accept-Encoding", "Cache-Control": "private, no-store"}
+        accepts = {part.strip().lower() for part in request.headers.get("accept-encoding","").split(",")}
+        payload = json.dumps(jsonable_encoder(rows), separators=(",",":")).encode()
+        if "gzip" in accepts:
+            headers["Content-Encoding"] = "gzip"
+            encoder = zlib.compressobj(level=3,wbits=31)
+            payload = encoder.compress(payload) + encoder.flush()
+        return Response(payload, media_type="application/json", headers=headers)
 
     async def everything(request):
         """All visible points of every track in one streamed response (first sync):
@@ -193,7 +202,7 @@ def sync_routes(connect, account, guard):
         return StreamingResponse(lines(), media_type="application/x-ndjson", headers=headers)
 
     @router.put("/sync/tracks/{client}")
-    async def upload(request: Request, client: UUID, data: Points):
+    async def upload(request: Request, client: UUID, data: Points, strict: bool = False):
         """Append points recorded in the app (seq = start + index); repeated parts are ignored."""
         guard(request)
         async with await connect() as db:
@@ -206,9 +215,15 @@ def sync_routes(connect, account, guard):
             if track is not None:
                 # A resent sequence slot is idempotent even if the client changed its
                 # payload. Exclude it before sampling heights or charging storage.
-                occupied = {i for (i,) in await (await db.execute("""SELECT seq FROM web1.points
+                existing = await (await db.execute("""SELECT seq,recorded_at,ST_Y(position),ST_X(position) FROM web1.points
                     WHERE user_id=%s AND track_id=%s AND segment_no=0 AND seq BETWEEN %s AND %s""",
-                    (uid, track, data.start, data.start+len(data.points)-1))).fetchall()}
+                    (uid, track, data.start, data.start+len(data.points)-1))).fetchall()
+                occupied = {i for i,*_ in existing}
+                if strict:
+                    for i,stamp,lat,lon in existing:
+                        fix = data.points[i-data.start]
+                        if (stamp,lat,lon) != (fix.time,fix.lat,fix.lon):
+                            raise HTTPException(409, detail="sequence_conflict")
             indexed = await unseen_fixes(db, uid, ((i,p) for i,p in enumerate(data.points,data.start)
                                                    if i not in occupied))
             inserted = 0

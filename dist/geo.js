@@ -2,7 +2,7 @@ let revisionMap=0,origin=0,replay,heatRows=[],visitIndex=null
 const nearMap=p=>[p[0],origin+Engine.wrap(p[1]-origin)]
 const pinMarkers=[]
 function clearPins(){for(const m of pinMarkers)m.remove();pinMarkers.length=0}
-const padded=(b,f)=>{const dx=(b.getEast()-b.getWest())*f,dy=(b.getNorth()-b.getSouth())*f;return new maplibregl.LngLatBounds([b.getWest()-dx,b.getSouth()-dy],[b.getEast()+dx,b.getNorth()+dy])}
+const padded=(b,f)=>new maplibregl.LngLatBounds(...Engine.paddedBounds(b.getWest(),b.getSouth(),b.getEast(),b.getNorth(),f))
 function clearAccountHeat(){
  if(map.getLayer('account-heat'))map.removeLayer('account-heat')
  if(map.getSource('account-heat'))map.removeSource('account-heat')

@@ -286,3 +286,10 @@ test('Ein später Webabruf ersetzt nach einer Zonenänderung keine aktuellen Dat
  assert.equal(await cloud.records(),current)
  assert.equal(calls,2)
 })
+
+// World/3D views can reach the poles. Expanding the visible area must not
+// send latitude outside MapLibre's legal interval (including antimeridian views).
+test('latitude-safe padded viewport bounds',()=>{
+ assert.deepEqual(E.paddedBounds(-170,-85,170,85,.1),[[-204,-90],[204,90]])
+ assert.deepEqual(E.paddedBounds(170,40,190,50,.1),[[168,39],[192,51]])
+})

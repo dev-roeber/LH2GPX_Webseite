@@ -220,10 +220,53 @@ function detail(r){
  const p=r.pts[0]
  show('Details','<div class="tag">'+date(r.day)+' · '+esc(r.source)+'</div><h2>'+esc(label(r))+'</h2><p>'+clock(r.start)+' – '+clock(r.end)+'</p><p>'+dist(r.m)+' · '+num(r.count||r.pts.length)+' Punkte · '+num(r.up,0)+' m Aufstieg</p><p>'+p[0].toFixed(5)+', '+p[1].toFixed(5)+'</p>'+(r.kind==='activity'?'<p>Gestrichelte Verbindung aus Aktivitätsdaten. Kein GPS-Track.</p>':'')+'<div class="row wrap"><button id="focus" class="ui-btn ui-btn--primary">Auf Karte</button><button class="ui-btn ui-btn--secondary" id="single">GPX prüfen</button>'+(records.length?'<button class="ui-btn ui-btn--secondary" id="zone">Privatzone hier</button><button id="remove" class="ui-btn ui-btn--danger">Entfernen</button>':'')+'</div>')
  $('#focus').onclick=()=>{close();pick(r)}
- if(r.cloud)$('#remove')?.remove()
+ if(r.cloud){
+  $('#remove')?.remove()
+  if(r.kind==='track'&&r.cloud.segment!=null){
+   const b=document.createElement('button');b.className='ui-btn ui-btn--secondary';b.textContent='GPS-Qualität'
+   $('#focus').parentNode.append(b);b.onclick=()=>qualityView(r)
+  }
+ }
  $('#single').onclick=()=>exportDialog([r])
  if($('#zone'))$('#zone').onclick=()=>zoneForm(p)
  if($('#remove'))$('#remove').onclick=async()=>{if(confirm(r.originalId?'Den ganzen Weg löschen? Das betrifft auch Abschnitte an anderen Tagen.':'Diesen Eintrag lokal löschen?')){await tx(['routes','geometry'],true,o=>{o('routes').delete(r.originalId||r.id);o('geometry').delete(r.originalId||r.id)});close();await reload()}}
+}
+async function qualityView(r){
+ show('GPS-Qualität','<p id="qualityStatus" role="status">Messungen werden analysiert …</p><canvas id="qualityRoute" width="640" height="360" style="width:100%;height:auto;background:#182722;border-radius:12px" aria-label="Originalstrecke und aufbereitete Strecke"></canvas><div class="row wrap"><label><input id="qualityOriginal" type="checkbox" checked> Original (hellblau)</label><label><input id="qualityDerived" type="checkbox" checked> Aufbereitet (grün)</label><label><input id="qualityFlags" type="checkbox" checked> Hinweise (orange)</label></div><p id="qualityNotes"></p>')
+ const status=$('#qualityStatus'),canvas=$('#qualityRoute')
+ try{
+  const c=r.cloud
+  const res=await fetch('/api/v1/tracks/'+encodeURIComponent(c.track)+'?quality=true&segment='+c.segment+'&first='+c.first+'&last='+c.last,{cache:'no-store',redirect:'error',headers:{'X-Web1':'1'},signal:AbortSignal.timeout(30000)})
+  if(!res.ok)throw Error(res.status===413?'Dieser Abschnitt ist zu groß (maximal 50.000 Punkte).':'Analyse konnte nicht geladen werden.')
+  const data=await res.json()
+  if(!status.isConnected||!modal.open)return
+  const q=data.summary
+  status.textContent=num(q.points)+' Punkte · '+num(q.low_accuracy)+' ungenau · '+num(q.high_acceleration)+' Beschleunigungshinweise · '+num(q.high_speed)+' hohe Geschwindigkeiten · '+num(q.visits)+' erkannte Aufenthalte'
+  $('#qualityNotes').textContent='Hinweise, keine Löschregeln. '+num(q.accuracy_known)+' Punkte mit Genauigkeitswert. Fehlende Höhen ggf. aus Geländedaten. '+(data.smoothing?'Aufbereitete Strecke lokal bis 10 m geglättet.':'Positionsglättung bei Privatzonen deaktiviert.')+' Keine Straßenanpassung. Schematische Streckenansicht, keine Basiskarte.'
+  const all=data.groups.flat()
+  if(!all.length)return
+  const ref=all[0].original[1],x=p=>((p[1]-ref+540)%360-180)*Math.max(.01,Math.cos(all[0].original[0]*Math.PI/180))
+  let xmin=Infinity,xmax=-Infinity,ymin=Infinity,ymax=-Infinity
+  for(const p of all)for(const v of [p.original,p.derived]){
+   xmin=Math.min(xmin,x(v));xmax=Math.max(xmax,x(v));ymin=Math.min(ymin,v[0]);ymax=Math.max(ymax,v[0])
+  }
+  const scale=Math.min(600/Math.max(1e-8,xmax-xmin),320/Math.max(1e-8,ymax-ymin))
+  const pos=p=>[320+(x(p)-(xmin+xmax)/2)*scale,180-(p[0]-(ymin+ymax)/2)*scale]
+  function paint(){
+   const ctx=canvas.getContext('2d');ctx.clearRect(0,0,640,360)
+   for(const [key,color,id] of [['original','#b5ddff','qualityOriginal'],['derived','#79e0a9','qualityDerived']]){
+    if(!$('#'+id).checked)continue
+    ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=key==='original'?4:2
+    for(const g of data.groups){
+     ctx.beginPath();g.forEach((p,i)=>{const [a,b]=pos(p[key]);if(i)ctx.lineTo(a,b);else ctx.moveTo(a,b)});ctx.stroke()
+     if(g.length===1){const [a,b]=pos(g[0][key]);ctx.fillRect(a-2,b-2,4,4)}
+    }
+   }
+   if($('#qualityFlags').checked){ctx.fillStyle='#ffae70';for(const p of all)if(p.flags.length){const [a,b]=pos(p.original);ctx.fillRect(a-2,b-2,4,4)}}
+  }
+  for(const id of ['qualityOriginal','qualityDerived','qualityFlags'])$('#'+id).onchange=paint
+  paint()
+ }catch(e){if(status.isConnected)status.textContent=e.message}
 }
 function download(blob,name){let link=document.createElement('a');link.download=name;link.href=URL.createObjectURL(blob);link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)}
 function exportDialog(items){

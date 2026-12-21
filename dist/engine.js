@@ -144,6 +144,11 @@ const Engine=(()=>{
   if(pressure||memory<=4||threads<=4)return {points:6000,entries:96,delay:35,budget:20000}
   return {points:25000,entries:320,delay:4,budget:75000}
  }
- return {wrap,spans,gap,timeline,quality,metrics,summarize,adapt,uncovered,intervalCoverage,calendarDay,splitTrack,spatialIndex}
+ // MapLibre requires latitudes in [-90,90], including artificial viewport padding.
+ function paddedBounds(w,s,e,n,f=.1){
+  const clamp=y=>Math.max(-90,Math.min(90,y)),dx=(e-w)*f,dy=(n-s)*f
+  return [[w-dx,clamp(s-dy)],[e+dx,clamp(n+dy)]]
+ }
+ return {paddedBounds,wrap,spans,gap,timeline,quality,metrics,summarize,adapt,uncovered,intervalCoverage,calendarDay,splitTrack,spatialIndex}
 })()
 if(typeof module!=='undefined')module.exports=Engine

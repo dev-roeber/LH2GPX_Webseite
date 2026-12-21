@@ -44,15 +44,15 @@ async def unseen_fixes(db, uid, indexed):
 
 async def insert_fixes(db, uid, track, indexed, heights):
     """One statement per batch so statement triggers receive one transition table."""
-    rows = [(i, p.time, p.lon, p.lat, p.altitude, h, src)
+    rows = [(i, p.time, p.lon, p.lat, p.altitude, h, src, p.accuracy_m)
             for (i, p), (h, src) in zip(indexed, heights, strict=True)]
     if not rows:
         return 0
     columns = [list(values) for values in zip(*rows, strict=True)]
     cur = await db.execute("""INSERT INTO web1.points
-        (user_id, track_id, segment_no, seq, recorded_at, position, altitude_m, estimate, dem_source)
-        SELECT %s,%s,0,n,stamp,ST_Point(lon,lat,4326),alt,h,src FROM
+        (user_id, track_id, segment_no, seq, recorded_at, position, altitude_m, estimate, dem_source, accuracy_m)
+        SELECT %s,%s,0,n,stamp,ST_Point(lon,lat,4326),alt,h,src,accuracy FROM
         unnest(%s::integer[],%s::timestamptz[],%s::float8[],%s::float8[],
-               %s::real[],%s::real[],%s::text[]) AS batch(n,stamp,lon,lat,alt,h,src)
+               %s::real[],%s::real[],%s::text[],%s::real[]) AS batch(n,stamp,lon,lat,alt,h,src,accuracy)
         ON CONFLICT DO NOTHING""", (uid, track, *columns))
     return cur.rowcount

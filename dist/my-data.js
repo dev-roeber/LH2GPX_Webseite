@@ -338,7 +338,7 @@ const MyData=(()=>{
   refreshSpace()
  }
  async function manage(){
-  show('Daten im Webkonto','<div class="stack"><p id="mdInfo" role="status">Deine Importe werden geladen …</p><div id="mdList" class="stack"></div><button class="ui-btn ui-btn--secondary" hidden id="mdMore">Weitere Importe</button><section hidden id="mdRights"><h3>Kopie herunterladen</h3><p>Die Datei enthält auch genaue Standorte in privaten Bereichen. Bewahre sie sicher auf.</p><a href="/api/v1/account/export" download>Kontodaten herunterladen (JSON)</a><h3>Webkonto löschen</h3><p>Alle Strecken, Fotos und Gerätekopplungen im Webkonto gehen verloren. Deine Anmeldung und die Daten im Browser bleiben erhalten.</p><button id="mdErase" class="ui-btn ui-btn--danger">Webkonto löschen</button></section></div>')
+  show('Daten im Webkonto','<div class="stack"><p id="mdInfo" role="status">Deine Importe werden geladen …</p><button class="ui-btn ui-btn--secondary" id="mdRefreshImports">Aufträge aktualisieren</button><div id="mdList" class="stack"></div><button class="ui-btn ui-btn--secondary" hidden id="mdMore">Weitere Importe</button><section hidden id="mdRights"><h3>Kopie herunterladen</h3><p>Die Datei enthält auch genaue Standorte in privaten Bereichen. Bewahre sie sicher auf.</p><a href="/api/v1/account/export" download>Kontodaten herunterladen (JSON)</a><h3>Webkonto löschen</h3><p>Alle Strecken, Fotos und Gerätekopplungen im Webkonto gehen verloren. Deine Anmeldung und die Daten im Browser bleiben erhalten.</p><button id="mdErase" class="ui-btn ui-btn--danger">Webkonto löschen</button></section></div>')
   const info=$('#mdInfo'),list=$('#mdList'),more=$('#mdMore'),rights=$('#mdRights')
   const call=async(path,method='GET',headers={})=>{
    const res=await fetch('/api/v1/'+path,{method,headers:{'X-Web1':'1',...headers},cache:'no-store',redirect:'error'})
@@ -372,6 +372,9 @@ const MyData=(()=>{
       }catch(e){button.disabled=false;info.textContent=e.message}
      }
      if(state==='preview'){
+      const compare=document.createElement('button');compare.textContent='Mit Bestand vergleichen';compare.className='ui-btn ui-btn--secondary'
+      compare.onclick=async()=>{compare.disabled=true;try{const result=await (await call('imports/'+encodeURIComponent(id)+'/status?compare=true')).json();compare.textContent=result.overlap==null?'Vorschau nicht mehr verfügbar':num(result.overlap)+' exakte Treffer im Bestand (Momentaufnahme)'}catch(e){info.textContent=e.message}finally{compare.disabled=false}}
+      item.append(compare)
       const keep=document.createElement('button');keep.textContent='Speichern';keep.className='ui-btn ui-btn--primary'
       keep.onclick=async()=>{keep.disabled=button.disabled=true;try{await call('imports/'+encodeURIComponent(id)+'/commit?retry=1','POST');keep.remove();button.remove();info.textContent='Import gespeichert. Zum Löschen die Liste neu öffnen.';refreshSpace();Cloud.clear();reload()}catch(e){keep.disabled=button.disabled=false;info.textContent=e.message}}
       item.append(keep)
@@ -386,6 +389,7 @@ const MyData=(()=>{
    if(prompt('Zum endgültigen Löschen des Webkontos und aller Daten darin bitte LÖSCHEN eingeben.')!=='LÖSCHEN')return
    try{await call('account','DELETE',{'X-Confirm-Delete':'account'});location.reload()}catch(e){info.textContent=e.message}
   }
+  $('#mdRefreshImports').onclick=()=>{list.replaceChildren();load()}
   await load()
  }
  async function cloud(){
@@ -572,7 +576,7 @@ const MyData=(()=>{
    zip:'Das ZIP-Archiv ist beschädigt, verschlüsselt, zu groß oder enthält zu viele Dateien.',empty:'In der Datei wurden keine Wege, Orte oder Zeitstempel gefunden.',
    too_many:'Zu viele Punkte in einer Datei (höchstens 4 Mio.). Bitte aufteilen.',attempts:'Die Verarbeitung ist mehrfach abgebrochen. Bitte später erneut versuchen.'})[code]||'Unerwarteter Fehler beim Verarbeiten. Bitte später erneut versuchen.'
  }
- const qualityText=q=>'Qualität: '+num(q.gaps||0)+' Zeitlücken (>15 min), '+num(q.high_speed||0)+' hohe Geschwindigkeiten (>360 km/h), '+num(q.nonmonotonic||0)+' nicht aufsteigende Zeitstempel, '+num(q.missing_altitude||0)+' ohne Höhe. Nur Hinweise; Messwerte bleiben unverändert.'
+ const qualityText=q=>'Qualität: '+num(q.gaps||0)+' Zeitlücken (>15 min), '+num(q.high_speed||0)+' hohe Geschwindigkeiten (>360 km/h), '+num(q.nonmonotonic||0)+' nicht aufsteigende Zeitstempel, '+num(q.missing_altitude||0)+' ohne Höhe'+(q.version>=2?' · '+num(q.high_acceleration||0)+' Beschleunigungshinweise · '+num(q.visits||0)+' Aufenthalte':'')+'. Nur Hinweise; Messwerte bleiben unverändert.'
  const found=i=>num(i.points||0)+' GPS-Punkte, '+num(i.events||0)+' Aufenthalte und Aktivitäten'+(i.skipped?' ('+num(i.skipped)+' ungültige übersprungen)':'')
  // Uploads one file with tus, waits for the server check and saves it. Returns the status.
  async function send(blob,progress=()=>{}){

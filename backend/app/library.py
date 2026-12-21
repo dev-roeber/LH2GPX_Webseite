@@ -1,3 +1,4 @@
+from .quality import track_quality
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
@@ -66,9 +67,20 @@ def routes(connect,account):
                 GROUP BY track_id ORDER BY 2 DESC NULLS LAST,1 LIMIT 100 OFFSET %s""",(offset,))).fetchall()
 
     @router.get("/tracks/{track}")
-    async def geometry(request:Request,track:UUID):
+    async def geometry(request:Request,track:UUID,quality:bool=False,segment:int|None=None,first:int|None=None,last:int|None=None):
         async with await connect() as db:
             await account(request,db)
+            if quality:
+                rows = await (await db.execute("""SELECT reason,ST_Y(geom),ST_X(geom),stamp,
+                    p.altitude_m,p.estimate,p.dem_source,p.accuracy_m FROM web1.legs(%s) l
+                    JOIN web1.points p ON p.track_id=%s AND p.segment_no=l.n AND p.seq=l.seqno
+                    WHERE (%s::int IS NULL OR l.n=%s) AND (%s::int IS NULL OR l.seqno>=%s)
+                    AND (%s::int IS NULL OR l.seqno<=%s)
+                    ORDER BY n,seqno LIMIT 50001""",(track,track,segment,segment,first,first,last,last))).fetchall()
+                if len(rows)>50000:
+                    raise HTTPException(413)
+                has_zones = (await (await db.execute("SELECT EXISTS(SELECT FROM web1.zones)")).fetchone())[0]
+                return track_quality(rows, not has_zones)
             rows = await (await db.execute("""SELECT reason,ST_Y(geom),ST_X(geom),
                extract(epoch FROM stamp)*1000,height,dem_source FROM web1.legs(%s) l
                JOIN web1.points p ON p.track_id=%s AND p.segment_no=l.n AND p.seq=l.seqno
