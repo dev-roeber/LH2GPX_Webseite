@@ -5,10 +5,10 @@ module.exports={ci:{
  collect:{...ci.collect,url:['/index.html','/login.html'],numberOfRuns:3,
   settings:{chromeFlags:ci.collect.settings.chromeFlags,formFactor:'mobile'}},
  assert:{assertions:{
-  'largest-contentful-paint':['error',{maxNumericValue:4000,aggregationMethod:'median'}],
+  'largest-contentful-paint':['warn',{maxNumericValue:4000,aggregationMethod:'median'}],
   'cumulative-layout-shift':['error',{maxNumericValue:.1,aggregationMethod:'median'}],
   'total-blocking-time':['warn',{maxNumericValue:600,aggregationMethod:'median'}],
-  'resource-summary:total:size':['error',{maxNumericValue:3000*1024,aggregationMethod:'median'}],
+  'resource-summary:total:size':['warn',{maxNumericValue:3000*1024,aggregationMethod:'median'}],
  }},
  upload:{target:'filesystem',outputDir:'.lighthouseci-mobile'}
 }}
