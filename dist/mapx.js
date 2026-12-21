@@ -50,7 +50,12 @@ const MX=(()=>{
   ozean:['Ozean',['rgba(8,24,48,0)','#0b3a6e','#1d6fa8','#2fc7e6','#a8f0ff','#ffffff']],
   klassisch:['Klassisch',['rgba(47,199,230,0)','rgba(47,199,230,.55)','#35e08a','#e6e035','#f49a39','#e4452f']]
  }
- const RAMP={speed:['#3b82f6','#22c55e','#eab308','#ef4444'],ele:['#2b83ba','#abdda4','#fdae61','#d7191c'],grade:['#0284c7','#06b6d4','#22c55e','#f59e0b','#ef4444'],time:['#7c3aed','#06b6d4','#84cc16','#facc15']}
+ const RAMP={
+  speed:['#00b4ff','#00ff87','#ffe600','#ff2442'],
+  ele:['#00c8ff','#2dff9f','#ffb700','#ff2442'],
+  grade:['#00a6ff','#00f5d4','#00ff7b','#ffd000','#ff1e42'],
+  time:['#b53bff','#00e5ff','#a3ff00','#ffea00']
+ }
  const stops=(cols,from=0)=>cols.flatMap((c,i)=>[from+(1-from)*i/(cols.length-1),c])
  const grad=cols=>'linear-gradient(90deg,'+cols.join(',')+')'
 
@@ -151,6 +156,7 @@ const MX=(()=>{
   map.addLayer({id:'trk-glow',type:'line',source:'tracks',filter:['==',['get','sel'],1],layout:round,paint:{'line-color':'#6fd08f','line-width':18,'line-blur':12,'line-opacity':0}},'trk-halo')
   map.addLayer({id:'trk-hover',type:'line',source:'tracks',filter:['==',['get','id'],''],layout:round,paint:{'line-color':'#facc15','line-width':7,'line-opacity':.95}},R())
   map.addLayer({id:'trk-hit',type:'line',source:'tracks',filter:['==',['get','dash'],0],layout:round,paint:{'line-color':'#000000','line-width':18,'line-opacity':0}},R())
+  map.addLayer({id:'selseg-glow',type:'line',source:'selseg',layout:round,paint:{'line-color':'#fff','line-width':18,'line-blur':10,'line-opacity':0}},R())
   map.addLayer({id:'selseg',type:'line',source:'selseg',layout:round,paint:{'line-color':'#fff','line-width':6}},R())
   map.addLayer({id:'prog-glow',type:'line',source:'prog',layout:round,paint:{'line-color':'#ffffff','line-width':16,'line-blur':10,'line-opacity':.6}},R())
   map.addLayer({id:'prog',type:'line',source:'prog',layout:round,paint:{'line-color':'#ffffff','line-width':3.8}},R())
@@ -185,20 +191,20 @@ const MX=(()=>{
  /* ---------- Wege ---------- */
  const valid=c=>/^#[0-9a-f]{3,8}$/i.test(c||'')
  const zw=(a,b,c)=>['interpolate',['linear'],['zoom'],4,a,10,b,16,c]
- const DAY_COLS=['#e85d2a','#2563eb','#059669','#9333ea','#d97706','#0891b2','#db2777','#4f46e5']
- const DAY_COLS_DK=['#ff7b47','#60a5fa','#4ade80','#c084fc','#fbbf24','#22d3ee','#f472b6','#818cf8']
+ const DAY_COLS=['#ff4d00','#0077ff','#00b85c','#a200ff','#ff9500','#00b8d4','#ff006e','#4c3aff']
+ const DAY_COLS_DK=['#ff621f','#26a9ff','#00ff87','#cf5cff','#ffd000','#00f0ff','#ff3b9a','#7c6bff']
  function paintTracks(){
   if(!map.getLayer('trk-glow'))return
   const sel=['==',['get','sel'],1],w=+opt('trackWidth')||1,seg=opt('trackMode')!=='solid'&&cache.seg,cw=!!opt('corridorWidth')
   const dk=darkBase(),op=Math.max(.2,Math.min(1,Number(opt('trackOpacity'))||.94)),casingOn=opt('trackCasing')!==false
   const colMode=opt('allColorMode')||'vivid'
-  const baseCol=valid(cfg.trackColor)&&colMode==='custom'?cfg.trackColor:dk?'#38e8b0':'#e85d2a'
+  const baseCol=valid(cfg.trackColor)&&colMode==='custom'?cfg.trackColor:dk?'#00f5b8':'#ff4d00'
   const otherCol=colMode==='activity'
-   ?['match',['get','cat'],'walk',dk?'#4ade80':'#16a34a','bike',dk?'#38bdf8':'#0284c7','car',dk?'#fb923c':'#ea580c','transit',dk?'#c084fc':'#9333ea','air',dk?'#f472b6':'#db2777',baseCol]
+   ?['match',['get','cat'],'walk',dk?'#00ff87':'#00b85c','bike',dk?'#00d4ff':'#0088ff','car',dk?'#ff6b00':'#ff4d00','transit',dk?'#d05cff':'#a200ff','air',dk?'#ff3b9a':'#ff006e',baseCol]
    :colMode==='day'
     ?['match',['get','dcol'],...(dk?DAY_COLS_DK:DAY_COLS).flatMap((c,i)=>[i,c]),baseCol]
     :baseCol
-  const selCol=dk?'#5cf29a':'#047857',halo=dk?'#050d08':'#ffffff'
+  const selCol=dk?'#00ff87':'#00b85c',halo=dk?'#040a07':'#ffffff'
   const otherW=cw?['*',zw(2.2*w,3.6*w,5.6*w),['to-number',['get','cw'],1]]:zw(2.2*w,3.6*w,5.6*w)
   const casingW=cw?['+',['*',zw(2.2*w,3.6*w,5.6*w),['to-number',['get','cw'],1]],3.4]:zw(4.2*w,6.4*w,9.2*w)
   const focusMap={off:0,low:.11,mid:.26,high:.46}
@@ -221,8 +227,8 @@ const MX=(()=>{
   map.setPaintProperty('trk-halo','line-width',zw(7.6*w,11.2*w,15.6*w))
   map.setPaintProperty('trk-halo','line-opacity',heat?.08:dk?.88:.98)
   map.setPaintProperty('trk-glow','line-color',selCol)
-  map.setPaintProperty('trk-glow','line-width',zw(14*w,24*w,34*w))
-  map.setPaintProperty('trk-glow','line-opacity',opt('glow')&&!heat?(dk?.68:.38):0)
+  map.setPaintProperty('trk-glow','line-width',zw(15*w,26*w,36*w))
+  map.setPaintProperty('trk-glow','line-opacity',opt('glow')&&!heat?(dk?.78:.46):0)
   if(map.getLayer('trk-hover')){
    map.setPaintProperty('trk-hover','line-color',dk?'#fde047':'#f59e0b')
    map.setPaintProperty('trk-hover','line-width',zw(5.2*w,7.6*w,11*w))
@@ -239,10 +245,17 @@ const MX=(()=>{
    map.setPaintProperty('account-vectors-casing','line-opacity',casingOn&&!heat?Math.min(1,op*(dk?.85:.92)):0)
   }
   const ramp=RAMP[opt('trackMode')]||RAMP.speed
-  map.setPaintProperty('selseg','line-color',['interpolate',['linear'],['to-number',['get','s'],0],...stops(ramp)])
+  const rampExpr=['interpolate',['linear'],['to-number',['get','s'],0],...stops(ramp)]
+  map.setPaintProperty('selseg','line-color',rampExpr)
   map.setPaintProperty('selseg','line-width',zw(4.2*w,6.4*w,9.2*w))
   map.setPaintProperty('selseg','line-opacity',heat?.14:1)
   map.setLayoutProperty('selseg','visibility',seg?'visible':'none')
+  if(map.getLayer('selseg-glow')){
+   map.setPaintProperty('selseg-glow','line-color',rampExpr)
+   map.setPaintProperty('selseg-glow','line-width',zw(12*w,20*w,28*w))
+   map.setPaintProperty('selseg-glow','line-opacity',opt('glow')&&seg&&!heat?(dk?.68:.36):0)
+   map.setLayoutProperty('selseg-glow','visibility',seg?'visible':'none')
+  }
   map.setLayoutProperty('trk-arrows','visibility',opt('arrows')&&!heat?'visible':'none')
   map.setLayoutProperty('trk-dash','visibility',opt('googleLines')&&!heat?'visible':'none')
   map.setPaintProperty('prog','line-color',dk?'#ffffff':'#064e3b');map.setPaintProperty('prog-glow','line-color',dk?'#ffffff':selCol)
@@ -917,7 +930,7 @@ const MX=(()=>{
   else map.easeTo({pitch:p.pitch,zoom:Math.max(2,Math.min(18,map.getZoom()+(p.zoomDelta||0))),duration:calm()?0:750})
  }
  const FMT={bOpacity:v=>num(v*100,0)+' %',exag:v=>num(v,1)+'×',pitch:v=>num(v,0)+'°',trackWidth:v=>num(v*100,0)+' %',trackOpacity:v=>num(v*100,0)+' %',heatRadius:v=>num(v*100,0)+' %',heatIntensity:v=>num(v*100,0)+' %'}
- const COLORS=['#e85d2a','#16a34a','#2563eb','#9333ea','#0891b2','#db2777','#f59e0b','#14b8a6']
+ const COLORS=['#ff4d00','#00c853','#0091ff','#b517ff','#00e5ff','#ff1777','#ffc400','#00f5a0']
  function styles(start){
   if(typeof start==='string')tab=start
   if(typeof Tier==='object'){cfg.fx=Tier.pref();cfg.fxAdaptive=cfg.fx==='auto';cfg.fxLevel=cfg.fx==='auto'?String(cfg.fxManual??'2'):String(cfg.fx)}
