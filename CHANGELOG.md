@@ -7,6 +7,9 @@
 - Der Backend-ETag für MVT ist kontogebunden und berücksichtigt bei benutzerdefinierten Zeiträumen Start und Ende, passend zum nutzerbezogenen Server-Cache-Schlüssel.
 - Die serverseitige Trackabfrage liest jetzt MVT-Pufferpunkte über Tilegrenzen hinweg ein, damit Linien an benachbarten Kacheln nicht vor der Clip-Zone abgeschnitten werden.
 - Dies ist ein Teilstand. Geräte-/GPU-Abnahme, Verfügbarkeit/Lizenzen regionaler DGM-/LoD2-Daten und messbare Grafikbudgets bleiben offen.
+- **PR #140** ist auf `main` gemergt (`3213ccb77dccd93862415f26df8194775e87f541`) und produktiv: Web-Release und API-Image tragen exakt diesen SHA. API-Readiness, statischer Publisher-Abgleich und isolierter Smoke-Test vor/nach Aktivierung bestanden; Web-, Browser-, Lighthouse-, API- und PostGIS-CI grün.
+- Nachbuilds: iOS-CI `50864092599` erfolgreich (Release-/Simulator-Build und Tests; kein TestFlight-Upload). Android `50864092739` erfolgreich; signaturgeprüftes Debug-APK `LH2GPX-debug.apk`, SHA-256 geprüft.
+- Vollständiger Bestands- und Ausbauaudit: [docs/MAP-3D-AUDIT.md](docs/MAP-3D-AUDIT.md).
 
 ## 21.12.2026 · R04/R05/R09/R10 abgeglichen; PR #135/#136/#138 produktiv
 
