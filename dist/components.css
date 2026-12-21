@@ -109,3 +109,10 @@
 @media(forced-colors:active){.ui-btn,.ui-card,.ui-toast,.ui-empty,.ui-error,.ui-prog,.ui-prog__track{border:1px solid CanvasText}.ui-prog__fill{background:Highlight}}
 @media print{.ui-activity-dock,.ui-toasts{display:none!important}}
 main[tabindex="-1"]:focus{outline:none}
+.ui-consent{position:fixed;right:var(--s3);bottom:calc(var(--s3) + env(safe-area-inset-bottom));left:var(--s3);z-index:90;max-width:460px;margin-left:auto;display:grid;gap:var(--s3);padding:var(--s4);border-radius:var(--r-card);border:1px solid var(--line);background:var(--surface);color:var(--ink);box-shadow:var(--shadow-2);font-size:var(--fs-s);line-height:1.45}
+.ui-consent p{margin:0;display:grid;gap:var(--s1)}
+.ui-consent strong{font-size:var(--fs-m);color:var(--ink)}
+.ui-consent span{color:var(--ink-2)}
+.ui-consent a{color:var(--accent);text-underline-offset:2px}
+.ui-consent-act{display:flex;flex-wrap:wrap;gap:var(--s2);justify-content:flex-end}
+.ui-consent-link{background:none;border:0;padding:0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}

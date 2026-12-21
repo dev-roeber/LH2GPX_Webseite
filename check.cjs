@@ -223,6 +223,32 @@ test('Region3D liefert regionale DGM1/LoD2/DOP20-Abdeckung und Lizenzen',()=>{
  assert.equal(muc.aerial,null)
  assert.equal(muc.terrain?.id,'global-dem')
 })
+test('Analytics lädt GTM-PKHJN6QD ausschließlich nach Opt-in-Einwilligung',()=>{
+ const vm=require('node:vm'),fs=require('node:fs')
+ const store=new Map(),appended=[]
+ const ctx={
+  window:{},
+  navigator:{webdriver:true,doNotTrack:'0'},
+  localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,String(v))},
+  document:{
+   documentElement:{lang:'de'},readyState:'complete',
+   addEventListener(){},
+   createElement:tag=>({tag,async:false,src:''}),
+   head:{append:el=>appended.push(el)},
+   body:{append(){}}
+  }
+ }
+ ctx.window=ctx
+ const consent=vm.runInNewContext(fs.readFileSync('dist/analytics.js','utf8')+'\nLH2GPXConsent',ctx)
+ assert.equal(appended.length,0)
+ assert.equal(consent.status(),'')
+ consent.grant()
+ assert.equal(consent.status(),'granted')
+ assert.equal(appended.length,1)
+ assert.equal(appended[0].src,'https://www.googletagmanager.com/gtm.js?id=GTM-PKHJN6QD')
+ consent.deny()
+ assert.equal(consent.status(),'denied')
+})
 test('Ein später Webabruf ersetzt nach einer Zonenänderung keine aktuellen Daten',async()=>{
  const vm=require('node:vm'),fs=require('node:fs')
  let finish,calls=0
