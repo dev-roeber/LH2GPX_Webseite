@@ -8,8 +8,12 @@ if(!window.lightLanding){
   for(const entry of tpl.querySelectorAll('link[rel="stylesheet"]')){
    const link=document.createElement('link')
    link.rel='stylesheet'
-   link.href=entry.getAttribute('href')
-   document.head.append(link)
+   const href=entry.getAttribute('href')
+   link.href=href
+   if(href==='maplibre-gl.css'){
+    const first=document.head.querySelector('link[rel="stylesheet"]')
+    first?document.head.insertBefore(link,first):document.head.append(link)
+   }else document.head.append(link)
   }
   const sources=[...tpl.querySelectorAll('script')]
   const loaded=sources.map(entry=>new Promise((resolve,reject)=>{
