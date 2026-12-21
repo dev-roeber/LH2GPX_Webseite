@@ -1,6 +1,6 @@
 # Karten- und 3D-Audit
 
-**Stand 21.12.2026 · Web-Hauptstand `3213ccb77dccd93862415f26df8194775e87f541`**
+**Funktionaler Kartenstand 21.12.2026 · Web-Commit `a58c679022a566c9e46d922a0e6df24b2199fa23` (PR #142, live)**
 
 ## Geprüfter Ist-Stand
 

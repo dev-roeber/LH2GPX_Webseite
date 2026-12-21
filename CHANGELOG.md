@@ -4,6 +4,10 @@
 
 - Das 3D-Höhenfeld und der Wetterstatus erhalten auf schmalen Displays getrennte Seitenbereiche. Das Höhenfeld beginnt unter Zoom-/Standortsteuerung; lange Wettertexte bleiben in ihrer Spur.
 - Browser-Regression prüft Überlappungen zwischen Wetter, 3D-HUD und Standortsteuerung bei 320, 360, 390, 430 und 560 px.
+- **PR #142** ist nach grünen Web-, Lighthouse-, Mobile-, API- und PostGIS-Pflichtchecks auf `main` gemergt (`a58c679022a566c9e46d922a0e6df24b2199fa23`). Chromium und WebKit liefen im abschließenden CI grün.
+- **Live:** `/var/www/lh2gpx/current` zeigt auf `releases/a58c679022a566c9e46d922a0e6df24b2199fa23`; `https://lh2gpx.devroeber.de/` antwortet mit HTTP 200. Der Publisher hat die statischen Dateien verglichen; `mapx.css` und `sw.js` wurden zusätzlich direkt gegen den Release bytegenau abgeglichen.
+- **iOS-CI** `50874828472` erfolgreich: Linux-Logiktests, optimierter Release-Build, iPhone-Simulator-Build und Simulator-Tests. Kein TestFlight-Upload.
+- **Android** `50874828190` erfolgreich: Unit-Tests, Debug-APK und Lint; `LH2GPX-debug.apk` (18.122.241 Bytes), SHA-256 `b8aca5e34de025ad969cee224a80ee752b2eba4335d06732ee99ea318286a383`, mit `apksigner` geprüft.
 
 ## 21.12.2026 · 3D-Karte: Höhenstatus, Kamera-Quick-Control und Terrain-Schalter
 
