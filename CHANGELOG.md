@@ -1,12 +1,14 @@
 # Änderungen
 
-## 21.12.2026 · R04/R05/R09/R10 erneut abgeglichen
+## 21.12.2026 · R04/R05/R09/R10 abgeglichen und PR #135 produktiv
 
 - `ROADMAP.md` trennt aktuelle Teilumsetzungen von noch ausstehenden Geräte-, Lizenz-, Betriebs- und Zugänglichkeitsabnahmen.
 - Admin-Übersicht ergänzt um punktuelle Datenbank-Antwortzeit, Anzahl/maximale Verbindungen und Serverlast der letzten Minute. Die Werte enthalten keine Nutzer- oder Standortdaten.
 - Mobile Landingpage zeigt jetzt auch den interaktiven Beispiel-Tourstatus in einer animierten Glaskarte; die hochfrequenten Zahlenupdates werden Screenreadern nicht als Live-Meldungen vorgelesen.
 - Einheitliche, kurze Lift-/Press-Rückmeldung für aktive gemeinsame UI-Buttons ergänzt; deaktivierte und reduzierte Bewegungszustände bleiben davon ausgenommen.
 - Produktionsstatus, Alarmierung und reale Geräteprüfungen bleiben ausdrücklich offen.
+- PR #135 wurde als `63f4afb833675a751fb5cc815028f74b6522d704` nach `main` gemergt und auf Web1 ausgerollt. Main-/Backend-CI, Release-Smoke und Live-Readiness waren erfolgreich; reale Geräteabnahmen bleiben offen.
+- Follow-up #136 verschiebt die Mobile-Kartenattribution an den unteren Bühnenrand, damit sie die Tourstatuskarte nicht überlagert; Merge und Live-Abnahme stehen noch aus.
 
 ## 21.12.2026 · O01–O04 Teilumsetzung und produktiver Release (PR #126, #127)
 
