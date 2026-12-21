@@ -261,6 +261,17 @@ test('Analytics lädt GA4 (G-DVM9JLWJQ1) ausschließlich nach Opt-in-Einwilligun
  assert.equal(consent.status(),'denied')
  assert.equal(consent.track('lh_cta_click',{label:'Nach Widerruf'}),false)
 })
+test('Alle teilbaren Seiten haben vollständige OpenGraph- und Twitter-Vorschaudaten',()=>{
+ const fs=require('node:fs')
+ const ogSize=fs.statSync('dist/og.png').size
+ assert.ok(ogSize>10000&&ogSize<300*1024,'og.png muss unter 300 KB (WhatsApp-Limit) bleiben')
+ const pages=['index.html','en.html','google-zeitachse-exportieren.html','json-zu-gpx.html','gps-heatmap-3d.html','demo.html','tour.html','datenschutz.html','impressum.html','share.html']
+ const required=['property="og:title"','property="og:description"','property="og:image"','property="og:image:secure_url"','property="og:image:type"','property="og:image:width"','property="og:image:height"','property="og:image:alt"','name="twitter:card"','name="twitter:title"','name="twitter:description"','name="twitter:image"','name="twitter:image:alt"']
+ for(const p of pages){
+  const html=fs.readFileSync('dist/'+p,'utf8')
+  for(const tag of required)assert.ok(html.includes(tag),p+' fehlt '+tag)
+ }
+})
 test('Ein später Webabruf ersetzt nach einer Zonenänderung keine aktuellen Daten',async()=>{
  const vm=require('node:vm'),fs=require('node:fs')
  let finish,calls=0
