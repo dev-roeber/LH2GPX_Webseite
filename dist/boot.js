@@ -1,7 +1,7 @@
 'use strict'
-// Keep WebGL and the account application out of the mobile guest landing page.
+// Only use the static poster fallback when the user explicitly enabled Data Saver.
 window.lightLanding=document.documentElement.classList.contains('landing-mode')&&
- (matchMedia('(max-width:860px)').matches||navigator.connection?.saveData===true)
+ navigator.connection?.saveData===true
 if(!window.lightLanding){
  const loadApp=()=>{
   const tpl=document.querySelector('#appScripts').content
