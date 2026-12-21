@@ -110,6 +110,7 @@
  .lp-card{max-width:none;width:100%;padding:var(--s4) var(--s4) var(--s5)}
  .lp-hud{bottom:var(--s3);left:var(--s3);right:var(--s3)}
  .lp-live{display:grid;position:absolute;right:0;bottom:calc(100% + var(--s2));max-width:min(72vw,240px);padding:9px 13px;border-color:#ffffff30;background:#0a110dcc;box-shadow:0 12px 32px #0005;animation:lpStatIn .7s var(--ease) both}
+ .lp-stage .maplibregl-ctrl-bottom-right{right:var(--s3);bottom:calc(var(--s3) + env(safe-area-inset-bottom))}
  .lp-hud{justify-content:center}
  .lp-stage .maplibregl-ctrl-top-right{display:none}
 }
