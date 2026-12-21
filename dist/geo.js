@@ -9,6 +9,7 @@ function clearAccountHeat(){
 }
 function clearAccountVectors(){
  if(map.getLayer('account-vectors'))map.removeLayer('account-vectors')
+ if(map.getLayer('account-vectors-casing'))map.removeLayer('account-vectors-casing')
  if(map.getSource('account-vectors'))map.removeSource('account-vectors')
 }
 async function accountVectors(epoch){
@@ -20,12 +21,17 @@ async function accountVectors(epoch){
  try{
   const probe=await fetch(base+'0/0/0.mvt'+y,{headers:{'X-Web1':'1'},cache:'no-store',signal:AbortSignal.timeout(6000)})
   if(!probe.ok||!probe.headers.get('Content-Type')?.includes('mapbox-vector-tile')||epoch!==revisionMap)return false
+  const beforeId=map.getLayer('trk-casing')?'trk-casing':map.getLayer('trk-halo')?'trk-halo':undefined
   map.addSource('account-vectors',{type:'vector',tiles:[base+'{z}/{x}/{y}.mvt'+y],maxzoom:18})
+  map.addLayer({id:'account-vectors-casing',type:'line',source:'account-vectors','source-layer':'tracks',
+   layout:{'line-cap':'round','line-join':'round'},
+   paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],3,3.8,10,5.8,15,8.2],'line-opacity':0.88}},beforeId)
   map.addLayer({id:'account-vectors',type:'line',source:'account-vectors','source-layer':'tracks',
    layout:{'line-cap':'round','line-join':'round'},
-   paint:{'line-color':getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#2f7d50',
-    'line-width':['interpolate',['linear'],['zoom'],3,1.2,10,2.2,15,3.2],
-    'line-opacity':Number(cfg.trackOpacity??0.72)*0.75}},'tracks-line')
+   paint:{'line-color':'#e85d2a',
+    'line-width':['interpolate',['linear'],['zoom'],3,2.0,10,3.4,15,5.2],
+    'line-opacity':Number(cfg.trackOpacity??0.92)}},beforeId)
+  if(typeof paintTracks==='function')paintTracks()
   return true
  }catch{
   if(epoch===revisionMap)clearAccountVectors()
@@ -122,7 +128,12 @@ async function renderMapData(epoch,fit){
    if(part.length===1){if(picked)singles.push(pointFeature(part[0]));continue}
    lines.push(part.filter((_,i)=>i%step===0||i===part.length-1))
   }
-  if(lines.length){trackIndex.set(r.id,r);feats.push({type:'Feature',properties:{id:r.id,sel:picked?1:0,dash:r.kind==='activity'?1:0,cw:cwById.get(r.id)||1},geometry:{type:'MultiLineString',coordinates:lines.map(l=>l.map(ll))}})}
+  if(lines.length){
+   const mKey=String(r.mode||'').toLowerCase()
+   const cat=/walk|foot|run|hik|zu_fu/.test(mKey)?'walk':/cycl|bik/.test(mKey)?'bike':/car|driv|vehic|taxi|motor/.test(mKey)?'car':/train|bus|sub|tram|rail|ferry/.test(mKey)?'transit':/fly|air/.test(mKey)?'air':'other'
+   const dHash=r.day?([...String(r.day)].reduce((a,ch)=>a*31+ch.charCodeAt(0),7)&7):0
+   trackIndex.set(r.id,r);feats.push({type:'Feature',properties:{id:r.id,sel:picked?1:0,dash:r.kind==='activity'?1:0,cw:cwById.get(r.id)||1,cat,dcol:dHash},geometry:{type:'MultiLineString',coordinates:lines.map(l=>l.map(ll))}})
+  }
   if(performance.now()-tick>18){if(performance.now()-flushed>300){flush();flushed=performance.now()}await sleep(5);if(epoch!==revisionMap)return;tick=performance.now()}
  }
  if(epoch!==revisionMap)return

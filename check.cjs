@@ -382,3 +382,18 @@ test('O07 Welle 3: Steigungsberechnung, Korridor-Gewichtung, CamGuard-Überhöhu
  tier.set('2')
  assert.equal(tier.level(), 2)
 })
+
+test('Track-Sichtbarkeit: Kontrast-Rahmen, Fokus-Modus, Hover/Hitbox und valide MVT-Layer-IDs', () => {
+ const fs = require('node:fs')
+ const geo = fs.readFileSync('dist/geo.js', 'utf8')
+ const cmp = fs.readFileSync('dist/compare.js', 'utf8')
+ const mx = fs.readFileSync('dist/mapx.js', 'utf8')
+ // Regression: keine veralteten Layer-IDs 'tracks-line'/'tracks-sel' mehr
+ assert.ok(!geo.includes("'tracks-line'"), 'geo.js darf nicht auf nicht-existentes tracks-line referenzieren')
+ assert.ok(!cmp.includes("'tracks-line'"), 'compare.js darf nicht auf nicht-existentes tracks-line referenzieren')
+ assert.ok(geo.includes('account-vectors-casing'), 'MVT-Vektoren erhalten Kontrast-Rahmen')
+ for (const id of ['trk-focus', 'trk-casing', 'trk-hover', 'trk-hit', 'live-halo']) {
+  assert.ok(mx.includes("id:'" + id + "'"), 'mapx.js fehlt Layer ' + id)
+ }
+ assert.ok(mx.includes("allColorMode:'vivid'") && mx.includes('trackCasing:true') && mx.includes("trackFocus:'low'"))
+})

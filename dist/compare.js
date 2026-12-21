@@ -148,10 +148,11 @@
    style:map.getStyle(),center:map.getCenter(),zoom:map.getZoom(),pitch:map.getPitch(),bearing:map.getBearing()
   })
   mapB.on('load',()=>{
-   for(const id of ['cmp-a-line','cmp-b-line','tracks-line','tracks-sel'])if(mapB.getLayer(id))try{mapB.removeLayer(id)}catch{}
+   for(const id of ['cmp-a-line','cmp-b-line','trk','trk-casing','trk-halo','trk-glow','trk-dash','trk-hover','trk-hit','selseg','account-vectors','account-vectors-casing'])if(mapB.getLayer(id))try{mapB.removeLayer(id)}catch{}
    for(const id of ['cmp-a','cmp-b'])if(mapB.getSource(id))try{mapB.removeSource(id)}catch{}
    mapB.addSource('split-b',{type:'geojson',data:toFC(records,yearB)})
-   mapB.addLayer({id:'split-b-line',type:'line',source:'split-b',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#d2491a','line-width':3.4,'line-opacity':.92}})
+   mapB.addLayer({id:'split-b-casing',type:'line',source:'split-b',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffffff','line-width':6.4,'line-opacity':.92}})
+   mapB.addLayer({id:'split-b-line',type:'line',source:'split-b',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#d2491a','line-width':4.0,'line-opacity':.96}})
   })
   const sync=()=>{mapB.jumpTo({center:map.getCenter(),zoom:map.getZoom(),pitch:map.getPitch(),bearing:map.getBearing()})}
   map.on('move',sync)
@@ -176,7 +177,8 @@
   const v=Math.max(0,Math.min(1,Number(val)))
   if(kind==='tracks'){
    cfg.trackOpacity=v
-   for(const id of ['tracks-line','tracks-sel','account-vectors'])if(map.getLayer(id))try{map.setPaintProperty(id,'line-opacity',id==='account-vectors'?v*0.75:v)}catch{}
+   if(typeof paintTracks==='function'){paintTracks()}
+   else for(const id of ['trk','trk-dash','selseg','account-vectors'])if(map.getLayer(id))try{map.setPaintProperty(id,'line-opacity',v)}catch{}
   }else if(kind==='heat'){
    cfg.heatOpacity=v
    for(const id of ['heat','account-heat'])if(map.getLayer(id))try{map.setPaintProperty(id,'heatmap-opacity',v)}catch{}
