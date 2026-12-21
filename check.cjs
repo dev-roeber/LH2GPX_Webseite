@@ -322,3 +322,63 @@ test('MapTools (O06): Jahr-Vergleich, Gebietsauswahl, Ortssuche und Favoriten', 
  assert.equal(view.range, '2026')
  assert.equal(MT.buildView('   ', { lng: 8.21, lat: 53.14, zoom: 14 }), null)
 })
+
+test('O07 Welle 3: Steigungsberechnung, Korridor-Gewichtung, CamGuard-Überhöhung und Tier-Standard', () => {
+ // 1. Geglättete Steigungsberechnung (flach, Anstieg ~10 %, Abfahrt ~-10 %, Lücke, Ausreißer-Kappung)
+ const climb = [
+  [53.0000, 8.0, 1000, 100],
+  [53.0005, 8.0, 2000, 105.5],
+  [53.0010, 8.0, 3000, 111.1],
+  [53.0015, 8.0, 4000, 116.7]
+ ]
+ const cg = E.grades(climb)
+ assert.equal(cg.length, 4)
+ assert.ok(cg.every(v => v != null && v > 8 && v < 12), 'Anstieg ~10 % erwartet: ' + JSON.stringify(cg))
+
+ const flat = [[53.0, 8.0, 1000, 50], [53.001, 8.0, 2000, 50], [53.002, 8.0, 3000, 50]]
+ assert.deepEqual(E.grades(flat), [0, 0, 0])
+
+ const spike = [[53.0, 8.0, 1000, 0], [53.0002, 8.0, 2000, 500]]
+ assert.equal(E.grades(spike)[1], 30)
+
+ const noEle = [[53.0, 8.0, 1000, null], [53.001, 8.0, 2000, null]]
+ assert.deepEqual(E.grades(noEle), [null, null])
+
+ // 2. Korridor-Gewichtung: oft genutzter Korridor erhält höheres Gewicht als seltene Strecke
+ const tracks = [
+  { id: 'a', pts: [[53.14, 8.21], [53.145, 8.215]] },
+  { id: 'b', pts: [[53.14, 8.21], [53.145, 8.215]] },
+  { id: 'c', pts: [[53.14, 8.21], [53.145, 8.215]] },
+  { id: 'd', pts: [[48.13, 11.57], [48.135, 11.575]] }
+ ]
+ const cw = E.corridorWeights(tracks)
+ assert.equal(cw.length, 4)
+ assert.ok(cw[0] > cw[3] && cw[3] === 1 && cw[0] <= 2.6, 'Korridor-Gewichte: ' + JSON.stringify(cw))
+
+ // 3. CamGuard bei hoher Geländeüberhöhung (2.5x und 3.0x) an Steilhang + Gebäude
+ const guard = require('./dist/camguard.js')
+ const view = { center: { lat: 47.4, lng: 11.1 }, pitch: 72, bearing: 0, zoom: 16, cameraToCenterDistance: 700, pixelsPerMeter: 2 }
+ const exag25 = guard.correction(view, ([, lat]) => lat < 47.399 ? 140 : 40, 20, { exaggeration: 2.5 })
+ const exag30 = guard.correction(view, ([, lat]) => lat < 47.399 ? 140 : 40, 20, { exaggeration: 3.0 })
+ assert.ok(exag25.pitch < 72 && exag30.pitch <= exag25.pitch)
+
+ // 4. Tier-Standard: immer Stufe 2 (Alle Effekte), adaptiv optional umschaltbar
+ const vm = require('node:vm'), fs = require('node:fs'), ls = new Map()
+ const tCtx = {
+  navigator: { webdriver: true, hardwareConcurrency: 2, deviceMemory: 2 },
+  localStorage: { getItem: k => ls.get(k) ?? null, setItem: (k, v) => ls.set(k, String(v)) },
+  sessionStorage: { getItem: () => null, setItem() {} },
+  document: { visibilityState: 'visible', createElement: () => ({ getContext: () => null }) },
+  devicePixelRatio: 2,
+  requestAnimationFrame: () => 0,
+  dispatchEvent() {},
+  CustomEvent: class { constructor(t, o) { this.type = t; this.detail = o?.detail } }
+ }
+ const tier = vm.runInNewContext(fs.readFileSync('dist/tier.js', 'utf8') + '\nTier', tCtx)
+ assert.equal(tier.pref(), '2')
+ assert.equal(tier.level(), 2)
+ tier.set('auto')
+ assert.equal(tier.pref(), 'auto')
+ tier.set('2')
+ assert.equal(tier.level(), 2)
+})

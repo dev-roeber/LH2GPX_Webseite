@@ -13,7 +13,11 @@ const Flight=(()=>{
  // Kamerapfad: Position aus der Zeitachse, Blickrichtung ein Stück voraus, Peilung weich geglättet.
  function path(){
   const total=series.d?.at(-1)||1,km=total/1000
-  const o=k=>typeof MX==='object'&&MX.opt?MX.opt(k):'mid',secs=Math.max(8,Math.min(70,(8+km*1.2)*({short:.6,mid:1,long:1.7}[o('flyLen')]||1))),n=Math.round(secs*FPS),zoom=(km>60?12.6:km>20?13.6:km>6?14.6:15.4)+({near:.8,mid:0,far:-1.2}[o('flyDist')]||0)
+  const o=k=>typeof MX==='object'&&MX.opt?MX.opt(k):'mid',secs=Math.max(8,Math.min(70,(8+km*1.2)*({short:.6,mid:1,long:1.7}[o('flyLen')]||1))),n=Math.round(secs*FPS)
+  const preset=o('camPreset')||'oblique'
+  const presetZoom={flat:-.3,bird:-.6,oblique:0,chase:.5}[preset]||0
+  const presetPitch=tier()>0?({flat:0,bird:38,oblique:60,chase:72}[preset]??60):0
+  const zoom=(km>60?12.6:km>20?13.6:km>6?14.6:15.4)+({near:.8,mid:0,far:-1.2}[o('flyDist')]||0)+presetZoom
   const pos=[],look=[]
   for(let i=0;i<=n;i++){const f=i/n,p=series.at(f).p,q=series.at(Math.min(1,f+.02)).p;pos.push(p);look.push(q)}
   let b=null;const cams=[],pad=frame()
@@ -21,7 +25,7 @@ const Flight=(()=>{
    let p=pos[i];for(let k=i-1;!p&&k>=0;k--)p=pos[k];if(!p)continue
    const q=look[i]||p,raw=hav(p,q)>3?brg(p,q):b??0
    if(b==null)b=raw;else{let d=((raw-b+540)%360)-180;b=(b+d*.06+360)%360}
-   cams.push({f:i/n,center:ll(nearMap(p)),bearing:b,zoom,pitch:tier()>0?62:0,padding:pad})
+   cams.push({f:i/n,center:ll(nearMap(p)),bearing:b,zoom,pitch:presetPitch,padding:pad})
   }
   return cams
  }

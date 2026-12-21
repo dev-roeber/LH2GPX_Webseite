@@ -29,7 +29,8 @@ Object.assign(paths,{
 })
 const MX=(()=>{
  const OFM='https://tiles.openfreemap.org/',OFM_ATTR='<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> · Daten © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
- const D={appPhotos:true,density:'Punkten',trackMode:'solid',trackWidth:1,arrows:true,glow:true,googleLines:false,heatMode:'2d',heatPalette:'glut',heatRadius:1,heatIntensity:1,buildings:true,exag:1.4,pitch:62,light:'auto',wxConsent:false,fx:'2',hill:'mid',haze:'mid',bStyle:'natur',bOpacity:.93,flyLen:'mid',flyDist:'mid',wx3d:true,tilt3d:true,dop:true,wxFx:'mid',forest:true,water:true,lights:true,wxFlash:true,wxPreview:'real',autoNight:true,seasons:true,radar:true}
+ const D={appPhotos:true,density:'Punkten',trackMode:'solid',trackWidth:1,corridorWidth:false,arrows:true,glow:true,googleLines:false,heatMode:'2d',heatPalette:'glut',heatRadius:1,heatIntensity:1,buildings:true,exag:1.4,pitch:62,camPreset:'oblique',light:'auto',wxConsent:false,fx:'2',fxManual:'2',hill:'mid',haze:'mid',bStyle:'natur',bOpacity:.93,flyLen:'mid',flyDist:'mid',wx3d:true,tilt3d:true,dop:true,wxFx:'mid',forest:true,water:true,lights:true,wxFlash:true,wxPreview:'real',autoNight:true,seasons:true,radar:true}
+ const CAM_PRESETS={flat:{pitch:0,zoomDelta:0,label:'Flach'},bird:{pitch:35,zoomDelta:-.4,label:'Vogel'},oblique:{pitch:60,zoomDelta:0,label:'Schräg'},chase:{pitch:72,zoomDelta:.5,label:'Verfolger'}}
  const opt=k=>cfg[k]??D[k],rad=Math.PI/180,root=document.documentElement
  const calm=()=>!cfg.motion||matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.webdriver
  const dark=()=>root.dataset.theme==='dark'||(root.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)
@@ -49,7 +50,7 @@ const MX=(()=>{
   ozean:['Ozean',['rgba(8,24,48,0)','#0b3a6e','#1d6fa8','#2fc7e6','#a8f0ff','#ffffff']],
   klassisch:['Klassisch',['rgba(47,199,230,0)','rgba(47,199,230,.55)','#35e08a','#e6e035','#f49a39','#e4452f']]
  }
- const RAMP={speed:['#3b82f6','#22c55e','#eab308','#ef4444'],ele:['#2b83ba','#abdda4','#fdae61','#d7191c'],time:['#7c3aed','#06b6d4','#84cc16','#facc15']}
+ const RAMP={speed:['#3b82f6','#22c55e','#eab308','#ef4444'],ele:['#2b83ba','#abdda4','#fdae61','#d7191c'],grade:['#0284c7','#06b6d4','#22c55e','#f59e0b','#ef4444'],time:['#7c3aed','#06b6d4','#84cc16','#facc15']}
  const stops=(cols,from=0)=>cols.flatMap((c,i)=>[from+(1-from)*i/(cols.length-1),c])
  const grad=cols=>'linear-gradient(90deg,'+cols.join(',')+')'
 
@@ -129,7 +130,7 @@ const MX=(()=>{
     else if(!records.length&&!draft)image('sample','sample.webp',[[47.4,11],[47.476,11.133]])
     else{const area=cfg.areas.find(a=>a.id===cfg.area);if(area?.img)image('area',area.img,area.bounds)}
     if(ep!==baseEpoch)return
-    if(cfg.online&&cfg.lines){map.addSource('base-lines',DEM.contours());map.addLayer({id:'base-lines',type:'raster',source:'base-lines'},before())}
+    if(cfg.online&&cfg.lines){map.addSource('base-lines',DEM.contours({dark:darkBase()}));map.addLayer({id:'base-lines',type:'raster',source:'base-lines'},before())}
    }catch(e){console.warn(e)}
    paintTracks();apply3D();seasons();radarCur='';radarFollow()
   })
@@ -170,12 +171,13 @@ const MX=(()=>{
  const zw=(a,b,c)=>['interpolate',['linear'],['zoom'],4,a,10,b,16,c]
  function paintTracks(){
   if(!map.getLayer('trk-glow'))return
-  const sel=['==',['get','sel'],1],w=+opt('trackWidth')||1,seg=opt('trackMode')!=='solid'&&cache.seg
+  const sel=['==',['get','sel'],1],w=+opt('trackWidth')||1,seg=opt('trackMode')!=='solid'&&cache.seg,cw=!!opt('corridorWidth')
   const dk=darkBase(),col=valid(cfg.trackColor)?cfg.trackColor:dk?'#8fc1ea':'#3f78a8',selCol=dk?'#5cf29a':'#0c7a47',halo=dk?'#06140c':'#ffffff'
+  const otherW=cw?['*',zw(1.2*w,2.2*w,3.6*w),['to-number',['get','cw'],1]]:zw(1.2*w,2.2*w,3.6*w)
   for(const id of ['trk','trk-dash']){
    map.setPaintProperty(id,'line-color',['case',sel,selCol,col])
-   map.setPaintProperty(id,'line-width',['case',sel,zw(2.6*w,4.4*w,7*w),zw(1.2*w,2.2*w,3.6*w)])
-   map.setPaintProperty(id,'line-opacity',heat?.12:['case',sel,seg?0:1,.62])
+   map.setPaintProperty(id,'line-width',['case',sel,zw(2.6*w,4.4*w,7*w),otherW])
+   map.setPaintProperty(id,'line-opacity',heat?.12:['case',sel,seg?0:1,cw?.74:.62])
   }
   map.setPaintProperty('trk-halo','line-color',halo)
   map.setPaintProperty('trk-halo','line-width',zw(5*w,8*w,12*w))
@@ -218,16 +220,20 @@ const MX=(()=>{
   if(!r||mode==='solid')return paintTracks()
   const pts=r.pts,n=pts.length,step=Math.max(1,Math.ceil(n/3000)),raw=[]
   const t0=pts[0][2],t1=pts.at(-1)[2]
+  const gr=mode==='grade'?Engine.grades(pts):null
   for(let i=step;i<n;i+=step){
    const a=pts[i-step],b=pts[i];if(Engine.gap(a,b))continue
    let v=null
    if(mode==='speed'){if(a[2]==null||b[2]==null||b[2]<=a[2])continue;v=hav(a,b)/((b[2]-a[2])/1000)*3.6;if(v>400)continue}
    else if(mode==='ele'){if(a[3]==null||b[3]==null)continue;v=(a[3]+b[3])/2}
+   else if(mode==='grade'){if(gr[i]==null)continue;v=gr[i]}
    else{if(t0==null||b[2]==null){v=i/n}else v=(b[2]-t0)/((t1-t0)||1)}
    raw.push([ll(nearMap(a)),ll(nearMap(b)),v])
   }
-  if(raw.length<2){say(mode==='speed'?'Für Tempo-Farben fehlen Zeitstempel.':mode==='ele'?'Für Höhen-Farben fehlen Höhenwerte.':'Zu wenige Punkte.');return paintTracks()}
-  const vs=raw.map(x=>x[2]).sort((x,y)=>x-y),lo=mode==='time'?0:vs[Math.floor(vs.length*.05)],hi=mode==='time'?1:vs[Math.floor(vs.length*.95)]
+  if(raw.length<2){say(mode==='speed'?'Für Tempo-Farben fehlen Zeitstempel.':(mode==='ele'||mode==='grade')?'Für Höhen- und Steigungsfarben fehlen Höhenwerte.':'Zu wenige Punkte.');return paintTracks()}
+  const vs=raw.map(x=>x[2]).sort((x,y)=>x-y)
+  const lo=mode==='time'?0:mode==='grade'?-12:vs[Math.floor(vs.length*.05)]
+  const hi=mode==='time'?1:mode==='grade'?12:vs[Math.floor(vs.length*.95)]
   cache.lo=lo;cache.hi=hi;cache.seg=true
   setData('selseg',raw.map(([a,b,v])=>({type:'Feature',properties:{s:Math.max(0,Math.min(1,(v-lo)/((hi-lo)||1)))},geometry:{type:'LineString',coordinates:[a,b]}})))
   paintTracks()
@@ -318,8 +324,8 @@ const MX=(()=>{
  function legend(){
   let html=''
   if(heat){const p=PAL[opt('heatPalette')]||PAL.glut;html='<b>'+(opt('heatMode')==='3d'?'3D-Säulen':'Heatmap')+' · '+esc(cfg.density||'Punkten')+'</b><i style="background:'+grad(p[1].slice(1))+'"></i><span><small>selten</small><small>häufig</small></span>'}
-  else if(cache.seg){const m=opt('trackMode'),u=m==='speed'?' km/h':m==='ele'?' m':'',f=v=>m==='time'?'':num(v,0)+u
-   html='<b>'+({speed:'Tempo',ele:'Höhe',time:'Zeitverlauf'}[m])+'</b><i style="background:'+grad(RAMP[m])+'"></i><span><small>'+(m==='time'?'Start':f(cache.lo))+'</small><small>'+(m==='time'?'Ziel':f(cache.hi))+'</small></span>'}
+  else if(cache.seg){const m=opt('trackMode'),u=m==='speed'?' km/h':m==='ele'?' m':m==='grade'?' %':'',f=v=>m==='time'?'':(m==='grade'&&v>0?'+':m==='grade'&&v<0?'−':'')+num(m==='grade'?Math.abs(v):v,0)+u
+   html='<b>'+({speed:'Tempo',ele:'Höhe',grade:'Steigung',time:'Zeitverlauf'}[m])+'</b><i style="background:'+grad(RAMP[m])+'"></i><span><small>'+(m==='time'?'Start':f(cache.lo))+'</small><small>'+(m==='time'?'Ziel':f(cache.hi))+'</small></span>'}
   if(!heat&&window.lhDash&&opt('googleLines'))html+='<small class="mx-dash"><i aria-hidden="true"></i>Gestrichelt: grobe Fahrt laut Google, ohne GPS-Punkte</small>'
   if(html&&!html.startsWith('<b>'))html='<b>Legende</b>'+html
   lg.hidden=!html;place();if(html){lg.innerHTML=html+'<button class="icon mx-lg-set" aria-label="Darstellung anpassen" title="Darstellung anpassen">'+icon('gear')+'</button>';lg.querySelector('button').onclick=()=>styles(heat?'heat':'wege')
@@ -470,8 +476,9 @@ const MX=(()=>{
    if(!map.getSource('dem3dh'))map.addSource('dem3dh',{...demSource,attribution:undefined})
    if(T<2||opt('hill')==='off'){if(map.getLayer('hill3d'))map.removeLayer('hill3d')}else{
    if(!map.getLayer('hill3d'))map.addLayer({id:'hill3d',type:'hillshade',source:'dem3dh',paint:{}},before())
-   map.setPaintProperty('hill3d','hillshade-exaggeration',Math.min(1,(dk?.75:.5)*({low:.6,mid:1,high:1.5}[opt('hill')]||1)));map.setPaintProperty('hill3d','hillshade-shadow-color',dk?'#000':'#0b2014');map.setPaintProperty('hill3d','hillshade-highlight-color',snowy()?'#ffffff':s.alt<12?'#ffd9a8':'#fff8e8');map.setPaintProperty('hill3d','hillshade-illumination-direction',s.az);map.setPaintProperty('hill3d','hillshade-illumination-anchor','map');try{map.setPaintProperty('hill3d','hillshade-method','multidirectional')}catch{}}
-   try{map.setTerrain({source:'dem3d',exaggeration:+opt('exag')||1.4})}catch(e){console.warn(e)}
+   const exVal=+opt('exag')||1.4,exScale=0.85+Math.max(0,exVal-1)*0.22
+   map.setPaintProperty('hill3d','hillshade-exaggeration',Math.min(1,(dk?.75:.5)*({low:.6,mid:1,high:1.5}[opt('hill')]||1)*exScale));map.setPaintProperty('hill3d','hillshade-shadow-color',dk?'#000':'#0b2014');map.setPaintProperty('hill3d','hillshade-highlight-color',snowy()?'#ffffff':s.alt<12?'#ffd9a8':'#fff8e8');map.setPaintProperty('hill3d','hillshade-illumination-direction',s.az);map.setPaintProperty('hill3d','hillshade-illumination-anchor','map');try{map.setPaintProperty('hill3d','hillshade-method','multidirectional')}catch{}}
+   try{map.setTerrain({source:'dem3d',exaggeration:+opt('exag')||1.4});if(map.getPitch?.()>1)map.jumpTo({pitch:map.getPitch()})}catch(e){console.warn(e)}
    dop20(opt('dop'))
    if(opt('buildings')){
     ensureOfm()
@@ -839,12 +846,20 @@ const MX=(()=>{
  const sw=(k,t,d,on,dis)=>'<label class="switch"><span><b>'+t+'</b><small>'+d+'</small></span><input type="checkbox" role="switch" data-mx="'+k+'" '+(on?'checked':'')+(dis?' disabled':'')+'></label>'
  const seg=(k,t,list,d)=>'<div class="setting"><span><b>'+t+'</b>'+(d?'<small>'+d+'</small>':'')+'</span><div class="seg-group" role="radiogroup" aria-label="'+t+'">'+list.map(([v,l])=>'<button class="seg" role="radio" data-seg="'+k+'" data-v="'+v+'" aria-checked="'+(String(opt(k))===String(v))+'">'+l+'</button>').join('')+'</div></div>'
  const rng=(k,t,min,max,step,fmt,d)=>'<label class="mx-range"><span><b>'+t+'</b><output data-out="'+k+'">'+fmt(+opt(k))+'</output></span>'+(d?'<small class="mx-range-d">'+d+'</small>':'')+'<input type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+opt(k)+'" data-rng="'+k+'"></label>'
- const fxNote=()=>typeof Tier!=='object'?'':'Auf diesem Gerät: '+Tier.LABELS[Tier.level()]+(Tier.pref()==='auto'?' (automatisch erkannt)':'')+'. Flach spart Akku, Alle zeigt Schattierung, Gelände, Gebäude und Wetter.'
+ const fxNote=()=>typeof Tier!=='object'?'':(Tier.pref()==='auto'?'Adaptiv aktiv · automatisch erkannt: '+Tier.LABELS[Tier.level()]+' (passt sich Gerät & Bildrate an).':'Feste Stufe aktiv: '+Tier.LABELS[Tier.level()]+' (Standard: Alle Effekte). Adaptive Anpassung ist ausgeschaltet.')
+ function applyPreset(key){
+  const p=CAM_PRESETS[key]||CAM_PRESETS.oblique
+  cfg.camPreset=key
+  if(key==='flat'){cfg.tilt3d=false;save();setTilt(false);return}
+  cfg.pitch=p.pitch;cfg.tilt3d=true;save()
+  if(!tilted)setTilt(true)
+  else map.easeTo({pitch:p.pitch,zoom:Math.max(2,Math.min(18,map.getZoom()+(p.zoomDelta||0))),duration:calm()?0:750})
+ }
  const FMT={bOpacity:v=>num(v*100,0)+' %',exag:v=>num(v,1)+'×',pitch:v=>num(v,0)+'°',trackWidth:v=>num(v*100,0)+' %',heatRadius:v=>num(v*100,0)+' %',heatIntensity:v=>num(v*100,0)+' %'}
  const COLORS=['#3f78a8','#1f9d5c','#e4572e','#8b5cf6','#0ea5a4','#d946ef','#f59e0b','#64748b']
  function styles(start){
   if(typeof start==='string')tab=start
-  if(typeof Tier==='object')cfg.fx=Tier.pref()
+  if(typeof Tier==='object'){cfg.fx=Tier.pref();cfg.fxAdaptive=cfg.fx==='auto';cfg.fxLevel=cfg.fx==='auto'?String(cfg.fxManual??'2'):String(cfg.fx)}
   const cur=chosen()
   const card=([k,t,d])=>'<button class="style-card" role="radio" data-base="'+k+'" aria-checked="'+(cur===k)+'"><svg viewBox="0 0 96 64" aria-hidden="true" preserveAspectRatio="xMidYMid slice">'+PREVIEW[k]+'</svg><span class="style-meta"><b>'+t+'</b><small>'+d+'</small></span><span class="style-tick" aria-hidden="true">'+icon('check')+'</span></button>'
   const TABS=[['karte','Karte','layers'],['3d','3D','cube'],['wege','Wege','route'],['heat','Heatmap','heat'],['wetter','Wetter','cloud']]
@@ -854,19 +869,24 @@ const MX=(()=>{
    '<h3 class="sub">Offline-Gebiete</h3><p class="muted mx-note">Speichert den gerade sichtbaren Kartenausschnitt, damit du ihn ohne Internet ansehen kannst.</p><div class="stack">'+cfg.areas.map((a,i)=>'<div class="row"><button class="ui-btn grow" data-area="'+i+'">'+esc(a.name)+'</button><button data-rm="'+i+'" class="ui-btn icon" aria-label="Gebiet entfernen">'+icon('close')+'</button></div>').join('')+'<button class="ui-btn mx-wide" id="area">'+icon('plus')+'Sichtbaren Ausschnitt sichern</button></div></section>'+
   '<section class="mx-pane" data-pane="3d"><div class="mx-hero mx-hero-3d" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>'+
    '<button class="ui-btn ui-btn--primary mx-wide" id="mx3d">'+icon('cube')+(tilted?'3D-Karte ausschalten':'3D-Karte einschalten')+'</button>'+
-   '<h3 class="sub">Ansicht und Leistung</h3><div class="settings-list">'+seg('fx','Effekte',[['2','Alle'],['1','Reduziert'],['0','Flach'],['auto','Auto']],'Wie viel die Karte zeigt. „Alle“ sieht am besten aus, „Reduziert“ und „Flach“ schonen Akku und ältere Geräte.')+'<p class="muted mx-note" id="fxNote">'+fxNote()+'</p>'+rng('pitch','Neigung',30,85,1,FMT.pitch,'Wie schräg du auf die Karte schaust, wenn 3D angeht.')+'</div>'+
+   '<h3 class="sub">Ansicht und Leistung</h3><div class="settings-list">'+
+   sw('fxAdaptive','Adaptive Qualitätsstufe','Passt Gelände und Effekte optional automatisch an Gerät und Bildrate an. Standardmäßig aus (immer „Alle“).',typeof Tier==='object'&&Tier.pref()==='auto')+
+   seg('fxLevel','Qualitätsstufe',[['2','Alle'],['1','Reduziert'],['0','Flach']],'Feste Stufe (Standard: Alle). Wird genutzt, solange „Adaptive Qualitätsstufe“ aus ist.')+
+   '<p class="muted mx-note" id="fxNote">'+fxNote()+'</p>'+
+   seg('camPreset','Perspektive',[['flat','Flach'],['bird','Vogel'],['oblique','Schräg'],['chase','Verfolger']],'1-Klick-Kamerawinkel für 3D-Ansicht und Kameraflug.')+
+   rng('pitch','Neigung',30,85,1,FMT.pitch,'Feinabstimmung für den schrägen Blickwinkel.')+'</div>'+
    '<h3 class="sub">Gelände</h3><div class="settings-list">'+sw('realTerrain','Echtes Gelände','Berge und Täler in ihrer echten Höhe.',cfg.realTerrain!==false)+rng('exag','Höhen verstärken',1,3,.1,FMT.exag,'Macht Hügel höher, damit flaches Land plastischer wirkt.')+seg('hill','Schattierung',[['off','Aus'],['low','Leicht'],['mid','Normal'],['high','Kräftig']],'Schatten an Hängen, damit man die Form der Landschaft sieht.')+sw('dop','Luftbilder Niedersachsen','Echte Fotos aus der Luft (20 cm genau), ab nahem Zoom. Quelle: LGLN.',opt('dop'),!cfg.online)+'</div>'+
    '<h3 class="sub">Gebäude und Natur</h3><div class="settings-list">'+sw('buildings','3D-Gebäude','Häuser stehen in ihrer echten Höhe auf der Karte.',opt('buildings'),!cfg.online)+seg('bStyle','Gebäudefarbe',[['natur','Natur'],['hell','Hell'],['glas','Glas'],['hoehe','Nach Höhe']],'„Nach Höhe“ färbt hohe Gebäude kräftiger.')+rng('bOpacity','Durchsichtigkeit der Gebäude',.4,1,.05,FMT.bOpacity,'Weniger Deckkraft lässt deinen Weg zwischen den Häusern durchscheinen.')+sw('forest','Waldflächen','Wälder folgen dem Gelände und färben sich nach Jahreszeit und Schnee (nur bei Effekte „Alle“).',opt('forest'),!cfg.online)+sw('water','Wasser mit Wellen','Seen und Flüsse glänzen in der Sonne, Wellen folgen dem Wind.',opt('water'),!cfg.online)+'</div>'+
    '<h3 class="sub">Licht und Himmel</h3><div class="settings-list">'+seg('light','Tageszeit',[['auto','Echt'],['day','Mittag'],['golden','Abend'],['night','Nacht']],'„Echt“ nimmt den Sonnenstand zur Zeit deines Wegs.')+seg('haze','Dunst',[['off','Aus'],['low','Leicht'],['mid','Normal'],['high','Stark']],'Leichter Nebel am Horizont, wie bei weiter Sicht in der Natur.')+sw('lights','Stadtlichter','Nachts leuchten Straßen, Orte und Fenster.',opt('lights'),!cfg.online)+'</div><button class="ui-btn mx-wide" id="mxLapse">'+icon('sun')+'Sonnenlauf abspielen</button><p class="muted mx-note">Zeigt den Tag deines Wegs im Zeitraffer: vom Morgengrauen über den Sonnenuntergang bis in die Nacht.</p>'+
    '<h3 class="sub">Kameraflug</h3><div class="settings-list">'+seg('flyLen','Dauer',[['short','Kurz'],['mid','Normal'],['long','Lang']],'Wie lange der Flug über deinen Weg dauert (Knopf „Flug“).')+seg('flyDist','Abstand',[['near','Nah'],['mid','Mittel'],['far','Weit']],'Wie nah die Kamera deinem Weg folgt.')+'</div>'+
    (()=>{const c=map.getCenter?.(),cov=typeof Region3D==='object'&&Region3D.coverage?Region3D.coverage(c?.lng,c?.lat):null;if(!cov)return ''
-    const row=(k,s)=>s?'<div class="setting"><span><b>'+k+'</b><small>'+esc(s.label)+' · '+esc(s.provider)+' ('+esc(s.license)+')</small></span><a class="ui-btn ui-btn--ghost" href="'+esc(s.url)+'" target="_blank" rel="noopener">Quelle</a></div>':''
-    const air=cov.aerial?row('Luftbild (aktiv)',cov.aerial):'<div class="setting"><span><b>Luftbild (DOP20)</b><small>Außerhalb Niedersachsens · amtliches 20-cm-Luftbild nur im LGLN-Gebiet</small></span></div>'
-    return '<h3 class="sub">3D-Datenquellen &amp; Abdeckung</h3><div class="settings-list">'+row('Gelände',cov.terrain)+row('Gebäude',cov.buildings)+air+'</div>'})()+
+    const row=(k,s,badge)=>s?'<div class="setting"><span><b>'+k+(badge?' <small class="ui-badge">'+esc(badge)+'</small>':'')+'</b><small>'+esc(s.label)+' · '+esc(s.provider)+' ('+esc(s.license)+')</small></span><a class="ui-btn ui-btn--ghost" href="'+esc(s.url)+'" target="_blank" rel="noopener">Quelle</a></div>':''
+    const air=cov.aerial?row('Luftbild',cov.aerial,'Aktiv · 20 cm'):'<div class="setting"><span><b>Luftbild (DOP20)</b><small>Außerhalb Niedersachsens · amtliches 20-cm-Luftbild nur im LGLN-Gebiet</small></span></div>'
+    return '<h3 class="sub">3D-Datenquellen &amp; Abdeckung</h3><div class="settings-list">'+row('Gelände',cov.terrain,cov.regionalDgm?'DGM1 1 m':'Global DEM')+row('Gebäude',cov.buildings,cov.regionalRoofs?'LoD2 aktiv':'OSM 3D')+air+'</div>'})()+
    '<p class="muted mx-note">Wetter in 3D findest du im Bereich „Wetter“.</p></section>'+
-  '<section class="mx-pane" data-pane="wege"><h3 class="sub">Farben</h3><div class="settings-list">'+seg('trackMode','Farbe des gewählten Wegs',[['solid','Einfarbig'],['speed','Tempo'],['ele','Höhe'],['time','Uhrzeit']],'Färbt den Weg, den du gerade ansiehst, z. B. nach Tempo: langsam blau, schnell rot.')+
+  '<section class="mx-pane" data-pane="wege"><h3 class="sub">Farben</h3><div class="settings-list">'+seg('trackMode','Farbe des gewählten Wegs',[['solid','Einfarbig'],['speed','Tempo'],['ele','Höhe'],['grade','Steigung'],['time','Uhrzeit']],'Färbt den Weg nach Tempo, Höhe, Steigung (%) oder Uhrzeit.')+
    '<div class="setting"><span><b>Farbe der übrigen Wege</b><small>Alle anderen Wege auf der Karte. „Automatisch“ passt sich dem Kartenstil an.</small></span><div class="mx-swatches" role="radiogroup" aria-label="Wegfarbe">'+['',...COLORS].map(c=>'<button role="radio" data-color="'+c+'" aria-checked="'+((cfg.trackColor||'')===c)+'" aria-label="'+(c||'Automatisch')+'" style="--c:'+(c||'conic-gradient(#3f78a8 0 50%,#8fc1ea 0)')+'"></button>').join('')+'</div></div></div>'+
-   '<h3 class="sub">Aussehen</h3><div class="settings-list">'+rng('trackWidth','Linienstärke',.6,2,.1,FMT.trackWidth,'Wie dick die Wege gezeichnet werden.')+sw('arrows','Richtungspfeile','Kleine Pfeile zeigen, in welche Richtung du unterwegs warst.',opt('arrows'))+sw('glow','Leuchten','Ein weicher Schein macht den gewählten Weg besser sichtbar.',opt('glow'))+'</div>'+
+   '<h3 class="sub">Aussehen</h3><div class="settings-list">'+rng('trackWidth','Linienstärke',.6,2,.1,FMT.trackWidth,'Wie dick die Wege gezeichnet werden.')+sw('corridorWidth','Häufige Wege betonen','Oft genutzte Korridore werden breiter gezeichnet, damit Hauptrouten sofort auffallen.',opt('corridorWidth'))+sw('arrows','Richtungspfeile','Kleine Pfeile zeigen, in welche Richtung du unterwegs warst.',opt('arrows'))+sw('glow','Leuchten','Ein weicher Schein macht den gewählten Weg besser sichtbar.',opt('glow'))+'</div>'+
    '<h3 class="sub">Was angezeigt wird</h3><div class="settings-list">'+sw('googleLines','Ungenaue Google-Fahrten','Gestrichelte Linien für Fahrten, bei denen Google nur Start und Ziel kennt. Sie zeigen nicht die echte Strecke.',opt('googleLines'))+sw('appPhotos','Fotos aus der App','Deine Fotos aus der iPhone-App erscheinen dort, wo du sie gemacht hast.',opt('appPhotos'))+'</div></section>'+
   '<section class="mx-pane" data-pane="heat"><p class="muted mx-note">Die Heatmap zeigt, wo du am häufigsten warst: je wärmer die Farbe, desto öfter.</p><button class="ui-btn ui-btn--primary mx-wide" id="mxHeat">'+icon('heat')+(heat?'Heatmap ausblenden':'Heatmap anzeigen')+'</button>'+
    '<h3 class="sub">Darstellung</h3><div class="settings-list">'+seg('heatMode','Form',[['2d','Fläche'],['3d','3D-Säulen']],'„3D-Säulen“ zeigt Häufigkeit als Höhe, am schönsten in der 3D-Karte.')+
@@ -889,9 +909,25 @@ const MX=(()=>{
    else if(k==='wx3d'){if(!cfg.wx3d)wx3Off();else if(opt('wxConsent')||opt('wxPreview')!=='real')wx3Update(true);else{$('#modal').close();setTimeout(()=>wx3Update(true),80)}}
    else if(k==='wxPreview'){wx3Key='';if(!cfg.wx3d){cfg.wx3d=true;save();const el=$('[data-mx="wx3d"]');if(el)el.checked=true}if(cfg.wxPreview==='real'&&!opt('wxConsent')){$('#modal').close();setTimeout(()=>wx3Update(true),80)}else wx3Update(true)}
    else if(k==='wxFx'||k==='wxFlash'){wx3E?.destroy();wx3E=null;wx3Paint()}
-   else if(k==='fx'){Tier.set(cfg.fx);try{map.setPixelRatio(Tier.pixelRatio())}catch{};apply3D();const n=$('#fxNote');if(n)n.textContent=fxNote()}
+   else if(k==='fxAdaptive'){
+    const on=!!cfg.fxAdaptive
+    cfg.fx=on?'auto':String(cfg.fxManual??'2')
+    Tier.set(cfg.fx);try{map.setPixelRatio(Tier.pixelRatio())}catch{};apply3D()
+    const n=$('#fxNote');if(n)n.textContent=fxNote()
+   }
+   else if(k==='fxLevel'){
+    cfg.fxManual=String(cfg.fxLevel);cfg.fxAdaptive=false;cfg.fx=cfg.fxManual
+    const ad=$('[data-mx="fxAdaptive"]');if(ad)ad.checked=false
+    Tier.set(cfg.fx);try{map.setPixelRatio(Tier.pixelRatio())}catch{};apply3D()
+    const n=$('#fxNote');if(n)n.textContent=fxNote()
+   }
+   else if(k==='camPreset'){
+    applyPreset(cfg.camPreset)
+    const pSlider=$('[data-rng="pitch"]'),pOut=$('[data-out="pitch"]')
+    if(pSlider&&pOut&&cfg.camPreset!=='flat'){pSlider.value=cfg.pitch;pOut.textContent=FMT.pitch(cfg.pitch)}
+   }
    else if(k==='trackMode')segments()
-   else if(['trackWidth','arrows','glow','trackColor','googleLines'].includes(k))paintTracks()
+   else if(['trackWidth','corridorWidth','arrows','glow','trackColor','googleLines'].includes(k))paintTracks()
    else if(['heatPalette','heatRadius','heatIntensity','heatMode'].includes(k)){applyHeat();hexUpdate(true);if(k==='heatMode'&&!heat)$('#heat').click()}
    else if(k==='density')drawMap(false)
    else if(k==='appPhotos')appPhotos()
@@ -925,7 +961,7 @@ const MX=(()=>{
  syncMini=()=>setMini(!!cfg.timeMini,false)
  const ft=$('#foldTime');ft.setAttribute('aria-expanded','false');ft.setAttribute('aria-label','Zeitachse ausklappen');$('#timeBody').hidden=true
 
- return {mapBase,paintTracks(){paintTracks();paintPhotos()},styles,weather,apply3D,setTilt,opt,sunLapse,seasons(){seasonKey='';seasons()},refreshPhotos:()=>appPhotos(true)}
+ return {mapBase,paintTracks(){paintTracks();paintPhotos()},styles,weather,apply3D,setTilt,applyPreset,opt,sunLapse,seasons(){seasonKey='';seasons()},refreshPhotos:()=>appPhotos(true)}
 })()
 function mapBase(){MX.mapBase()}
 function paintTracks(){MX.paintTracks()}
