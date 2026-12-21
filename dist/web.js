@@ -56,8 +56,8 @@ let firstFocus=false,flyNext=false
 const ll=p=>[p[1],p[0]],emptyFC={type:'FeatureCollection',features:[]},trackIndex=new Map()
 let viewSet=false,popup=null,liveParts=[],tileFail=false
 const map=new maplibregl.Map({container:'map',
- transformRequest:url=>url.startsWith(location.origin+'/api/v1/map/tiles/')?{url,headers:{'X-Web1':'1'},credentials:'same-origin'}:{url},
- style:{version:8,sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#e7efe4'}}]},center:[10,51],zoom:4,minZoom:1,maxZoom:18,maxPitch:76,attributionControl:false,pixelRatio:typeof Tier==='object'?Tier.pixelRatio():undefined,maxTileCacheSize:matchMedia('(pointer:coarse)').matches?96:null,dragRotate:false,pitchWithRotate:false,locale:{'Map.Title':'Karte. Pfeiltasten verschieben, Plus und Minus zoomen','NavigationControl.ZoomIn':'Vergrößern','NavigationControl.ZoomOut':'Verkleinern'}})
+ transformRequest:url=>url.startsWith(location.origin+'/api/v1/map/')?{url,headers:{'X-Web1':'1'},credentials:'same-origin'}:{url},
+ style:{version:8,sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#e7efe4'}}]},center:[10,51],zoom:4,minZoom:1,maxZoom:18,maxPitch:76,attributionControl:false,pixelRatio:typeof Tier==='object'?Tier.pixelRatio():undefined,maxTileCacheSize:typeof Tier==='object'?(Tier.level()===0?32:Tier.level()===1?64:140):(matchMedia('(pointer:coarse)').matches?64:140),dragRotate:false,pitchWithRotate:false,locale:{'Map.Title':'Karte. Pfeiltasten verschieben, Plus und Minus zoomen','NavigationControl.ZoomIn':'Vergrößern','NavigationControl.ZoomOut':'Verkleinern'}})
 map.touchZoomRotate.disableRotation()
 CamGuard.install(map)
 map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right')

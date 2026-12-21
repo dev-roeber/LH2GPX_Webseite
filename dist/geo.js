@@ -1,4 +1,4 @@
-let revisionMap=0,origin=0,replay,heatRows=[],visitIndex=null
+let revisionMap=0,origin=0,replay,heatRows=[],visitIndex=null,mapAbort=null
 const nearMap=p=>[p[0],origin+Engine.wrap(p[1]-origin)]
 const pinMarkers=[]
 function clearPins(){for(const m of pinMarkers)m.remove();pinMarkers.length=0}
@@ -6,6 +6,31 @@ const padded=(b,f)=>new maplibregl.LngLatBounds(...Engine.paddedBounds(b.getWest
 function clearAccountHeat(){
  if(map.getLayer('account-heat'))map.removeLayer('account-heat')
  if(map.getSource('account-heat'))map.removeSource('account-heat')
+}
+function clearAccountVectors(){
+ if(map.getLayer('account-vectors'))map.removeLayer('account-vectors')
+ if(map.getSource('account-vectors'))map.removeSource('account-vectors')
+}
+async function accountVectors(epoch){
+ clearAccountVectors()
+ if(heat||scope||mapFilter.kind!=='all'||mapFilter.source!=='all'||
+    active.some(r=>!r.cloud)||active.reduce((n,r)=>n+(r.count||0),0)<100000)return false
+ const y=cfg.range&&/^\d{4}$/.test(String(cfg.range))?('?year='+encodeURIComponent(cfg.range)):''
+ const base=location.origin+'/api/v1/map/vectors/'
+ try{
+  const probe=await fetch(base+'0/0/0.mvt'+y,{headers:{'X-Web1':'1'},cache:'no-store',signal:AbortSignal.timeout(6000)})
+  if(!probe.ok||!probe.headers.get('Content-Type')?.includes('mapbox-vector-tile')||epoch!==revisionMap)return false
+  map.addSource('account-vectors',{type:'vector',tiles:[base+'{z}/{x}/{y}.mvt'+y],maxzoom:18})
+  map.addLayer({id:'account-vectors',type:'line',source:'account-vectors','source-layer':'tracks',
+   layout:{'line-cap':'round','line-join':'round'},
+   paint:{'line-color':getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#2f7d50',
+    'line-width':['interpolate',['linear'],['zoom'],3,1.2,10,2.2,15,3.2],
+    'line-opacity':Number(cfg.trackOpacity??0.72)*0.75}},'tracks-line')
+  return true
+ }catch{
+  if(epoch===revisionMap)clearAccountVectors()
+  return false
+ }
 }
 async function accountHeat(epoch){
  clearAccountHeat()
@@ -40,6 +65,7 @@ function heatData(){
  return raw.map(([p,w])=>({type:'Feature',properties:{w:w/peak},geometry:{type:'Point',coordinates:ll(p)}}))
 }
 async function drawMap(fit=true){
+ mapAbort?.abort();mapAbort=new AbortController()
  const epoch=++revisionMap,notice=$('#mapNotice')
  const text=notice.querySelector('span'),retry=notice.querySelector('button')
  notice.hidden=retry.hidden=true
@@ -76,6 +102,7 @@ async function renderMapData(epoch,fit){
  if(fit||!viewSet){fitBounds(flyNext);flyNext=false}
  mapBase();side()
  const tiled=await accountHeat(epoch)
+ await accountVectors(epoch)
  if(epoch!==revisionMap)return
  const budget=device().budget,per=Math.max(2,Math.floor(budget/Math.max(1,active.length)))
  let tick=performance.now(),flushed=tick
@@ -211,6 +238,14 @@ function seek(f){
  $('#seek').setAttribute('aria-valuetext',$('#alt').textContent+' · '+$('#elapsed').textContent)
 }
 $('#seek').oninput=e=>{stop();seek(e.target.value/1000)}
+// Bidirektionale Verknüpfung: Hover über das Höhenprofil bewegt den Marker live auf der Karte mit.
+$('#elevation').parentNode.addEventListener('pointermove',e=>{
+ if(playing||!series||$('#player').hidden||$('#timeBody').hidden)return
+ const r=e.currentTarget.getBoundingClientRect()
+ if(r.width<=0)return
+ const f=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))
+ seek(f)
+})
 $('#speed').onclick=e=>{rate=rate>=4096?1:rate*2;e.currentTarget.textContent=num(rate)+'×'}
 $('#play').onclick=()=>{if(playing)return stop();playing=true;if(percent>=1)seek(0);$('#play').innerHTML=icon('pause');$('#play').setAttribute('aria-label','Pause')
  let prev=performance.now();function frame(now){if(!playing)return;seek(Math.min(1,percent+Math.min(now-prev,120)*rate/series.duration));prev=now;if(percent<1)timer=requestAnimationFrame(frame);else stop()}timer=requestAnimationFrame(frame)}

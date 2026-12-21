@@ -234,3 +234,34 @@ html[data-theme=dark] .mx-hero{background:linear-gradient(180deg,#0c1a24,#24413a
 .mx-wxstrip-bar{position:absolute;left:0;right:0;bottom:2px;height:5px;border-radius:3px;background:linear-gradient(90deg,var(--wx));opacity:.9}
 .mx-wxstrip span{position:absolute;bottom:6px;transform:translateX(-2px);width:16px;height:16px;color:var(--chrome-ink)}
 .mx-wxstrip span .wx-ico{width:16px;height:16px}
+
+/* O06 Welle 2 · Kartenwerkzeuge, Vergleich, Split-Screen & Gebietsauswahl */
+.mt-wrap{display:grid;gap:var(--s4)}
+.mt-tabs{display:flex;flex-wrap:wrap;gap:var(--s2);border-bottom:1px solid var(--line);padding-bottom:var(--s2)}
+.mt-tabs button{border:1px solid var(--line);background:var(--surface-2);color:var(--ink-2);border-radius:var(--r-pill);padding:6px 12px;font-size:var(--fs-s);font-weight:700;cursor:pointer;min-height:36px}
+.mt-tabs button[aria-selected="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.mt-pane{display:grid;gap:var(--s3)}
+.mt-pane[hidden]{display:none}
+.mt-grid2{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3)}
+.mt-grid2 label,.mt-sliders label{display:grid;gap:var(--s1);font-size:var(--fs-s);color:var(--ink-2)}
+.mt-sliders{display:grid;gap:var(--s3)}
+.mt-sliders label span{display:flex;justify-content:space-between;align-items:center}
+.mt-sliders b{color:var(--ink);font-variant-numeric:tabular-nums}
+.mt-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s2)}
+.mt-kpi{display:grid;gap:2px;padding:var(--s3);border-radius:var(--r-control);background:var(--surface-2);border:1px solid var(--line)}
+.mt-kpi span,.mt-kpi small{font-size:var(--fs-xs);color:var(--ink-2)}
+.mt-kpi b{font-size:var(--fs-l);color:var(--ink);font-variant-numeric:tabular-nums}
+.mt-list{display:grid;gap:var(--s1);max-height:260px;overflow:auto}
+.mt-area-head{padding:var(--s2) var(--s3);border-radius:var(--r-control);background:var(--accent-soft);color:var(--accent);font-size:var(--fs-s)}
+.mt-pill{position:absolute;left:50%;top:72px;transform:translateX(-50%);z-index:700;display:inline-flex;align-items:center;gap:var(--s2);padding:6px 12px;border-radius:var(--r-pill);background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-2);font-size:var(--fs-s);color:var(--ink)}
+.mt-dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.mt-dot--a{background:var(--accent-2)}.mt-dot--b{background:var(--heat)}
+.mt-vs{color:var(--ink-2);font-size:var(--fs-xs)}
+.mt-lasso{position:absolute;z-index:690;border:2px dashed var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent);pointer-events:none;border-radius:4px}
+.mt-split{position:absolute;inset:0;z-index:680;pointer-events:none}
+.mt-split__pane{position:absolute;inset:0;pointer-events:none}
+.mt-divider{position:absolute;top:0;bottom:0;left:50%;width:4px;margin-left:-2px;background:var(--surface);box-shadow:var(--shadow-2);cursor:ew-resize;pointer-events:auto;touch-action:none;display:grid;place-items:center}
+.mt-divider span{width:34px;height:34px;border-radius:50%;background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:var(--shadow-2);display:grid;place-items:center;font-weight:700}
+.mt-split__tag{position:absolute;bottom:20px;padding:6px 12px;border-radius:var(--r-pill);background:var(--surface);border:1px solid var(--line);font-size:var(--fs-xs);font-weight:700;color:var(--ink);box-shadow:var(--shadow-1)}
+.mt-split__tag--a{left:16px}.mt-split__tag--b{right:16px}
+.mt-split__close{position:absolute;top:72px;right:16px;pointer-events:auto;z-index:710}

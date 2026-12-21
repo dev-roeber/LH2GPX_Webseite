@@ -293,3 +293,32 @@ test('latitude-safe padded viewport bounds',()=>{
  assert.deepEqual(E.paddedBounds(-170,-85,170,85,.1),[[-204,-90],[204,90]])
  assert.deepEqual(E.paddedBounds(170,40,190,50,.1),[[168,39],[192,51]])
 })
+
+
+test('MapTools (O06): Jahr-Vergleich, Gebietsauswahl, Ortssuche und Favoriten', () => {
+ const MT = require('./dist/compare.js')
+ const recs = [
+  { id: 't1', kind: 'track', start: Date.UTC(2025, 4, 1), m: 10000, up: 120, pts: [[53.14, 8.21, Date.UTC(2025, 4, 1)], [53.15, 8.22, Date.UTC(2025, 4, 1) + 60000]] },
+  { id: 't2', kind: 'track', start: Date.UTC(2026, 4, 1), m: 15000, up: 200, pts: [[53.14, 8.21, Date.UTC(2026, 4, 1)], [53.16, 8.23, Date.UTC(2026, 4, 1) + 60000]] },
+  { id: 'v1', kind: 'visit', name: 'Schlossgarten Oldenburg', start: Date.UTC(2026, 4, 2), m: 0, up: 0, pts: [[53.136, 8.214, Date.UTC(2026, 4, 2)]] },
+  { id: 'v2', kind: 'visit', name: 'Schlossgarten Oldenburg', start: Date.UTC(2026, 4, 3), m: 0, up: 0, pts: [[53.136, 8.214, Date.UTC(2026, 4, 3)]] },
+  { id: 't3', kind: 'track', start: Date.UTC(2026, 5, 1), m: 5000, up: 50, pts: [[48.13, 11.57, Date.UTC(2026, 5, 1)], [48.14, 11.58, Date.UTC(2026, 5, 1) + 60000]] }
+ ]
+ assert.deepEqual(MT.years(recs), [2026, 2025])
+ const cmp = MT.compareYears(recs, 2025, 2026)
+ assert.equal(cmp.a.metres, 10000)
+ assert.equal(cmp.b.metres, 20000)
+ assert.equal(cmp.deltaMetres, 10000)
+ assert.equal(cmp.deltaPct, 100)
+ const area = MT.filterByBounds(recs, { south: 53.1, north: 53.2, west: 8.1, east: 8.3 })
+ assert.equal(area.tracks, 2)
+ assert.equal(area.visits, 2)
+ assert.equal(area.metres, 25000)
+ const places = MT.searchPlaces(recs, 'schloss')
+ assert.equal(places.length, 1)
+ assert.equal(places[0].count, 2)
+ const view = MT.buildView('Oldenburg 3D', { lng: 8.21, lat: 53.14, zoom: 14.2, pitch: 55, bearing: 10 }, { range: '2026', style: 'modern', heat: false })
+ assert.equal(view.name, 'Oldenburg 3D')
+ assert.equal(view.range, '2026')
+ assert.equal(MT.buildView('   ', { lng: 8.21, lat: 53.14, zoom: 14 }), null)
+})
