@@ -472,16 +472,19 @@ const MX=(()=>{
   return sun(t,p[0],p[1])
  }
  function sky(s){
-  const night=s.alt<-4,gold=!night&&s.alt<12,dk=dark()||night,o=skyBase(s,night,gold,dk),hz={off:.35,low:.75,mid:1,high:1.5}[opt('haze')]||1
-  o['horizon-fog-blend']=Math.min(1,o['horizon-fog-blend']*hz);o['fog-ground-blend']=Math.min(1,o['fog-ground-blend']*hz)
+  const night=s.alt<-4,gold=!night&&s.alt<12,dk=dark()||night,o=skyBase(s,night,gold,dk),hz={off:.25,low:.6,mid:1,high:1.35}[opt('haze')]||1
+  o['horizon-fog-blend']=Math.min(.85,o['horizon-fog-blend']*hz)
+  // Keep ground fog very low so tracks remain vivid and crisp in all weather conditions.
+  o['fog-ground-blend']=Math.min(.16,o['fog-ground-blend']*hz)
   const w=wx3?.kind
   if(w&&w!=='clear'){const grey=night?'#14181f':dk?'#2a3138':w==='snow'?'#dfe4ea':w==='fog'?'#cfd4d6':w==='storm'?'#4f5863':wx3.gale?'#6c7580':'#9aa3ab'
-   o['sky-color']=w==='cloud'?mix(o['sky-color'],grey,.55):grey;o['horizon-color']=mix(o['horizon-color'],grey,.7);o['fog-color']=mix(o['fog-color'],grey,.6)
-   o['fog-ground-blend']=w==='fog'?.97:w==='cloud'?Math.min(1,o['fog-ground-blend']+.05):Math.min(1,o['fog-ground-blend']+.15);o['horizon-fog-blend']=w==='fog'?1:Math.min(1,o['horizon-fog-blend']+.2)}
+   o['sky-color']=w==='cloud'?mix(o['sky-color'],grey,.55):grey;o['horizon-color']=mix(o['horizon-color'],grey,.65);o['fog-color']=mix(o['fog-color'],grey,.55)
+   o['fog-ground-blend']=w==='fog'?.24:w==='cloud'?Math.min(.18,o['fog-ground-blend']+.02):Math.min(.20,o['fog-ground-blend']+.04)
+   o['horizon-fog-blend']=w==='fog'?.88:Math.min(.9,o['horizon-fog-blend']+.12)}
   return o
  }
  function skyBase(s,night,gold,dk){
-  return {'sky-color':night?'#060b16':gold?'#f2a15f':dk?'#0c1a24':'#7fb5e6','horizon-color':night?'#1a2438':gold?'#ffd3a1':dk?'#24413a':'#e8efe6','fog-color':night?'#0a0f18':gold?'#f6d7b3':dk?'#0f1611':'#eef2ea','sky-horizon-blend':.55,'horizon-fog-blend':.6,'fog-ground-blend':gold?.3:.45}
+  return {'sky-color':night?'#060b16':gold?'#f2a15f':dk?'#0c1a24':'#7fb5e6','horizon-color':night?'#1a2438':gold?'#ffd3a1':dk?'#24413a':'#e8efe6','fog-color':night?'#0a0f18':gold?'#f6d7b3':dk?'#0f1611':'#eef2ea','sky-horizon-blend':.55,'horizon-fog-blend':.5,'fog-ground-blend':gold?.10:.14}
  }
  /* Weicher Himmelswechsel: Farben und Nebel gleiten in 1,8 s zum neuen Wetter statt zu springen. */
  let skyCur=null,skyRaf=0
@@ -655,7 +658,7 @@ const MX=(()=>{
   else map.getSource(src).setTiles([url])
   if(!map.getLayer(lay))map.addLayer({id:lay,type:'raster',source:src,paint:{'raster-opacity':0,'raster-opacity-transition':{duration:450,delay:0},'raster-fade-duration':0,'raster-resampling':'linear'}},before())
   radarSide=nx;for(const id of ['radar-0','radar-1'])if(map.getLayer(id))try{map.moveLayer(id,before())}catch{}
-  const show=()=>{if(radarCur!==iso)return;try{map.setPaintProperty(lay,'raster-opacity',.72);if(map.getLayer(old))map.setPaintProperty(old,'raster-opacity',0)}catch{}}
+  const show=()=>{if(radarCur!==iso)return;try{map.setPaintProperty(lay,'raster-opacity',.42);if(map.getLayer(old))map.setPaintProperty(old,'raster-opacity',0)}catch{}}
   let done=false;const fin=()=>{if(done)return;done=true;map.off('sourcedata',on);show()},on=e=>{if(e.sourceId===src&&map.isSourceLoaded(src))fin()}
   map.on('sourcedata',on);setTimeout(fin,2500)
  }
