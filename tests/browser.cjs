@@ -22,6 +22,24 @@ const server=createServer(async(req,res)=>{
   if(!isWebKit){await page.locator('#atlasMap').click();await page.locator('#atlasCanvas').waitFor()
   await page.waitForFunction(()=>document.querySelector('#atlasInfo').textContent.includes('Liniensegmente'))
   await page.locator('#atlasSpin').click();await page.locator('#atlasIn').click();await page.locator('#close').click()}
+  if(!isWebKit){
+   for(const width of [320,360,390,430,560]){
+    await page.setViewportSize({width,height:844})
+    const overlaps=await page.evaluate(()=>{
+     const geo=document.querySelector('#geo'),weather=document.createElement('button'),hud=document.createElement('section')
+     weather.className='mx-wx3';weather.textContent='6° Nebel, bedeckt · Wind aus Südwest · Böen 21 km/h'
+     hud.className='mx-scenehud';hud.innerHTML='<span class="mx-scenehud-kicker"><i></i>3D · GELÄNDE</span><strong class="mx-scenehud-height">26 <small>m</small></strong><span class="mx-scenehud-source">Globales Höhenmodell</span><button class="mx-scenehud-view">Perspektive <b>72°</b></button>'
+     geo.append(weather,hud)
+     const rect=el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom}}
+     const intersects=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top
+     const result={weather:rect(weather),hud:rect(hud),locator:rect(document.querySelector('.locator')),weatherHud:intersects(rect(weather),rect(hud)),locatorHud:intersects(rect(document.querySelector('.locator')),rect(hud))}
+     weather.remove();hud.remove();return result
+    })
+    assert.equal(overlaps.weatherHud,false,`3D status overlaps weather chip at ${width}px`)
+    assert.equal(overlaps.locatorHud,false,`3D status overlaps map locator at ${width}px: ${JSON.stringify(overlaps)}`)
+   }
+   await page.setViewportSize({width:390,height:844})
+  }
   await page.locator('nav a[href="#statistik"]').click()
   await page.locator('.calendar-viz').waitFor();assert.ok(await page.locator('.calendar-cell').count()>=365)
   const png=page.waitForEvent('download');await page.locator('#storyImage').click();assert.match((await png).suggestedFilename(),/\.png$/)
