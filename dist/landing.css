@@ -104,7 +104,9 @@
  .lp-hero-text h1{font-size:clamp(38px,11vw,54px)}
  .lp-hero-text .lp-lead{font-size:var(--fs-m);margin-bottom:var(--s4)}
  .lp-hero-text .lp-cta .ui-btn{min-height:48px;flex:1 1 0;padding:0 10px;font-size:var(--fs-s)}
- .lp-cue{display:none}
+ .lp-cue{margin-top:var(--s4);padding:8px 14px;border-radius:var(--r-pill);background:#0a110db8;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);color:var(--ink)!important;font-size:var(--fs-xs);gap:8px}
+ .lp-cue span{width:18px;height:28px}
+ .lp-cue span::after{top:5px;width:3px;height:6px;margin-left:-1.5px}
  .lp-card{max-width:none;width:100%;padding:var(--s4) var(--s4) var(--s5)}
  .lp-hud{bottom:var(--s3);left:var(--s3);right:var(--s3)}
  .lp-live{display:none}

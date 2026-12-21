@@ -33,6 +33,7 @@ const server=createServer(async(req,res)=>{
    await lp.evaluate(()=>window.appReady)
    await lp.waitForTimeout(300)
    assert.ok(await lp.locator('#landing [data-lp-map]').isVisible(),name+': hero stage')
+   assert.ok(await lp.locator('#landing .lp-cue').isVisible(),name+': scroll cue visible')
    const mapBox=await lp.locator('#landing [data-lp-map]').boundingBox()
    assert.ok(mapBox&&mapBox.height>200,name+': hero map has real height ('+(mapBox?.height||0)+'px)')
    assert.ok(!(await lp.locator('body > header').isVisible()),name+': app header hidden on landing')
