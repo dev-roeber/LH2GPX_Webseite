@@ -223,7 +223,7 @@ test('Region3D liefert regionale DGM1/LoD2/DOP20-Abdeckung und Lizenzen',()=>{
  assert.equal(muc.aerial,null)
  assert.equal(muc.terrain?.id,'global-dem')
 })
-test('Analytics lädt GTM-PKHJN6QD ausschließlich nach Opt-in-Einwilligung',()=>{
+test('Analytics lädt GA4 (G-DVM9JLWJQ1) ausschließlich nach Opt-in-Einwilligung',()=>{
  const vm=require('node:vm'),fs=require('node:fs')
  const store=new Map(),appended=[],timers=[]
  const ctx={
@@ -252,11 +252,11 @@ test('Analytics lädt GTM-PKHJN6QD ausschließlich nach Opt-in-Einwilligung',()=
  consent.grant()
  assert.equal(consent.status(),'granted')
  assert.equal(appended.length,1)
- assert.equal(appended[0].src,'https://www.googletagmanager.com/gtm.js?id=GTM-PKHJN6QD')
- assert.ok(ctx.dataLayer.some(e=>e&&e.event==='gtm.js'))
- assert.ok(ctx.dataLayer.some(e=>e&&e.event==='lh_page_view'&&e.page_path==='/'))
+ assert.equal(appended[0].src,'https://www.googletagmanager.com/gtag/js?id=G-DVM9JLWJQ1')
+ assert.ok(ctx.dataLayer.some(e=>e&&e[0]==='config'&&e[1]==='G-DVM9JLWJQ1'))
+ assert.ok(ctx.dataLayer.some(e=>e&&e[0]==='event'&&e[1]==='lh_page_view'))
  assert.equal(consent.track('lh_cta_click',{label:'Demo'}),true)
- assert.ok(ctx.dataLayer.some(e=>e&&e.event==='lh_cta_click'&&e.label==='Demo'))
+ assert.ok(ctx.dataLayer.some(e=>e&&e[0]==='event'&&e[1]==='lh_cta_click'&&e[2].label==='Demo'))
  consent.deny()
  assert.equal(consent.status(),'denied')
  assert.equal(consent.track('lh_cta_click',{label:'Nach Widerruf'}),false)
