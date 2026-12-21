@@ -1,0 +1,250 @@
+{
+  "title": "LH2GPX Web · Infrastructure & HTTP",
+  "description": "Nur bereits vorhandene Standard-Host- und HTTP-Integrationsmetriken. HTTP-Checks laufen auf devroeber; fehlende Werte sind keine Nullwerte. Keine zusätzlichen Produkte, SDKs oder Custom Metrics.",
+  "layout_type": "ordered",
+  "widgets": [
+    {
+      "definition": {
+        "type": "query_value",
+        "title": "Öffentlicher Check · Erfolg",
+        "requests": [
+          {
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "a",
+                "query": "avg:network.http.can_connect{host:devroeber,service:lh2gpx-web1,instance:lh2gpx_public_auth}",
+                "aggregator": "avg"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "a * 100"
+              }
+            ],
+            "response_format": "scalar"
+          }
+        ],
+        "precision": 2,
+        "autoscale": false,
+        "custom_unit": "%"
+      },
+      "layout": {
+        "x": 0,
+        "y": 0,
+        "width": 4,
+        "height": 2
+      }
+    },
+    {
+      "definition": {
+        "type": "query_value",
+        "title": "API-Readiness · Erfolg",
+        "requests": [
+          {
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "a",
+                "query": "avg:network.http.can_connect{host:devroeber,service:lh2gpx-web1,instance:lh2gpx_web1_ready}",
+                "aggregator": "avg"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "a * 100"
+              }
+            ],
+            "response_format": "scalar"
+          }
+        ],
+        "precision": 2,
+        "autoscale": false,
+        "custom_unit": "%"
+      },
+      "layout": {
+        "x": 4,
+        "y": 0,
+        "width": 4,
+        "height": 2
+      }
+    },
+    {
+      "definition": {
+        "type": "query_value",
+        "title": "TLS · Restlaufzeit",
+        "requests": [
+          {
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "a",
+                "query": "min:http.ssl.days_left{host:devroeber,service:lh2gpx-web1,instance:lh2gpx_public_auth}",
+                "aggregator": "min"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "a"
+              }
+            ],
+            "response_format": "scalar"
+          }
+        ],
+        "precision": 0,
+        "autoscale": false,
+        "custom_unit": "Tage"
+      },
+      "layout": {
+        "x": 8,
+        "y": 0,
+        "width": 4,
+        "height": 2
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "HTTP-Check · Antwortzeit (ms)",
+        "requests": [
+          {
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "a",
+                "query": "avg:network.http.response_time{host:devroeber,service:lh2gpx-web1,instance:lh2gpx_public_auth}",
+                "aggregator": "avg"
+              },
+              {
+                "data_source": "metrics",
+                "name": "b",
+                "query": "avg:network.http.response_time{host:devroeber,service:lh2gpx-web1,instance:lh2gpx_web1_ready}",
+                "aggregator": "avg"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "a * 1000",
+                "alias": "Öffentlich"
+              },
+              {
+                "formula": "b * 1000",
+                "alias": "Interne Readiness"
+              }
+            ],
+            "response_format": "timeseries",
+            "display_type": "line"
+          }
+        ],
+        "yaxis": {
+          "include_zero": true,
+          "scale": "linear",
+          "min": "auto",
+          "max": "auto"
+        }
+      },
+      "layout": {
+        "x": 0,
+        "y": 2,
+        "width": 12,
+        "height": 4
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "Server-Auslastung · CPU und RAM (%)",
+        "requests": [
+          {
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "a",
+                "query": "avg:system.cpu.idle{host:devroeber}",
+                "aggregator": "avg"
+              },
+              {
+                "data_source": "metrics",
+                "name": "b",
+                "query": "avg:system.mem.pct_usable{host:devroeber}",
+                "aggregator": "avg"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "100 - a",
+                "alias": "CPU belegt"
+              },
+              {
+                "formula": "(1 - b) * 100",
+                "alias": "RAM nicht verfügbar"
+              }
+            ],
+            "response_format": "timeseries",
+            "display_type": "line"
+          }
+        ],
+        "yaxis": {
+          "include_zero": true,
+          "scale": "linear",
+          "min": "auto",
+          "max": "auto"
+        }
+      },
+      "layout": {
+        "x": 0,
+        "y": 6,
+        "width": 6,
+        "height": 4
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "HTTP-Checks · Erfolg (%)",
+        "requests": [
+          {
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "a",
+                "query": "avg:network.http.can_connect{host:devroeber,service:lh2gpx-web1,instance:lh2gpx_public_auth}",
+                "aggregator": "avg"
+              },
+              {
+                "data_source": "metrics",
+                "name": "b",
+                "query": "avg:network.http.can_connect{host:devroeber,service:lh2gpx-web1,instance:lh2gpx_web1_ready}",
+                "aggregator": "avg"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "a * 100",
+                "alias": "Öffentlich"
+              },
+              {
+                "formula": "b * 100",
+                "alias": "Readiness"
+              }
+            ],
+            "response_format": "timeseries",
+            "display_type": "line"
+          }
+        ],
+        "yaxis": {
+          "include_zero": true,
+          "scale": "linear",
+          "min": "auto",
+          "max": "auto"
+        }
+      },
+      "layout": {
+        "x": 6,
+        "y": 6,
+        "width": 6,
+        "height": 4
+      }
+    }
+  ]
+}
