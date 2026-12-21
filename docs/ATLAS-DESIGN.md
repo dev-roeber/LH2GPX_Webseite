@@ -12,3 +12,7 @@ Neue visuelle Richtung vom 21.12.2026: Kartenbühne zuerst, technische Oberfläc
 Produktive Aktivierung erst über normalen PR-/CI-/Deployment-Prozess. Visuelle Abnahme mit echten Geräten und großen Kartenbeständen ist weiterhin erforderlich.
 
 Visuelle Prüfung mit Demo-Daten: die erste Ansicht verwendet das vorhandene 3D-Kartenposter, solange die interaktive Karte lädt; bei WebGL-Bereitschaft ersetzt die echte Kartenbühne das Poster. Desktop-Zeitachse bietet mehr Platz für Länge und Streckentitel.
+
+## Geplanter Ausbau
+
+Siehe [Atlas 2.0 – Cinematic 3D Experience](ATLAS-2-ROADMAP.md): A01–A10 als detaillierte Unterpakete von O07. Die Planung verändert keine produktive Funktion.
