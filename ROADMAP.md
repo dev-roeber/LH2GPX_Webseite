@@ -267,7 +267,7 @@ Ziel ist die Entwicklung vom GPS-Tracker zu einer eigenständigen umfassenden Pl
 
 ### R04 – Performance und serverseitige Kartenengine · Hohe Priorität
 
-**Erneuter Abgleich 21.12.2026 gegen `main` `615fe90`:** Teilumgesetzt. PR #112 ergänzte Statistik-Caching und progressive/mobile Lastbegrenzung; PR #130 brachte PostGIS-MVT, Filter, Abbruch alter Kartenabfragen, Gerätebudget, Vergleich und Ebenentransparenz. PRs #132–#134 verbesserten Sichtbarkeit und Kontrast. Offen: cache-/privatzonenbezogene Invalidierung im vollständigen Datenfluss nachweisen, verbindliche LCP/CLS/Interaktions- und Transferbudgets festlegen sowie Kalt-/Warmcache auf realen iOS-/Android-Geräten messen. Eine vollständige serverseitige Heatmap ist nicht durch die MVT-Umsetzung belegt.
+**Erneuter Abgleich 21.12.2026 gegen `main` `33cff01`:** Teilumgesetzt. PR #112 ergänzte Statistik-Caching und progressive/mobile Lastbegrenzung; PR #130 brachte PostGIS-MVT, Filter, Abbruch alter Kartenabfragen, Gerätebudget, Vergleich und Ebenentransparenz. PRs #132–#134 verbesserten Sichtbarkeit und Kontrast. Offen: cache-/privatzonenbezogene Invalidierung im vollständigen Datenfluss nachweisen, verbindliche LCP/CLS/Interaktions- und Transferbudgets festlegen sowie Kalt-/Warmcache auf realen iOS-/Android-Geräten messen. Eine vollständige serverseitige Heatmap ist nicht durch die MVT-Umsetzung belegt.
 
 - [ ] Serverseitige Vector Tiles, zoom- und ausschnittsabhängige Geometrien und Heatmaps, Zeitfilter, progressive Darstellung; Nutzer-/Filter-/Privatzonencaches sicher invalidieren.
 - [ ] Statistik-Cache, weniger Neuberechnungen, adaptive Grafikqualität, WebGL-/2D-Fallback; große Konten, Netz- und Gerätebudgets messen.
@@ -275,7 +275,7 @@ Ziel ist die Entwicklung vom GPS-Tracker zu einer eigenständigen umfassenden Pl
 
 ### R05 – Hochwertige 3D-Kartenwelt · Produktdifferenzierung
 
-**Erneuter Abgleich 21.12.2026 gegen `main` `615fe90`:** Teilumgesetzt. O07/PRs #117 und #131 ergänzten regionale Gelände-/LoD2-Erkennung, Kollisionsschutz, Gelände-/Höhenlinien, Steigungsprofil, Presets und adaptive Grafiksteuerung. Globus, Wetter, Kameraflug und 3D-Streckenlabor sind vorhanden. Offen: reale Abdeckungs- und Lizenzprüfung der Quelldaten, Hardwareabnahme für Gelände/Kollisionen, explizite reduzierte Bewegung über alle Szenen sowie Export und Jahresrückblick. Keine Aussage über flächendeckende DGM1-/LoD2-Abdeckung.
+**Erneuter Abgleich 21.12.2026 gegen `main` `33cff01`:** Teilumgesetzt. O07/PRs #117 und #131 ergänzten regionale Gelände-/LoD2-Erkennung, Kollisionsschutz, Gelände-/Höhenlinien, Steigungsprofil, Presets und adaptive Grafiksteuerung. Globus, Wetter, Kameraflug und 3D-Streckenlabor sind vorhanden. Offen: reale Abdeckungs- und Lizenzprüfung der Quelldaten, Hardwareabnahme für Gelände/Kollisionen, explizite reduzierte Bewegung über alle Szenen sowie Export und Jahresrückblick. Keine Aussage über flächendeckende DGM1-/LoD2-Abdeckung.
 
 - [ ] Echte regionale DGM1-/LoD2-Daten und Luftbilder mit Abdeckung, Quellenangaben, Lizenzen und Hardwareabnahme integrieren; Kamera-Kollisionsschutz auf realen Gebäuden und Terrain.
 - [ ] Interaktive 3D-Höhenreliefs/-profile, realistische Sonnen-/Schatten-, Wetter-, Jahreszeiten- und Tag-/Nachtübergänge; animierte Tracks, Globus und hochwertiger Videoexport.
@@ -296,7 +296,7 @@ Ziel ist die Entwicklung vom GPS-Tracker zu einer eigenständigen umfassenden Pl
 
 ### R09 – Admin- und Monitoring-Cockpit · Betriebsqualität
 
-**Erneuter Abgleich 21.12.2026 gegen `main` `615fe90`:** Teilumgesetzt. Admin-Cockpit zeigt Konten, Sitzungen, Fehler, DB-Migration, Im-/Exporte, Speicher und Laufzeit; PR #116 ergänzt Zero-PII-APM mit Datadog-Transport, PR #118 Analytics mit Einwilligung. PR #135 ergänzt direkte DB-Antwortzeit, Verbindungszahl und 1-Minuten-Serverlast. Offen bleiben Alarmierung und Fehler-/Latenz-Trends im Cockpit, Backup-/Release-Zustand sowie die getrennte Diagnose des älteren SQLite-Sicherungsdienstes. DB-Antwortzeit ist ein punktueller Stichprobenwert, keine Latenzverteilung.
+**Erneuter Abgleich 21.12.2026 gegen `main` `33cff01`:** Teilumgesetzt. Admin-Cockpit zeigt Konten, Sitzungen, Fehler, DB-Migration, Im-/Exporte, Speicher und Laufzeit; PR #116 ergänzt Zero-PII-APM mit Datadog-Transport, PR #118 Analytics mit Einwilligung. PR #135 ergänzt direkte DB-Antwortzeit, Verbindungszahl und 1-Minuten-Serverlast. Offen bleiben Alarmierung und Fehler-/Latenz-Trends im Cockpit, Backup-/Release-Zustand sowie die getrennte Diagnose des älteren SQLite-Sicherungsdienstes. DB-Antwortzeit ist ein punktueller Stichprobenwert, keine Latenzverteilung.
 
 - [ ] API-Latenzen/Fehlerquoten, CPU/RAM/Speicher, Datenbankzustand, Import-/Export-Queues, Live-Verbindungen, Sync-Fehler, Backups, Release-Versionen, Fehlergruppierung und Alarmierung.
 - [ ] Bestehendes Admin-Cockpit gezielt erweitern; Netdata/Datadog datensparsam anbinden und sensible Daten/Koordinaten ausschließen.
@@ -304,7 +304,7 @@ Ziel ist die Entwicklung vom GPS-Tracker zu einer eigenständigen umfassenden Pl
 
 ### R10 – Einheitliches Design und Bedienbarkeit · Produktqualität
 
-**Erneuter Abgleich 21.12.2026 gegen `main` `615fe90`:** Teilumgesetzt. Gemeinsame Tokens/Komponenten, Hell-/Dunkelmodus, reduzierte Bewegung, responsive Admin-Ansicht, 320-px-Login-Fix, lokalisierte API-Fehler und interaktive 3D-Tour sind vorhanden. PR #135 ergänzt eine gemeinsame kurze Hover-/Press-Rückmeldung und auf Mobile die animierte Beispiel-Tourkarte; deren hochfrequente Zahlenansagen für Screenreader sind abgeschaltet. PR #136 versetzt die Kartenattribution auf Mobile an den unteren Bühnenrand und ist auf Web1 live. Offen: größerer Text, vollständige Tastatur-/Screenreader-Prüfung aller Kernabläufe sowie eingeloggte Browser- und reale Geräteabnahme. Die vorhandenen synthetischen Browser-Checks ersetzen diese Abnahme nicht.
+**Erneuter Abgleich 21.12.2026 gegen `main` `33cff01`:** Teilumgesetzt. Gemeinsame Tokens/Komponenten, Hell-/Dunkelmodus, reduzierte Bewegung, responsive Admin-Ansicht, 320-px-Login-Fix, lokalisierte API-Fehler und interaktive 3D-Tour sind vorhanden. PR #135 ergänzt eine gemeinsame kurze Hover-/Press-Rückmeldung und auf Mobile die animierte Beispiel-Tourkarte; deren hochfrequente Zahlenansagen für Screenreader sind abgeschaltet. PR #136 versetzt die Kartenattribution auf Mobile an den unteren Bühnenrand und ist auf Web1 live. PR #138 erhält Button-Hover-Schatten und Press-Farbfeedback ohne geometrische Bewegung; die Bestätigung über Main-WebKit-Smokes steht aus. Offen: größerer Text, vollständige Tastatur-/Screenreader-Prüfung aller Kernabläufe sowie eingeloggte Browser- und reale Geräteabnahme. Die vorhandenen synthetischen Browser-Checks ersetzen diese Abnahme nicht.
 
 - [ ] Konsistentes Designsystem, Dialoge/Buttons/Status, Dark Mode, iPhone/iPad/Desktop, 320-px-Login-Überlauf nachprüfen und beheben, größere Schrift, Tastatur/Screenreader, reduzierte Bewegung.
 - [ ] Onboarding, interaktive Produkttouren, Hilfecenter/Importanleitungen; verständliche API-Fehlercodes und lokalisierte Rückmeldungen statt generischem Fehlertext.
