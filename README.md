@@ -1,5 +1,7 @@
 # LH2GPX Web
 
+**Stand 21.12.2026:** [Produktiver Release und O01–O04-Status](docs/O01-O04.md), Schema 29, Web- und Backend-Main-CI grün. O01–O04 sind teilweise umgesetzt; Abnahmegrenzen siehe Detaildoku.
+
 [Website](https://lh2gpx.devroeber.de/) · [Datenschutz](https://lh2gpx.devroeber.de/datenschutz.html) · [Betrieb und Rollback](deploy/WEB1.md) · [Roadmap](ROADMAP.md) · [Server-Architektur](docs/SERVER-ARCHITECTURE-ROADMAP.md)
 
 LH2GPX zeigt deine Wege auf einer Karte. Seit 18.12.2026 kommen alle Daten der App aus deinem Webkonto auf dem Server: Karte, Zeitachse, Tage und Statistik lesen nur noch Serverdaten. Ohne Anmeldung zeigt die App nur Demodaten. Die frühere lokale Sammlung im Browser (IndexedDB) wird nicht mehr als Datenquelle genutzt.

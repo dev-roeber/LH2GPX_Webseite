@@ -1,5 +1,12 @@
 # Sync-API iOS-App ↔ Webkonto (v1)
 
+## Aktueller Vertragsnachtrag · 21.12.2026 (produktiv `acd4200`)
+
+- `GET /sync/changes?include_imports=true`: optional zusätzlich `imports` (max. 100 aktive/jüngere Aufträge, u. a. id, name, state, points, size, received, phase, progress, error). Nur autorisierte Geräte; lesend, Cursor/übrige Antwort unverändert. Ohne Flag unverändert.
+- `PUT /sync/tracks/{client_id}?strict=true`: vorhandene Sequenz mit abweichender Zeit oder Koordinate liefert HTTP 409 (`sequence_conflict`), keine stillschweigende Überschreibung; unveränderte Wiederholung weiterhin idempotent. Fix akzeptiert optional `accuracy_m` (0–100000), auch bei Live-Ingest. Bei älteren Messungen unbekannt; Rückgabe der bisherigen Punktarrays bleibt unverändert.
+- Gzip für Einzelstrecken-Seiten und NDJSON bei explizitem `Accept-Encoding: gzip`; Cache-Control private, no-store. Paging-Grenzen unverändert.
+- API/CI-Tests erfolgreich, physische Geräte- und vollständige Konflikt-/Offline-Abnahme offen. Die ursprüngliche 20.12.-Vertragsbeschreibung folgt als Ausgangsstand.
+
 **Geprüft am 20.12.2026 gegen `backend/app/sync.py` und `tracker.py` in `5026836`.** Alle Kurzpfade beginnen mit `/api/v1`. Für Live-Versand und Abgleich gelten getrennte Geräteschalter. Einmalcodes sind 120 Sekunden gültig. Nach `POST /devices/claim` muss der Besitzer das Gerät im Browser bestätigen. `POST /live/ingest` erwartet eine stabile Batch-UUID, ausdrückliche Zustimmung und 1 bis 256 Punkte.
 
 Einzelstrecken unterstützen `limit` von 1 bis 200000. Zum Fortsetzen `after_segment` und `after_seq` gemeinsam mit den Werten des letzten Punkts senden. Ohne Seiteneinteilung führen mehr als 200000 Punkte zu HTTP 413. Der NDJSON-Abruf mit der Null-UUID liefert sämtliche sichtbaren Strecken. Im Entwicklungszweig W2 kann der Server NDJSON als gzip senden. Der iOS-Zweig begrenzt den Sammelabruf auf vollständig ungeladene Sammlungen mit höchstens 100000 sichtbaren Punkten. Einzelstrecken werden separat geladen.

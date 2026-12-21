@@ -1,5 +1,11 @@
 # Änderungen
 
+## 21.12.2026 · O01–O04 Teilumsetzung und produktiver Release (PR #126, #127)
+
+- Produktiver Code `acd4200`: GPS-Qualitätsdiagnostik v2, getrennte Original-/abgeleitete Ansicht, Importstatus/Bestandsvergleich und mehrere Wiederanlauf-Identitäten, strikter optionaler Sync-Konflikt, gzip und lesende Importjob-API. SQL 028/029 produktiv. Karten-Bounds-Fix inkl. Pole/Datumsgrenze.
+- GA4-Consent-Regrant korrigiert; frühere Eventabdeckung bewusst auf drei erlaubte Ereignisse reduziert, echte GA4-Netzwerk-/Property-Abnahme offen. Inhaltsbasierter SW-Cache.
+- 10/10 PR-Checks, Main-CI beider Workflows, 37 lokale Tests und isolierter Smoke-Test grün. Vollständige Paket-/Geräte-/Importlastabnahme bleibt offen. [Details](docs/O01-O04.md).
+
 ## 21.12.2026 · Datadog Stufe 2 APM, Mobile-Perf, R05 3D-Kartenwelt & DSGVO-GA4-Tracking (PRs #116–#119)
 
 - **Datadog Stufe 2 Backend-APM & Mobile-Perf (`PR #116`, `62c388c`):** Zero-PII-APM-Modul (`backend/app/apm.py`, `backend/tests/test_apm.py`, `backend/lh2gpx-web1-api.container`) für FastAPI (nur statische Routen-Templates) und PostGIS (nur `<VERB> <web1.object>`) über `/var/run/datadog/apm.socket` (`service:lh2gpx-web1`). Mobile-Landingpage-Perf dauerhaft stabilisiert (`maplibre-gl.css` & Demo-Skripte in `#appScripts`, Mobile-Hero-Blur/Backdrop-Filter entfernt + `content-visibility: auto`, lokal 0 ms TBT).

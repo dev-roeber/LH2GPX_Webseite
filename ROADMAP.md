@@ -1,5 +1,9 @@
 # LH2GPX Web · Roadmap
 
+## Statusabgleich 21.12.2026
+
+Die nachfolgende Roadmap ist die ursprüngliche Planung. O01–O04 sind inzwischen teilweise umgesetzt und der Web-Anteil ist auf `acd4200` produktiv. Die aktuellen Teilfortschritte und verbleibenden Abnahmekriterien stehen in [O01–O04](docs/O01-O04.md). O05–O18 werden dadurch nicht als abgeschlossen gewertet; Priorität O vor R unverändert.
+
 ## LH2GPX – Umfassende Optimierungs- und Erweiterungsplanung (O01–O18)
 
 **Bestätigt am 21.12.2026:** Alle 18 Optimierungspakete werden als geplante Entwicklungsarbeiten aufgenommen. **O01–O18 werden vor R01–R12 priorisiert behandelt** (ausdrückliche Nutzerentscheidung). Sie ergänzen die Release-Roadmap, ersetzen oder renummerieren weder R01–R12 noch frühere Architektur-, P0- oder Phasenpakete. Überschneidungen einmal umsetzen und in beiden Sichten nachweisen; notwendige Sicherheits-, Datenschutz-, Migrations- und Betriebsarbeiten aus R-Paketen im jeweiligen O-Paket als Voraussetzung erledigen, nicht auf später verschieben. Danach verbleibende R-Arbeiten und Release-Abnahme durchführen. Bereits implementierte Teilfunktionen und laufende Änderungen bewahren; vor jedem Paket Code, CI, API-Vertrag, Vault und gegebenenfalls Live-Stand abgleichen. Status der O-Pakete: **geplant**, keine Implementierungs-, Merge-, Deployment- oder Release-Freigabe.
