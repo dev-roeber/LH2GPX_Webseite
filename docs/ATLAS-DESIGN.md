@@ -1,0 +1,12 @@
+# LH2GPX Atlas – Web-Redesign
+
+Neue visuelle Richtung vom 21.12.2026: Kartenbühne zuerst, technische Oberfläche in tiefem Blau/Graphit mit Türkis-Akzenten, zusätzlich kontrastreiches helles Theme. Bestehende Kartenengine und Datenverarbeitung unverändert.
+
+- Desktop: linke, größere Karte und rechte Datenleiste; optionaler Kartenfokus (Schalter und Escape, bei Wechsel zu Mobile automatisch zurückgesetzt).
+- Mobile: bestehende Karte in voller Breite, bestehende HUD-Positionen und untere Navigation bleiben, keine fachlichen Controls entfernt.
+- Landingpage: acht benannte Kapitelaktionen, bestehende simulierte Flug-/Wettersequenzen, schnellerer Übergang vom Globus zur 3D-Stadt. Keine neuen Kartenanbieter.
+- Webkonto, Statistik, Importzentrum, Admin, Anmeldung, Demo, Freigaben, SEO- und Rechtstexte: einheitliche Palette und Oberflächen auf gemeinsamen Tokens. Keine neuen Zugangsdaten, APIs, Datenbankmigrationen oder Abhängigkeiten.
+- Die Designänderung steigert nicht automatisch die tatsächliche räumliche Auflösung; bestehende DEM/DGM-, LoD2- und Luftbildquellen bleiben maßgeblich.
+- Tests: vorhandene Browser-Suite unverändert weiterführen; zusätzliche Smoke-Prüfungen für den Kartenfokus, responsive Rückkehr, Karten-/Sidebar-Position und Kapitel-Bedienelemente.
+
+Produktive Aktivierung erst über normalen PR-/CI-/Deployment-Prozess. Visuelle Abnahme mit echten Geräten und großen Kartenbeständen ist weiterhin erforderlich.

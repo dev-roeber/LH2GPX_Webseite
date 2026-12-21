@@ -621,3 +621,33 @@ label.row>span{display:flex;flex-direction:column}
 
 #mapNotice{position:absolute;z-index:610;inset:40% auto auto 50%;transform:translateX(-50%);width:max-content;max-width:90%;display:grid;gap:var(--s2);padding:var(--s3) var(--s4);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow-2);overflow-wrap:anywhere}
 #mapNotice[hidden]{display:none}
+
+/* Atlas — map-first workspace. Layout only; the established IDs and events stay intact. */
+body{background:radial-gradient(ellipse at 92% 0%,color-mix(in srgb,var(--accent) 10%,transparent),transparent 42%),var(--bg)}
+header{border-bottom-color:var(--line)}
+nav{background:var(--surface-2)}
+nav a.active{font-weight:700}
+.card,.ui-card,.filters{box-shadow:var(--shadow-1);border-color:var(--line)}
+.card h2,.ui-card h2{letter-spacing:-.04em}
+.numbers>div,.facts span{background:linear-gradient(145deg,var(--surface),var(--surface-2));border:1px solid var(--line);border-radius:16px}
+.numbers strong,.facts b{letter-spacing:-.04em}
+.item{border-radius:14px}
+.item.selected{box-shadow:inset 3px 0 var(--accent)}
+.period,.seg-group{border:1px solid var(--line)}
+.hero{background:radial-gradient(ellipse at 80% 10%,#245e6d,transparent 65%),#0a1a2a}
+.hero::after{background:linear-gradient(180deg,transparent 25%,#07111eee)}
+.viz-panel{background:radial-gradient(700px 420px at 92% 0%,#1d5361,transparent 65%),linear-gradient(145deg,#102b3c,#0a1422);border-color:#335768}
+.viz-kpis>div strong,.viz-panel .tag{color:#7aebd8}
+.lab-stage{border:1px solid var(--line);box-shadow:var(--shadow-3)}
+.lab{width:min(1440px,calc(100% - 32px))}
+@media(min-width:841px){
+ body:has(> #karte:not([hidden])) > header{padding-inline:24px}
+ #karte{grid-template-columns:minmax(0,1fr) clamp(320px,26vw,390px);gap:12px;padding:12px;height:calc(100dvh - var(--head) - var(--session,0px))}
+ #geo{grid-column:1;grid-row:1;border-radius:22px;border:1px solid var(--line);overflow:hidden;background:var(--surface-2);box-shadow:var(--shadow-2)}
+ #side{grid-column:2;grid-row:1;border:1px solid var(--line);border-radius:22px;padding:20px;background:var(--surface);box-shadow:var(--shadow-1)}
+ main:not(#karte){width:min(1440px,calc(100% - 48px))}
+ .lab-grid{grid-template-columns:minmax(0,1fr) 320px}
+}
+@media(min-width:841px) and (max-width:980px){#karte{grid-template-columns:minmax(0,1fr) 320px;gap:8px;padding:8px}#side{padding:14px}}
+@media(max-width:840px){#side{border-top:1px solid var(--line)}}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.ui-card,.numbers>div{transition:border-color var(--t-fast),box-shadow var(--t-fast)}.ui-card:hover,.numbers>div:hover{border-color:color-mix(in srgb,var(--accent) 38%,var(--line));box-shadow:var(--shadow-2)}}

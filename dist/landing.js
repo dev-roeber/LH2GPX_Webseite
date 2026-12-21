@@ -76,8 +76,8 @@ const Landing=(()=>{
    base(i=>i===5?.35:.08,5)
    if(!introDone){introDone=true;hud('Weltall','Gleich landest du in Oldenburg')
     map.jumpTo({center:[-25,28],zoom:wide()?1.7:.55,pitch:0,bearing:0,padding:pad(true)})
-    if(!calm()){map.easeTo({center:[4,42],duration:3400,easing:x=>x*(2-x)});if(!(await wait(3400,t)))return}}
-   await move({center:LL(s),zoom:wide()?15.2:14.8,pitch:66,bearing:-38,duration:9000,curve:1.7},true);if(t.off)return
+    if(!calm()){map.easeTo({center:[4,42],duration:1200,easing:x=>x*(2-x)});if(!(await wait(1200,t)))return}}
+   await move({center:LL(s),zoom:wide()?15.2:14.8,pitch:66,bearing:-38,duration:4600,curve:1.7},true);if(t.off)return
    W3('clear',{sun:34,temp:d.wx[1]},d.segs[0]);hud(km(d.metres/2),d.title+' · '+d.wx[0]+' '+d.wx[1]+' °C')
    await chaseLoop(t,d,0,{ms:32000,zoom:wide()?15.2:14.8})},
   async week(t){const W=DemoWeek;base(0);W3(null,{sun:30});const fr=frame(W.WEEK.filter((d,i)=>i!==5).flatMap(d=>d.segs),{pitch:55,bearing:-12})

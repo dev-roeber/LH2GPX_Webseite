@@ -24,6 +24,22 @@ const server=createServer(async(req,res)=>{
    const over=await page.evaluate(()=>{const h=document.querySelector('header');return h.scrollWidth-h.clientWidth})
    assert.deepEqual(errors,[],name+': page errors')
    assert.ok(over<=4,name+': header overflows by '+over+' px')
+   if(name==='desktop'){
+    const map=page.locator('#geo'),side=page.locator('#side'),focus=page.locator('#mapFocus')
+    const before=await map.boundingBox(),panel=await side.boundingBox()
+    assert.ok(before.x+before.width<=panel.x,'Atlas: map and sidebar must not overlap')
+    await focus.click()
+    assert.equal(await focus.getAttribute('aria-pressed'),'true')
+    assert.ok(!(await side.isVisible()),'Atlas: focus hides only the side panel')
+    assert.ok((await map.boundingBox()).width>before.width+200,'Atlas: focus enlarges map')
+    await page.keyboard.press('Escape')
+    assert.equal(await focus.getAttribute('aria-pressed'),'false')
+    assert.ok(await side.isVisible(),'Atlas: Escape restores the panel')
+    await focus.click()
+    await page.setViewportSize({width:390,height:844})
+    await page.waitForFunction(()=>document.querySelector('#mapFocus').getAttribute('aria-pressed')==='false')
+    assert.ok(await side.isVisible(),'Atlas: responsive layout restores panel')
+   }else assert.ok(!(await page.locator('#mapFocus').isVisible()),'Atlas: phone already uses full-width map')
    await ctx.close()
    // Landingpage: Gäste ohne # sehen sie; „Ohne Konto ausprobieren“ öffnet die App
    const lc=await browser.newContext(opts),lp=await lc.newPage(),lerr=[]
@@ -34,6 +50,12 @@ const server=createServer(async(req,res)=>{
    await lp.waitForTimeout(300)
    assert.ok(await lp.locator('#landing [data-lp-map]').isVisible(),name+': hero stage')
    assert.ok(await lp.locator('#landing .lp-cue').isVisible(),name+': scroll cue visible')
+   const chapters=lp.locator('[data-lp-dot]')
+   assert.equal(await chapters.count(),8,'all eight chapter actions are retained')
+   for(const button of await chapters.all()){
+    assert.ok((await button.innerText()).trim(),'chapter has visible text')
+    const b=await button.boundingBox();assert.ok(b&&b.height>=44,'chapter touch target')
+   }
    const mapBox=await lp.locator('#landing [data-lp-map]').boundingBox()
    assert.ok(mapBox&&mapBox.height>200,name+': hero map has real height ('+(mapBox?.height||0)+'px)')
    assert.ok(!(await lp.locator('body > header').isVisible()),name+': app header hidden on landing')

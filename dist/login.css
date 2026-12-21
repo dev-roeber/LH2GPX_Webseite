@@ -35,3 +35,11 @@ body.login{min-height:100dvh;display:grid;grid-template-columns:1.2fr minmax(340
  .login-scene{background:linear-gradient(160deg,#102c2170,#07120ccc),url('sample.webp') center/cover}
  .login-scene canvas{display:none}
 }
+
+/* Atlas auth — same visual language, no changes to authentication. */
+body.login{background:radial-gradient(1000px 700px at 20% 30%,#22556a,#081321 70%)}
+.login-scene::after{background:linear-gradient(90deg,#08132100 30%,#081321e0 80%),linear-gradient(0deg,#081321dd,transparent 40%)}
+.login-brand .mark-bg{fill:#65ead1}.login-brand .mark-fg{fill:#082c2a}
+.login-copy h1{background-image:linear-gradient(105deg,#fff,#a9f6e8)}
+.login-copy .tag{color:#a9f6e8}
+.login-card{border:1px solid var(--line);box-shadow:var(--shadow-3)}
