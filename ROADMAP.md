@@ -1,5 +1,312 @@
 # LH2GPX Web · Roadmap
 
+## LH2GPX – Umfassende Optimierungs- und Erweiterungsplanung (O01–O18)
+
+**Bestätigt am 21.12.2026:** Alle 18 Optimierungspakete werden als geplante Entwicklungsarbeiten aufgenommen. **O01–O18 werden vor R01–R12 priorisiert behandelt** (ausdrückliche Nutzerentscheidung). Sie ergänzen die Release-Roadmap, ersetzen oder renummerieren weder R01–R12 noch frühere Architektur-, P0- oder Phasenpakete. Überschneidungen einmal umsetzen und in beiden Sichten nachweisen; notwendige Sicherheits-, Datenschutz-, Migrations- und Betriebsarbeiten aus R-Paketen im jeweiligen O-Paket als Voraussetzung erledigen, nicht auf später verschieben. Danach verbleibende R-Arbeiten und Release-Abnahme durchführen. Bereits implementierte Teilfunktionen und laufende Änderungen bewahren; vor jedem Paket Code, CI, API-Vertrag, Vault und gegebenenfalls Live-Stand abgleichen. Status der O-Pakete: **geplant**, keine Implementierungs-, Merge-, Deployment- oder Release-Freigabe.
+
+Prüfgrundlage des vorangegangenen Gesamtaudits: Web `fae20c7`, iOS `53044e1`, Android `8266729`, Projektdokumentation vom 21.12.2026 einschließlich Web-PRs #123–#125. Alle folgenden Merkmale sind Ausbauziele; vorhandene Teilfunktionen nicht erneut als fehlend behandeln. Aufwand relativ, keine gemessenen Entwicklungszeiten. Beispielzahlen und Konzeptansichten sind ausdrücklich fiktiv, keine persönlichen Standortdaten, aktuellen Messwerte oder bereits belegten Ergebnisse.
+
+### Produktziel: LH2GPX – Dein persönlicher digitaler Weltatlas
+
+Eine zusammenhängende, hochwertige GPS-, Reise- und Standortanalyseplattform, die Wege, Reisen, Erlebnisse, Erinnerungen und Bewegungsmuster verbindet.
+
+- Entdecken: interaktive Kartenwelt.
+- Aufzeichnen: intelligentes Tracking.
+- Verstehen: tiefgreifende Analysen.
+- Erinnern: persönliche Reisechronik.
+- Live erleben: Echtzeit-Tracking.
+- Kontrollieren: Datenschutz und Datenhoheit.
+
+### Übersicht und Zuordnung zur vorhandenen Release-Roadmap
+
+| Paket | Bereich | Umsetzungsphase | Relativer Aufwand | Bezug zu R |
+|---|---|---|---|---|
+| O01 | GPS-Datenqualität | 1 · Release-kritisch | Hoch | R02, R03, R07 |
+| O02 | Importzentrum 3.0 | 1 · Release-kritisch | Hoch | R02, R04, R12 |
+| O03 | Synchronisierungsengine 2.0 | 1 · Höchste Priorität | Sehr hoch | R03, R08, R12 |
+| O04 | Mobile GPS-Tracking-Engine 3.0 | 1 · Stabilität | Sehr hoch | R03, R06, R08 |
+| O05 | Live-Tracking-Cockpit 3.0 | 2 · Kernfunktion | Hoch | R03, R06, R08 |
+| O06 | Kartenengine 4.0 | 2 · Kernfunktion | Sehr hoch | R04, R05 |
+| O07 | 3D-Grafik, Reliefs und Animationen | 3 · Differenzierung | Sehr hoch | R04, R05 |
+| O08 | Heatmap-Engine 3.0 | 2 · Kernfunktion | Mittel | R04, R07 |
+| O09 | Zeitachse und Kalender 2.0 | 2 · Kernfunktion | Mittel | R07, R10 |
+| O10 | Statistikzentrum 3.0 | 2 · Kernfunktion | Hoch | R04, R07 |
+| O11 | Persönliche Entdeckungen | 3 · Differenzierung | Hoch | R07 |
+| O12 | Wetter und Umweltdaten | 3 · Differenzierung | Hoch | R05, R07 |
+| O13 | Fotos und Erinnerungen | 3 · Differenzierung | Hoch | R03, R05, R07, R08 |
+| O14 | Exportzentrum und Freigaben | 2 · Kernfunktion | Mittel | R05, R08 |
+| O15 | Benutzerkonto und Datenschutz | 1 · Release-kritisch | Hoch | R01, R03, R08, R12 |
+| O16 | Design und Bedienbarkeit | 4 · Produktqualität, fortlaufend | Hoch | R10 |
+| O17 | Landingpage, SEO und Analytics | 4 · Reichweite | Mittel | R10, R11 |
+| O18 | Serverperformance und Betrieb | 1 · Stabilität | Hoch | R04, R09, R12 |
+
+Die Zuordnung dient der Konsolidierung; sie ändert keine bestehenden R-IDs, Abnahmekriterien oder Status.
+
+### O01 – GPS-Datenqualität und Datenverarbeitung
+
+Basis: globale Duplikaterkennung, GPS-Import, segmentierte Strecken, PostGIS und serverseitige Berechnungen. Eine zentrale Qualitätsengine verarbeitet Webimporte, iOS-, Android- und Live-Daten einheitlich.
+
+- [ ] GPS-Ausreißer, unrealistische Geschwindigkeiten/Beschleunigungen, schlechte Genauigkeit, fehlerhafte Zeitstempel, GPS-Sprünge und Aufzeichnungslücken erkennen, bewerten und markieren.
+- [ ] Doppelte und überlappende Aufzeichnungen zusammenführen, ohne unterschiedliche Bewegungen zu verlieren; Referenzen auf Ursprungsimporte bewahren.
+- [ ] Höhenkorrektur durch geeignete Geländedaten; optionale Streckenglättung und Straßenanpassung als separate Ansicht.
+- [ ] Qualitätsbewertung pro Strecke und Import; erkannten Qualitätsproblemen auf der Karte nachgehen; Originalstrecke und aufbereitete Strecke vergleichen.
+- [ ] Aufenthalte und Bewegungswechsel automatisch erkennen; Herkunft aller Punkte nachvollziehbar dokumentieren.
+
+Originaldaten nicht stillschweigend verändern oder löschen; bereinigte Ergebnisse versionsgebunden, getrennt und reproduzierbar halten. Autorisierte Löschungen und Privatzonen weiterhin durchsetzen.
+
+### O02 – Importzentrum 3.0
+
+Vorhandenen serverseitigen Import zum vollständigen Datenmanagementzentrum ausbauen.
+
+- [ ] Mehrere geplante bzw. begrenzt parallele Importaufträge; zentraler Verlauf mit Datum, Quelle, Umfang und Ergebnis.
+- [ ] Wiederaufnahme auch nach Serverneustart; detaillierte Importvorschau vor endgültiger Übernahme, Bestandsvergleich, herunterladbarer Qualitäts- und Fehlerbericht, automatische Freigabe nicht mehr benötigter temporärer Ressourcen.
+- [ ] Einheitliche Auftragsanzeige für Web, iOS und Android: Phasen Upload, Validierung, GPS-Analyse, Deduplikation, Statistikaktualisierung und Kachelaufbereitung; Fortschritt, gültige/ungültige/doppelte Punkte, Geschwindigkeit und geschätzte Restlaufzeit.
+- [ ] `imports.py`, `parser.py`, `dedup.py` und `worker.py` gezielt entwickeln: Streaming statt vollständiges Laden großer Dateien, adaptives Verarbeitungsbudget und Backpressure, begrenzte Parallelität pro Benutzer, persistente Checkpoints für Abbruch/Wiederanlauf.
+- [ ] Interaktive Karten-, Live- und Statistikabfragen gegenüber Importen priorisieren; repräsentative Importtests mit 100.000, 1 Mio., 5 Mio. und 10 Mio. Punkten, inklusive Abbrüchen, Neustarts und Ressourcen-/Latenzmessungen sowie datenschutzgerecht bereitgestellten Originalformaten.
+
+Ziel: Web, Karte, Statistik und Live-Tracking bleiben während großer Importe nutzbar. Konzeptbeispiel (fiktiv): Google-Zeitachse 2026.json, 68,4 %, 3.420.000 GPS-Punkte, 128.460 Duplikate, 24.800 Punkte/s, etwa 1 Minute Restlaufzeit; keine Leistungszusage.
+
+### O03 – Synchronisierungsengine 2.0
+
+Zentrale Sync-Engine zwischen lokalem GPS-Speicher beider Apps, Webanwendung und Webkonto/PostGIS; Änderungen, Versionen, Konflikte und Wiederholungen konsistent behandeln.
+
+- [ ] W3-Entwicklungsarbeiten nach Prüfung der aktuellen Main-Änderungen konfliktarm integrieren; keine ungeprüfte Übernahme alter Branches.
+- [ ] Delta-Sync statt vollständiger Bestände; persistente kontobezogene Namespaces und Warteschlangen, stabile IDs für sämtliche Übertragungen, fortsetzbare paginierte Downloads langer Strecken.
+- [ ] Konflikte bei zeitgleichen Änderungen, Löschmarker und Privatzonen synchronisieren; Netzwerkwechsel ohne Neustart des gesamten Abgleichs; GPS-Daten komprimieren; separate Wiederholungslogik pro Datentyp.
+- [ ] Sync-Cockpit: letzter erfolgreicher Abgleich, lokale und noch nicht gesendete Punkte, synchronisierte Strecken, ausstehende Fotos, Datenmenge/Geschwindigkeit, fehlerhafte/blockierte Aufträge und geschätzte Restlaufzeit.
+- [ ] Konto-/Gerätewechsel, Bestätigung erst nach dauerhaftem Speichern, Fehler und Wiederholung abnehmen. Jede bestätigte Übertragung nachvollziehbar machen; kein unbemerkter Verlust.
+
+### O04 – Mobile GPS-Tracking-Engine 3.0
+
+Adaptive Profile: Energiesparend (bewegungsabhängig, größere Abstände), Alltag (ausgewogen), Spaziergang (engmaschig bei langsamer Bewegung), Sport (hohe zeitliche/räumliche Auflösung), Fahrzeug (geschwindigkeitsabhängig), Präzision (möglichst genau), Individuell (konfigurierbar). Tatsächliche Intervalle hängen von Hardware, OS und Berechtigungen ab.
+
+- [ ] Geschwindigkeit, Beschleunigung, Richtung, Höhe, Luftdruck, GPS-Genauigkeit, Akkustand, Bewegungsart, Schritte, Temperatur/Wetter und Empfangs-/Verbindungsqualität je nach verfügbaren Sensoren/Berechtigungen erfassen; fehlende Werte nicht erfinden.
+- [ ] Robuste persistente Offline-Aufzeichnung; Wiederaufnahme nach App-Neustart soweit OS-zulässig; dynamische Qualitätsfilter, Hintergrundübertragung, adaptive Energieoptimierung, Lückenerkennung, individuelle lokale Aufbewahrung.
+- [ ] Unabhängige dauerhafte Versandjournale je Empfänger; bereits bestätigte Empfängeranforderungen, Aufzeichnungs-/Übertragungsmodi und Einwilligungen erhalten. Keine ungefragte Übermittlung an zusätzliche Ziele.
+- [ ] iOS: vollständige Live Activities/Dynamic Island (Widget-Target integrieren), Apple-Watch-Begleitapp und eigenständiges Watch-Tracking, Home-/Sperrbildschirm-Widgets für Status und Tagesstatistik, Siri/Kurzbefehle und Control Center. CloudKit optional nach Klärung seiner Rolle gegenüber dem Webkonto; bisherige Apple-Anforderungen einschließlich CarPlay unter Freigabevorbehalt erhalten. Signing/IDs/Profile und bestehende Entitlements nicht verändern.
+- [ ] Android: persistenter Tracking-Vordergrunddienst, WorkManager für geeignete Hintergrundübertragungen, Statusbenachrichtigung mit Dauer/Distanz und Start-/Stopp-Aktionen, Homescreen-Widget; Wear OS optional später.
+- [ ] Reale Geräte auf Berechtigungen, Sperrbildschirm, Prozessende, Netzwechsel, Speicherdruck, Energie und 24 Stunden Offline testen; keine unbedingte 24/7-Garantie bei OS-Einschränkungen.
+
+### O05 – Live-Tracking-Cockpit 3.0
+
+Auf Basis der vorhandenen Schnittstellen (u. a. `tracker.py`, `live_events.py`, `live.js`).
+
+- [ ] Mehrere Geräte in Echtzeit mit eigenen Farben und Symbolen; flüssige Positionsinterpolation als Darstellung (keine erfundenen Messpunkte), automatische Verfolgerkamera, GPS-Genauigkeitskreis, Verbindungs-/Ausfallanzeige.
+- [ ] Live-Höhenprofil, Geschwindigkeitshistorie, bisherige Route, vollständiger historischer Live-Player; Distanz, Dauer, Batteriestand, Latenz/letzte Aktualisierung und Verbindungsverlauf anzeigen.
+- [ ] Befristete Live-Freigaben, gerätespezifische Sichtbarkeit, freiwillige Ankunftsbenachrichtigungen, optionaler Geofence, automatische Reiseerkennung, Vollbild und 3D-Kamerafahrt entlang der aktuellen Bewegung.
+- [ ] Zustimmung zur Aufzeichnung, Speicherung, Übertragung und öffentlichen Freigabe getrennt und eindeutig behandeln; Widerruf, Offline-/Reconnect und Privatzonen prüfen.
+
+Fiktive Konzeptwerte: 84 km/h, 42,8 km, ±4 m, 78 % Akku, 38 Min. Fahrt, letzte Aktualisierung vor 2 Sek.; keine Live-Daten.
+
+### O06 – Kartenengine 4.0
+
+MapLibre beibehalten, solange die bestehende Architektur effizient erweiterbar ist. Kartenstile: Satellit, Topografie, 3D-Gelände, 3D-Stadt, Nacht, Wetter; bestehende Möglichkeiten erhalten und ausbauen.
+
+- [ ] Progressive Darstellung großer Datenbestände; weitere serverseitige Vector-Tile-Layer, zoomabhängige Vereinfachung, zeit-/gerätebezogene Filter schon in Kartenabfragen, vorberechnete Geometrien für häufige Zoomstufen.
+- [ ] Benachbarte Kacheln vorladen, Cache/Invalidierung optimieren, überholte Abfragen beim schnellen Verschieben abbrechen, schwächere Geräte automatisch entlasten.
+- [ ] Vergleich zweier Jahre bzw. mehrerer Reisen, Split-Screen, Transparenzregler für Kartenebenen; Suche/Filter nach besuchten Orten und frei gezeichnete Gebietsauswahl.
+- [ ] Karte mit Zeitachse und Höhenprofil verknüpfen; favorisierte Kartenansichten und gespeicherte Filter. Zugriff, Kontentrennung und Privatzonen bei allen Varianten sicherstellen.
+
+### O07 – 3D-Grafik, Reliefs und Animationen
+
+Bestehende 3D-Funktionen qualitativ ausbauen, keine wahllosen Effekte.
+
+- [ ] Terrain: hochauflösende regionale Geländemodelle (DGM1/LoD2 nach Datenverfügbarkeit), adaptive Detailstufen, realistische Beleuchtung/Geländeschatten, einstellbare Höhenüberhöhung, interaktive Querschnitte, Luftbilder plus Höhenmodelle, dynamische Höhenlinien, sichtbare Quelle/Auflösung/Abdeckung und Lizenzprüfung.
+- [ ] Strecken exakt auf dem Gelände führen; animierte Richtungspfeile, geschwindigkeitsabhängige Farben, Streckenbreiten für häufig genutzte Wege, Steigungen, dynamische Kameraabstände und konfigurierbare Perspektiven, wirksamer Kollisionsschutz vor Gelände/Gebäuden.
+- [ ] Automatische Kamerafahrt über jede Reise, Tag-/Nachtübergänge, Wetter zur Aufzeichnungszeit, Sonnenstand/Schattenbewegung, Einblendung besuchter Orte und animierter Statistiktafeln, interaktive Kamerazeitleiste, individuelle Kamerapositionen und gespeicherte Touren.
+- [ ] 3D-Jahresrückblick: Globus mit bereisten Ländern, Flüge durch meistbesuchte Städte, monatlich animierte GPS-Strecken, 3D-Höhenreliefs schöner Touren, Rekorde/Highlights, Fotos und Erinnerungen, hochwertiger Videoexport.
+- [ ] Adaptive Grafikqualität, reduzierte Bewegung und 2D-Fallback; Datenschutz, Performance und Kameraführung auf realer Hardware prüfen.
+
+### O08 – Heatmap-Engine 3.0
+
+- [ ] Modi: GPS-Dichte (Punktzahl), Aufenthaltsdauer (Zeit), Besuchshäufigkeit (getrennte Besuche), Streckenhäufigkeit (wiederholte Wege), Geschwindigkeit, Jahresvergleich, Tageszeit, Verkehrsmittel und 3D-Hexagone (räumlich aggregierte Säulen).
+- [ ] GPS-Dichte und Aufenthaltsdauer konsequent trennen; viele Punkte bedeuten nicht automatisch viele Besuche.
+- [ ] Zeitraffer, Kalenderjahresvergleich, Vergleich Berufs-/Freizeitwege, Geräte-/Quellen-/Zeitfilter, einstellbare Auflösung/Intensität, zugrunde liegende Kennzahlen anzeigen.
+- [ ] Serverseitige Kacheln/Aggregationen für großvolumige Modi; keine falschen Werte durch Deduplikations- oder Privatzonenfehler.
+
+### O09 – Zeitachse und Kalender 2.0
+
+- [ ] Stunden-, Tages-, Wochen-, Monats- und Jahresansichten; automatisch erkannte Aufenthalte und zusammenhängende Bewegungen gruppieren, falsch erkannte Verkehrsmittel bearbeiten.
+- [ ] Suche nach Datum, Ort und Entfernung; Kartensprung, GPS-Lücken, Tageszusammenfassung, Höhenprofil/Wetter und chronologisch zugeordnete Fotos.
+- [ ] Kalender-Farbintensität nach Entfernung, besondere Reisen, Verkehrsmittelfilter, Tagesvergleich, Monatsrekorde und Schnellnavigation zu aktivsten Tagen.
+- [ ] Tagesansicht mit chronologischen Intervallen, Dauer, Aufenthalten und Distanz. Fiktives Beispiel: Samstag, 19. Dezember, 08:12–09:03 Zuhause (51 Min.), 09:03–09:28 Autofahrt (18,4 km/25 Min.), 09:28–12:15 Stadtbesuch (2 Std. 47 Min.).
+
+### O10 – Statistikzentrum 3.0
+
+- [ ] Entfernung (Gesamt/Durchschnitt/Rekorde), Bewegung (Dauer/Tempo/Verkehrsmittel), Höhe (Aufstieg/Abstieg/höchster Punkt), Zeit (Stunden/Tage/Wochen/Monate), Geografie (Länder/Städte/Regionen), Aufenthalte (Häufigkeit/Dauer/Wiederkehr), Reisen (Länge/Dauer/Ziele), Wetter (Temperatur/Wetterlage), GPS-Qualität (Genauigkeit/Lücken/Quellen), Geräte (Aufzeichnungen/Qualität/Sync).
+- [ ] Einheitliche serverseitige Berechnung für alle drei Plattformen, wiederverwendbare Aggregate, versionierter Cache je Konto/Zeitraum/Zeitzone und erforderlichem Privatzonenkontext.
+- [ ] Interaktive Diagramme mit Drill-down zur konkreten Strecke; Klick auf einen Monat öffnet zugehörige Reisen/Strecken auf der Karte.
+- [ ] Betroffene Zeiträume bei Import/Löschung/Zonenänderung automatisch neu berechnen; Doppelzählungen verhindern und passende Privatzonenregeln konsequent anwenden.
+
+Fiktives Dashboard: 24.680 km (+12,4 %), 486 Std. unterwegs (+8,2 %), 87 Städte (+19), 312 aktive Tage (+24), Diagramme monatliche Entfernung und Verkehrsmittel; keine Kontoauswertung.
+
+### O11 – Persönliche Entdeckungen
+
+- [ ] Bereiste Länder/Bundesländer/Städte, erstmals und häufig besuchte Orte, Lieblingsorte, schönste/häufigste Strecken, Entdeckungsradius, noch nicht erkundete umliegende Gebiete, Rekorde und automatische Reisegruppen.
+- [ ] Erkundungsanteil eines definierten Gebietes, meistbesuchte Städte, Jahresvergleich, lange nicht besuchte Orte, neue Regionen und Reise mit größter Distanz. Gebietsabdeckung/Entdeckungsfortschritt nachvollziehbar anhand z. B. geeigneten Gitters oder Wegenetzes definieren.
+- [ ] Automatische Tages-, Wochen-, Monats-, Jahres- und Reiseberichte.
+- [ ] Langfristig optional natürliche KI-Fragen (z. B. häufigste Orte im letzten Sommer); keine ungefragte Weitergabe von Standortdaten an externe KI-Anbieter.
+
+### O12 – Wetter und Umweltdaten
+
+- [ ] Historisches Wetter (Sonne, Regen/Gewitter, Schnee usw.) anhand ursprünglichen Orts/Zeitpunkts: Temperatur, Niederschlag, Bewölkung, Windrichtung/-geschwindigkeit, Luftdruck, Sichtweite, Sonnenauf- und -untergang.
+- [ ] Wetterverlauf entlang der Fahrt, temperaturbezogene Streckenstatistik, historische Wetterlagen, Synchronisierung der Wetterdarstellung mit dem Live-Player, höhenabhängige Angaben bei geeigneter Datenlage, Wetterchronik je Reise.
+- [ ] Quelle, räumliche/zeitliche Auflösung, Einheiten und Unterschied zwischen Mess- und Modellwerten sichtbar; vorhandene Caches, Lizenz-/Datenschutzanforderungen und fehlende Werte berücksichtigen.
+
+### O13 – Fotos und Erinnerungen
+
+- [ ] GPS-/Zeitzuordnung aus vorhandenen Metadaten; manuelle Aufnahmeortkorrektur, Streckengalerie, räumliche Foto-Cluster, automatisch erstellte Reisealben, persönliche Notizen/Ortsbeschreibungen, Favoriten, Verbindungen zwischen Fotos/Aufenthalten/Reisen.
+- [ ] Fotos in 3D-Streckenanimationen und optionalem Jahresfoto-Rückblick.
+- [ ] Vorschaubilder und unterschiedliche Auflösungen, serverseitige Bildverarbeitung, Bildduplikaterkennung, Upload-Fortschritt und Wiederaufnahme, optional getrennte Originaldateien und geräteübergreifender Fotoabgleich.
+- [ ] Android-Fotozuordnung zuerst korrigieren bzw. aktuellen Code darauf prüfen: fehlende Aufnahmeorte/-zeiten nicht durch ggf. unzutreffende Streckenpositionen oder aktuelle Zeit ersetzen. Unsicherheit anzeigen, Korrektur ermöglichen; Einwilligung und Privatzonen auch in EXIF/Export/Freigabe beachten.
+
+### O14 – Exportzentrum und Freigaben
+
+- [ ] Vorhandene Formate ausbauen bzw. neue ergänzen: GPX (Strecken/Touren), KML/KMZ (Karten), GeoJSON (Geodatenanalyse), CSV (Tabellen), MP4 (animierte 3D-Strecken), PDF (Reise-/Statistikberichte), PNG/WebP (Kartenposter/Statistiken), ZIP (vollständiges Datenarchiv).
+- [ ] Einzelne Tage, Monate, Reisen oder Strecken, geografische Ausschnitte, mehrere Strecken, exakte Vorschau, serverseitige Exportwarteschlange, Wiederaufnahme fehlgeschlagener Aufträge, Fertigstellungsbenachrichtigung.
+- [ ] Passwortschutz, Ablaufdatum, widerrufbare Links, individuell sichtbare Kennzahlen, einzelne Reisen/Reisealben, Standortunschärfe, optional Fotos ausblenden und öffentliche hochwertige 3D-Touren.
+- [ ] Vor jeder Freigabe exakt anzeigen, was Empfänger sehen; Zugriff/Privatzonen/Cache-Invalidierung serverseitig verbindlich, veraltete Freigaben nach Zonenänderungen sperren. Bereits extern heruntergeladene Dateien sind nicht rückholbar.
+
+### O15 – Benutzerkonto und Datenschutz
+
+- [ ] Konto-Cockpit: E-Mail-Verifikation, Passwort-Wiederherstellung, bestätigter E-Mail-Wechsel, optional weitere Anmeldeverfahren, aktive Sitzungen, gerätespezifische Rechte, transparente Speichernutzung, vollständiger Datenexport, verständlicher Sicherheitsstatus und bestätigte Löschung.
+- [ ] Privatzonen 2.0: mehrere pro Konto, Kreis-/Polygonzonen, optional zeitabhängig, visualisierte Wirkung auf Karten/Exporte/Freigaben, Schutz sensibler Start-/Endpunkte, automatische Invalidierung aller betroffenen Caches, verbindliche Synchronisierung aller Geräte.
+- [ ] Kontentrennung zuerst absichern (Server und lokale Speicher). Keine Datenübernahme zwischen Konten; Privatzonen dürfen nicht über Linienverbindungen, Statistiken, veraltete Exporte oder Caches umgangen werden. Negative Tests für Konto- und Zonenwechsel.
+
+### O16 – Design und Bedienbarkeit
+
+Das bestehende plattformübergreifende Designsystem „Gelände“ beibehalten und professionalisieren. Zielnavigation Karte, Tage, Statistik, Live, Konto; plattformgerecht umsetzen, iOS native Apple-Controls/Liquid Glass, Android Material 3.
+
+- [ ] Einheitliche Symbole/Begriffe, Farben/Abstände/Rundungen, flüssige Seitenübergänge, interaktive Kartenanimationen, konsistente Fortschrittsanzeigen, verständliche Fehler.
+- [ ] Tablet-/iPad-/Desktop-Layouts, größere Schrift, vollständige Tastaturbedienung für Web, VoiceOver/TalkBack, alternative Darstellung bei reduzierter Bewegung.
+- [ ] Individuell konfigurierbare Dashboards: heutige Entfernung, aktueller Standort (nur bei Berechtigung), letzte Reise, Jahresstatistik, aktives Gerät, Live-Tracking, Speicherverbrauch, Sync.
+- [ ] Barrierefreiheit, Design und Tests von Beginn an in allen Paketen mitführen.
+
+### O17 – Landingpage, SEO und Analytics
+
+- [ ] Hochwertige interaktive 3D-Kartengeschichte mit durchgängigen Übergängen, Demo ohne Registrierung, Kartenstilwechsel, geeignete reale nicht-private Beispieldaten für Statistik/Heatmap, Vorher-Nachher-Vergleich Google-Takeout-Import, interaktive App-Vorschauen, mobile Darstellung und adaptive Qualität.
+- [ ] Themen-Landingpages vertiefen, ausführliche Android-/iOS-Importanleitungen, Formatvergleichsseiten, Hilfecenter, Release Notes, deutsche/englische Seiten vereinheitlichen und Sitemap/Canonical automatisch prüfen.
+- [ ] Bestehende GA4-Events datensparsam zu einem Conversion-Konzept ausbauen: Besuch, Demo geöffnet, Registrierung begonnen, Konto erstellt, erster Import erfolgreich, Tracking-App verbunden. Private Kontoaktivitäten und GPS-Daten strikt von Marketing-Analytics trennen; nur zulässige aggregierte Signale, kein personenbezogener Standort, Token oder Kontoidentifikator.
+- [ ] Festgestellte Consent-Wiederaktivierung zuerst prüfen und beheben (Widerruf/erneute Zustimmung testen); geschützte Bereiche ohne unzulässige Analytics-Aufrufe.
+
+Fiktiver Funnel: 1.000 Besucher, 420 Demo geöffnet, 160 Registrierung begonnen, 110 Konto erstellt, 78 erster Import erfolgreich, 34 Tracking-App verbunden. Keine aktuellen Analytics-Daten.
+
+### O18 – Serverperformance und Infrastruktur
+
+Vor zusätzlicher Hardware vorhandene Ressourcen gezielter nutzen und messen.
+
+- [ ] PostgreSQL/PostGIS: Abfragepläne regelmäßig prüfen, geeignete zeitliche/räumliche Indizes, langsame Queries, häufige Statistiken vorberechnen, datenabhängige Partitionierung benchmarken, Datenbank-/Kachel-Cache und Pool optimieren, Parallelimporte begrenzen, WAL-/Backup-Volumen überwachen.
+- [ ] Hintergrundverarbeitung priorisieren: Live-Tracking sehr hoch; interaktive Kartenabfragen und Sync hoch; Statistik normal; GPS-Importe und Video-/Dateiexporte Hintergrund; Cache-Aufbereitung niedrig. Konzeptionelle Rangfolge, keine festen CPU/RAM-Anteile; Fairness und begrenzte Ressourcen messen.
+- [ ] Datadog-Monitoring erweitern: API-Latenzen/Fehlerquoten pro Endpoint, Importgeschwindigkeit/-Warteschlangen, aktive Geräte (aggregiert), Sync-Fehler, Kartenkachel-Antwortzeiten, DB-Abfragezeiten, Speicherentwicklung, Backup-/Restore-Status und Alarmierung bei ungewöhnlichen Abweichungen. Keine GPS-Daten oder Secrets in Telemetrie.
+- [ ] Isoliertes Staging, gemeinsame Web/iOS/Android-Integrationstests, Lasttests, automatisierte Sicherheitsscans, Wiederherstellungstests, sichere Versionsmigrationen, kompatible Rollbacks, Geräte-/Browsertests, versionierte API-Verträge.
+
+### Messbare Qualitätsziele
+
+Vorgeschlagene Abnahmeziele, keine bereits erreichten Messwerte. Vor Ausführung Geräteklassen, Testdaten, Netzwerk, Cachezustand und Messmethodik dokumentieren.
+
+| Bereich | Ziel |
+|---|---|
+| Web-Ladezeit | LCP maximal 2,5 s unter festgelegten Testbedingungen |
+| Layout-Stabilität | CLS maximal 0,1 |
+| Import | Belastungstest mit 10 Millionen Punkten |
+| Offline-Aufzeichnung | Fehlerfreier 24-Stunden-Test unter dokumentierten OS-Bedingungen |
+| Synchronisierung | Keine verlorenen bestätigten Punkte |
+| Wiederholte Uploads | Keine unbeabsichtigten Duplikate |
+| Kartendarstellung | Flüssig bei großen Datenbeständen und definierten Geräteklassen |
+| Geräteabgleich | Identische fachliche Daten bei Web, iOS und Android, unter gleichen Filtern/Zeit-/Datenschutzregeln |
+| Privatzonen | Keine unzulässigen Koordinaten in Freigaben und Exporten, auch nicht über Segmentbrücken |
+| Kontentrennung | Keine Datenübernahme zwischen Konten |
+| Backups | Regelmäßig nachgewiesene Wiederherstellung |
+| Barrierefreiheit | WCAG 2.2 AA als Ziel für die Webanwendung |
+
+### Verbindliche Priorität und empfohlene Reihenfolge
+
+**O01–O18 vor R01–R12 bearbeiten.** R-Programm anschließend für verbleibende Arbeiten und Release-Abnahme; zwingende gemeinsam benötigte Voraussetzungen bereits in den O-Paketen umsetzen. Die bisherige Reihenfolge innerhalb der R-Sicht bleibt als historische Release-Planung erhalten.
+
+1. Stabilität und Datenintegrität: O01 · O02 · O03 · O04 · O15 · O18.
+2. Kernfunktionen perfektionieren: O05 · O06 · O08 · O09 · O10 · O14.
+3. Alleinstellungsmerkmale: O07 · O11 · O12 · O13.
+4. Produktqualität und Reichweite: O16 · O17.
+
+Design, Barrierefreiheit und Tests laufen bereits während der ersten drei Phasen mit. Paketweise tatsächlichen Stand, Abhängigkeiten und Abnahmekriterien prüfen; keine ungemessenen Fortschrittsquoten oder festen Fertigstellungstermine.
+
+### Größtes Produktpotenzial
+
+1. Hervorragende interaktive 3D-Kartenwelt.
+2. Außergewöhnlich leistungsfähige GPS-Importengine.
+3. Zuverlässige geräteübergreifende Synchronisierung.
+4. Tiefgreifende persönliche Standortstatistiken und Entdeckungen.
+5. Hochwertiger interaktiver Reise- und Jahresrückblick.
+
+Ziel ist die Entwicklung vom GPS-Tracker zu einer eigenständigen umfassenden Plattform. Die fünf Bereiche sind eine Produktbewertung, kein zusätzlicher Implementierungsauftrag.
+
+---
+
+## Release-Programm 1.0 – zwölf Ausbaupakete (bestätigt am 20.12.2026)
+
+**Planungsauftrag:** Sebastian hat die Aufnahme aller zwölf Pakete aus dem technischen Audit in die Roadmap bestätigt. Dies ist keine Freigabe zur Implementierung, zum Merge oder Deployment. Die nachfolgenden R01–R12 sind eine ergänzende Release-Sicht, keine Ablösung oder Neunummerierung der bisherigen Architekturpakete, P0-Liste oder Phasen. Bereits implementierte Teilfunktionen und laufende Arbeiten bleiben erhalten; offene Restarbeiten und Abnahmen werden beim Start jedes Pakets gegen aktuellen Code, Live-Stand, CI und Vault abgeglichen. Der Audit-Bezug ist der geprüfte Stand `90e6887` (20.12.2026); durch parallele Weiterentwicklung können Einzelbefunde inzwischen behoben sein.
+
+### R01 – Sicherheit und Authentifizierung · Release-kritisch
+- [ ] Vollständige OIDC-Validierung (Apple/Google: Signatur, Aussteller, Audience, Ablaufzeit, Nonce/State), sichere Kontoverknüpfung mit verifizierter E-Mail und erneuter Authentifizierung; negative Tests.
+- [ ] E-Mail-Verifikation, Passwort-Wiederherstellung, bestätigter E-Mail-Wechsel, Schutz vor automatisierten Registrierungen, Sicherheitsbenachrichtigungen bei neuen Anmeldungen, verbesserte Sitzungsverwaltung und Schutz des letzten nutzbaren Anmeldewegs.
+- [ ] Sicherheits-Score auf nachvollziehbare tatsächliche Schutzmerkmale umstellen; Autorisierung, RLS/Mandantentrennung, Abhängigkeiten und Secret-Scan einschließlich Git-Historie prüfen.
+
+### R02 – Importzentrum 2.0 · Release-kritisch
+- [ ] Persistentes Importjournal und Auftragsübersicht; Upload fortsetzen, pausieren und abbrechen; serverseitige Hintergrundverarbeitung bei geschlossenem Browser; Checkpoints und idempotente Wiederaufnahme.
+- [ ] Phasen, MB/s, Punkte/s, ETA, gültige/ungültige/doppelte Punkte, Vorschau, Bestandsvergleich und verständliche Fehlerdiagnostik.
+- [ ] Reale, datenschutzgerecht bereitgestellte Google-Timeline-Exporte (Android/iOS) und weitere zugesagte Formate testen; synthetische Lasttests bis zur vorgesehenen Obergrenze von zehn Millionen Punkten, einschließlich Speichergrenzen, Abbrüchen und parallelen Jobs.
+
+### R03 – App- und Web-Synchronisierung · Release-kritisch
+- [ ] W3/W4 und aktuelle Main-Änderungen konfliktarm konsolidieren; konkurrierende Migrationen 025/026 anhand des dann aktuellen Schemas auf die nächste freie Version umnummerieren und separat testen.
+- [ ] Inkrementeller und fortsetzbarer Abgleich, Netzwechsel, Offline-Puffer, Retry/Backoff, Konfliktbehandlung, Fotos, Privatzonen, Einstellungen, Sync-Journal und API-Versionskompatibilität.
+- [ ] Mehrere reale Geräte (iPhone/iPad/Apple Watch/Android je nach verfügbarer App) mit Live-Versand, Widerruf, Offline-Abgleich und Privatzonen testen; bestehende App-Repos/Verträge berücksichtigen; keine stillen Datenübertragungen.
+
+### R04 – Performance und serverseitige Kartenengine · Hohe Priorität
+- [ ] Serverseitige Vector Tiles, zoom- und ausschnittsabhängige Geometrien und Heatmaps, Zeitfilter, progressive Darstellung; Nutzer-/Filter-/Privatzonencaches sicher invalidieren.
+- [ ] Statistik-Cache, weniger Neuberechnungen, adaptive Grafikqualität, WebGL-/2D-Fallback; große Konten, Netz- und Gerätebudgets messen.
+- [ ] Verbindliche mobile Performance-Grenzen (LCP, CLS, TBT/Interaktion, Übertragungsgröße); Cold/Warm Cache und reale Safari-/iOS-/Android-Hardware prüfen.
+
+### R05 – Hochwertige 3D-Kartenwelt · Produktdifferenzierung
+- [ ] Echte regionale DGM1-/LoD2-Daten und Luftbilder mit Abdeckung, Quellenangaben, Lizenzen und Hardwareabnahme integrieren; Kamera-Kollisionsschutz auf realen Gebäuden und Terrain.
+- [ ] Interaktive 3D-Höhenreliefs/-profile, realistische Sonnen-/Schatten-, Wetter-, Jahreszeiten- und Tag-/Nachtübergänge; animierte Tracks, Globus und hochwertiger Videoexport.
+- [ ] Höhenband und interaktiven 3D-Jahresrückblick ausbauen; bestehende Grafikfunktionen und reduzierte Bewegung erhalten, Datenschutz und Performance prüfen.
+
+### R06 – Live-Tracking-Cockpit · Kernfunktion
+- [ ] Live-Position und bisherige Strecke, Empfangsqualität, GPS-Genauigkeit, Akkustand (sofern verfügbar), Latenz, letzte Übertragung, Offline-Erkennung, mehrere Geräte und gerätebezogene Statistik.
+- [ ] Automatische Wiederverbindung, verständlicher Privatzonenstatus, historische Live-Strecken abspielen; Tests mit Netzwechsel, Tokenwiderruf und mehreren Geräten.
+
+### R07 – Statistik und persönliche Entdeckungen · Produktqualität
+- [ ] Jahres-/Monatsvergleich, besuchte Städte/Länder/Regionen, Rekorde, Lieblingsorte, häufige Strecken, Verkehrsmittel, Bewegungsmuster, Höhenmeter, Wetterstatistik und interaktive Kalender-Heatmaps.
+- [ ] Automatische Tages-, Monats-, Jahresberichte und persönliche Reisechronik; einheitliche serverseitige Statistik, keine Doppelzählung, konsistente Zeitzonen/Privatzonen.
+
+### R08 – Datenschutz und Freigaben · Release-kritisch
+- [ ] Vorschau exakt wie öffentliche Freigabe, Ablauf/Widerruf, optionaler Passwortschutz, Tage/Strecken/Zeiträume, Start/Ziel verbergen und sensible Streckenabschnitte serverseitig ausschließen.
+- [ ] Race Condition zwischen Privatzonenänderung und Freigabeerstellung beheben und gleichzeitige Anfragen testen; betroffene Freigaben automatisch entziehen/invalidieren; vorhandenen W4-Ansatz abgleichen.
+- [ ] Vollständiger Datenexport einschließlich neuer Profilinformationen ohne Secrets, Löschprozesse und Backup-Aufbewahrung prüfen; strikte Kontentrennung, keine Standortdaten in Admin-/Monitoring-Logs.
+
+### R09 – Admin- und Monitoring-Cockpit · Betriebsqualität
+- [ ] API-Latenzen/Fehlerquoten, CPU/RAM/Speicher, Datenbankzustand, Import-/Export-Queues, Live-Verbindungen, Sync-Fehler, Backups, Release-Versionen, Fehlergruppierung und Alarmierung.
+- [ ] Bestehendes Admin-Cockpit gezielt erweitern; Netdata/Datadog datensparsam anbinden und sensible Daten/Koordinaten ausschließen.
+- [ ] Älteren SQLite-Sicherungsdienst (`quick_check`-Fehler im Audit) getrennt vom erfolgreichen Web1-Backup/PITR diagnostizieren; Relevanz, Recovery und Alarmierung klären.
+
+### R10 – Einheitliches Design und Bedienbarkeit · Produktqualität
+- [ ] Konsistentes Designsystem, Dialoge/Buttons/Status, Dark Mode, iPhone/iPad/Desktop, 320-px-Login-Überlauf nachprüfen und beheben, größere Schrift, Tastatur/Screenreader, reduzierte Bewegung.
+- [ ] Onboarding, interaktive Produkttouren, Hilfecenter/Importanleitungen; verständliche API-Fehlercodes und lokalisierte Rückmeldungen statt generischem Fehlertext.
+- [ ] Live- und synthetische eingeloggte Browserabnahme (Chromium/WebKit/Firefox, reale Geräte) aller Kernabläufe.
+
+### R11 – SEO, Reichweite und datenschutzfreundliches Webtracking · Produktqualität
+- [ ] Search Console, indexierbare URLs, Metadaten/strukturierte Daten, Deutsch/Englisch, eigenständige SEO-Landingpages zu Timeline-Import, GPX, Heatmap und 3D.
+- [ ] Datenschutzfreundliche Besucherstatistik und aggregierte Conversion-Messung für Demo, Registrierung und erfolgreiche Importe; keine persönlichen GPS-Koordinaten oder Auth-Secrets erfassen.
+
+### R12 – Produktionsreife und Deployment · Release-kritisch
+- [ ] Isoliertes vollständiges Staging, versionsgebundenes Frontend-/Backend-Deployment, Branch-Schutz nach Freigabe, CI mit Regressionen und Migrationstests; kompatible Rollbacks.
+- [ ] Backup und Restore praktisch abnehmen, Langzeit-/Lasttests, Quoten und Kontentrennung, echte Geräteabnahme, Release-Versionierung und aktualisierte Repository-/Vault-Dokumentation.
+- [ ] Jede Änderung über Branch/PR, geprüfte Tests und gesonderte Produktionsfreigabe; keine ungeprüften Merges oder produktiven Migrationen. Aktuellen Stand und mögliche Paralleländerungen erneut abgleichen.
+
+**Vorgeschlagene Reihenfolge:** zuerst R01/R08/R12 und kritische Auditbefunde (Sicherheit, Migration, Backups); danach R02/R03/R06/R04 (Kernfunktionen); anschließend R05/R07/R09/R10/R11 (Produktqualität, Betrieb, Reichweite); zum Schluss gesamtheitliche Release-Candidate-Abnahme in R12. KI, Zahlungsabonnements, soziale Funktionen und weitere komplexe Erweiterungen können nach einem stabilen ersten Release folgen. Keine Termine oder Fertigstellungsquoten ohne Prüfung.
+
+---
+
 Geprüft am 20.12.2026 (10:52 MEZ) gegen `61ed0bb`. [Betrieb und Tests](deploy/WEB1.md) · [Änderungen](CHANGELOG.md). Abgehakte Funktionen können weiterhin offene Abnahmepunkte haben.
 
 ### Entwicklungsstand auf `fix/lh2-20261220-w2` vom 20.12.2026
