@@ -1,4 +1,4 @@
-let revisionMap=0,origin=0,replay,heatRows=[],visitIndex=null,mapAbort=null
+let revisionMap=0,origin=0,replay,replayGrades=[],heatRows=[],visitIndex=null,mapAbort=null
 const nearMap=p=>[p[0],origin+Engine.wrap(p[1]-origin)]
 const pinMarkers=[]
 function clearPins(){for(const m of pinMarkers)m.remove();pinMarkers.length=0}
@@ -105,6 +105,9 @@ async function renderMapData(epoch,fit){
  await accountVectors(epoch)
  if(epoch!==revisionMap)return
  const budget=device().budget,per=Math.max(2,Math.floor(budget/Math.max(1,active.length)))
+ const trackRows=active.filter(r=>r.kind!=='visit'&&r.pts.length>1)
+ const cwList=Engine.corridorWeights(trackRows),cwById=new Map()
+ trackRows.forEach((r,i)=>cwById.set(r.id,cwList[i]||1))
  let tick=performance.now(),flushed=tick
  const feats=[],singles=[],flush=()=>{setData('tracks',feats.slice());setData('pts',singles.slice());const d=feats.some(f=>f.properties.dash);if(d!==window.lhDash){window.lhDash=d;window.lhLegend?.()}}
  for(const r of active){
@@ -119,7 +122,7 @@ async function renderMapData(epoch,fit){
    if(part.length===1){if(picked)singles.push(pointFeature(part[0]));continue}
    lines.push(part.filter((_,i)=>i%step===0||i===part.length-1))
   }
-  if(lines.length){trackIndex.set(r.id,r);feats.push({type:'Feature',properties:{id:r.id,sel:picked?1:0,dash:r.kind==='activity'?1:0},geometry:{type:'MultiLineString',coordinates:lines.map(l=>l.map(ll))}})}
+  if(lines.length){trackIndex.set(r.id,r);feats.push({type:'Feature',properties:{id:r.id,sel:picked?1:0,dash:r.kind==='activity'?1:0,cw:cwById.get(r.id)||1},geometry:{type:'MultiLineString',coordinates:lines.map(l=>l.map(ll))}})}
   if(performance.now()-tick>18){if(performance.now()-flushed>300){flush();flushed=performance.now()}await sleep(5);if(epoch!==revisionMap)return;tick=performance.now()}
  }
  if(epoch!==revisionMap)return
@@ -184,17 +187,55 @@ function profile(cv,pts,line){
   cv.title='Distanz je Zeitabschnitt'
   return
  }
- cv.title='Höhenprofil'
+ cv.title='Höhen- & Steigungsprofil'
+ const gradeColor=v=>v==null?'#379960':v<=-6?'#0284c7':v<-2?'#06b6d4':v<=2?'#22c55e':v<=7?'#f59e0b':'#ef4444'
+ const grades=replay?.pts===pts&&replayGrades.length===pts.length?replayGrades:Engine.grades(pts)
+ const coords=[]
  let split=true,last=-2
- g.beginPath()
  pts.forEach((p,i)=>{
   if(i&&Engine.gap(pts[i-1],p))split=true
   if(p[3]==null){split=true;return}
   const x=W*(line.timed?(p[2]-pts[0][2])/line.duration:i/(pts.length-1))
   if(!split&&x-last<.5)return
-  g[split?'moveTo':'lineTo'](x,H*.87-H*.74*(p[3]-lo)/(hi-lo||1));split=false;last=x
+  const y=H*.87-H*.74*(p[3]-lo)/(hi-lo||1)
+  coords.push({x,y,g:grades[i],split});split=false;last=x
  })
- if(pts.some(p=>p[4]))g.setLineDash([5*dpr,3*dpr]);g.strokeStyle='#379960';g.lineWidth=2*dpr;g.lineJoin='round';g.stroke()
+ // Soft gradient area fill under the elevation profile
+ if(coords.length>1){
+  const fillGrad=g.createLinearGradient(0,H*.13,0,H*.9)
+  fillGrad.addColorStop(0,'rgba(55,153,96,0.28)')
+  fillGrad.addColorStop(1,'rgba(55,153,96,0.02)')
+  g.fillStyle=fillGrad
+  let startX=null
+  g.beginPath()
+  for(let i=0;i<coords.length;i++){
+   const c=coords[i]
+   if(c.split||i===0){
+    if(startX!=null){g.lineTo(coords[i-1].x,H*.9);g.lineTo(startX,H*.9);g.closePath()}
+    startX=c.x;g.moveTo(c.x,c.y)
+   }else g.lineTo(c.x,c.y)
+  }
+  if(startX!=null){g.lineTo(coords.at(-1).x,H*.9);g.lineTo(startX,H*.9);g.closePath();g.fill()}
+ }
+ // Grade-colored profile stroke
+ if(pts.some(p=>p[4]))g.setLineDash([5*dpr,3*dpr])
+ g.lineWidth=2.2*dpr;g.lineCap='round';g.lineJoin='round'
+ for(let i=1;i<coords.length;i++){
+  const a=coords[i-1],b=coords[i]
+  if(b.split)continue
+  g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y)
+  g.strokeStyle=gradeColor(b.g??a.g);g.stroke()
+ }
+ g.setLineDash([])
+ // Min / Max elevation labels
+ const fs=Math.max(9,Math.round(9.5*dpr))
+ g.font='600 '+fs+'px "DM Sans",system-ui,sans-serif'
+ g.textBaseline='top'
+ const dk=document.documentElement.dataset.theme==='dark'||(document.documentElement.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)
+ g.fillStyle=dk?'rgba(230,240,232,0.72)':'rgba(24,42,30,0.68)'
+ g.fillText(Math.round(hi)+' m',4*dpr,2*dpr)
+ g.textBaseline='bottom'
+ g.fillText(Math.round(lo)+' m',4*dpr,H-2*dpr)
 }
 const followTime=$('#followTime'),foldTime=$('#foldTime')
 function followPosition(p){
@@ -221,7 +262,7 @@ new ResizeObserver(()=>{
 }).observe($('#elevation'))
 function setupReplay(r){
  followTime.setAttribute('aria-pressed','false')
- replay=r;series=Engine.timeline(r.pts)
+ replay=r;series=Engine.timeline(r.pts);replayGrades=Engine.grades(r.pts)
  $('#player').hidden=false;$('#track').textContent=label(r)+(r.start!=null?' · '+span(r).replace(/ \S+$/,''):'')
  rate=series.timed?Math.max(1,Math.min(4096,2**Math.round(Math.log2(series.duration/35000)))):1
  $('#speed').textContent=rate+'×'
@@ -234,7 +275,8 @@ function seek(f){
  if(p){setMarker(nearMap(p));followPosition(p)}else clearMarker()
  $('#seek').value=Math.round(f*1000);$('#seek').parentNode.style.setProperty('--p',String(f))
  $('#elapsed').textContent=dist(m)+' / '+dist(series.d.at(-1))
- $('#alt').textContent=(hole?'GPS-Lücke · ':p?.[3]!=null?(replay.pts[index]?.[4]?'≈ ':'')+num(p[3],0)+' m · ':'')+(series.timed?new Date(time??p[2]).toLocaleTimeString('de-DE',{timeZoneName:'short'}):'Simulation')
+ const g=replayGrades[index],gTxt=g!=null&&Number.isFinite(g)?' ('+(g>0?'+':g<0?'−':'')+num(Math.abs(g),1)+' %)':''
+ $('#alt').textContent=(hole?'GPS-Lücke · ':p?.[3]!=null?(replay.pts[index]?.[4]?'≈ ':'')+num(p[3],0)+' m'+gTxt+' · ':'')+(series.timed?new Date(time??p[2]).toLocaleTimeString('de-DE',{timeZoneName:'short'}):'Simulation')
  $('#seek').setAttribute('aria-valuetext',$('#alt').textContent+' · '+$('#elapsed').textContent)
 }
 $('#seek').oninput=e=>{stop();seek(e.target.value/1000)}

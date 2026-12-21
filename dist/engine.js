@@ -149,6 +149,60 @@ const Engine=(()=>{
   const clamp=y=>Math.max(-90,Math.min(90,y)),dx=(e-w)*f,dy=(n-s)*f
   return [[w-dx,clamp(s-dy)],[e+dx,clamp(n+dy)]]
  }
- return {paddedBounds,wrap,spans,gap,timeline,quality,metrics,summarize,adapt,uncovered,intervalCoverage,calendarDay,splitTrack,spatialIndex}
+ // Smoothed percentage grade per point (clamped to ±30%, respects GPS gaps and missing elevation).
+ function grades(pts,opts){
+  const n=pts?.length||0
+  if(!n)return []
+  const minDist=Math.max(8,Number(opts?.minDist)||25),maxGrade=Math.max(5,Number(opts?.maxGrade)||30)
+  const d=new Float64Array(n),seg=new Int32Array(n)
+  let s=0
+  for(let i=1;i<n;i++){
+   if(gap(pts[i-1],pts[i])){s++;d[i]=d[i-1]}
+   else d[i]=d[i-1]+c.meters(pts[i-1],pts[i])
+   seg[i]=s
+  }
+  const out=new Array(n).fill(null)
+  for(let i=0;i<n;i++){
+   if(pts[i][3]==null||!Number.isFinite(pts[i][3]))continue
+   let lo=i,hi=i
+   while(lo>0&&seg[lo-1]===seg[i]&&d[i]-d[lo]<minDist/2)lo--
+   while(hi<n-1&&seg[hi+1]===seg[i]&&d[hi]-d[i]<minDist/2)hi++
+   while(lo>0&&seg[lo-1]===seg[i]&&d[hi]-d[lo]<minDist)lo--
+   while(hi<n-1&&seg[hi+1]===seg[i]&&d[hi]-d[lo]<minDist)hi++
+   while(lo<i&&(pts[lo][3]==null||!Number.isFinite(pts[lo][3])))lo++
+   while(hi>i&&(pts[hi][3]==null||!Number.isFinite(pts[hi][3])))hi--
+   const dd=d[hi]-d[lo]
+   if(dd>=8&&pts[lo][3]!=null&&pts[hi][3]!=null){
+    const g=((pts[hi][3]-pts[lo][3])/dd)*100
+    if(Number.isFinite(g))out[i]=Math.max(-maxGrade,Math.min(maxGrade,g))
+   }
+  }
+  return out
+ }
+ // Corridor frequency weights per track (1.0 .. 2.6) for emphasizing frequently travelled routes.
+ function corridorWeights(tracks,cellDeg=.0012){
+  if(!Array.isArray(tracks)||!tracks.length)return []
+  const counts=new Map(),perTrack=[]
+  for(const t of tracks){
+   const pts=t?.pts||[],seen=new Set(),step=Math.max(1,Math.ceil(pts.length/120))
+   for(let i=0;i<pts.length;i+=step){
+    const p=pts[i];if(!p||!Number.isFinite(p[0])||!Number.isFinite(p[1]))continue
+    const key=Math.round(p[0]/cellDeg)+','+Math.round(p[1]/cellDeg)
+    if(seen.has(key))continue;seen.add(key)
+    counts.set(key,(counts.get(key)||0)+1)
+   }
+   perTrack.push(seen)
+  }
+  let maxHit=1;for(const v of counts.values())if(v>maxHit)maxHit=v
+  if(maxHit<=1)return tracks.map(()=>1)
+  const denom=Math.log(maxHit)
+  return perTrack.map(seen=>{
+   if(!seen.size)return 1
+   let sum=0;for(const key of seen)sum+=counts.get(key)||1
+   const avg=sum/seen.size
+   return +(1+Math.min(1,Math.log(Math.max(1,avg))/denom)*1.6).toFixed(2)
+  })
+ }
+ return {paddedBounds,wrap,spans,gap,timeline,quality,metrics,summarize,adapt,uncovered,intervalCoverage,calendarDay,splitTrack,spatialIndex,grades,corridorWeights}
 })()
 if(typeof module!=='undefined')module.exports=Engine
