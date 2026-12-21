@@ -77,7 +77,7 @@ def sync_routes(connect, account, guard):
         return {"sync": enabled}
 
     @router.get("/sync/changes")
-    async def changes(request: Request, after: str = "", limit: int = 500):
+    async def changes(request: Request, after: str = "", limit: int = 500, include_imports: bool = False):
         guard(request)
         if not 1 <= limit <= 1000:
             raise HTTPException(422)
@@ -87,6 +87,12 @@ def sync_routes(connect, account, guard):
             rows = await (await db.execute("""SELECT tx::text,kind,item,deleted FROM web1.changes
                 WHERE (tx,kind,item)>(%s::text::xid8,%s,%s) AND tx<pg_snapshot_xmin(pg_current_snapshot())
                 ORDER BY tx,kind,item LIMIT %s""", (tx, kind, item, limit))).fetchall()
+            imports = None
+            if include_imports:
+                jobs = await (await db.execute("""SELECT id,name,state,total,size,received,phase,progress,error
+                    FROM web1.imports ORDER BY (state IN ('done','failed')),created DESC LIMIT 100""")).fetchall()
+                imports = [dict(id=r[0],name=r[1],state=r[2],points=r[3],size=r[4],received=r[5],
+                                phase=r[6],progress=r[7],error=r[8]) for r in jobs]
             wanted = {k: [r[2] for r in rows if r[1] == k and not r[3]] for k in KINDS}
             data = {}
             if wanted["track"]:
@@ -120,8 +126,11 @@ def sync_routes(connect, account, guard):
                 entry.update(data[i])
             out.append(entry)
         last = rows[-1] if rows else None
-        return dict(changes=out, more=len(rows) == limit,
-                    cursor=f"{last[0]}.{last[1]}.{last[2]}" if last else after)
+        result = dict(changes=out, more=len(rows) == limit,
+                      cursor=f"{last[0]}.{last[1]}.{last[2]}" if last else after)
+        if include_imports:
+            result["imports"] = imports
+        return result
 
     @router.get("/sync/tracks/{track}/points")
     async def points(request: Request, track: UUID, after_segment: int | None = None,

@@ -409,7 +409,7 @@ const MyData=(()=>{
    '<div id="mdCloudProg"></div><label><input id="mdReview" type="checkbox"> Vor dem Speichern die Prüfergebnisse ansehen</label><button type="button" class="ui-btn ui-btn--secondary" id="mdPause" hidden>Pausieren</button><button class="ui-btn ui-btn--secondary" id="mdCloudGo" disabled>Hochladen und speichern</button><button class="ui-btn ui-btn--secondary" id="mdCloudStop" hidden>Abbrechen</button>')
   const file=$('#mdCloudFile'),ok=$('#mdCloudOk'),go=$('#mdCloudGo'),stop=$('#mdCloudStop'),progHost=$('#mdCloudProg')
   const pause=$('#mdPause'),review=$('#mdReview')
-  let job=null,stopped=false,prog=null,paused=false,resume=null
+  let job=null,stopped=false,prog=null,paused=false,resume=null,uploadKey=null
   function unpause(){
    paused=false
    pause.textContent='Pausieren'
@@ -426,9 +426,22 @@ const MyData=(()=>{
    if(paused)await new Promise(resolve=>{resume=resolve})
    if(!stopped)state.textContent=''
   }
-  function forget(){
-   try{localStorage.removeItem('lh2gpx-upload')}catch{}
+  function uploadRegistry(){
+   try{
+    const rows=JSON.parse(localStorage.getItem('lh2gpx-uploads')||'[]')
+    const legacy=JSON.parse(localStorage.getItem('lh2gpx-upload')||'null')
+    return [...(Array.isArray(rows)?rows:[]),...(legacy?[legacy]:[])].filter(x=>typeof x.key==='string'&&/^[0-9a-f-]{36}$/i.test(x.job))
+   }catch{return []}
   }
+  function remember(key,job){
+   try{
+    const rows=uploadRegistry().filter(x=>x.key!==key)
+    if(job)rows.unshift({key,job})
+    localStorage.setItem('lh2gpx-uploads',JSON.stringify(rows.slice(0,12)))
+    localStorage.removeItem('lh2gpx-upload')
+   }catch{}
+  }
+  function forget(){if(uploadKey)remember(uploadKey,null)}
   const ready=()=>go.disabled=!(file.files.length&&ok.checked)
   file.onchange=ok.onchange=ready
   const fail=res=>{throw Error(({401:'Bitte erneut anmelden.',409:'Der Stand hat sich geändert. Bitte erneut versuchen.',413:'Die Datei ist zu groß oder dein Speicher ist voll.',429:'Zu viele Versuche. Bitte später erneut versuchen.'})[res.status]||'Der Server konnte die Datei nicht annehmen.')}
@@ -452,10 +465,10 @@ const MyData=(()=>{
     const last=await data.slice(-65536).arrayBuffer()
     const bytes=await new Blob([data.name,String(data.size),String(data.lastModified),first,last]).arrayBuffer()
     const key=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).join('.')
-    let saved=null;try{saved=JSON.parse(localStorage.getItem('lh2gpx-upload')||'null')}catch{}
+    uploadKey=key;const saved=uploadRegistry().find(x=>x.key===key)
     let offset=0
     if(saved?.key===key){try{const res=await api('uploads/'+saved.job,'HEAD',null,{'Tus-Resumable':'1.0.0'});if(res.ok){job=saved.job;offset=Number(res.headers.get('Upload-Offset'))||0;setFallback('Upload wird fortgesetzt …');prog?.update({state:'running',phase:0,ratio:offset/Math.max(1,data.size),detail:'Unterbrochener Upload wird ab '+capacity(offset)+' fortgesetzt …',meta:[['Datei',data.name],['Übertragen',capacity(offset)+' / '+capacity(data.size)]]})}}catch{}}
-    if(!job){job=(await (await call('uploads','POST',null,{'Tus-Resumable':'1.0.0','Upload-Length':String(data.size),'Upload-Metadata':meta(data.name)})).json()).id;try{localStorage.setItem('lh2gpx-upload',JSON.stringify({key,job}))}catch{}}
+    if(!job){job=(await (await call('uploads','POST',null,{'Tus-Resumable':'1.0.0','Upload-Length':String(data.size),'Upload-Metadata':meta(data.name)})).json()).id;remember(key,job)}
     pause.hidden=offset>=data.size;stop.hidden=false;stop.disabled=false
     const up=pace(b=>capacity(b)+'/s')
     while(offset<data.size){
@@ -499,7 +512,7 @@ const MyData=(()=>{
       // Direct save remains the default. Review mode leaves the job pending.
       setFallback('Geprüft: '+found(info)+'. Wird gespeichert …')
       prog?.update({state:'running',phase:2,ratio:0.7,detail:'Prüfung abgeschlossen ('+found(info)+'). Übernehme ins Webkonto …',meta:[['Phase','3/3 Speichern'],['Punkte',num(info.points||0)],['Ereignisse',num(info.events||0)]]})
-      const save=async()=>{stop.hidden=go.disabled=true;try{localStorage.removeItem('lh2gpx-upload')}catch{};prog?.update({state:'running',phase:2,ratio:0.72,detail:'Übernehme geprüfte Daten ins Webkonto …'});try{
+      const save=async()=>{stop.hidden=go.disabled=true;forget();prog?.update({state:'running',phase:2,ratio:0.72,detail:'Übernehme geprüfte Daten ins Webkonto …'});try{
        // Show the server's save progress while the commit request runs.
        let done=false;const pending=call('imports/'+job+'/commit?retry=1','POST').finally(()=>done=true),sp=pace(n=>num(Math.round(n))+' Punkte/s')
        ;(async()=>{while(!done&&box.isConnected){await new Promise(r=>setTimeout(r,1000));if(done)break;try{const i=await (await api('imports/'+job+'/status')).json();if(i.phase==='save'&&!done){const spText=sp(i.progress,i.progress*(info.points||0));setFallback('3/3 Speichern: '+pct(i.progress)+spText);prog?.update({state:'running',phase:2,ratio:0.7+(i.progress||0)*0.3,detail:'Dedupliziere & schreibe in die Webkonto-Datenbank'+spText,meta:[['Phase','3/3 Speichern'],['Abschnitt',pct(i.progress)],['Punkte',num(Math.round((i.progress||0)*(info.points||0)))+' / '+num(info.points||0)]]})}}catch{}}})()

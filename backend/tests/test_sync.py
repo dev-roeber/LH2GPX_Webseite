@@ -57,6 +57,7 @@ def test_sync(client, monkeypatch):
     assert client.post("/api/v1/devices/1/sync?enabled=true").json() == {"sync": True}
     first = pull()
     assert first["changes"] == [] and first["more"] is False
+    assert client.get("/api/v1/sync/changes?include_imports=true",headers=app).json()["imports"] == []
 
     # Upload is idempotent: a resent part stores nothing new.
     client_id = "12345678-0000-0000-0000-0000000000a1"
