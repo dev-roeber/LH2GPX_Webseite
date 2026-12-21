@@ -1,5 +1,12 @@
 # Web1 auf devroeber
 
+## Produktiver Release-Nachweis · 21.12.2026, 12:42 MEZ
+
+- PR #126 (inkl. #127): `acd4200b5375af012e10af0738776a28a3670ca0` produktiv. Isolierter Build und Smoke-Test auf exakt diesem Tree erfolgreich; 37 lokale Node-Tests und beide Main-CI-Workflows grün.
+- Verschlüsseltes Produktivbackup erfolgreich; aktive Import-/Exportaufträge vor Migration geprüft. SQL 028/029 atomar angewendet: Schema 29, Import-Qualität und optionale GPS-Genauigkeitsspalten. Fünf Dienste aktiv, Readiness HTTP 200.
+- Frontend atomar veröffentlicht, vollständiger Dist-Abgleich und public SW-/web.js-Abgleich erfolgreich. Hauptseite HTTP 200, unauthentifizierte Tracks HTTP 401. SW `lh2gpx-web-4ddfc5e3a4e3bc44b91f756e`. Deploy-Timer wieder aktiv.
+- Bei schemaabhängigen Releases: Timer gezielt pausieren, Backup und Live-Abgleich, geprüften Commit isoliert bauen/testen, Migrationen und Backend vor Frontend aktivieren, Readiness/Abgleich, Timer wiederherstellen. Keine neuen Deployment-Regeln oder automatisch angewendete Migrationen. Historische Nachweise unten.
+
 ## Betriebsnachweis vom 20.12.2026 · 10:50 MEZ (`61ed0bb`)
 
 - Laufende Container-Images (`api`, `db`, `stage`) auf `61ed0bbb5723166d845223dcb5d6ad4b5bf4316b` (Apple-OIDC-`form_post`-Callback ohne `python-multipart` via `urllib.parse.parse_qs`, inkl. Unit-Test in `tests/test_auth_system.py`; `cabdc43` statisches Frontend unverändert unter `/var/www/lh2gpx/current`).
