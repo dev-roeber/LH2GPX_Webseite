@@ -109,10 +109,11 @@
  .lp-cue span::after{top:5px;width:3px;height:6px;margin-left:-1.5px}
  .lp-card{max-width:none;width:100%;padding:var(--s4) var(--s4) var(--s5)}
  .lp-hud{bottom:var(--s3);left:var(--s3);right:var(--s3)}
- .lp-live{display:none}
+ .lp-live{display:grid;position:absolute;right:0;bottom:calc(100% + var(--s2));max-width:min(72vw,240px);padding:9px 13px;border-color:#ffffff30;background:#0a110dcc;box-shadow:0 12px 32px #0005;animation:lpStatIn .7s var(--ease) both}
  .lp-hud{justify-content:center}
  .lp-stage .maplibregl-ctrl-top-right{display:none}
 }
+@keyframes lpStatIn{from{opacity:0;transform:translateY(10px) scale(.96);filter:blur(5px)}}
 /* Inhalte unter der Bühne (Seiten-Theme) */
 .lp-marquee{overflow:hidden;margin:var(--s6) calc(-1*var(--s4)) 0;-webkit-mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
 .lp-marquee>div{display:flex;gap:var(--s3);width:max-content;animation:lpMarq 38s linear infinite}
@@ -201,7 +202,7 @@
 @media(prefers-reduced-motion:reduce){
  .lp-stars,.lp-phone,.lp-marquee>div,.lp-grad,.lp-w,.lp-pulse,.lp-cue span::after,.lp-viz-rain i,.lp-viz-play s,.lp-hero-text .lp-lead,.lp-hero-text .lp-cta,.lp-hero-text .lp-oidc,.lp-hero-text .lp-try,.lp-eyebrow,.lp-prog{animation:none!important}
  .lp-rv,.lp-steps li,.lp-card{filter:none;transform:none!important;transition:none}
- .lp-card{opacity:1}.lp-viz-days i{transform:none}.lp-viz-ring .a{stroke-dashoffset:28}.lp-file s{transform:none}
+ .lp-card{opacity:1}.lp-live{animation:none!important;opacity:1;transform:none;filter:none}.lp-viz-days i{transform:none}.lp-viz-ring .a{stroke-dashoffset:28}.lp-file s{transform:none}
  .lp-marquee>div{flex-wrap:wrap;width:auto}.lp-marquee span[aria-hidden]{display:none}
 }
 /* Kapitel Wetter weltweit: Ortswahl */

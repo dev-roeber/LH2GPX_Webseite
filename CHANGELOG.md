@@ -4,6 +4,8 @@
 
 - `ROADMAP.md` trennt aktuelle Teilumsetzungen von noch ausstehenden Geräte-, Lizenz-, Betriebs- und Zugänglichkeitsabnahmen.
 - Admin-Übersicht ergänzt um punktuelle Datenbank-Antwortzeit, Anzahl/maximale Verbindungen und Serverlast der letzten Minute. Die Werte enthalten keine Nutzer- oder Standortdaten.
+- Mobile Landingpage zeigt jetzt auch den interaktiven Beispiel-Tourstatus in einer animierten Glaskarte; die hochfrequenten Zahlenupdates werden Screenreadern nicht als Live-Meldungen vorgelesen.
+- Einheitliche, kurze Lift-/Press-Rückmeldung für aktive gemeinsame UI-Buttons ergänzt; deaktivierte und reduzierte Bewegungszustände bleiben davon ausgenommen.
 - Produktionsstatus, Alarmierung und reale Geräteprüfungen bleiben ausdrücklich offen.
 
 ## 21.12.2026 · O01–O04 Teilumsetzung und produktiver Release (PR #126, #127)

@@ -304,7 +304,7 @@ Ziel ist die Entwicklung vom GPS-Tracker zu einer eigenständigen umfassenden Pl
 
 ### R10 – Einheitliches Design und Bedienbarkeit · Produktqualität
 
-**Erneuter Abgleich 21.12.2026 gegen `main` 11d5b7a:** Teilumgesetzt. Gemeinsame Tokens/Komponenten, Hell-/Dunkelmodus, reduzierte Bewegung, responsive Admin-Ansicht, 320-px-Login-Fix, lokalisierte API-Fehler und interaktive 3D-Tour sind vorhanden. Offen: größerer Text, vollständige Tastatur-/Screenreader-Prüfung aller Kernabläufe sowie eingeloggte Browser- und reale Geräteabnahme. Die vorhandenen synthetischen Browser-Checks ersetzen diese Abnahme nicht.
+**Erneuter Abgleich 21.12.2026 gegen `main` 11d5b7a:** Teilumgesetzt. Gemeinsame Tokens/Komponenten, Hell-/Dunkelmodus, reduzierte Bewegung, responsive Admin-Ansicht, 320-px-Login-Fix, lokalisierte API-Fehler und interaktive 3D-Tour sind vorhanden. Dieser Arbeitszweig ergänzt eine gemeinsame kurze Hover-/Press-Rückmeldung und auf Mobile die animierte Beispiel-Tourkarte; deren hochfrequente Zahlenansagen für Screenreader sind abgeschaltet. Offen: größerer Text, vollständige Tastatur-/Screenreader-Prüfung aller Kernabläufe sowie eingeloggte Browser- und reale Geräteabnahme. Die vorhandenen synthetischen Browser-Checks ersetzen diese Abnahme nicht.
 
 - [ ] Konsistentes Designsystem, Dialoge/Buttons/Status, Dark Mode, iPhone/iPad/Desktop, 320-px-Login-Überlauf nachprüfen und beheben, größere Schrift, Tastatur/Screenreader, reduzierte Bewegung.
 - [ ] Onboarding, interaktive Produkttouren, Hilfecenter/Importanleitungen; verständliche API-Fehlercodes und lokalisierte Rückmeldungen statt generischem Fehlertext.
