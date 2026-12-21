@@ -116,13 +116,13 @@ const WxFx=(()=>{
    const to=(dir+180-bear)*rad,gf=gustF(),wpx=(14+cur.wind*8.5)*gf
    const vx=Math.sin(to),vy=-Math.cos(to)*(1-Math.sin(pitch)*.55)
    const top=H*(pitch>.6?.18:.05)
-   // 1) Wolkenschatten ziehen mit dem Wind über den Boden
+   // 1) Wolkenschatten ziehen mit dem Wind über den Boden (dezent, damit Tracks ungetrübt bleiben)
    if(cur.shade>.02){
     pat||=g.createPattern(tint('#0b1622'),'repeat')
     shadeOff[0]+=vx*wpx*.05*dt;shadeOff[1]+=vy*wpx*.05*dt
     const sc=Math.max(W,H)/192*1.6
     for(let i=0;i<5;i++){const y0=top+(H-top)*i/5,y1=top+(H-top)*(i+1)/5
-     g.save();g.beginPath();g.rect(0,y0,W,y1-y0);g.clip();g.globalAlpha=cur.shade*.3*(.35+.65*(i+1)/5)
+     g.save();g.beginPath();g.rect(0,y0,W,y1-y0);g.clip();g.globalAlpha=cur.shade*.08*(.35+.65*(i+1)/5)
      g.translate(shadeOff[0],shadeOff[1]);g.scale(sc,sc*(1-Math.sin(pitch)*.35));g.fillStyle=pat;g.fillRect(-shadeOff[0]/sc-192,-shadeOff[1]/sc-192,W/sc+384,H/sc+384);g.restore()}
    }
    // 1b) Echte Wolkendecke (Open-Meteo: Bedeckung gesamt und tief) als Wolkenband am Horizont der geneigten Karte.
@@ -142,24 +142,24 @@ const WxFx=(()=>{
      g.globalAlpha=1;g.fillStyle=gr;g.fillRect(0,0,W,band);g.restore()
     }
    }
-   // 2) Abdunkelung und Vignette bei Unwetter
+   // 2) Abdunkelung und Vignette bei Unwetter (nur sanft am Rand, Kartenmitte & Tracks bleiben klar)
    if(cur.dark>.02){
-    g.globalAlpha=1;g.fillStyle='rgba(8,14,24,'+(cur.dark*.3)+')';g.fillRect(0,0,W,H)
-    if(!pDark){pDark=g.createRadialGradient(W/2,H*.55,Math.min(W,H)*.25,W/2,H*.55,Math.max(W,H)*.75);pDark.addColorStop(0,'rgba(5,10,18,0)');pDark.addColorStop(1,'rgba(5,10,18,1)')}
-    g.globalAlpha=cur.dark*.6;g.fillStyle=pDark;g.fillRect(0,0,W,H);g.globalAlpha=1
+    g.globalAlpha=1;g.fillStyle='rgba(8,14,24,'+(cur.dark*.06)+')';g.fillRect(0,0,W,H)
+    if(!pDark){pDark=g.createRadialGradient(W/2,H*.55,Math.min(W,H)*.38,W/2,H*.55,Math.max(W,H)*.82);pDark.addColorStop(0,'rgba(5,10,18,0)');pDark.addColorStop(1,'rgba(5,10,18,1)')}
+    g.globalAlpha=cur.dark*.26;g.fillStyle=pDark;g.fillRect(0,0,W,H);g.globalAlpha=1
    }
-   // 3) Nebelbank: dicht am Horizont, mit ziehenden Schwaden
+   // 3) Nebelbank: vor allem am Horizont, über den Tracks im Vordergrund fast transparent
    if(cur.fog>.02){
     const fc=dark?'24,30,38':'226,231,235',gr=g.createLinearGradient(0,0,0,H)
-    gr.addColorStop(0,'rgba('+fc+','+(cur.fog*.9)+')');gr.addColorStop(.38,'rgba('+fc+','+(cur.fog*.7)+')');gr.addColorStop(1,'rgba('+fc+','+(cur.fog*.32)+')')
+    gr.addColorStop(0,'rgba('+fc+','+(cur.fog*.42)+')');gr.addColorStop(.28,'rgba('+fc+','+(cur.fog*.18)+')');gr.addColorStop(.62,'rgba('+fc+','+(cur.fog*.04)+')');gr.addColorStop(1,'rgba('+fc+',0)')
     g.fillStyle=gr;g.fillRect(0,0,W,H)
     fogPat||=g.createPattern(tint(dark?'#3a4552':'#ffffff'),'repeat')
     fogOff[0]+=vx*(8+cur.wind*1.2)*dt;fogOff[1]+=vy*3*dt
-    g.save();g.globalAlpha=cur.fog*.45;g.translate(fogOff[0],fogOff[1]);g.scale(3.2,1.4);g.fillStyle=fogPat;g.fillRect(-fogOff[0]/3.2-192,-fogOff[1]/1.4-192,W/3.2+384,H/1.4+384);g.restore()
+    g.save();g.beginPath();g.rect(0,0,W,H*.42);g.clip();g.globalAlpha=cur.fog*.14;g.translate(fogOff[0],fogOff[1]);g.scale(3.2,1.4);g.fillStyle=fogPat;g.fillRect(-fogOff[0]/3.2-192,-fogOff[1]/1.4-192,W/3.2+384,H/1.4+384);g.restore()
    }
    const light=dark?'235,242,250':'40,58,80'
    const cell=cur.shower>.02?1-cur.shower*.55*(.5+.5*Math.sin(time*.22)):1
-   if(cur.night>.02){g.fillStyle='rgba(8,16,42,'+(cur.night*.22)+')';g.fillRect(0,0,W,H)}
+   if(cur.night>.02){g.fillStyle='rgba(8,16,42,'+(cur.night*.05)+')';g.fillRect(0,0,W,H)}
    // Sterne über dem Horizont bei klarer Nacht
    // Mond mit echter Phase und Polarlicht (Kp-Index) am Himmel der geneigten Karte
    if(cur.moon>.02||cur.aurora>.02){
@@ -196,14 +196,14 @@ const WxFx=(()=>{
    if(cur.heat>.02){const gr=g.createLinearGradient(0,top*.6,0,H*.75);gr.addColorStop(0,'rgba(255,196,120,'+(cur.heat*.32)+')');gr.addColorStop(1,'rgba(255,196,120,0)');g.fillStyle=gr;g.fillRect(0,0,W,H)
     g.strokeStyle='rgba(255,235,200,'+(cur.heat*.16)+')';g.lineWidth=1.2
     for(let j=0;j<9;j++){const y=top+H*.05+j*H*.035;g.beginPath();for(let x=0;x<=W;x+=24){const yy=y+Math.sin(x*.025+time*2.2+j)*3;x?g.lineTo(x,yy):g.moveTo(x,yy)}g.stroke()}}
-   // Schneedecke und Raureif auf dem Boden
-   if(cur.cover>.02){pat2||=g.createPattern(tint('#ffffff'),'repeat');g.save();g.beginPath();g.rect(0,top,W,H-top);g.clip();g.globalAlpha=cur.cover*.42;g.scale(2.4,1.6);g.fillStyle=pat2;g.fillRect(0,0,W/2.4+192,H/1.6+192);g.restore()
-    g.fillStyle='rgba(245,248,252,'+(cur.cover*.16)+')';g.fillRect(0,top,W,H-top)}
-   if(cur.frost>.02){g.fillStyle='rgba(185,210,240,'+(cur.frost*.14)+')';g.fillRect(0,0,W,H)
-    const v=g.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);v.addColorStop(0,'rgba(230,240,255,0)');v.addColorStop(1,'rgba(230,240,255,'+(cur.frost*.45)+')');g.fillStyle=v;g.fillRect(0,0,W,H)}
+   // Schneedecke und Raureif (nur sehr dezent, damit Tracks immer scharf bleiben)
+   if(cur.cover>.02){pat2||=g.createPattern(tint('#ffffff'),'repeat');g.save();g.beginPath();g.rect(0,top,W,H-top);g.clip();g.globalAlpha=cur.cover*.10;g.scale(2.4,1.6);g.fillStyle=pat2;g.fillRect(0,0,W/2.4+192,H/1.6+192);g.restore()
+    g.fillStyle='rgba(245,248,252,'+(cur.cover*.04)+')';g.fillRect(0,top,W,H-top)}
+   if(cur.frost>.02){g.fillStyle='rgba(185,210,240,'+(cur.frost*.04)+')';g.fillRect(0,0,W,H)
+    const v=g.createRadialGradient(W/2,H/2,Math.min(W,H)*.42,W/2,H/2,Math.max(W,H)*.82);v.addColorStop(0,'rgba(230,240,255,0)');v.addColorStop(1,'rgba(230,240,255,'+(cur.frost*.18)+')');g.fillStyle=v;g.fillRect(0,0,W,H)}
    // Nässe: Glanz auf dem Boden, bei Eisregen glitzernd
-   if(cur.wet>.02){const gr=g.createLinearGradient(0,top,0,H);gr.addColorStop(0,'rgba(200,215,235,'+(cur.wet*.14)+')');gr.addColorStop(.5,'rgba(200,215,235,0)');g.fillStyle=gr;g.fillRect(0,top,W,H-top)}
-   if(cur.freeze>.02){g.fillStyle='rgba(170,205,240,'+(cur.freeze*.12)+')';g.fillRect(0,top,W,H-top)
+   if(cur.wet>.02){const gr=g.createLinearGradient(0,top,0,H);gr.addColorStop(0,'rgba(200,215,235,'+(cur.wet*.05)+')');gr.addColorStop(.45,'rgba(200,215,235,0)');g.fillStyle=gr;g.fillRect(0,top,W,H-top)}
+   if(cur.freeze>.02){g.fillStyle='rgba(170,205,240,'+(cur.freeze*.04)+')';g.fillRect(0,top,W,H-top)
     for(const q of glints){const a=Math.max(0,Math.sin(time*3+q.p*5))**8*cur.freeze;if(a<.05)continue;const x=q.x*W,y=q.y*H;g.strokeStyle='rgba(255,255,255,'+a.toFixed(2)+')';g.lineWidth=1;g.beginPath();g.moveTo(x-4,y);g.lineTo(x+4,y);g.moveTo(x,y-4);g.lineTo(x,y+4);g.stroke()}}
    // Regenbogen bei Schauern und tiefer Sonne
    if(cur.bow>.02){const cx=W*.5,cy=top+H*.7,r0=Math.min(W,H*1.3)*.5,cols=['255,60,60','255,150,40','255,230,60','80,200,90','60,140,255','90,80,220','150,70,200']
@@ -247,7 +247,7 @@ const WxFx=(()=>{
      if(f.y>1){f.y-=1;f.x=R()}if(f.y<0)f.y+=1;if(f.x<0)f.x+=1;if(f.x>1)f.x-=1
      const r=gr2?1+1.4*f.z:(2+3.8*f.z);g.globalAlpha=.45+.5*f.z;g.drawImage(flake,f.x*W-r,f.y*H-r,r*2,r*2)}
     g.globalAlpha=1
-    if(cur.haze>.02){g.fillStyle='rgba(240,244,248,'+(cur.haze*.35)+')';g.fillRect(0,0,W,H)}
+    if(cur.haze>.02){g.fillStyle='rgba(240,244,248,'+(cur.haze*.06)+')';g.fillRect(0,0,W,H*.5)}
    }
    // Hagel: schnelle Körner, die am Boden aufspringen
    const nH=Math.round(hail.length*cur.hail)
