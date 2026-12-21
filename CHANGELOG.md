@@ -9,6 +9,7 @@
 - Produktionsstatus, Alarmierung und reale Geräteprüfungen bleiben ausdrücklich offen.
 - PR #135 (`63f4afb`) und PR #136 (`615fe90`) sind gemergt. Release `615fe9008b3becaa3cebc4b1c82289c7a802971c` ist auf Web1 live; statischer Publisher-Abgleich, API-Readiness und isolierter Import-/Export-Smoke sind erfolgreich. Main-Web- und Backend-CI sind grün.
 - PR #136 verschiebt die Mobile-Kartenattribution an den unteren Bühnenrand, damit sie die Tourstatuskarte nicht überlagert. Reale Geräteabnahmen bleiben offen.
+- PR #138 entfernt die Transform-Animation gemeinsamer Buttons, nachdem WebKit den Login-Button im Browser-Smoke wiederholt als instabil eingestuft hat. Hover-Schatten und die gedrückte Helligkeitsrückmeldung bleiben erhalten; Merge und Main-CI stehen aus.
 
 ## 21.12.2026 · O01–O04 Teilumsetzung und produktiver Release (PR #126, #127)
 
