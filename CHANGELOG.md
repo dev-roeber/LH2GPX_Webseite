@@ -1,15 +1,16 @@
 # Änderungen
 
-## 21.12.2026 · R04/R05/R09/R10 abgeglichen; PR #135/#136 produktiv
+## 21.12.2026 · R04/R05/R09/R10 abgeglichen; PR #135/#136/#138 produktiv
 
 - `ROADMAP.md` trennt aktuelle Teilumsetzungen von noch ausstehenden Geräte-, Lizenz-, Betriebs- und Zugänglichkeitsabnahmen.
 - Admin-Übersicht ergänzt um punktuelle Datenbank-Antwortzeit, Anzahl/maximale Verbindungen und Serverlast der letzten Minute. Die Werte enthalten keine Nutzer- oder Standortdaten.
 - Mobile Landingpage zeigt jetzt auch den interaktiven Beispiel-Tourstatus in einer animierten Glaskarte; die hochfrequenten Zahlenupdates werden Screenreadern nicht als Live-Meldungen vorgelesen.
 - Einheitliche, kurze Lift-/Press-Rückmeldung für aktive gemeinsame UI-Buttons ergänzt; deaktivierte und reduzierte Bewegungszustände bleiben davon ausgenommen.
 - Produktionsstatus, Alarmierung und reale Geräteprüfungen bleiben ausdrücklich offen.
-- PR #135 (`63f4afb`) und PR #136 (`615fe90`) sind gemergt. Release `615fe9008b3becaa3cebc4b1c82289c7a802971c` ist auf Web1 live; statischer Publisher-Abgleich, API-Readiness und isolierter Import-/Export-Smoke sind erfolgreich. Main-Web- und Backend-CI sind grün.
+- PR #135 (`63f4afb`), #136 (`615fe90`) und #138 (`f3c60ca`) sind gemergt. Release `f3c60caa0029641f8dc1f8252688f9e0dc5970a0` ist auf Web1 live; statischer Publisher-Abgleich, API-Readiness und isolierter Import-/Export-Smoke sind erfolgreich. Main-Web- und Backend-CI sind grün.
 - PR #136 verschiebt die Mobile-Kartenattribution an den unteren Bühnenrand, damit sie die Tourstatuskarte nicht überlagert. Reale Geräteabnahmen bleiben offen.
-- PR #138 entfernt die Transform-Animation gemeinsamer Buttons, nachdem WebKit den Login-Button im Browser-Smoke wiederholt als instabil eingestuft hat. Hover-Schatten und die gedrückte Helligkeitsrückmeldung bleiben erhalten; Merge und Main-CI stehen aus.
+- PR #138 entfernt die Transform-Animation gemeinsamer Buttons, nachdem WebKit den Login-Button im Browser-Smoke wiederholt als instabil eingestuft hat. Hover-Schatten und die gedrückte Helligkeitsrückmeldung bleiben erhalten; Chromium- und WebKit-Smokes sind im PR- und Main-CI grün.
+- Native Buildtrigger nach dem Website-Release: iOS-CI `50847306694` erfolgreich (Release-/Simulator-Build und Tests, kein TestFlight-Upload); Android `50847312935` erfolgreich, APK-Artefakt `LH2GPX-debug` verfügbar.
 
 ## 21.12.2026 · O01–O04 Teilumsetzung und produktiver Release (PR #126, #127)
 
