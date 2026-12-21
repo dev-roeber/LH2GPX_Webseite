@@ -1,5 +1,10 @@
 # Änderungen
 
+## 21.12.2026 · Mobile 3D-Karte: HUD und Wetter ohne Überdeckung
+
+- Das 3D-Höhenfeld und der Wetterstatus erhalten auf schmalen Displays getrennte Seitenbereiche. Das Höhenfeld beginnt unter Zoom-/Standortsteuerung; lange Wettertexte bleiben in ihrer Spur.
+- Browser-Regression prüft Überlappungen zwischen Wetter, 3D-HUD und Standortsteuerung bei 320, 360, 390, 430 und 560 px.
+
 ## 21.12.2026 · 3D-Karte: Höhenstatus, Kamera-Quick-Control und Terrain-Schalter
 
 - Die aktive 3D-Karte zeigt in einem kompakten Glas-HUD die am Kartenmittelpunkt abgefragte Geländehöhe, die Perspektivenneigung und – wenn bekannt – die regionale oder globale Höhenquelle. Ein Tap wechselt direkt zwischen Kameraperspektiven.

@@ -279,5 +279,13 @@ html[data-theme=dark] .mx-hero{background:linear-gradient(180deg,#0c1a24,#24413a
 .mx-scenehud-view b{font-variant-numeric:tabular-nums;color:var(--accent)}
 @keyframes mx-scene-in{from{opacity:0;transform:translateY(-7px) scale(.98)}to{opacity:1;transform:none}}
 @keyframes mx-scene-pulse{50%{box-shadow:0 0 3px #71e6aa;opacity:.72}}
-@media(max-width:560px){.mx-scenehud{top:156px;right:10px;width:148px;padding:10px 11px;border-radius:16px}.mx-scenehud-height{font-size:25px}.mx-scenehud-source{font-size:9px}.mx-scenehud-view{margin-top:8px;padding:7px 8px}}
+@media(max-width:560px){
+ /* Keep the weather chip and terrain HUD in separate lanes on narrow phones. */
+ .mx-wx3{max-width:calc(56% - 18px)}
+ .mx-scenehud{top:222px;right:10px;width:calc(42% - 8px);min-width:132px;padding:10px 11px;border-radius:16px}
+ .mx-scenehud-height{font-size:25px}
+ .mx-scenehud-source{font-size:10px;line-height:1.25;overflow-wrap:anywhere}
+ .mx-scenehud-view{margin-top:8px;padding:7px 8px}
+}
+@media(max-width:360px){.mx-wx3{max-width:calc(50% - 20px)}.mx-scenehud{width:calc(42% - 10px);min-width:120px}}
 @media(prefers-reduced-motion:reduce){.mx-scenehud,.mx-scenehud-kicker i{animation:none}}

@@ -10,6 +10,7 @@
 - Die Hauptkarte kann Online-Vektor- und Rasterstile, Hybrid-/Luftbilddarstellung, Höhenlinien, Trackfarben, Route-Playback und 3D-Säulen darstellen. Track-Geometrien liegen lokal zunächst als GeoJSON vor. Server-MVT werden erst für vollständige Cloud-Bestände ab 100.000 Punkten ohne aktive Tages-, Quellen- oder Typfilter verwendet; lokale und gefilterte Bestände bleiben im lokalen Renderpfad.
 - Im 3D-Modus verwendet MapLibre Raster-DEM, Hillshade, extrudierte OSM-Gebäude, Licht und Himmel. Wetter-/Wellen-/Wolkeneffekte und der Sonnenlauf liegen darüber. `dist/scene3d.js` ist eine getrennte WebGL2-Engine für Streckendioramen in Liste, Player und 3D-Tour; sie ist keine Geländemeshing-Engine für die Hauptkarte.
 - Die Geräte-Stufen begrenzen Pixelverhältnis und Effekte. „Adaptive Qualität“ ist vorhanden, aber standardmäßig nicht aktiv. Die letzte Änderung ergänzt rechts ein transparentes Statusfeld mit Kartenmittelpunkt-Höhe, Herkunftshinweis und direkter Perspektivensteuerung. `prefers-reduced-motion` schaltet dessen Animation ab.
+- Auf schmalen Mobilansichten sind Wetterstatus und 3D-HUD in getrennte Spuren gesetzt; das HUD sitzt unter den Karten- und Standorttasten. Playwright prüft diese sichtbaren Boxen bei fünf Bildschirmbreiten zwischen 320 und 560 px.
 
 ### Gelände- und Kartendaten
 
