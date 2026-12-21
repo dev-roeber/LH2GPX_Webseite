@@ -149,3 +149,10 @@ body.adm-body nav.adm-mobile-tabs .adm-nav-btn{width:auto;flex:none;min-height:3
  .adm-user-actions{justify-content:flex-start}
 }
 @media(prefers-reduced-motion:reduce){.adm-panel{animation:none}.adm-bar i,.adm-donut .fill,.adm-spark-b{transition:none}}
+
+/* Atlas dashboard surfaces */
+.adm-main{max-width:1440px}
+.adm-kpi{background:linear-gradient(145deg,var(--surface),var(--surface-2));min-width:0}
+.adm-kpi-label{font-size:13px;letter-spacing:.035em}
+.adm-kpi-val{letter-spacing:-.04em}
+.adm-nav-btn[aria-selected="true"]{box-shadow:inset 3px 0 var(--accent)}

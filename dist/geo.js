@@ -305,3 +305,18 @@ $('#play').onclick=()=>{if(playing)return stop();playing=true;if(percent>=1)seek
 $('#open3').onclick=async()=>{const out=C.exportXML([replay]);if(out.xml.length>8e6)return say('3D-Vorschau bis 8 MB.');await put('track',{time:Date.now(),xml:out.xml},'bridge');location.href='tour.html?track=local#tour'}
 
 function syncLocal(){try{localStorage.setItem('lh2gpx-real-terrain',cfg.realTerrain===false?'0':'1');localStorage.setItem('lh2gpx-weather-3d',cfg.weather3d===false?'0':'1')}catch{}}
+
+// Atlas: optional map focus, without changing selected track, layers or camera.
+{
+ const focusButton=document.getElementById('mapFocus'),workspace=document.getElementById('karte')
+ const desktop=matchMedia('(min-width:841px)')
+ const setFocus=on=>{
+  workspace.classList.toggle('atlas-focus',on)
+  focusButton.setAttribute('aria-pressed',String(on))
+  focusButton.title=on?'Kartenfokus: Seitenleiste einblenden':'Kartenfokus: Seitenleiste ausblenden'
+  requestAnimationFrame(()=>map.resize())
+ }
+ focusButton.addEventListener('click',()=>setFocus(focusButton.getAttribute('aria-pressed')!=='true'))
+ desktop.addEventListener('change',()=>{if(!desktop.matches)setFocus(false)})
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&workspace.classList.contains('atlas-focus')&&!workspace.hidden&&!document.querySelector('dialog[open]')){setFocus(false);focusButton.focus()}})
+}

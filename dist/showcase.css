@@ -45,3 +45,9 @@ body.show{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font-
 .show-form input,.show-form select{font:inherit;padding:9px 10px;border-radius:var(--r-control);border:1px solid var(--line);background:var(--surface);color:var(--ink)}
 .show-link{word-break:break-all;background:var(--accent-soft);border-radius:var(--r-control);padding:10px}
 .show-list li.ui-empty{display:grid;justify-content:center;padding:var(--s4)}
+
+/* Atlas visitor experience — shared links and interactive tour keep the map dominant. */
+.show-head{background:var(--surface);color:var(--ink);border-color:var(--line)}
+.show-side{background:var(--surface);border-left:1px solid var(--line)}
+.show-nums div{border:1px solid var(--line);background:linear-gradient(145deg,var(--surface),var(--surface-2))}
+@media(min-width:841px){.show-main:has(.show-map){grid-template-columns:minmax(0,1fr) clamp(320px,26vw,390px);gap:12px;padding:12px}.show-map{border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:var(--shadow-2)}.show-side{border:1px solid var(--line);border-radius:22px}}

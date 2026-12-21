@@ -166,3 +166,10 @@
 .md-device .md-revoke{background:transparent;color:var(--danger);font-size:14px}
 .md-grid:has(.md-cover[hidden]){grid-template-columns:minmax(0,1fr)}
 .md-main:has(.md-cover[hidden]){display:none}
+
+/* Atlas import and library */
+.md-cover{background:linear-gradient(125deg,#102839,#266778)}
+.md-caption{background:linear-gradient(90deg,#102839 0%,#102839b8 33%,transparent 73%),linear-gradient(transparent 65%,#0a1e2d)}
+.md-caption span:first-child{color:#a6f5e6}
+.md-facts{background:#0a1e2d}
+.md-quick button{border-radius:14px}

@@ -216,3 +216,53 @@
 /* Strecke über dem Wetter (ShowMap.ink) und Aussparung des Wetters um die Spitze */
 .sm-ink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
 .sm-inked .mx-wx3-fx{-webkit-mask-image:radial-gradient(circle 140px at var(--hx,50%) var(--hy,50%),rgba(0,0,0,.35),rgba(0,0,0,.35) 40%,#000);mask-image:radial-gradient(circle 140px at var(--hx,50%) var(--hy,50%),rgba(0,0,0,.35),rgba(0,0,0,.35) 40%,#000)}
+
+/* Atlas — cinematic map, chapter navigator and real data stage */
+.lp-head,.lp-story,.lp-band{--bg:#060b14;--surface:#101e2b;--surface-2:#192c3c;--ink:#f2faff;--ink-2:#bdced9;--line:#c5e0f32b;--accent:#65ead1;--accent-2:#9af2de;--on-accent:#082c2a;--accent-soft:#65ead124}
+.lp-head-in{max-width:1440px;height:76px;padding-inline:clamp(18px,4vw,48px)}
+.lp-head.lp-solid{background:#07121eef;box-shadow:0 1px 0 #c5e0f325}
+.lp-head .brand svg{filter:drop-shadow(0 3px 12px #63ead055)}
+.lp-head .mark-fg{fill:#082c2a}
+.lp-prog{background:linear-gradient(90deg,#63ead0,#78bfff)}
+.lp-stage{background:#081420 url(lp-poster.webp) center/cover no-repeat}
+.lp-stage.lp-ready{background:#081420}
+.lp-veil{background:linear-gradient(90deg,#06111bf2 0%,#06111bd1 24%,#06111b55 47%,transparent 68%),linear-gradient(0deg,#060d19cc,transparent 20%),linear-gradient(180deg,#06111b99,transparent 18%)}
+.lp-ch{max-width:1440px;padding-inline:clamp(20px,5vw,70px)}
+.lp-hero-text{max-width:clamp(360px,39vw,600px)}
+.lp-hero-text h1{font-size:clamp(42px,5.6vw,85px);letter-spacing:-.055em;line-height:1.04}
+.lp-grad .lp-w{background-image:linear-gradient(110deg,#b2fbec,#65ead1 50%,#78bfff 90%,#b2fbec)}
+.lp-story .lp-eyebrow,.lp-k{color:#9df4e5!important}
+.lp-story .ui-btn--primary,.lp-band .ui-btn--primary{background:#65ead1;color:#082c2a;box-shadow:0 8px 26px #65ead135}
+.lp-story .ui-btn--secondary{background:#152a3a99;border-color:#c5e0f34d}
+.lp-cue span::after{background:#65ead1}
+.lp-card{background:linear-gradient(160deg,#102637ed,#091420e8);border:1px solid #b1d5e43a;box-shadow:0 22px 65px #020711aa;max-width:420px;padding:30px}
+.lp-hud{max-width:1440px;left:clamp(16px,4vw,48px);right:clamp(16px,4vw,48px);bottom:24px}
+.lp-dots{gap:4px;padding:6px;border-radius:16px;background:#0b1a28e8;max-width:min(100%,850px);overflow:auto;scrollbar-width:thin}
+.lp-dots button,.lp-dots button[aria-current=true]{display:inline-flex;align-items:center;justify-content:center;flex:none;width:auto;height:44px;min-height:44px;min-width:44px;padding:0 12px;font-size:13px;font-weight:700;color:#c4d6e0;white-space:nowrap;gap:7px;border-radius:11px}
+.lp-dots button::before,.lp-dots button[aria-current=true]::before{width:7px;height:7px;background:#627b8c;flex:none}
+.lp-dots button[aria-current=true]{background:#65ead1;color:#082c2a}
+.lp-dots button[aria-current=true]::before{background:#082c2a}
+.lp-dots button:hover{box-shadow:inset 0 0 0 1px #65ead180}
+.lp-live{background:#0b1a28ec;border-color:#b1d5e43a;border-radius:16px}
+.lp-live b{color:#9df4e5}
+.lp{max-width:1440px;padding-inline:clamp(20px,5vw,70px)}
+.lp-stats{padding:clamp(18px,3vw,34px);border:1px solid var(--line);background:var(--surface);border-radius:24px}
+.lp-num{background-image:linear-gradient(110deg,var(--accent),var(--sync))}
+.lp-b{border-radius:24px;background:linear-gradient(155deg,var(--surface),var(--surface-2))}
+.lp-b h3{font-size:23px}
+.lp-band{background:radial-gradient(100% 160% at 20% 0%,#146071,transparent 56%),radial-gradient(100% 100% at 100% 100%,#1f3a68,transparent 60%),#091321}
+.lp-band h2{color:#f2faff}
+.lp-band p{color:#bdced9}
+@media(max-width:860px){
+ .lp-head-in{height:64px}
+ .lp-ch{padding-inline:16px}
+ .lp-hero-text{max-width:100%}
+ .lp-hero-text h1{font-size:clamp(36px,10.5vw,54px);max-width:15ch}
+ .lp-veil{background:linear-gradient(180deg,#06111bf0 0%,#06111bbb 33%,transparent 64%),linear-gradient(0deg,#06111bf5,transparent 38%)}
+ .lp-card{max-width:none;padding:18px}
+ .lp-hud{left:12px;right:12px;bottom:12px;justify-content:start}
+ .lp-dots{width:100%;border-radius:14px;max-width:100%}
+ .lp-dots button,.lp-dots button[aria-current=true]{padding:0 10px}
+ .lp-live{bottom:calc(100% + 8px)}
+}
+@media(prefers-reduced-motion:reduce){.lp-stage .lp-map{transition:none}.lp-grad .lp-w{animation:none}}
