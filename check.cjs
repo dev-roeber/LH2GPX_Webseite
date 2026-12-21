@@ -235,7 +235,7 @@ test('Analytics lädt GA4 (G-DVM9JLWJQ1) ausschließlich nach Opt-in-Einwilligun
   setInterval(fn){timers.push(fn);return timers.length},
   clearInterval(){},
   document:{
-   documentElement:{lang:'de',dataset:{theme:'system'}},readyState:'complete',
+   documentElement:{lang:'de',classList:{contains:()=>true},dataset:{theme:'system'}},readyState:'complete',
    title:'LH2GPX',referrer:'',visibilityState:'visible',
    addEventListener(){},
    querySelectorAll:()=>[],
@@ -255,8 +255,9 @@ test('Analytics lädt GA4 (G-DVM9JLWJQ1) ausschließlich nach Opt-in-Einwilligun
  assert.equal(appended[0].src,'https://www.googletagmanager.com/gtag/js?id=G-DVM9JLWJQ1')
  assert.ok(ctx.dataLayer.some(e=>e&&e[0]==='config'&&e[1]==='G-DVM9JLWJQ1'))
  assert.ok(ctx.dataLayer.some(e=>e&&e[0]==='event'&&e[1]==='lh_page_view'))
- assert.equal(consent.track('lh_cta_click',{label:'Demo'}),true)
- assert.ok(ctx.dataLayer.some(e=>e&&e[0]==='event'&&e[1]==='lh_cta_click'&&e[2].label==='Demo'))
+ assert.equal(consent.track('lh_cta_click',{label:'Demo'}),false)
+ assert.equal(consent.track('lh_funnel_step',{step:'demo_open',label:'Private'}),true)
+ assert.ok(ctx.dataLayer.some(e=>e&&e[0]==='event'&&e[1]==='lh_funnel_step'&&e[2].step==='demo_open'&&!e[2].label))
  consent.deny()
  assert.equal(consent.status(),'denied')
  assert.equal(consent.track('lh_cta_click',{label:'Nach Widerruf'}),false)
