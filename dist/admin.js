@@ -183,6 +183,9 @@
    <div class="adm-kv-item"><small>Importe aktiv</small><strong>${(imp.running||0)+(imp.queued||0)}</strong></div>
    <div class="adm-kv-item"><small>Exporte aktiv</small><strong>${(exp.running||0)+(exp.queued||0)}</strong></div>
    <div class="adm-kv-item"><small>Aktive Freigaben</small><strong>${sy.shares_active||0}</strong></div>
+   <div class="adm-kv-item"><small>Datenbank · Antwortzeit</small><strong>${Number.isFinite(rt.db_ping_ms)?rt.db_ping_ms+' ms':'–'}</strong></div>
+   <div class="adm-kv-item"><small>DB-Verbindungen</small><strong>${Number.isFinite(rt.db_connections)?rt.db_connections+' / '+rt.db_max_connections:'–'}</strong></div>
+   <div class="adm-kv-item"><small>Serverlast · 1 Min.</small><strong>${Number.isFinite(rt.load_1m)?rt.load_1m:'Nicht verfügbar'}</strong></div>
   `
   const ac=ov.auth_config||{}
   const provHtml=[['Passwort',ac.password],['Passkeys',ac.passkey],['Google OIDC',ac.google],['Apple OIDC',ac.apple],['Offene Registrierung',ac.registration]]
