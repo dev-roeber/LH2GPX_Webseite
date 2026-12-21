@@ -6,6 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryFile
 
 import psycopg
+from psycopg.types.json import Jsonb
 
 from defusedxml import DefusedXmlException
 from ijson import JSONError
@@ -13,6 +14,7 @@ from xml.etree.ElementTree import ParseError
 
 from .parser import Extras, Rejected, parse
 from .elevation import sample
+from .quality import Quality
 
 
 def reason(error):
@@ -46,6 +48,7 @@ def run(db, side, uid, job, attempt, beat=None):
         if attempt>6:
             raise Rejected("attempts")
         extras = Extras()
+        quality = Quality()
         last = [0.0]
         def note(phase, part, points=None, force=False):
             # Progress for the user, committed outside the import transactions, at most once a second.
@@ -53,8 +56,8 @@ def run(db, side, uid, job, attempt, beat=None):
                 return
             last[0] = time.monotonic()
             side.execute("SELECT set_config('web1.user_id',%s,false)",(str(uid),))
-            side.execute("""UPDATE web1.imports SET phase=%s,progress=%s,total=coalesce(%s,total),touched=now()
-                WHERE id=%s AND state='running'""",(phase,min(1,max(0,part)),points,job))
+            side.execute("""UPDATE web1.imports SET phase=%s,progress=%s,total=coalesce(%s,total),touched=now(),lease=now()+interval '10 minutes'
+                WHERE id=%s AND attempts=%s AND state='running'""",(phase,min(1,max(0,part)),points,job,attempt))
         def flush(rows, upto):
             # One transaction per batch: store points, move the checkpoint, extend the lease.
             with db.transaction():
@@ -87,15 +90,22 @@ def run(db, side, uid, job, attempt, beat=None):
                         note("read", .1*size/total)
             tmp.seek(0)
             rows, seq = [], 0
+            budget = BATCH
             for seq, (stamp, lon, lat, alt, segment) in enumerate(parse(tmp,2**30,extras=extras)):
                 if seq>=LIMIT:
                     raise Rejected("too_many")
                 if seq%2000==0:
+                    # Cooperate with interactive requests under host load; never skip points.
+                    busy = os.getloadavg()[0] > max(1, os.cpu_count() or 1)
+                    budget = BATCH//4 if busy else BATCH
+                    if busy:
+                        time.sleep(.025)
                     note("parse", .1+.8*tmp.tell()/total, seq)
+                quality.add(stamp, lon, lat, alt, segment)
                 if seq<done:
                     continue  # stored by an earlier attempt
                 rows.append((seq,stamp,lon,lat,alt,segment,*sample(lat,lon,alt)))
-                if len(rows)>=BATCH:
+                if len(rows)>=budget:
                     flush(rows, seq+1)
                     rows = []
             flush(rows, max(done, seq+1))
@@ -116,8 +126,8 @@ def run(db, side, uid, job, attempt, beat=None):
                     raise Rejected("empty")
                 source = "mixed" if len(extras.sources)>1 else next(iter(extras.sources), None)
                 if not db.execute("""UPDATE web1.imports SET touched=now(),state='preview',phase=NULL,progress=1,total=%s,events=%s,
-                   skipped=%s,source=%s,error=NULL WHERE id=%s AND attempts=%s AND state='running'""",
-                   (points,len(extras.events),extras.skipped,source,job,attempt)).rowcount:
+                   skipped=%s,source=%s,quality=%s,error=NULL WHERE id=%s AND attempts=%s AND state='running'""",
+                   (points,len(extras.events),extras.skipped,source,Jsonb(quality.counts),job,attempt)).rowcount:
                     raise Rejected("internal")
                 db.execute("DELETE FROM web1.chunks WHERE id=%s",(job,))
     except Exception as error:

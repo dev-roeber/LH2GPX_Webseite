@@ -111,14 +111,20 @@ def upload_routes(connect, account, guard):
         return Response(status_code=204,headers={"Tus-Resumable":TUS})
 
     @router.get("/imports/{job}/status")
-    async def status(job: UUID, request: Request):
+    async def status(job: UUID, request: Request, compare: bool = False):
         async with await connect() as db:
             await account(request, db)
             size, received, state, total = await lookup(db,job)
-            events, skipped, error, source, phase, progress = await (await db.execute(
-                "SELECT events,skipped,error,source,phase,progress FROM web1.imports WHERE id=%s",(job,))).fetchone()
-        return dict(size=size,received=received,state=state,points=total,events=events,
-                    skipped=skipped,error=error,source=source,phase=phase,progress=progress)
+            events, skipped, error, source, phase, progress, quality = await (await db.execute(
+                "SELECT events,skipped,error,source,phase,progress,quality FROM web1.imports WHERE id=%s",(job,))).fetchone()
+            overlap = None
+            if compare and state == "preview":
+                overlap = (await (await db.execute("""SELECT count(*) FROM web1.preview v
+                    WHERE v.id=%s AND EXISTS (SELECT FROM web1.points p WHERE p.user_id=v.user_id
+                    AND p.recorded_at=v.recorded_at AND ST_X(p.position)=ST_X(v.position)
+                    AND ST_Y(p.position)=ST_Y(v.position))""", (job,))).fetchone())[0]
+        return dict(size=size,received=received,state=state,points=total,events=events,overlap=overlap,
+                    skipped=skipped,error=error,source=source,phase=phase,progress=progress,quality=quality)
 
     @router.post("/imports/{job}/commit")
     async def commit(job: UUID, request: Request):
@@ -156,7 +162,7 @@ def upload_routes(connect, account, guard):
                 "SELECT count(*) FROM web1.point_refs WHERE user_id=%s", (uid,))).fetchone())[0]
             await report(uid, job, 0.0)
             while start <= last:
-                points += (await db.execute("""INSERT INTO web1.points
+                points += (await db.execute("""INSERT INTO web1.points (user_id,track_id,segment_no,seq,recorded_at,position,altitude_m,estimate,dem_source)
                     SELECT v.user_id,v.id,v.segment,v.seq,v.recorded_at,v.position,v.altitude,v.estimate,v.dem_source
                     FROM web1.preview v WHERE v.id=%s AND v.seq>=%s AND v.seq<%s AND NOT EXISTS(SELECT FROM web1.points p
                      WHERE p.user_id=v.user_id AND p.recorded_at=v.recorded_at
