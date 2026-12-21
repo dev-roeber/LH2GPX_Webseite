@@ -776,6 +776,12 @@ def routes(app, connect, account, guard, ip_limits, lockout, session_cookie_name
             )).fetchall()
             sys_stats = (await (await db.execute("SELECT web1.admin_system_stats()")).fetchone())[0]
             db_size = (await (await db.execute("SELECT pg_database_size(current_database())::bigint")).fetchone())[0]
+            db_ping_start = time.monotonic()
+            await db.execute("SELECT 1")
+            db_ping_ms = round((time.monotonic() - db_ping_start) * 1000, 1)
+            db_connections, db_max_connections = await (await db.execute(
+                "SELECT count(*)::int, current_setting('max_connections')::int FROM pg_stat_activity"
+            )).fetchone()
             imp_active = (await (await db.execute("SELECT count(*) FROM web1.imports WHERE state IN ('running','queued')")).fetchone())[0]
             exp_active = (await (await db.execute("SELECT count(*) FROM web1.exports WHERE state IN ('running','queued')")).fetchone())[0]
         oidc = load_oidc_providers()
@@ -790,6 +796,10 @@ def routes(app, connect, account, guard, ip_limits, lockout, session_cookie_name
                 mem_rss = int(fh.read().split()[1]) * os.sysconf("SC_PAGE_SIZE")
         except (OSError, ValueError, IndexError):
             pass
+        try:
+            load_1m = round(os.getloadavg()[0], 2)
+        except (AttributeError, OSError):
+            load_1m = None
         return {
             "accounts": {
                 "total": acc_stats[0],
@@ -837,6 +847,10 @@ def routes(app, connect, account, guard, ip_limits, lockout, session_cookie_name
                 "disk_free_bytes": disk_free,
                 "disk_total_bytes": disk_total,
                 "mem_rss_bytes": mem_rss,
+                "load_1m": load_1m,
+                "db_ping_ms": db_ping_ms,
+                "db_connections": db_connections,
+                "db_max_connections": db_max_connections,
             },
         }
 
