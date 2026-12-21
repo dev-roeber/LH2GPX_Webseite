@@ -15,8 +15,9 @@ const Landing=(()=>{
    return
   }
   root.classList.remove('landing-mode');tok.off=true;spinId++;chIO?.disconnect();try{typeof DemoWorld==='object'&&DemoWorld.destroy();map?.remove()}catch{};map=null;scrollTo(0,0);dispatchEvent(new Event('resize'))}
- const leaveVT=()=>document.startViewTransition&&root.classList.contains('landing-mode')&&!still()?document.startViewTransition(leave):leave()
- addEventListener('hashchange',()=>{if(location.hash)leaveVT()})
+ // A full-page view-transition snapshot of a live WebGL canvas can block navigation.
+ // Keep chapter camera/visual animations; release the map synchronously when opening the app.
+ addEventListener('hashchange',()=>{if(location.hash)leave()})
  document.addEventListener('lh2gpx:account',e=>{if(e.detail?.user)leave()})
  document.addEventListener('lh2gpx:cloud',e=>{if(e.detail?.state==='account'){try{localStorage.setItem('lh2gpx-acct','1')}catch{};leave()}})
 
