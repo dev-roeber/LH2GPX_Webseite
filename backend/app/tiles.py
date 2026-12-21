@@ -1,3 +1,4 @@
+import hashlib
 from collections import OrderedDict
 from datetime import datetime, timezone
 
@@ -76,17 +77,25 @@ def tile_routes(connect, account):
             await db.execute("SET LOCAL statement_timeout='15s'")
             ver_row = await (await db.execute("SELECT version FROM web1.map_version")).fetchone()
             ver = ver_row[0] if ver_row else 0
+            user_tag = hashlib.blake2s(str(uid).encode(), digest_size=8).hexdigest()
             # Include both ends of a custom interval: the tile cache key already
             # does, and HTTP validators must distinguish the same start with a
-            # different end as well.
-            etag = f'W/"v{ver}-{z}-{x}-{y}-{year or 0}-{int(p_start.timestamp()) if year is None and start else 0}-{int(p_end.timestamp()) if year is None and end else 0}"'
+            # different end. Bind the validator to the account too: tenant-local
+            # map versions can match across accounts while their data differs.
+            etag = f'W/"u{user_tag}-v{ver}-{z}-{x}-{y}-{year or 0}-{int(p_start.timestamp()) if year is None and start else 0}-{int(p_end.timestamp()) if year is None and end else 0}"'
             headers = {"ETag": etag, "Cache-Control": "private, max-age=300", "Vary": "Cookie"}
             if request.headers.get("if-none-match") == etag:
                 return Response(status_code=304, headers=headers)
             key = (uid, ver, z, x, y, p_start, p_end)
             if key not in vec_cache:
                 row = await (await db.execute("""
-                    WITH bounds AS (SELECT ST_TileEnvelope(%s, %s, %s) AS box),
+                    WITH tile AS (
+                        SELECT ST_TileEnvelope(%s, %s, %s) AS box
+                    ), bounds AS (
+                        SELECT box,
+                               ST_Expand(box, (ST_XMax(box) - ST_XMin(box)) * 64.0 / 4096) AS query_box
+                        FROM tile
+                    ),
                     lines AS (
                         SELECT track_id::text AS track_id,
                                segment_no,
@@ -94,7 +103,7 @@ def tile_routes(connect, account):
                                count(*)::int AS pts,
                                ST_MakeLine(ST_Transform(position, 3857) ORDER BY seq) AS geom
                         FROM web1.visible, bounds
-                        WHERE position && ST_Transform(bounds.box, 4326)
+                        WHERE position && ST_Transform(bounds.query_box, 4326)
                           AND recorded_at >= %s AND recorded_at < %s
                         GROUP BY track_id, segment_no
                         HAVING count(*) >= 2

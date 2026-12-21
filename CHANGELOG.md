@@ -4,7 +4,8 @@
 
 - Die aktive 3D-Karte zeigt in einem kompakten Glas-HUD die am Kartenmittelpunkt abgefragte Geländehöhe, die Perspektivenneigung und – wenn bekannt – die regionale oder globale Höhenquelle. Ein Tap wechselt direkt zwischen Kameraperspektiven.
 - „Echtes Gelände“ steuert nun MapLibre-Terrain, Schummerung und DEM-Kacheln. Gebäude und LGLN-Luftbilder bleiben separat steuerbar.
-- Der Backend-ETag für MVT berücksichtigt bei benutzerdefinierten Zeiträumen Start und Ende, passend zum Server-Cache-Schlüssel.
+- Der Backend-ETag für MVT ist kontogebunden und berücksichtigt bei benutzerdefinierten Zeiträumen Start und Ende, passend zum nutzerbezogenen Server-Cache-Schlüssel.
+- Die serverseitige Trackabfrage liest jetzt MVT-Pufferpunkte über Tilegrenzen hinweg ein, damit Linien an benachbarten Kacheln nicht vor der Clip-Zone abgeschnitten werden.
 - Dies ist ein Teilstand. Geräte-/GPU-Abnahme, Verfügbarkeit/Lizenzen regionaler DGM-/LoD2-Daten und messbare Grafikbudgets bleiben offen.
 
 ## 21.12.2026 · R04/R05/R09/R10 abgeglichen; PR #135/#136/#138 produktiv
