@@ -8,7 +8,7 @@ from PIL import Image
 
 from app import accounts
 from app.api import create_app
-from app.sync import cursor
+from app.sync import SYNC_HEAVY_LIMIT, SYNC_LIMIT, cursor
 
 DB = pytest.mark.skipif(not os.getenv("WEB1_TEST_DB"), reason="requires disposable PostGIS")
 
@@ -23,6 +23,7 @@ def client(tmp_path, monkeypatch):
 
 
 def test_cursor():
+    assert SYNC_LIMIT >= 1200 and SYNC_HEAVY_LIMIT >= 1200
     assert cursor("")[0] == 0
     assert cursor("12.track.12345678-0000-0000-0000-000000000001")[:2] == (12, "track")
     for bad in ("x", "1.user.12345678-0000-0000-0000-000000000001", "a.track.x"):
