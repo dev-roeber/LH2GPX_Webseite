@@ -6,6 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryFile
 
 import psycopg
+from psycopg.types.json import Jsonb
 
 from defusedxml import DefusedXmlException
 from ijson import JSONError
@@ -13,6 +14,7 @@ from xml.etree.ElementTree import ParseError
 
 from .parser import Extras, Rejected, parse
 from .elevation import sample
+from .quality import Quality
 
 
 def reason(error):
@@ -46,6 +48,7 @@ def run(db, side, uid, job, attempt, beat=None):
         if attempt>6:
             raise Rejected("attempts")
         extras = Extras()
+        quality = Quality()
         last = [0.0]
         def note(phase, part, points=None, force=False):
             # Progress for the user, committed outside the import transactions, at most once a second.
@@ -92,6 +95,7 @@ def run(db, side, uid, job, attempt, beat=None):
                     raise Rejected("too_many")
                 if seq%2000==0:
                     note("parse", .1+.8*tmp.tell()/total, seq)
+                quality.add(stamp, lon, lat, alt, segment)
                 if seq<done:
                     continue  # stored by an earlier attempt
                 rows.append((seq,stamp,lon,lat,alt,segment,*sample(lat,lon,alt)))
@@ -116,8 +120,8 @@ def run(db, side, uid, job, attempt, beat=None):
                     raise Rejected("empty")
                 source = "mixed" if len(extras.sources)>1 else next(iter(extras.sources), None)
                 if not db.execute("""UPDATE web1.imports SET touched=now(),state='preview',phase=NULL,progress=1,total=%s,events=%s,
-                   skipped=%s,source=%s,error=NULL WHERE id=%s AND attempts=%s AND state='running'""",
-                   (points,len(extras.events),extras.skipped,source,job,attempt)).rowcount:
+                   skipped=%s,source=%s,quality=%s,error=NULL WHERE id=%s AND attempts=%s AND state='running'""",
+                   (points,len(extras.events),extras.skipped,source,Jsonb(quality.counts),job,attempt)).rowcount:
                     raise Rejected("internal")
                 db.execute("DELETE FROM web1.chunks WHERE id=%s",(job,))
     except Exception as error:

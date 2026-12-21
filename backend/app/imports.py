@@ -115,10 +115,10 @@ def upload_routes(connect, account, guard):
         async with await connect() as db:
             await account(request, db)
             size, received, state, total = await lookup(db,job)
-            events, skipped, error, source, phase, progress = await (await db.execute(
-                "SELECT events,skipped,error,source,phase,progress FROM web1.imports WHERE id=%s",(job,))).fetchone()
+            events, skipped, error, source, phase, progress, quality = await (await db.execute(
+                "SELECT events,skipped,error,source,phase,progress,quality FROM web1.imports WHERE id=%s",(job,))).fetchone()
         return dict(size=size,received=received,state=state,points=total,events=events,
-                    skipped=skipped,error=error,source=source,phase=phase,progress=progress)
+                    skipped=skipped,error=error,source=source,phase=phase,progress=progress,quality=quality)
 
     @router.post("/imports/{job}/commit")
     async def commit(job: UUID, request: Request):

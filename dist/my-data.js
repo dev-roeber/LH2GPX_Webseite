@@ -351,13 +351,14 @@ const MyData=(()=>{
     const rows=await (await call('imports'+(after?'?after='+encodeURIComponent(after):''))).json()
     rights.hidden=false
     info.textContent=rows.length||list.children.length?'Deine Importe im Webkonto':'Noch keine Importe im Webkonto.'
-    for(const [id,date,state,count,size,events,error,name,received,skipped,phase,progress,duplicates] of rows){
+    for(const [id,date,state,count,size,events,error,name,received,skipped,phase,progress,duplicates,quality] of rows){
      const item=document.createElement('section'),button=document.createElement('button')
      const done=state==='done'
      item.className='card md-box'
      item.textContent=(name?name+' · ':'')+new Date(date).toLocaleString('de-DE')+' · '+capacity(size)+' · '+num(count)+' Punkte'+(events?' · '+num(events)+' Aufenthalte/Aktivitäten':'')+' · '+({done:'Gespeichert',failed:'Fehlgeschlagen: '+reason(error),preview:'Vorschau',upload:'Unvollständig'}[state]||'Wird geprüft')
      if(duplicates)item.append(' · '+num(duplicates)+' bereits vorhanden')
      if(skipped)item.append(' · '+num(skipped)+' übersprungen')
+     if(quality){item.append(' · '+qualityText(quality));const download=document.createElement('button');download.className='ui-btn ui-btn--secondary';download.textContent='Qualitätsbericht (JSON)';download.onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({quality,skipped,duplicates},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='lh2gpx-import-qualitaet.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};item.append(download)}
      if(received>0&&received<size)item.append(' · '+capacity(received)+' übertragen · Dieselbe Datei zum Fortsetzen auswählen.')
      if(phase&&state!=='done'&&state!=='failed')item.append(' · '+(PHASE[phase]||phase)+(progress!=null?' '+pct(progress):''))
      button.textContent=done?'Strecke löschen':'Import verwerfen'
@@ -504,7 +505,7 @@ const MyData=(()=>{
        prog?.done('Alle Daten wurden erfolgreich ins Webkonto übernommen.',[['Punkte',num(res.points??info.points??0)],['Ereignisse',num(res.events??info.events??0)],...(res.duplicates?[['Duplikate',num(res.duplicates)]]:[])])
        refreshSpace();Cloud.clear();reload()}catch(e){setFallback(e.message);prog?.fail(e.message);go.textContent='Erneut speichern';go.disabled=false;go.onclick=save}}
       if(review.checked){
-       const detail=found(info)
+       const detail=found(info)+(info.quality?' · '+qualityText(info.quality):'')
        state.textContent='Vorschau · '+detail+'. Du kannst den Import auch später unter Meine Daten speichern.'
        prog?.update({state:'running',phase:1,ratio:0.7,detail:'Bereit zur Übernahme'})
        go.textContent='Jetzt speichern'
@@ -571,6 +572,7 @@ const MyData=(()=>{
    zip:'Das ZIP-Archiv ist beschädigt, verschlüsselt, zu groß oder enthält zu viele Dateien.',empty:'In der Datei wurden keine Wege, Orte oder Zeitstempel gefunden.',
    too_many:'Zu viele Punkte in einer Datei (höchstens 4 Mio.). Bitte aufteilen.',attempts:'Die Verarbeitung ist mehrfach abgebrochen. Bitte später erneut versuchen.'})[code]||'Unerwarteter Fehler beim Verarbeiten. Bitte später erneut versuchen.'
  }
+ const qualityText=q=>'Qualität: '+num(q.gaps||0)+' Zeitlücken (>15 min), '+num(q.high_speed||0)+' hohe Geschwindigkeiten (>360 km/h), '+num(q.nonmonotonic||0)+' nicht aufsteigende Zeitstempel, '+num(q.missing_altitude||0)+' ohne Höhe. Nur Hinweise; Messwerte bleiben unverändert.'
  const found=i=>num(i.points||0)+' GPS-Punkte, '+num(i.events||0)+' Aufenthalte und Aktivitäten'+(i.skipped?' ('+num(i.skipped)+' ungültige übersprungen)':'')
  // Uploads one file with tus, waits for the server check and saves it. Returns the status.
  async function send(blob,progress=()=>{}){
