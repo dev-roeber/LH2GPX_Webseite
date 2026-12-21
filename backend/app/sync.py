@@ -50,6 +50,10 @@ def cursor(value):
         raise HTTPException(422) from None
 
 
+SYNC_LIMIT = 1200
+SYNC_HEAVY_LIMIT = 1200
+
+
 def sync_routes(connect, account, guard):
     router = APIRouter(prefix="/api/v1")
     limits = AccountLimits()
@@ -62,7 +66,7 @@ def sync_routes(connect, account, guard):
         uid = (await (await db.execute("SELECT web1.syncer(%s)", (token,))).fetchone())[0]
         if not uid:
             raise HTTPException(401)
-        limits.take(token, "sync" if cost == 1 else "sync-heavy", 600 if cost == 1 else 300)
+        limits.take(token, "sync" if cost == 1 else "sync-heavy", SYNC_LIMIT if cost == 1 else SYNC_HEAVY_LIMIT)
         await db.execute("SELECT set_config('web1.user_id',%s,true)", (str(uid),))
         return uid
 

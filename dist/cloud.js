@@ -8,15 +8,21 @@ const Cloud=(()=>{
  function valid(version){
   if(version!==generation)throw new Error('Daten wurden inzwischen geändert. Bitte erneut laden.')
  }
- async function get(path,timeout=90000,version=generation){
+ async function getWithSize(path,timeout=90000,version=generation){
   const res=await fetch('/api/v1/'+path,{...opts,signal:AbortSignal.timeout(timeout)})
   valid(version)
   if(res.status===401){state='guest';if(typeof LH2GPX!=='undefined'&&LH2GPX.user)setTimeout(retry);throw Object.assign(Error('Bitte im Webkonto anmelden.'),{guest:true})}
   if(!res.ok)throw Error('Webkonto-Daten konnten nicht geladen werden ('+res.status+').')
-  const data=await res.json()
+  const text=await res.text()
   valid(version)
-  return data
+  const data=JSON.parse(text)
+  valid(version)
+  return {data,bytes:text.length}
  }
+ async function get(path,timeout=90000,version=generation){return (await getWithSize(path,timeout,version)).data}
+ const fmtNum=n=>Number(n||0).toLocaleString('de-DE')
+ const fmtBytes=b=>b>=1048576?(b/1048576).toFixed(1).replace('.',',')+' MB':b>=1024?Math.round(b/1024)+' KB':b+' B'
+ const fmtRate=(b,ms)=>{const s=Math.max(0.2,ms/1000);const bps=b/s;return bps>=1048576?(bps/1048576).toFixed(1).replace('.',',')+' MB/s':Math.round(bps/1024)+' KB/s'}
  const label=s=>s==='gpx'?'GPX':s==='google'||s==='mixed'?'Google':'Tracker'
  function track(row){
   const [id,segment,first,last,start,end,m,up,count,source,pts]=row
@@ -44,35 +50,67 @@ const Cloud=(()=>{
   state='account'
   if(typeof document!=='undefined')document.dispatchEvent(new CustomEvent('lh2gpx:cloud',{detail:{state}}))
   const kit=typeof LH2GPXKit!=='undefined'?LH2GPXKit.activity:null
+  const started=Date.now()
   const act=years.length&&kit?kit.start('cloud-sync',{
-   title:'Webkonto wird geladen',
-   steps:['Kontostand','Jahre laden','Aufbereiten'],
-   phase:0,ratio:0.08,
+   title:'Webkonto-Abgleich',
+   steps:['Kontostand','Jahre laden','Aufbereiten','Bereit'],
+   phase:0,ratio:0.06,
    detail:years.length+' '+(years.length===1?'Jahr':'Jahre')+' im Webkonto gefunden …',
    meta:[['Jahre',years.length],['Zeitzone',zone]]
   }):null
   const out=[]
-  let trackCount=0,eventCount=0
+  let trackCount=0,eventCount=0,pointCount=0,totalBytes=0
   try{
    for(const [i,[year]] of years.entries()){
+    const elapsed=Math.max(1,Date.now()-started)
     act?.update({
      phase:1,
      ratio:(i+0.15)/Math.max(1,years.length),
-     detail:'Lade Jahr '+year+' ('+(i+1)+' von '+years.length+') …',
-     meta:[['Jahr',year],['Fortschritt',(i+1)+' / '+years.length],['Strecken',trackCount],['Ereignisse',eventCount]]
+     detail:'Lade Jahr '+year+' ('+(i+1)+' von '+years.length+')'+(totalBytes?' · '+fmtRate(totalBytes,elapsed):'')+' …',
+     meta:[
+      ['Jahr',year+' ('+(i+1)+'/'+years.length+')'],
+      ['Strecken',fmtNum(trackCount)],
+      ['Punkte',fmtNum(pointCount)],
+      ['Ereignisse',fmtNum(eventCount)],
+      ['Datenmenge',fmtBytes(totalBytes)],
+      ...(totalBytes?[['Tempo',fmtRate(totalBytes,elapsed)]]:[])
+     ]
     })
-    const data=await get('records/'+year+'?tz='+encodeURIComponent(zone))
-    for(const row of data.tracks){out.push(track(row));trackCount++}
+    const {data,bytes}=await getWithSize('records/'+year+'?tz='+encodeURIComponent(zone))
+    totalBytes+=bytes
+    for(const row of data.tracks){
+     out.push(track(row));trackCount++
+     pointCount+=Number(row[8]||row[10]?.length||0)
+    }
     for(const row of data.events){out.push(event(row));eventCount++}
+    const elapsedAfter=Math.max(1,Date.now()-started)
+    const ptsRate=Math.round(pointCount/(elapsedAfter/1000))
     act?.update({
      phase:i+1<years.length?1:2,
      ratio:Math.min(0.96,(i+1)/Math.max(1,years.length)),
-     detail:i+1<years.length?'Jahr '+year+' geladen · lade weitere Jahre im Hintergrund …':'Bereite Karte und Statistiken auf …',
-     meta:[['Geladen',(i+1)+' / '+years.length+' Jahre'],['Strecken',trackCount],['Ereignisse',eventCount]]
+     detail:i+1<years.length
+      ?'Jahr '+year+' geladen · '+fmtNum(pointCount)+' Punkte ('+fmtRate(totalBytes,elapsedAfter)+')'
+      :'Bereite Karte und Statistiken auf ('+fmtNum(pointCount)+' Punkte) …',
+     meta:[
+      ['Geladen',(i+1)+' / '+years.length+' Jahre'],
+      ['Strecken',fmtNum(trackCount)],
+      ['Punkte',fmtNum(pointCount)],
+      ['Ereignisse',fmtNum(eventCount)],
+      ['Datenmenge',fmtBytes(totalBytes)],
+      ['Tempo',fmtRate(totalBytes,elapsedAfter)+' · '+fmtNum(ptsRate)+' Pkt/s']
+     ]
     })
     if(i===0&&years.length>1)first(out.slice())
    }
-   act?.done('Alle Daten aus dem Webkonto sind bereit.',[['Jahre',years.length],['Strecken',trackCount],['Ereignisse',eventCount]])
+   const totalMs=Math.max(1,Date.now()-started)
+   act?.done('Alle Webkonto-Daten synchronisiert.',[
+    ['Jahre',years.length],
+    ['Strecken',fmtNum(trackCount)],
+    ['Punkte',fmtNum(pointCount)],
+    ['Ereignisse',fmtNum(eventCount)],
+    ['Datenmenge',fmtBytes(totalBytes)],
+    ['Ø Tempo',fmtRate(totalBytes,totalMs)]
+   ],4500)
   }catch(e){
    act?.fail(e.message||'Laden aus dem Webkonto unterbrochen.')
    throw e

@@ -35,7 +35,8 @@
   titleEl.id='ui-prog-'+Math.random().toString(36).slice(2,8)
   dot.setAttribute('aria-hidden','true');titleWrap.append(dot,titleEl,inlineDetail)
   const right=el('div','ui-prog__actions')
-  const pctEl=el('span','ui-prog__pct','');right.append(pctEl)
+  const waveEl=el('span','ui-prog__wave');waveEl.setAttribute('aria-hidden','true');waveEl.append(el('i'),el('i'),el('i'))
+  const pctEl=el('span','ui-prog__pct','');right.append(waveEl,pctEl)
   let ticker=0
   const stopTick=()=>{if(ticker){clearInterval(ticker);ticker=0}}
   let toggleBtn=null
@@ -62,8 +63,13 @@
   body.append(stepsEl,detailEl,metaEl)
   root.append(head,track,body)
   const started=Date.now()
-  let finishedAt=null,durNode=null
+  let finishedAt=null,durNode=null,etaNode=null
   let cur={title,steps:steps.slice(),phase,ratio,detail,meta:meta.slice(),state}
+  const calcEta=elapsedMs=>{
+   if(cur.state!=='running'||cur.ratio==null||cur.ratio<0.04||cur.ratio>=0.995||elapsedMs<800)return null
+   const rem=(elapsedMs/cur.ratio)*(1-cur.ratio)
+   return Number.isFinite(rem)&&rem>=500?fmtDur(rem):'< 1 s'
+  }
   const render=()=>{
    root.dataset.state=cur.state||'running'
    titleEl.textContent=cur.title||''
@@ -74,12 +80,12 @@
    const pct=Math.round(clamped*100)
    fill.style.width=(indet?38:pct)+'%'
    if(indet)track.removeAttribute('aria-valuenow');else track.setAttribute('aria-valuenow',String(pct))
-   pctEl.textContent=cur.state==='done'?'Fertig':cur.state==='error'?'Fehler':indet?'…':pct+' %'
+   pctEl.textContent=cur.state==='done'?'Fertig':cur.state==='error'?'Fehler':cur.state==='paused'?'Pausiert':indet?'…':pct+' %'
    stepsEl.hidden=!cur.steps.length
    if(cur.steps.length){
     stepsEl.replaceChildren(...cur.steps.map((label,i)=>{
-     const st=cur.state==='done'?'done':cur.state==='error'&&i===cur.phase?'error':i<cur.phase?'done':i===cur.phase?'active':'pending'
-     const chip=el('span','ui-prog__step',(st==='done'?'✓ ':st==='error'?'! ':st==='active'?'● ':'○ ')+label)
+     const st=cur.state==='done'?'done':cur.state==='error'&&i===cur.phase?'error':cur.state==='paused'&&i===cur.phase?'paused':i<cur.phase?'done':i===cur.phase?'active':'pending'
+     const chip=el('span','ui-prog__step',(st==='done'?'✓ ':st==='error'?'! ':st==='paused'?'⏸ ':st==='active'?'● ':'○ ')+label)
      chip.dataset.step=st;return chip
     }))
    }
@@ -87,20 +93,26 @@
    const items=cur.meta.slice()
    const elapsedMs=(finishedAt??Date.now())-started
    const hasOwnDur=items.some(m=>m[0]==='Dauer')
-   durNode=null
+   const hasOwnEta=items.some(m=>m[0]==='Restzeit'||m[0]==='ETA')
+   durNode=null;etaNode=null
+   const etaVal=hasOwnEta?null:calcEta(elapsedMs)
+   if(etaVal)items.push(['Restzeit',etaVal])
    if(!hasOwnDur&&(elapsedMs>=1000||cur.state==='running'))items.push(['Dauer',fmtDur(elapsedMs)])
    metaEl.hidden=!items.length
    metaEl.replaceChildren(...items.map(([k,v])=>{
-    const s=el('span'),val=el('b',null,String(v))
+    const s=el('div','ui-prog__stat'),val=el('b',null,String(v))
     if(k==='Dauer'&&!hasOwnDur)durNode=val
-    s.append(el('span',null,k+':'),val);return s
+    if(k==='Restzeit'&&!hasOwnEta)etaNode=val
+    s.append(el('span',null,k),val);return s
    }))
-   if(cur.state==='running'&&!ticker&&typeof setInterval==='function'){
+   if((cur.state==='running'||cur.state==='paused')&&!ticker&&typeof setInterval==='function'){
     ticker=setInterval(()=>{
-     if(!root.isConnected||cur.state!=='running'){stopTick();return}
-     if(durNode)durNode.textContent=fmtDur(Date.now()-started)
+     if(!root.isConnected||(cur.state!=='running'&&cur.state!=='paused')){stopTick();return}
+     const ms=Date.now()-started
+     if(durNode)durNode.textContent=fmtDur(ms)
+     if(etaNode){const e=calcEta(ms);if(e)etaNode.textContent=e}
     },1000)
-   }else if(cur.state!=='running'){stopTick()}
+   }else if(cur.state!=='running'&&cur.state!=='paused'){stopTick()}
   }
   const update=(patch={})=>{
    cur={...cur,...patch}
