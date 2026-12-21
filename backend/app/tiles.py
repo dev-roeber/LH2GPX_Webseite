@@ -76,7 +76,10 @@ def tile_routes(connect, account):
             await db.execute("SET LOCAL statement_timeout='15s'")
             ver_row = await (await db.execute("SELECT version FROM web1.map_version")).fetchone()
             ver = ver_row[0] if ver_row else 0
-            etag = f'W/"v{ver}-{z}-{x}-{y}-{year or 0}-{int(p_start.timestamp()) if year is None and start else 0}"'
+            # Include both ends of a custom interval: the tile cache key already
+            # does, and HTTP validators must distinguish the same start with a
+            # different end as well.
+            etag = f'W/"v{ver}-{z}-{x}-{y}-{year or 0}-{int(p_start.timestamp()) if year is None and start else 0}-{int(p_end.timestamp()) if year is None and end else 0}"'
             headers = {"ETag": etag, "Cache-Control": "private, max-age=300", "Vary": "Cookie"}
             if request.headers.get("if-none-match") == etag:
                 return Response(status_code=304, headers=headers)

@@ -421,6 +421,27 @@ const MX=(()=>{
   }},before())
  }
  let demReady=false,compass=null,tilted=false
+ const sceneHud=document.createElement('section')
+ sceneHud.className='mx-scenehud'
+ sceneHud.setAttribute('aria-label','3D-Kartenstatus')
+ sceneHud.hidden=true
+ sceneHud.innerHTML='<span class="mx-scenehud-kicker"><i aria-hidden="true"></i>3D · GELÄNDE</span><strong class="mx-scenehud-height">– <small>m</small></strong><span class="mx-scenehud-source">Geländehöhe wird geladen</span><button type="button" class="mx-scenehud-view" aria-label="Kameraperspektive wechseln">Perspektive <b>60°</b></button>'
+ $('#geo').append(sceneHud)
+ function updateSceneHud(){
+  sceneHud.hidden=!tilted
+  if(sceneHud.hidden)return
+  const elevation=map.queryTerrainElevation?.(map.getCenter(),{exaggerated:false})
+  sceneHud.querySelector('.mx-scenehud-height').innerHTML=Number.isFinite(elevation)?Math.round(elevation)+' <small>m</small>':'– <small>m</small>'
+  const c=map.getCenter(),coverage=typeof Region3D==='object'&&Region3D.coverage?Region3D.coverage(c.lng,c.lat):null
+  const tier=typeof Tier==='object'?Tier.level():2
+  sceneHud.querySelector('.mx-scenehud-source').textContent=!cfg.online||tier===0?'3D-Gelände nicht verfügbar':opt('realTerrain')===false?'Relief ausgeschaltet':coverage?.regionalDgm?'Regionales DGM · 1 m':'Globales Höhenmodell'
+  sceneHud.querySelector('.mx-scenehud-view').innerHTML='Perspektive <b>'+Math.round(map.getPitch())+'°</b>'
+ }
+ sceneHud.querySelector('.mx-scenehud-view').onclick=()=>{
+  const order=['oblique','bird','chase'],current=cfg.camPreset||'oblique',next=order[(order.indexOf(current)+1)%order.length]
+  applyPreset(next)
+ }
+ map.on('moveend',updateSceneHud);map.on('idle',updateSceneHud)
  function demProtocol(){
   if(demReady)return;demReady=true
   maplibregl.addProtocol('demterrain',(params,ac)=>new Promise((ok,no)=>{
@@ -545,14 +566,20 @@ const MX=(()=>{
   skyTo(sky(s))
   const T=typeof Tier==='object'?Tier.level():2
   if(cfg.online&&T>0){
-   demProtocol()
-   if(!map.getSource('dem3d'))map.addSource('dem3d',{...demSource})
-   if(!map.getSource('dem3dh'))map.addSource('dem3dh',{...demSource,attribution:undefined})
-   if(T<2||opt('hill')==='off'){if(map.getLayer('hill3d'))map.removeLayer('hill3d')}else{
+   const terrainOn=opt('realTerrain')!==false
+   if(terrainOn){
+    demProtocol()
+    if(!map.getSource('dem3d'))map.addSource('dem3d',{...demSource})
+    if(!map.getSource('dem3dh'))map.addSource('dem3dh',{...demSource,attribution:undefined})
+   }else{
+    try{map.setTerrain(null)}catch{}
+    for(const id of ['hill3d','dem3d','dem3dh'])if(map.getLayer(id))map.removeLayer(id);else if(map.getSource(id))map.removeSource(id)
+   }
+   if(!terrainOn||T<2||opt('hill')==='off'){if(map.getLayer('hill3d'))map.removeLayer('hill3d')}else{
    if(!map.getLayer('hill3d'))map.addLayer({id:'hill3d',type:'hillshade',source:'dem3dh',paint:{}},before())
    const exVal=+opt('exag')||1.4,exScale=0.85+Math.max(0,exVal-1)*0.22
    map.setPaintProperty('hill3d','hillshade-exaggeration',Math.min(1,(dk?.75:.5)*({low:.6,mid:1,high:1.5}[opt('hill')]||1)*exScale));map.setPaintProperty('hill3d','hillshade-shadow-color',dk?'#000':'#0b2014');map.setPaintProperty('hill3d','hillshade-highlight-color',snowy()?'#ffffff':s.alt<12?'#ffd9a8':'#fff8e8');map.setPaintProperty('hill3d','hillshade-illumination-direction',s.az);map.setPaintProperty('hill3d','hillshade-illumination-anchor','map');try{map.setPaintProperty('hill3d','hillshade-method','multidirectional')}catch{}}
-   try{map.setTerrain({source:'dem3d',exaggeration:+opt('exag')||1.4});if(map.getPitch?.()>1)map.jumpTo({pitch:map.getPitch()})}catch(e){console.warn(e)}
+   if(terrainOn){try{map.setTerrain({source:'dem3d',exaggeration:+opt('exag')||1.4});if(map.getPitch?.()>1)map.jumpTo({pitch:map.getPitch()})}catch(e){console.warn(e)}}
    dop20(opt('dop'))
    if(opt('buildings')){
     ensureOfm()
@@ -563,7 +590,8 @@ const MX=(()=>{
    }else if(map.getLayer('b3d'))map.removeLayer('b3d')
    forest(opt('forest')&&T>1)
    water3d(opt('water')&&T>0);lights3d(opt('lights')&&T>0&&(s.alt<-4||!!wx3?.night))
-  }else{try{map.setTerrain(null)}catch{};for(const id of ['hill3d','b3d','wood3d','water3d','glow3d','glowres3d'])if(map.getLayer(id))map.removeLayer(id);waves(false);dop20(false)}
+  }else{try{map.setTerrain(null)}catch{};for(const id of ['hill3d','b3d','wood3d','water3d','glow3d','glowres3d'])if(map.getLayer(id))map.removeLayer(id);for(const id of ['dem3d','dem3dh'])if(map.getSource(id))map.removeSource(id);waves(false);dop20(false)}
+  updateSceneHud()
  }
  /* Waldflächen im 3D-Modus: als hangfolgende Fläche (fill statt fill-extrusion), damit Wälder an Bergen nicht als flache Platten schweben. */
  function forest(on){
@@ -612,7 +640,7 @@ const MX=(()=>{
  function dop20(on){
   const ni=typeof Region3D==='object'&&Region3D.bounds?.('ni-dop20')||[6.6,51.28,11.6,53.9]
   const b=map.getBounds?.(),inNI=b&&b.getEast()>ni[0]&&b.getWest()<ni[2]&&b.getNorth()>ni[1]&&b.getSouth()<ni[3]
-  if(!on||!inNI||!map.getSource('dem3d')){if(map.getLayer('dop3d'))map.removeLayer('dop3d');if(map.getSource('dop20'))map.removeSource('dop20');return}
+  if(!on||!inNI){if(map.getLayer('dop3d'))map.removeLayer('dop3d');if(map.getSource('dop20'))map.removeSource('dop20');return}
   if(!map.getSource('dop20'))map.addSource('dop20',{type:'raster',tiles:[DOP],tileSize:256,minzoom:12,maxzoom:19,bounds:ni,attribution:'Luftbild © <a href="https://ni-lgln-opengeodata.hub.arcgis.com/" target="_blank" rel="noopener">LGLN ('+new Date().getFullYear()+')</a> · CC BY 4.0'})
   const sym=map.getStyle().layers.find(l=>l.type==='symbol'&&l.id!=='trk-arrows'&&!/^(pts|replay|loc|live)/.test(l.id))?.id
   const at=sym||(map.getLayer('hill3d')?'hill3d':before())

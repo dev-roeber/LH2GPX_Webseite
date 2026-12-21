@@ -115,6 +115,8 @@ MapLibre beibehalten, solange die bestehende Architektur effizient erweiterbar i
 
 Bestehende 3D-Funktionen qualitativ ausbauen, keine wahllosen Effekte.
 
+**Erneuter Codeabgleich 21.12.2026 gegen `main` `f3c60ca` (Entwicklungszweig `feat/lh2gpx-3d-map-wow-20261221`):** Die vorhandene Karte hat Terrain, Schummerung, 3D-Gebäude, Licht, Himmel, Wetter, regionale Quellenmetadaten und Kamerapresets. Dieser Teilstand ergänzt Höhen-/Quellenstatus und direkten Perspektivenwechsel und verbindet den Terrain-Schalter mit MapLibre-Terrain. Frische Desktop-/Mobile-Geräteabnahmen, konstante Bildraten, flächendeckende hochauflösende Gelände-/Gebäudedaten und vollständige Barrierefreiheitsabnahme sind nicht belegt; die 3D-Ausbaustufe ist nicht abgeschlossen.
+
 - [ ] Terrain: hochauflösende regionale Geländemodelle (DGM1/LoD2 nach Datenverfügbarkeit), adaptive Detailstufen, realistische Beleuchtung/Geländeschatten, einstellbare Höhenüberhöhung, interaktive Querschnitte, Luftbilder plus Höhenmodelle, dynamische Höhenlinien, sichtbare Quelle/Auflösung/Abdeckung und Lizenzprüfung.
 - [ ] Strecken exakt auf dem Gelände führen; animierte Richtungspfeile, geschwindigkeitsabhängige Farben, Streckenbreiten für häufig genutzte Wege, Steigungen, dynamische Kameraabstände und konfigurierbare Perspektiven, wirksamer Kollisionsschutz vor Gelände/Gebäuden.
 - [ ] Automatische Kamerafahrt über jede Reise, Tag-/Nachtübergänge, Wetter zur Aufzeichnungszeit, Sonnenstand/Schattenbewegung, Einblendung besuchter Orte und animierter Statistiktafeln, interaktive Kamerazeitleiste, individuelle Kamerapositionen und gespeicherte Touren.
@@ -275,7 +277,7 @@ Ziel ist die Entwicklung vom GPS-Tracker zu einer eigenständigen umfassenden Pl
 
 ### R05 – Hochwertige 3D-Kartenwelt · Produktdifferenzierung
 
-**Erneuter Abgleich 21.12.2026 gegen `main` `f3c60ca`:** Teilumgesetzt. O07/PRs #117 und #131 ergänzten regionale Gelände-/LoD2-Erkennung, Kollisionsschutz, Gelände-/Höhenlinien, Steigungsprofil, Presets und adaptive Grafiksteuerung. Globus, Wetter, Kameraflug und 3D-Streckenlabor sind vorhanden. Offen: reale Abdeckungs- und Lizenzprüfung der Quelldaten, Hardwareabnahme für Gelände/Kollisionen, explizite reduzierte Bewegung über alle Szenen sowie Export und Jahresrückblick. Keine Aussage über flächendeckende DGM1-/LoD2-Abdeckung.
+**Erneuter Abgleich 21.12.2026 gegen `main` `f3c60ca`:** Teilumgesetzt. O07/PRs #117 und #131 ergänzten regionale Gelände-/LoD2-Erkennung, Kollisionsschutz, Gelände-/Höhenlinien, Steigungsprofil, Presets und adaptive Grafiksteuerung. Globus, Wetter, Kameraflug und 3D-Streckenlabor sind vorhanden. Der aktuelle Entwicklungszweig ergänzt Höhen-/Quellenstatus und direkte Kamerasteuerung und korrigiert Terrain-Schalter und MVT-Zeitbereichs-ETag. Offen: reale Abdeckungs- und Lizenzprüfung der Quelldaten, Hardwareabnahme für Gelände/Kollisionen, reduzierte Bewegung über alle Szenen sowie Export und Jahresrückblick. Keine Aussage über flächendeckende DGM1-/LoD2-Abdeckung.
 
 - [ ] Echte regionale DGM1-/LoD2-Daten und Luftbilder mit Abdeckung, Quellenangaben, Lizenzen und Hardwareabnahme integrieren; Kamera-Kollisionsschutz auf realen Gebäuden und Terrain.
 - [ ] Interaktive 3D-Höhenreliefs/-profile, realistische Sonnen-/Schatten-, Wetter-, Jahreszeiten- und Tag-/Nachtübergänge; animierte Tracks, Globus und hochwertiger Videoexport.
