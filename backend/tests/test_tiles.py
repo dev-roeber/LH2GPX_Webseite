@@ -40,7 +40,7 @@ def test_vector_tiles_privacy_and_etag(client, monkeypatch):
     assert client.get("/api/v1/map/vectors/19/0/0.mvt").status_code == 422
     assert client.get("/api/v1/map/vectors/0/0/0.mvt?year=1800").status_code == 422
 
-    # Pair device and upload a 3-point track in Oldenburg (2026).
+    # Pair device and upload a 3-point track Oldenburg -> Bremen -> Hamburg (2026).
     pair = client.post("/api/v1/devices/pairings").json()
     token = client.post("/api/v1/devices/claim", json={"code": pair["code"], "name": "mvt"}).json()["token"]
     client.post("/api/v1/devices/pairings/" + pair["id"] + "/confirm")
@@ -48,22 +48,23 @@ def test_vector_tiles_privacy_and_etag(client, monkeypatch):
     app_hdr = {"Authorization": "Bearer " + token}
     pts = [
         {"lat": 53.140, "lon": 8.210, "time": "2026-06-01T10:00:00Z"},
-        {"lat": 53.145, "lon": 8.215, "time": "2026-06-01T10:05:00Z"},
-        {"lat": 53.150, "lon": 8.220, "time": "2026-06-01T10:10:00Z"},
+        {"lat": 53.080, "lon": 8.800, "time": "2026-06-01T10:30:00Z"},
+        {"lat": 53.550, "lon": 9.990, "time": "2026-06-01T11:30:00Z"},
     ]
     assert client.put("/api/v1/sync/tracks/12345678-0000-0000-0000-0000000000b1",
                       headers=app_hdr, json={"start": 0, "points": pts}).status_code == 200
 
-    r = client.get("/api/v1/map/vectors/0/0/0.mvt?year=2026")
+    # Tile z=6, x=33, y=20 covers northern Germany (Oldenburg/Bremen/Hamburg).
+    r = client.get("/api/v1/map/vectors/6/33/20.mvt?year=2026")
     assert r.status_code == 200
     assert r.headers["content-type"].startswith("application/vnd.mapbox-vector-tile")
     assert len(r.content) > 0
     etag = r.headers["etag"]
 
     # Conditional GET returns 304 Not Modified.
-    r304 = client.get("/api/v1/map/vectors/0/0/0.mvt?year=2026", headers={"If-None-Match": etag})
+    r304 = client.get("/api/v1/map/vectors/6/33/20.mvt?year=2026", headers={"If-None-Match": etag})
     assert r304.status_code == 304
 
     # Different year returns empty MVT.
-    r_empty = client.get("/api/v1/map/vectors/0/0/0.mvt?year=2025")
+    r_empty = client.get("/api/v1/map/vectors/6/33/20.mvt?year=2025")
     assert r_empty.status_code == 200 and r_empty.content == b""
