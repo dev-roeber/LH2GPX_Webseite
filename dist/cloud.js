@@ -8,8 +8,10 @@ const Cloud=(()=>{
  function valid(version){
   if(version!==generation)throw new Error('Daten wurden inzwischen geändert. Bitte erneut laden.')
  }
- async function getWithSize(path,timeout=90000,version=generation){
-  const res=await fetch('/api/v1/'+path,{...opts,signal:AbortSignal.timeout(timeout)})
+ async function getWithSize(path,timeout=90000,version=generation,extSignal=null){
+  const toSig=AbortSignal.timeout(timeout)
+  const signal=extSignal&&typeof AbortSignal.any==='function'?AbortSignal.any([toSig,extSignal]):(extSignal||toSig)
+  const res=await fetch('/api/v1/'+path,{...opts,signal})
   valid(version)
   if(res.status===401){state='guest';if(typeof LH2GPX!=='undefined'&&LH2GPX.user)setTimeout(retry);throw Object.assign(Error('Bitte im Webkonto anmelden.'),{guest:true})}
   if(!res.ok)throw Error('Webkonto-Daten konnten nicht geladen werden ('+res.status+').')
@@ -19,7 +21,7 @@ const Cloud=(()=>{
   valid(version)
   return {data,bytes:text.length}
  }
- async function get(path,timeout=90000,version=generation){return (await getWithSize(path,timeout,version)).data}
+ async function get(path,timeout=90000,version=generation,extSignal=null){return (await getWithSize(path,timeout,version,extSignal)).data}
  const fmtNum=n=>Number(n||0).toLocaleString('de-DE')
  const fmtBytes=b=>b>=1048576?(b/1048576).toFixed(1).replace('.',',')+' MB':b>=1024?Math.round(b/1024)+' KB':b+' B'
  const fmtRate=(b,ms)=>{const s=Math.max(0.2,ms/1000);const bps=b/s;return bps>=1048576?(bps/1048576).toFixed(1).replace('.',',')+' MB/s':Math.round(bps/1024)+' KB/s'}
@@ -133,10 +135,10 @@ const Cloud=(()=>{
   })
   return pending
  }
- async function full(r){
+ async function full(r,signal=null){
   const c=r?.cloud
   if(!c||c.event!=null||r.pts.length>=r.count)return r
-  const pts=await get('tracks/'+encodeURIComponent(c.track)+'/points?segment='+c.segment+'&first='+c.first+'&last='+c.last)
+  const pts=await get('tracks/'+encodeURIComponent(c.track)+'/points?segment='+c.segment+'&first='+c.first+'&last='+c.last,90000,generation,signal)
   return {...r,pts,packed:false}
  }
  const api={records,full,clear:()=>{generation++;pending=loaded=null},onupdate:null,state:()=>state}

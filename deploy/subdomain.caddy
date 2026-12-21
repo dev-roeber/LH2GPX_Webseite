@@ -278,7 +278,7 @@ https://lh2gpx.devroeber.de {
         }
     }
     @imp_read {
-        path_regexp imp_read ^/api/v1/(map/tiles/[0-9]{1,2}/[0-9]{1,7}/[0-9]{1,7}|tracks|imports|imports/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/status|records|records/[0-9]{1,4}|stats/[0-9]{4}|weather/day|photos|photos/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|tracks/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/points)$
+        path_regexp imp_read ^/api/v1/(map/tiles/[0-9]{1,2}/[0-9]{1,7}/[0-9]{1,7}|map/vectors/[0-9]{1,2}/[0-9]{1,7}/[0-9]{1,7}\.mvt|tracks|imports|imports/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/status|records|records/[0-9]{1,4}|stats/[0-9]{4}|weather/day|photos|photos/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|tracks/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/points)$
         method GET
         header X-Web1 1
     }

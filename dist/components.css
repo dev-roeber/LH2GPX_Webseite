@@ -50,8 +50,8 @@
 .ui-error .ui-btn{justify-self:start}
 
 /* Animierte Phasen-Fortschrittsanzeige (inline & globales Aktivitäts-Dock) */
-.ui-prog{display:grid;gap:var(--s3);padding:var(--s4);border-radius:var(--r-card);background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-1);color:var(--ink)}
-.ui-prog__head{display:flex;align-items:center;justify-content:space-between;gap:var(--s2)}
+.ui-prog{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;max-width:100%;box-sizing:border-box;gap:var(--s3);padding:var(--s4);border-radius:var(--r-card);background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-1);color:var(--ink)}
+.ui-prog__head{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);min-width:0;max-width:100%;overflow:hidden}
 .ui-prog__title{display:flex;align-items:center;gap:var(--s2);font-weight:700;font-size:var(--fs-m);min-width:0;flex:1}
 .ui-prog__name{white-space:nowrap}
 .ui-prog__inline{display:none;font-weight:400;font-size:var(--fs-s);color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
@@ -99,7 +99,7 @@
 .ui-prog__close:focus-visible,.ui-prog__toggle:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
 
 /* In-flow sticky status bar directly below <header>: zero overlap with map controls or page cards */
-.ui-activity-dock{position:sticky;top:var(--head);z-index:calc(var(--z-toast) - 2);display:grid;width:100%}
+.ui-activity-dock{position:sticky;top:var(--head);z-index:calc(var(--z-toast) - 2);display:grid;grid-template-columns:minmax(0,1fr);width:100%;max-width:100%;overflow-x:clip}
 .ui-activity-dock:empty{display:none}
 .ui-activity-dock .ui-prog{gap:0;padding:0;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;background:color-mix(in srgb,var(--surface) 95%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px)}
 .ui-activity-dock .ui-prog__head{padding:var(--s2) max(3vw,var(--s4));min-height:40px}
