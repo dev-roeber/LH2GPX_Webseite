@@ -10,3 +10,5 @@ Neue visuelle Richtung vom 21.12.2026: Kartenbühne zuerst, technische Oberfläc
 - Tests: vorhandene Browser-Suite unverändert weiterführen; zusätzliche Smoke-Prüfungen für den Kartenfokus, responsive Rückkehr, Karten-/Sidebar-Position und Kapitel-Bedienelemente.
 
 Produktive Aktivierung erst über normalen PR-/CI-/Deployment-Prozess. Visuelle Abnahme mit echten Geräten und großen Kartenbeständen ist weiterhin erforderlich.
+
+Visuelle Prüfung mit Demo-Daten: die erste Ansicht verwendet das vorhandene 3D-Kartenposter, solange die interaktive Karte lädt; bei WebGL-Bereitschaft ersetzt die echte Kartenbühne das Poster. Desktop-Zeitachse bietet mehr Platz für Länge und Streckentitel.

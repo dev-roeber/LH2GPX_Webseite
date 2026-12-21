@@ -304,3 +304,5 @@ html[data-theme=dark] .mx-hero{background:linear-gradient(180deg,#0c1a24,#24413a
 
 @media(min-width:841px){#karte.atlas-focus{grid-template-columns:minmax(0,1fr)}#karte.atlas-focus #side{display:none}}
 @media(max-width:840px){#geo .mapbar #mapFocus{display:none}}
+
+@media(min-width:1051px){#geo #player{width:min(720px,calc(100% - 32px))}}
