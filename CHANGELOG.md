@@ -1,5 +1,11 @@
 # Änderungen
 
+## 21.12.2026 · Datadog Stufe 2 APM, Mobile-Perf, R05 3D-Kartenwelt & DSGVO-GA4-Tracking (PRs #116–#119)
+
+- **Datadog Stufe 2 Backend-APM & Mobile-Perf (`PR #116`, `62c388c`):** Zero-PII-APM-Modul (`backend/app/apm.py`, `backend/tests/test_apm.py`, `backend/lh2gpx-web1-api.container`) für FastAPI (nur statische Routen-Templates) und PostGIS (nur `<VERB> <web1.object>`) über `/var/run/datadog/apm.socket` (`service:lh2gpx-web1`). Mobile-Landingpage-Perf dauerhaft stabilisiert (`maplibre-gl.css` & Demo-Skripte in `#appScripts`, Mobile-Hero-Blur/Backdrop-Filter entfernt + `content-visibility: auto`, lokal 0 ms TBT).
+- **R05 3D-Kartenwelt (`PR #117`, `2de75ff`):** Strukturierte regionale DGM1-/LoD2-/DOP20-Abdeckungs- & Lizenz-Registry (`dist/region.js`, `dist/mapx.js` inkl. Live-Anzeige im 3D-Stildialog) sowie lokaler Gebäude-/Terrain-Kamera-Kollisionsschutz (`dist/camguard.js` mit 35-m-BBox-Index, 5-Punkt-Strahl, `terrain.exaggeration` & `featureHeight`).
+- **DSGVO-konformes GA4-Voll-Tracking (`PR #118`, `0bfcf94` & `PR #119`, `b7a2a8c`):** Opt-in-Consent-Banner (`dist/analytics.js`, `dist/components.css`) ohne `unsafe-inline`, dauerhaft `ad_storage=denied` und Widerruf über *Cookie-Einstellungen* / `datenschutz.html`. Nach Einwilligung direktes GA4 (`G-DVM9JLWJQ1`) mit 9 Custom-Events (`lh_page_view`, `lh_scroll_depth`, `lh_story_chapter`, `lh_cta_click`, `lh_funnel_step`, `lh_outbound_click`, `lh_faq_open`, `lh_engaged_time`, `lh_web_vitals`) auf allen 9 öffentlichen Seiten (strikt ohne GPS-/Kontodaten, nicht auf Login/Konto/Admin/Freigaben). Caddy-CSP (`deploy/subdomain.caddy`) erweitert.
+
 ## 1.0.0 · 20.12.2026 · Phase 1 & 2, R06/R09/R10, SEO-Paket & Versionierung (PRs #111–#115)
 
 - **Phase 1 Hardening (`PR #111`, `b926bff`):** Signierte OIDC-Validierung, Browserbindung, Schutz des letzten Anmeldewegs, private Share-Vorschau, Tages-/Zeitraumfilter, optionaler Passwortschutz, Privatzonen-Sync für Freigaben sowie PostGIS-Restore-Test im CI.
