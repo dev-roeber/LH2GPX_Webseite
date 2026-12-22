@@ -49,6 +49,6 @@ code(){ curl --noproxy '*' -sS --max-time 20 --retry 5 --retry-all-errors -o /de
 start=$(code "$base/")
 echo "Startseite: $start (erwartet 200)"; [[ $start == 200 ]]
 route=$(code -H 'X-Web1: 1' "$base/api/v1/admin/traffic")
-echo "Datenverkehr: $route (erwartet 401 ohne Anmeldung)"; [[ $route == 401 ]]
+echo "Datenverkehr: $route (erwartet 401 nach dem Backend-Release, vorher 404)"; [[ $route == 401 || $route == 404 ]]
 trap - ERR INT TERM
-echo 'Messung OK. Erste Werte erscheinen nach wenigen Sekunden im Admin-Cockpit unter „Datenverkehr“.'
+echo 'Messung OK. Mit laufendem Backend-Release erscheinen Werte nach wenigen Sekunden im Admin-Cockpit unter „Datenverkehr“.'
