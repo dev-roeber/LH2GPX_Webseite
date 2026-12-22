@@ -65,15 +65,40 @@ def zone(tz):
         raise HTTPException(422) from None
 
 
+def merge_visits(rows, limit=200):
+    """rows: (start, end, points, name). Join stays that overlap or follow within 30 minutes; newest first."""
+    out = []
+    for start, end, points, name in sorted(rows, key=lambda r: r[0]):
+        end = max(start, end)
+        if out and (start-out[-1]["end"]).total_seconds() <= 1800:
+            last = out[-1]
+            last["end"] = max(last["end"], end)
+            last["points"] += points
+            last["name"] = last["name"] or name
+        else:
+            out.append(dict(start=start, end=end, points=points, name=name))
+    return dict(total=len(out), seconds=round(sum((v["end"]-v["start"]).total_seconds() for v in out)),
+                first=out[0]["start"] if out else None, visits=out[::-1][:limit])
+
+
 def routes(connect,account):
     router = APIRouter(prefix="/api/v1")
     lists,bodies = Cache(1_000_000),Cache(48_000_000)  # bytes; the API may use 512 MB in total
 
     @router.get("/tracks")
-    async def library(request:Request,offset:int=Query(default=0,ge=0,le=100000)):
-        """Newest first, 100 per page: page with ?offset=100, 200, ... until fewer than 100 come back."""
+    async def library(request:Request,offset:int=Query(default=0,ge=0,le=100000),
+                      lat:float|None=Query(default=None,ge=-90,le=90),lon:float|None=Query(default=None,ge=-180,le=180),
+                      radius:int=Query(default=100,ge=20,le=2000)):
+        """Newest first, 100 per page: page with ?offset=100, 200, ... until fewer than 100 come back.
+        With lat and lon: all stays within the radius ("When was I here?"), without private places."""
+        if (lat is None) != (lon is None):
+            raise HTTPException(422)
         async with await connect() as db:
             await account(request,db)
+            if lat is not None:
+                await db.execute("SET LOCAL statement_timeout='15s'")
+                return merge_visits(await (await db.execute(
+                    "SELECT * FROM web1.visits_near(%s,%s,%s)",(lat,lon,radius))).fetchall())
             return await (await db.execute("""SELECT track_id,min(first),sum(n)::bigint FROM (
                 SELECT track_id,min(recorded_at) first,count(*) n FROM web1.visible GROUP BY track_id
                 UNION ALL SELECT track_id,min(started),0 FROM web1.visible_events GROUP BY track_id) s

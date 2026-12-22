@@ -17,4 +17,8 @@ podman exec --user postgres systemd-lh2gpx-web1-db pg_dump -Fc -U postgres -d we
  | age -R "$cfg/recovery.pub" > "$tmp"
 test -s "$tmp"
 mv -n "$tmp" "$dst/$stamp.dump.age"
+# State for the admin cockpit. A failure here must not fail the finished backup.
+podman exec --user postgres systemd-lh2gpx-web1-db psql -X -q -U postgres -d web1 -c \
+ "INSERT INTO web1.backups VALUES('dump',now(),$(stat -c %s "$dst/$stamp.dump.age")) ON CONFLICT(kind) DO UPDATE SET at=excluded.at,bytes=excluded.bytes" ||
+ echo 'backup state not recorded' >&2
 printf '%s\n' "$dst/$stamp.dump.age"

@@ -22,12 +22,16 @@ async def lifespan(app):
     app.state.ready = True
     task = asyncio.create_task(cleanup(app)) if hasattr(app.state, "guests") else None
     await start_traffic(app)
+    if hasattr(app.state, "saver"):
+        await app.state.saver.start()
     try:
         yield
     finally:
         app.state.ready = False
         if hasattr(app.state, "live_events"):
             await app.state.live_events.close()
+        if hasattr(app.state, "saver"):
+            await app.state.saver.stop()
         if hasattr(app.state, "traffic"):
             await app.state.traffic.stop()
         if task:

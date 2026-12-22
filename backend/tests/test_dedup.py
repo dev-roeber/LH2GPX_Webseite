@@ -203,8 +203,8 @@ def test_reference_becomes_import_owned_on_tracker_deletion(client):
 
 @DB
 def test_duplicate_reference_budget_is_atomic(client, monkeypatch):
-    from app import imports
-    monkeypatch.setattr(imports, "MAX_POINT_REFERENCES", 1)
+    from app import saving
+    monkeypatch.setattr(saving, "MAX_POINT_REFERENCES", 1)
     original = prepare(client, [F])
     assert client.post("/api/v1/imports/"+original+"/commit").is_success
     second = prepare(client, [F])

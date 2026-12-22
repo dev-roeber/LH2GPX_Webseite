@@ -169,7 +169,14 @@
 
   // Zustand aus festen Schwellen, jede Abweichung wird benannt
   const L={err:worst([lvl(errs,1,25),news?'warn':'ok']),disk:lvl(disk,.85,.94),ping:lvl(rt.db_ping_ms,50,250),conns:lvl(conns,.7,.9),store:lvl(pct,85,95)}
+  // Sicherungen: jede meldet sich nach Erfolg. Grenzen = Abstand der Zeitpläne plus Reserve.
+  const bak=ov.backups&&[['dump','Tagessicherung',26,50],['base','Wochensicherung',192,360],['wal','Laufende Sicherung',3,12]].map(([k,name,w,b])=>{
+   const at=ov.backups[k],h=at?at.age_s/3600:null
+   return {name,level:h==null?'warn':lvl(h,w,b),text:h==null?'noch keine Meldung':'vor '+(h<1?Math.max(1,Math.round(h*60))+' min':h<48?Math.round(h)+' h':Math.round(h/24)+' Tagen')}
+  })||[]
+  bak.forEach((b,i)=>L['bak'+i]=b.level)
   const all=worst(Object.values(L)),signals=[
+   ...bak.filter(b=>b.level!=='ok').map(b=>[b.level,b.name+': '+b.text,'overview']),
    news?['warn',news+(news===1?' neuer Fehler':' neue Fehler')+' seit deinem letzten Besuch','errors']:null,
    errs?[L.err,errs+' Fehler in 24 Stunden','errors']:null,
    L.disk!=='ok'?[L.disk,'Festplatte zu '+Math.round(disk*100)+' % belegt','overview']:null,
@@ -228,7 +235,7 @@
    gauge('Serverlast',ok(rt.load_1m)?String(rt.load_1m).replace('.',','):'–','Mittel über 1 Minute',rt.load_1m/4,'ok','load')+
    gauge('API-Speicher',rt.mem_rss_bytes?fmtBytes(rt.mem_rss_bytes):'–','Arbeitsspeicher, Skala bis 1 GB',rt.mem_rss_bytes/1073741824,'ok','mem')
   const imp=sy.imports_by_state||{},exp=sy.exports_by_state||{}
-  $('#systemKv').innerHTML=[['Datenbankgröße',fmtBytes(rt.db_size_bytes||0)],['Importe fertig',imp.done||0],['Importe aktiv',(imp.running||0)+(imp.queued||0)],['Exporte aktiv',(exp.running||0)+(exp.queued||0)],['Aktive Freigaben',sy.shares_active||0],['Laufzeit',fmtUptime(rt.uptime_s)]]
+  $('#systemKv').innerHTML=[['Datenbankgröße',fmtBytes(rt.db_size_bytes||0)],['Importe fertig',imp.done||0],['Importe aktiv',(imp.running||0)+(imp.queued||0)],['Exporte aktiv',(exp.running||0)+(exp.queued||0)],['Aktive Freigaben',sy.shares_active||0],['Laufzeit',fmtUptime(rt.uptime_s)],...bak.map(b=>[b.name,b.text])]
    .map(([k,v])=>`<div class="adm-kv-item"><small>${k}</small><strong>${esc(v)}</strong></div>`).join('')
 
   // Anmeldewege

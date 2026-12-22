@@ -261,6 +261,8 @@ def sync_routes(connect, account, guard):
             # Rehoming overlapping imports can take longer than the ordinary 3s query budget.
             await db.execute("SET LOCAL statement_timeout='300s'")
             await lock_account(db, uid)
+            if await (await db.execute("SELECT 1 FROM web1.imports WHERE id=%s AND state='preview'", (track,))).fetchone():
+                raise HTTPException(409, detail="saving")
             found = (await (await db.execute("SELECT web1.remove_track(%s)", (track,))).fetchone())[0]
         return {"deleted": bool(found)}
 
