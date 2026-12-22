@@ -8,7 +8,8 @@ Plan: [ATLAS-2-ROADMAP.md](ATLAS-2-ROADMAP.md) (PR 147). Hier steht nur, was wir
 | A05 | teilweise | Bewegungs-Tokens im Zielbereich, Seitenwechsel mit Richtung, kein Abfotografieren der laufenden Karte, Aufklappen/Schließen animiert, Lichtkegel, Aufsteigen beim Scrollen ohne Transparenz. Auswahlfelder gleiten, Farbwechsel als Kreis auf allen Seiten mit Umschalter, weicher Wechsel zwischen Textseiten, Kennzahlen zählen nur vom letzten echten Wert statt von 0 | Abnahme mit Screenreader, 200 % Zoom und echten Geräten |
 | A01 | Pilot umgesetzt | Amtliches DGM1 (LGLN, 1 m) für 16 km² um Wurmberg/Braunlage, weiter Übergang ins weltweite Modell, feineres Netz im Streckenlabor, Werkzeug „Höhe & Schnitt“, vier Szenen, 0–3× Überhöhung mit „Naturgetreu“. Zwei Fehler behoben: Schummerung fehlte in der 3D-Karte ganz, Höhenanzeige zeigte die verstärkte statt der echten Höhe. | Weitere Gebiete (Speicher und Freigabe je Gebiet), Geoid-Bezug der GPS-Höhe je Gerät, Messung auf echten Geräten |
 | A02 | Pilot umgesetzt | 707 amtliche Gebäude mit echten Dachformen (LoD2, LGLN) in Braunlage und Umgebung, gleicher Höhenbezug wie das Gelände, OSM-Blöcke dort ausgeblendet, Auskunft beim Antippen, Kameraschutz kennt die Gebäude. Kamera hob bei Überhöhung doppelt ab, behoben. | Materialien sind illustrativ (LoD2 enthält keine Farben), Landbedeckung nach Quelle, weitere Gebiete, Messung auf echten Geräten |
-| A03, A04, A06–A09 | geplant | – | alles |
+| A03 | teilweise | Sonnenstand für „Jetzt“, „Morgen“ und freie Uhrzeit mit Zeitzone, weicher Lichtwechsel an Gebäuden, angenäherte Hausschatten aus Sonnenstand, Hausform und Gefälle am Haus, vier Stärken. Im Ruhezustand wird nicht neu gezeichnet. | Schatten von Bergen und von OSM-Gebäuden, Schatten auf anderen Häusern, Messung auf echten Geräten |
+| A04, A06–A09 | geplant | – | alles |
 
 Messung 22.12.2026 (Chromium, Software-GL, kein Ersatz für echte Geräte):
 
