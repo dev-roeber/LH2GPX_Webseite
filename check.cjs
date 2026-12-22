@@ -223,6 +223,50 @@ test('Region3D liefert regionale DGM1/LoD2/DOP20-Abdeckung und Lizenzen',()=>{
  assert.equal(muc.aerial,null)
  assert.equal(muc.terrain?.id,'global-dem')
 })
+test('DGM-Pilot: Kachelindex, Dateien und ortsgenaue Abdeckung',()=>{
+ const reg=require('./dist/region.js'),fs=require('node:fs'),P=reg.pilot
+ const files=fs.readdirSync('dist').filter(f=>/^dgm-.*\.webp$/.test(f)),index=[]
+ for(const [z,rows] of Object.entries(P.rows))for(const [y,[a,b]] of Object.entries(rows))for(let x=a;x<=b;x++)index.push('dgm-'+z+'-'+x+'-'+y+'.webp')
+ assert.deepEqual(files.sort(),index.sort())
+ for(const f of files)assert.equal(fs.readFileSync('dist/'+f).subarray(8,12).toString(),'WEBP')
+ const lng=(P.bounds[0]+P.bounds[2])/2,lat=(P.bounds[1]+P.bounds[3])/2,here=reg.coverage(lng,lat)
+ assert.equal(here.terrain.id,'ni-dgm1');assert.ok(here.regionalDgm)
+ assert.equal(reg.coverage(P.bounds[2]+.01,lat).terrain.id,'global-dem')
+ assert.equal(reg.coverage().regionalDgm,false)
+ assert.match(P.attribution,/LGLN.*CC BY 4\.0/)
+ assert.equal(P.vertical,'DHHN2016')
+})
+test('Karte: keine Kartenquelle mit undefinierter Quellenangabe (MapLibre verwirft sie still)',()=>{
+ assert.doesNotMatch(require('node:fs').readFileSync('dist/mapx.js','utf8'),/attribution:undefined/)
+})
+test('DEM: Kodierung, Vorrang, Übergang ohne Stufe, Ausfall ist nie 0 m, Netzdichte',async()=>{
+ const vm=require('node:vm'),fs=require('node:fs'),reg=require('./dist/region.js'),P=reg.pilot
+ // Höhe = 500 + 1000·(x-Anteil in der Kachelwelt), überall stetig; regional zusätzlich +20 m.
+ const calls=[];let broken=()=>false
+ const px=src=>{const [z,x]=src.match(/(\d+)[/-](\d+)[/-](\d+)\./).slice(1).map(Number),d=new Uint8ClampedArray(262144),add=src.startsWith('dgm')?20:0
+  for(let k=0;k<65536;k++){const v=Math.round((500+(x+(k%256+.5)/256)/2**z*1e5%1000+add+32768)*256);d[4*k]=v>>16;d[4*k+1]=v>>8&255;d[4*k+2]=v&255}return d}
+ class Image{set src(v){if(!v)return;this._s=v;calls.push(v);queueMicrotask(()=>broken(v)?this.onerror?.():this.onload?.())}get src(){return this._s}}
+ const document={createElement:()=>{let im;return {getContext:()=>({drawImage(i){im=i},getImageData:()=>({data:px(im.src)})})}}}
+ const load=Region3D=>{const c=vm.createContext({Image,document,Region3D,Float32Array,Math,Map,Set,Promise,Error,Object,Number,AbortController});vm.runInContext(fs.readFileSync('dist/terrain.js','utf8')+';globalThis.D=DEM',c);return c.D}
+ let D=load(reg)
+ const truth=lng=>500+(lng+180)/360*1e5%1000,mid=[(P.bounds[1]+P.bounds[3])/2,(P.bounds[0]+P.bounds[2])/2]
+ let r=await D.sample([mid]);assert.ok(r.regional);assert.equal(r.z,P.maxzoom);assert.ok(Math.abs(r.heights[0]-truth(mid[1])-20)<.02,'regional '+r.heights[0]);assert.ok(calls.every(c=>c.startsWith('dgm-')))
+ r=await D.sample([mid],{regional:false});assert.equal(r.regional,false);assert.ok(Math.abs(r.heights[0]-truth(mid[1]))<.02)
+ r=await D.sample([[53.14,8.21]]);assert.equal(r.regional,false);assert.equal(r.z,14);assert.equal(r.res,30);assert.ok(Math.abs(r.heights[0]-truth(8.21))<.02)
+ // Überzoom interpoliert: keine Treppen zwischen den vier Teilkacheln
+ const a=await D.tile(15,17000,10000),b=await D.tile(15,17001,10000);assert.equal(a.src,'global');assert.equal(a.z,14);assert.ok(Math.abs(b[0]-a[255])<.2)
+ // Fehlt eine amtliche Kachel, kommt das weltweite Modell; fällt auch das aus, gibt es einen Fehler statt 0 m
+ D=load(reg);broken=v=>v.startsWith('dgm-');r=await D.sample([mid]);assert.equal(r.regional,false);assert.ok(Math.abs(r.heights[0]-truth(mid[1]))<.05)
+ D=load(reg);broken=()=>true;await assert.rejects(D.sample([mid]));broken=()=>false
+ r=await D.sample([mid]);assert.ok(r.regional,'Fehler wird nicht zwischengespeichert')
+ const far=await D.sample(Array.from({length:40},(_,i)=>[50+i*.1,8+i*.1]),{maxTiles:8});assert.ok(far.z<14);assert.ok(far.res>=30)
+ const ac=new AbortController();ac.abort();await assert.rejects(D.sample([[40,3]],{signal:ac.signal}),{name:'AbortError'})
+ const geo=(lat,lng,km)=>(x,y)=>[lat-y*km/222,lng+x*km/222/Math.cos(lat*Math.PI/180)]
+ assert.equal(D.meshSize(geo(53,8,2),{interactive:true}),97)
+ assert.equal(D.meshSize(geo(...mid,1),{interactive:true}),257)
+ assert.equal(D.meshSize(geo(...mid,1),{interactive:true,tier:1}),97)
+ assert.equal(D.meshSize(geo(...mid,1),{tier:0}),65)
+})
 test('Analytics lädt GA4 (G-DVM9JLWJQ1) ausschließlich nach Opt-in-Einwilligung',()=>{
  const vm=require('node:vm'),fs=require('node:fs')
  const store=new Map(),appended=[],timers=[]

@@ -405,7 +405,6 @@ const MX=(()=>{
  }
 
  /* ---------- 3D ---------- */
- const regionalTiles=new Set(Region3D.tiles)
  function localRoofs(enabled){
   if(!Region3D.roofs)return
   if(!enabled){
@@ -425,61 +424,50 @@ const MX=(()=>{
  sceneHud.className='mx-scenehud'
  sceneHud.setAttribute('aria-label','3D-Kartenstatus')
  sceneHud.hidden=true
- sceneHud.innerHTML='<span class="mx-scenehud-kicker"><i aria-hidden="true"></i>3D · GELÄNDE</span><strong class="mx-scenehud-height">– <small>m</small></strong><span class="mx-scenehud-source">Geländehöhe wird geladen</span><button type="button" class="mx-scenehud-view" aria-label="Kameraperspektive wechseln">Perspektive <b>60°</b></button>'
+ sceneHud.innerHTML='<span class="mx-scenehud-kicker"><i aria-hidden="true"></i>3D · GELÄNDE</span><strong class="mx-scenehud-height">– <small>m</small></strong><span class="mx-scenehud-source">Geländehöhe wird geladen</span><button type="button" class="mx-scenehud-view" aria-label="Kameraperspektive wechseln">Perspektive <b>60°</b></button><button type="button" class="mx-scenehud-view" id="reliefOpen">Höhe &amp; Schnitt</button>'
  $('#geo').append(sceneHud)
+ let hudKey='',hudWait=0
  function updateSceneHud(){
   sceneHud.hidden=!tilted
   if(sceneHud.hidden)return
-  const elevation=map.queryTerrainElevation?.(map.getCenter(),{exaggerated:false})
-  sceneHud.querySelector('.mx-scenehud-height').innerHTML=Number.isFinite(elevation)?Math.round(elevation)+' <small>m</small>':'– <small>m</small>'
+  // Gezeigt wird immer die Höhe aus den Daten. MapLibre liefert hier die verstärkte Höhe der Darstellung.
+  const show=h=>{sceneHud.querySelector('.mx-scenehud-height').innerHTML=Number.isFinite(h)?num(Math.round(h))+' <small>m</small>':'– <small>m</small>'}
+  if(cfg.online&&opt('realTerrain')!==false){const p=map.getCenter(),key=p.lat.toFixed(5)+','+p.lng.toFixed(5)+demFine
+   if(key!==hudKey){hudKey=key;clearTimeout(hudWait);hudWait=setTimeout(()=>DEM.sample([[p.lat,p.wrap().lng]],{regional:demFine}).then(r=>{if(hudKey===key)show(r.heights[0])},()=>{if(hudKey===key){hudKey='';show(NaN)}}),180)}
+  }else{hudKey='';show(NaN)}
   const c=map.getCenter(),coverage=typeof Region3D==='object'&&Region3D.coverage?Region3D.coverage(c.lng,c.lat):null
   const tier=typeof Tier==='object'?Tier.level():2
-  sceneHud.querySelector('.mx-scenehud-source').textContent=!cfg.online||tier===0?'3D-Gelände nicht verfügbar':opt('realTerrain')===false?'Relief ausgeschaltet':coverage?.regionalDgm?'Regionales DGM · 1 m':'Globales Höhenmodell'
+  sceneHud.querySelector('.mx-scenehud-source').textContent=!cfg.online||tier===0?'3D-Gelände nicht verfügbar':opt('realTerrain')===false?'Relief ausgeschaltet':demFine&&coverage?.regionalDgm?'Amtliches DGM1 · LGLN · Raster bis 1,5 m':'Weltweit · ca. 30 m, mit Bewuchs'
   sceneHud.querySelector('.mx-scenehud-view').innerHTML='Perspektive <b>'+Math.round(map.getPitch())+'°</b>'
  }
+ sceneHud.querySelector('#reliefOpen').onclick=()=>ReliefTool.open()
  sceneHud.querySelector('.mx-scenehud-view').onclick=()=>{
   const order=['oblique','bird','chase'],current=cfg.camPreset||'oblique',next=order[(order.indexOf(current)+1)%order.length]
   applyPreset(next)
  }
  map.on('moveend',updateSceneHud);map.on('idle',updateSceneHud)
+ /* Zwei Betriebsarten: weltweit (Zoom 14) oder amtliches DGM im Pilotgebiet (Zoom 16). Umschalten mit Abstand
+    (rein bei 0,02°, raus bei 0,06°), damit an der Grenze nichts pendelt. */
+ let demFine=false
+ const exagNow=()=>{const v=+opt('exag');return Number.isFinite(v)?Math.max(0,Math.min(3,v)):1.4}
+ const pilot=()=>typeof Region3D==='object'?Region3D.pilot:null
+ function demWanted(){const P=pilot();if(!P||opt('fineTerrain')===false)return false
+  const c=map.getCenter(),b=P.bounds,m=demFine?.06:.02;return map.getZoom()>=(demFine?10:11)&&c.lng>b[0]-m&&c.lng<b[2]+m&&c.lat>b[1]-m&&c.lat<b[3]+m}
+ map.on('moveend',()=>{if(tilted&&cfg.online&&demWanted()!==demFine)apply3D()})
  function demProtocol(){
   if(demReady)return;demReady=true
-  maplibregl.addProtocol('demterrain',(params,ac)=>new Promise((ok,no)=>{
-   const sig=ac?.signal,aborted=()=>Object.assign(Error('Aborted'),{name:'AbortError'})
-   if(sig?.aborted)return no(aborted())
-   const [z,x,y]=params.url.slice('demterrain://'.length).split('/').map(Number)
-   const tile=[z,x,y].join('-')
-   const factor=2**Math.max(0,z-14)
-   const globalURL='https://s3.amazonaws.com/elevation-tiles-prod/terrarium/'+[Math.min(z,14),Math.floor(x/factor),Math.floor(y/factor)].join('/')+'.png'
-   let regional=regionalTiles.has(tile)
-   const im=new Image();im.crossOrigin='anonymous'
-   let dead=false
-   const clean=()=>{sig?.removeEventListener('abort',stop);im.onload=im.onerror=null}
-   const stop=()=>{if(dead)return;dead=true;clean();im.src='';no(aborted())}
-   sig?.addEventListener('abort',stop,{once:true})
-   im.onload=()=>{
-    im.onload=im.onerror=null
-    if(dead||sig?.aborted)return
-    const c=document.createElement('canvas');c.width=c.height=256
-    const ctx=c.getContext('2d'),size=regional?256:256/factor
-    // Do not interpolate packed Terrarium bytes across a channel boundary.
-    ctx.imageSmoothingEnabled=false
-    ctx.drawImage(im,regional?0:x%factor*size,regional?0:y%factor*size,size,size,0,0,256,256)
-    c.toBlob(b=>{
-     if(dead||sig?.aborted)return
-     if(!b){dead=true;clean();return no(Error('Höhenkachel leer.'))}
-     b.arrayBuffer().then(data=>{if(dead||sig?.aborted)return;dead=true;clean();ok({data})},e=>{if(dead||sig?.aborted)return;dead=true;clean();no(e)})
-    },'image/png')
-   }
-   im.onerror=()=>{
-    if(dead||sig?.aborted)return
-    if(regional){regional=false;im.src=globalURL;return}
-    dead=true;clean();no(Error('Höhendaten nicht verfügbar.'))
-   }
-   im.src=regional?'dgm-'+tile+'.png':globalURL
-  }))
+  maplibregl.addProtocol('demterrain',async(params,ac)=>{
+   const [mode,z,x,y]=params.url.slice('demterrain://'.length).split('/').map((v,i)=>i?+v:v)
+   const h=await DEM.tile(z,x,y,mode==='fine'),c=document.createElement('canvas');c.width=c.height=256
+   if(ac?.signal?.aborted)throw Object.assign(Error('Aborted'),{name:'AbortError'})
+   const g=c.getContext('2d'),img=g.createImageData(256,256),d=img.data
+   for(let k=0;k<65536;k++){const v=Math.round((h[k]+32768)*256);d[4*k]=v>>16;d[4*k+1]=v>>8&255;d[4*k+2]=v&255;d[4*k+3]=255}
+   g.putImageData(img,0,0)
+   const b=await new Promise(ok=>c.toBlob(ok,'image/png'));if(!b)throw Error('Höhenkachel leer.')
+   return {data:await b.arrayBuffer()}
+  })
  }
- const demSource={type:'raster-dem',tiles:['demterrain://{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:regionalTiles.size?17:14,attribution:(regionalTiles.size?Region3D.credit+' · ':'')+'<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen Terrain</a>'}
+ const demSource=()=>({type:'raster-dem',tiles:['demterrain://'+(demFine?'fine':'world')+'/{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:demFine?pilot().maxzoom:14,attribution:(demFine?pilot().attribution+' · ':'')+'<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen Terrain</a>'})
  function enableRotate(on){
   if(on){map.dragRotate.enable();map.touchZoomRotate.enableRotation();map.touchPitch?.enable?.();map.keyboard.enable()
    if(!compass){compass=new maplibregl.NavigationControl({showZoom:false,visualizePitch:true});map.addControl(compass,'top-right')}}
@@ -569,17 +557,19 @@ const MX=(()=>{
    const terrainOn=opt('realTerrain')!==false
    if(terrainOn){
     demProtocol()
-    if(!map.getSource('dem3d'))map.addSource('dem3d',{...demSource})
-    if(!map.getSource('dem3dh'))map.addSource('dem3dh',{...demSource,attribution:undefined})
+    const fine=demWanted()
+    if(fine!==demFine){demFine=fine;try{map.setTerrain(null)}catch{};if(map.getLayer('hill3d'))map.removeLayer('hill3d');for(const id of ['dem3d','dem3dh'])if(map.getSource(id))map.removeSource(id)}
+    if(!map.getSource('dem3d'))map.addSource('dem3d',demSource())
+    if(!map.getSource('dem3dh'))map.addSource('dem3dh',(({attribution,...d})=>d)(demSource()))
    }else{
     try{map.setTerrain(null)}catch{}
     for(const id of ['hill3d','dem3d','dem3dh'])if(map.getLayer(id))map.removeLayer(id);else if(map.getSource(id))map.removeSource(id)
    }
    if(!terrainOn||T<2||opt('hill')==='off'){if(map.getLayer('hill3d'))map.removeLayer('hill3d')}else{
    if(!map.getLayer('hill3d'))map.addLayer({id:'hill3d',type:'hillshade',source:'dem3dh',paint:{}},before())
-   const exVal=+opt('exag')||1.4,exScale=0.85+Math.max(0,exVal-1)*0.22
+   const exVal=exagNow(),exScale=0.85+Math.max(0,exVal-1)*0.22
    map.setPaintProperty('hill3d','hillshade-exaggeration',Math.min(1,(dk?.75:.5)*({low:.6,mid:1,high:1.5}[opt('hill')]||1)*exScale));map.setPaintProperty('hill3d','hillshade-shadow-color',dk?'#000':'#0b2014');map.setPaintProperty('hill3d','hillshade-highlight-color',snowy()?'#ffffff':s.alt<12?'#ffd9a8':'#fff8e8');map.setPaintProperty('hill3d','hillshade-illumination-direction',s.az);map.setPaintProperty('hill3d','hillshade-illumination-anchor','map');try{map.setPaintProperty('hill3d','hillshade-method','multidirectional')}catch{}}
-   if(terrainOn){try{map.setTerrain({source:'dem3d',exaggeration:+opt('exag')||1.4});if(map.getPitch?.()>1)map.jumpTo({pitch:map.getPitch()})}catch(e){console.warn(e)}}
+   if(terrainOn){try{map.setTerrain({source:'dem3d',exaggeration:exagNow()});if(map.getPitch?.()>1)map.jumpTo({pitch:map.getPitch()})}catch(e){console.warn(e)}}
    dop20(opt('dop'))
    if(opt('buildings')){
     ensureOfm()
@@ -954,6 +944,12 @@ const MX=(()=>{
    const go=()=>{due=false;try{map.setPixelRatio(Tier.pixelRatio())}catch{};if(tilted)apply3D();const n=$('#fxNote');if(n)n.textContent=fxNote()}
    map.isMoving()?map.once('moveend',()=>setTimeout(go,0)):setTimeout(go,0)})}
  const fxNote=()=>typeof Tier!=='object'?'':(Tier.pref()==='auto'?'Adaptiv aktiv · automatisch erkannt: '+Tier.LABELS[Tier.level()]+' ('+Tier.reason()+').':'Feste Stufe aktiv: '+Tier.LABELS[Tier.level()]+' (Standard: Alle Effekte). Adaptive Anpassung ist ausgeschaltet.')
+ const SCENES={
+  relief:{label:'Relief',set:{layer:'vector',exag:1.8,hill:'high',buildings:false,dop:false,lines:false},cam:'oblique'},
+  stadt:{label:'Stadt',set:{layer:'vector',exag:1,hill:'low',buildings:true,dop:false,lines:false},cam:'chase'},
+  hybrid:{label:'Hybrid',set:{layer:'hybrid',exag:1.2,hill:'mid',buildings:true,dop:true,lines:false},cam:'oblique'},
+  topo:{label:'Topografie',set:{layer:'topo',exag:1.4,hill:'mid',buildings:false,dop:false,lines:true},cam:'bird'}}
+ async function applyScene(key){const s=SCENES[key];if(!s||!cfg.online)return;Object.assign(cfg,s.set);applyPreset(s.cam);await save();mapBase(true);styles('3d')}
  function applyPreset(key){
   const p=CAM_PRESETS[key]||CAM_PRESETS.oblique
   cfg.camPreset=key
@@ -980,16 +976,17 @@ const MX=(()=>{
    sw('fxAdaptive','Adaptive Qualitätsstufe','Passt Gelände und Effekte optional automatisch an Gerät und Bildrate an. Standardmäßig aus (immer „Alle“).',typeof Tier==='object'&&Tier.pref()==='auto')+
    seg('fxLevel','Qualitätsstufe',[['2','Alle'],['1','Reduziert'],['0','Flach']],'Feste Stufe (Standard: Alle). Wird genutzt, solange „Adaptive Qualitätsstufe“ aus ist.')+
    '<p class="muted mx-note" id="fxNote">'+fxNote()+'</p>'+
+   '<div class="setting"><span><b>Szene</b><small>Stellt Karte, Gelände und Gebäude passend zusammen. Danach kannst du alles einzeln ändern.</small></span><div class="seg-group" role="group" aria-label="Szene">'+Object.entries(SCENES).map(([k,v])=>'<button class="seg" type="button" data-scene-preset="'+k+'">'+v.label+'</button>').join('')+'</div></div>'+
    seg('camPreset','Perspektive',[['flat','Flach'],['bird','Vogel'],['oblique','Schräg'],['chase','Verfolger']],'1-Klick-Kamerawinkel für 3D-Ansicht und Kameraflug.')+
    rng('pitch','Neigung',30,85,1,FMT.pitch,'Feinabstimmung für den schrägen Blickwinkel.')+'</div>'+
-   '<h3 class="sub">Gelände</h3><div class="settings-list">'+sw('realTerrain','Echtes Gelände','Berge und Täler in ihrer echten Höhe.',cfg.realTerrain!==false)+rng('exag','Höhen verstärken',1,3,.1,FMT.exag,'Macht Hügel höher, damit flaches Land plastischer wirkt.')+seg('hill','Schattierung',[['off','Aus'],['low','Leicht'],['mid','Normal'],['high','Kräftig']],'Schatten an Hängen, damit man die Form der Landschaft sieht.')+sw('dop','Luftbilder Niedersachsen','Echte Fotos aus der Luft (20 cm genau), ab nahem Zoom. Quelle: LGLN.',opt('dop'),!cfg.online)+'</div>'+
+   '<h3 class="sub">Gelände</h3><div class="settings-list">'+sw('realTerrain','Echtes Gelände','Berge und Täler in ihrer echten Höhe.',cfg.realTerrain!==false)+rng('exag','Höhen verstärken',0,3,.1,FMT.exag,'Nur Darstellung, gemessene Höhen bleiben gleich. 1× ist naturgetreu, 0× flach.')+'<button class="ui-btn ui-btn--sm" id="mxExag1">Naturgetreu (1×)</button>'+(pilot()?sw('fineTerrain','Amtliches Gelände im Harz','Rund um Braunlage und Wurmberg: Höhen aus dem 1-Meter-Modell des LGLN statt des weltweiten Modells.',opt('fineTerrain')!==false,!cfg.online):'')+seg('hill','Schattierung',[['off','Aus'],['low','Leicht'],['mid','Normal'],['high','Kräftig']],'Schatten an Hängen, damit man die Form der Landschaft sieht.')+sw('dop','Luftbilder Niedersachsen','Echte Fotos aus der Luft (20 cm genau), ab nahem Zoom. Quelle: LGLN.',opt('dop'),!cfg.online)+'</div>'+
    '<h3 class="sub">Gebäude und Natur</h3><div class="settings-list">'+sw('buildings','3D-Gebäude','Häuser stehen in ihrer echten Höhe auf der Karte.',opt('buildings'),!cfg.online)+seg('bStyle','Gebäudefarbe',[['natur','Natur'],['hell','Hell'],['glas','Glas'],['hoehe','Nach Höhe']],'„Nach Höhe“ färbt hohe Gebäude kräftiger.')+rng('bOpacity','Durchsichtigkeit der Gebäude',.4,1,.05,FMT.bOpacity,'Weniger Deckkraft lässt deinen Weg zwischen den Häusern durchscheinen.')+sw('forest','Waldflächen','Wälder folgen dem Gelände und färben sich nach Jahreszeit und Schnee (nur bei Effekte „Alle“).',opt('forest'),!cfg.online)+sw('water','Wasser mit Wellen','Seen und Flüsse glänzen in der Sonne, Wellen folgen dem Wind.',opt('water'),!cfg.online)+'</div>'+
    '<h3 class="sub">Licht und Himmel</h3><div class="settings-list">'+seg('light','Tageszeit',[['auto','Echt'],['day','Mittag'],['golden','Abend'],['night','Nacht']],'„Echt“ nimmt den Sonnenstand zur Zeit deines Wegs.')+seg('haze','Dunst',[['off','Aus'],['low','Leicht'],['mid','Normal'],['high','Stark']],'Leichter Nebel am Horizont, wie bei weiter Sicht in der Natur.')+sw('lights','Stadtlichter','Nachts leuchten Straßen, Orte und Fenster.',opt('lights'),!cfg.online)+'</div><button class="ui-btn mx-wide" id="mxLapse">'+icon('sun')+'Sonnenlauf abspielen</button><p class="muted mx-note">Zeigt den Tag deines Wegs im Zeitraffer: vom Morgengrauen über den Sonnenuntergang bis in die Nacht.</p>'+
    '<h3 class="sub">Kameraflug</h3><div class="settings-list">'+seg('flyLen','Dauer',[['short','Kurz'],['mid','Normal'],['long','Lang']],'Wie lange der Flug über deinen Weg dauert (Knopf „Flug“).')+seg('flyDist','Abstand',[['near','Nah'],['mid','Mittel'],['far','Weit']],'Wie nah die Kamera deinem Weg folgt.')+'</div>'+
    (()=>{const c=map.getCenter?.(),cov=typeof Region3D==='object'&&Region3D.coverage?Region3D.coverage(c?.lng,c?.lat):null;if(!cov)return ''
     const row=(k,s,badge)=>s?'<div class="setting"><span><b>'+k+(badge?' <small class="ui-badge">'+esc(badge)+'</small>':'')+'</b><small>'+esc(s.label)+' · '+esc(s.provider)+' ('+esc(s.license)+')</small></span><a class="ui-btn ui-btn--ghost" href="'+esc(s.url)+'" target="_blank" rel="noopener">Quelle</a></div>':''
     const air=cov.aerial?row('Luftbild',cov.aerial,'Aktiv · 20 cm'):'<div class="setting"><span><b>Luftbild (DOP20)</b><small>Außerhalb Niedersachsens · amtliches 20-cm-Luftbild nur im LGLN-Gebiet</small></span></div>'
-    return '<h3 class="sub">3D-Datenquellen &amp; Abdeckung</h3><div class="settings-list">'+row('Gelände',cov.terrain,cov.regionalDgm?'DGM1 1 m':'Global DEM')+row('Gebäude',cov.buildings,cov.regionalRoofs?'LoD2 aktiv':'OSM 3D')+air+'</div>'})()+
+    return '<h3 class="sub">3D-Datenquellen &amp; Abdeckung</h3><div class="settings-list">'+row('Gelände',cov.terrain,cov.regionalDgm?'Aktiv · 1 m':'Weltweit · ca. 30 m')+row('Gebäude',cov.buildings,cov.regionalRoofs?'LoD2 aktiv':'OSM 3D')+air+'</div>'})()+
    '<p class="muted mx-note">Wetter in 3D findest du im Bereich „Wetter“.</p></section>'+
   '<section class="mx-pane" data-pane="wege"><h3 class="sub">Sichtbarkeit &amp; Kontrast</h3><div class="settings-list">'+
    seg('trackFocus','Hintergrund abblenden',[['off','Aus'],['low','Leicht'],['mid','Mittel'],['high','Stark']],'Tönt die Basiskarte dezent ab, damit deine Tracks sofort hervorstechen.')+
@@ -1019,7 +1016,7 @@ const MX=(()=>{
    if(k==='lines'||k==='autoNight')mapBase()
    else if(k==='radar'){radarCur='';radarUpdate()}
    else if(k==='seasons'){seasonKey='';seasons();apply3D()}
-   else if(['buildings','exag','light','hill','haze','bStyle','bOpacity','dop','forest','water','lights'].includes(k))apply3D()
+   else if(['fineTerrain','buildings','exag','light','hill','haze','bStyle','bOpacity','dop','forest','water','lights'].includes(k))apply3D()
    else if(k==='wx3d'){if(!cfg.wx3d)wx3Off();else if(opt('wxConsent')||opt('wxPreview')!=='real')wx3Update(true);else{$('#modal').close();setTimeout(()=>wx3Update(true),80)}}
    else if(k==='wxPreview'){wx3Key='';if(!cfg.wx3d){cfg.wx3d=true;save();const el=$('[data-mx="wx3d"]');if(el)el.checked=true}if(cfg.wxPreview==='real'&&!opt('wxConsent')){$('#modal').close();setTimeout(()=>wx3Update(true),80)}else wx3Update(true)}
    else if(k==='wxFx'||k==='wxFlash'){wx3E?.destroy();wx3E=null;wx3Paint()}
@@ -1050,6 +1047,8 @@ const MX=(()=>{
   }
   const set=async(k,v)=>{cfg[k]=v;await save();after(k)}
   const pick=async k=>{if(k==='local'){cfg.online=false;cfg.lines=false}else{cfg.online=true;cfg.layer=k}cfg.area=undefined;await save();for(const b of all('[data-base]'))b.setAttribute('aria-checked',b.dataset.base===k);for(const k2 of ['lines','buildings','autoNight','seasons']){const el=$('[data-mx="'+k2+'"]');if(el)el.disabled=!cfg.online}const ln=$('[data-mx="lines"]');if(ln)ln.checked=!!cfg.lines;mapBase()}
+  for(const el of all('[data-scene-preset]')){el.disabled=!cfg.online;el.onclick=()=>applyScene(el.dataset.scenePreset)}
+  if($('#mxExag1'))$('#mxExag1').onclick=async()=>{cfg.exag=1;await save();apply3D();const r=$('[data-rng="exag"]'),o=$('[data-out="exag"]');if(r)r.value=1;if(o)o.textContent=FMT.exag(1)}
   for(const el of all('[data-base]'))el.onclick=()=>pick(el.dataset.base)
   for(const el of all('[data-mx]'))el.onchange=()=>set(el.dataset.mx,el.checked)
   for(const el of all('[data-sel]'))el.onchange=()=>set(el.dataset.sel,el.value)

@@ -1,6 +1,20 @@
 # Regionale 3D-Daten und Kameraschutz
 
-Der Entwicklungszweig verwendet ohne Regionalpaket weiterhin die bisherigen Datenquellen. Die Programme laden keine amtlichen Bestände herunter. Das mitgelieferte `dist/region.js` enthält eine leere Konfiguration. Der Test erzeugt ein künstliches Raster und ein synthetisches geneigtes Dach.
+Außerhalb des Pilotgebiets gilt weltweit das Terrarium-Modell (ca. 30 m, Oberfläche mit Bewuchs). Im Pilotgebiet Harz liegen amtliche 1-m-Daten bei.
+
+## DGM1-Pilot Harz
+
+- **Quelle.** LGLN Niedersachsen, STAC-Sammlung `dgm1`, Befliegung 2018, 16 Kacheln zu 1 km². Lizenz CC BY 4.0, Lagebezug EPSG:25832, Höhenbezug DHHN2016, NoData −9999. Dateinamen und SHA-256 stehen in `docs/dgm-pilot.json`.
+- **Ausgabe.** `dist/dgm-{z}-{x}-{y}.webp`, verlustfrei, Terrarium-Kodierung, Zoom 14 bis 16, Höhenschritt 0,125 m. Am Rand blendet das Werkzeug über 150 m ins weltweite Modell, dadurch gibt es keine Stufe. Fehlende Werte werden nie zu 0 m.
+- **Auswahl.** `region.js` kennt jede vorhandene Kachel und das Rechteck mit reinen DGM-Werten. Fehlt eine Kachel, springt das weltweite Modell ein. Die Anzeige nennt immer die wirklich verwendete Quelle.
+- **Vergleich mit GPS.** GPS-Höhen beziehen sich je nach Gerät auf das Ellipsoid oder ein Geoidmodell. Das Werkzeug zeigt den Unterschied und korrigiert nichts.
+
+```sh
+uv run --with rasterio --with pillow --with numpy python tools/dgm_pilot.py ./dgm-out --cache ./dgm-cache --install dist
+node scripts/cache-release.cjs
+```
+
+Weitere Gebiete brauchen eine eigene Entscheidung: etwa 0,25 MB je km² liegen im Repository und auf dem Server.
 
 ## Regionalpaket lokal erzeugen
 
@@ -12,11 +26,11 @@ uv run --with-requirements tools/region-requirements.txt python tools/region.py 
   --dem ausschnitt.tif --city gebaeude.gml --crs EPSG:25832 --credit "Quellenvermerk des Datenanbieters"
 ```
 
-Das Ziel muss neu sein. Beide Quelldateien sind einzeln nutzbar. Vor einer Veröffentlichung Lizenz, Namensnennung und tatsächliche Abdeckung prüfen. Für eine lokale Vorschau die erzeugten Dateien flach in eine separate Kopie von `dist` übernehmen. Dabei ersetzt die erzeugte region.js den leeren Platzhalter. Versionskennung des Service Workers beim späteren Paketwechsel aktualisieren.
+Das Ziel muss neu sein. Beide Quelldateien sind einzeln nutzbar. Vor einer Veröffentlichung Lizenz, Namensnennung und tatsächliche Abdeckung prüfen. Für eine lokale Vorschau die erzeugten Dateien flach in eine separate Kopie von `dist` übernehmen. Dabei ersetzt die erzeugte region.js die mitgelieferte Datei samt Pilotgebiet. Versionskennung des Service Workers beim späteren Paketwechsel aktualisieren.
 
 - **Gelände.** Georeferenziertes Höhenraster in Metern, Band 1. Das Werkzeug schreibt vollständig abgedeckte 256-Pixel-Kacheln im Terrarium-Format für Zoom 14 bis 17. Fehlende Kacheln verwenden den globalen Bestand, bei höheren Zoomstufen mit passendem Ausschnitt der übergeordneten Kachel. Ziel ist eine überschaubare Region mit höchstens 1024 Kacheln je Stufe.
 - **Gebäude.** Unterstützt werden CityGML-Gebäude mit GroundSurface und RoofSurface, äußeren Polygonringen und dreidimensionaler posList. Die Karte nähert Dachneigungen durch maximal 16 gestapelte Höhenstufen an. Innenringe, XLinks und andere Geometrien sind von diesem Konverter nicht abgedeckt. Das GeoJSON ist auf 50000 Schichten begrenzt. Überschneidungen mit der globalen Bebauung auf dem Zielausschnitt prüfen.
 - **Kamera.** Die App und die Landeseite verwenden die Kamerametriken von MapLibre. Die Korrektur nutzt vier Geländeproben und die maximale Höhe geladener Gebäudedaten. Ungeladene Hindernisse und Gelände zwischen den Proben bleiben Grenzen des Verfahrens. Kamerafahrten mit steilen Hängen und hohen Gebäuden auf realer Hardware prüfen.
 - **Höhenband.** Das interaktive 3D-Streckenlabor stellt relative Höhen als farbiges Band dar. Ohne Höhenwerte bleibt die Bodenspur. Das Band verwendet die normalisierten Höhen der jeweiligen Szene.
 
-Der Stand enthält keine amtlichen DGM1- oder LoD2-Daten und keine Änderung der produktiven Serverkonfiguration.
+Der Stand enthält keine LoD2-Daten und keine Änderung der produktiven Serverkonfiguration.

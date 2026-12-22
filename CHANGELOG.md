@@ -1,5 +1,12 @@
 # Änderungen
 
+## 22.12.2026 · Atlas 2.0 · A01 Gelände (Pilot Harz)
+
+- Rund um Wurmberg und Braunlage nutzt die 3D-Karte amtliche 1-m-Höhendaten (DGM1, LGLN, CC BY 4.0). Überall sonst bleibt das weltweite Modell.
+- Neu in der 3D-Karte: „Höhe & Schnitt“ zeigt die Geländehöhe am Punkt, den Querschnitt zwischen zwei Punkten und die GPS-Höhe des gewählten Wegs neben dem Gelände.
+- Neu im Kartenstil: vier Szenen (Relief, Stadt, Hybrid, Topografie), Überhöhung 0 bis 3× und „Naturgetreu“.
+- Behoben: Die Schummerung fehlte in der 3D-Karte, weil MapLibre ihre Quelle still verworfen hat. Die Höhenanzeige zeigte die verstärkte statt der echten Höhe.
+
 ## 21.12.2026 · Mobile 3D-Karte: HUD und Wetter ohne Überdeckung
 
 - Das 3D-Höhenfeld und der Wetterstatus erhalten auf schmalen Displays getrennte Seitenbereiche. Das Höhenfeld beginnt unter Zoom-/Standortsteuerung; lange Wettertexte bleiben in ihrer Spur.

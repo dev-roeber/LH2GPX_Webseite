@@ -288,6 +288,7 @@ function seek(f){
  $('#elapsed').textContent=dist(m)+' / '+dist(series.d.at(-1))
  const g=replayGrades[index],gTxt=g!=null&&Number.isFinite(g)?' ('+(g>0?'+':g<0?'−':'')+num(Math.abs(g),1)+' %)':''
  $('#alt').textContent=(hole?'GPS-Lücke · ':p?.[3]!=null?(replay.pts[index]?.[4]?'≈ ':'')+num(p[3],0)+' m'+gTxt+' · ':'')+(series.timed?new Date(time??p[2]).toLocaleTimeString('de-DE',{timeZoneName:'short'}):'Simulation')
+ dispatchEvent(new CustomEvent('lh2gpx-seek',{detail:{f,index,p}}))
  $('#seek').setAttribute('aria-valuetext',$('#alt').textContent+' · '+$('#elapsed').textContent)
 }
 $('#seek').oninput=e=>{stop();seek(e.target.value/1000)}
