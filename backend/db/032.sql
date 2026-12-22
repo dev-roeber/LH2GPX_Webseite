@@ -194,5 +194,5 @@ $$;
 REVOKE ALL ON FUNCTION web1.visits_near(float8,float8,int) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION web1.visits_near(float8,float8,int) TO web1_api;
 
-INSERT INTO web1.migrations(version) VALUES(33);
+INSERT INTO web1.migrations(version) VALUES(32);
 COMMIT;

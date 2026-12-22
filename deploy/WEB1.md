@@ -93,7 +93,7 @@ Wiederherstellung auf einen Zeitpunkt: wie `pitr.sh test`, zusätzlich `-c recov
 
 Jede erfolgreiche Sicherung meldet sich in `web1.backups` (`dump`, `base`, `wal`; `wal` höchstens stündlich). Das Admin-Cockpit warnt ab 26 Stunden, 8 Tagen und 3 Stunden. Die Meldung ist nachrangig: Sie lässt eine Sicherung nie scheitern.
 
-## Privatzonen und Importe (Migration 033)
+## Privatzonen und Importe (Migration 032)
 
 `web1.points.hidden` markiert Punkte in Privatzonen. Trigger setzen es beim Einfügen von Punkten und beim Ändern von Zonen; `web1.visible` filtert nur noch danach. Punkte nie mit abgeschalteten Triggern einspielen, sonst wären sie sichtbar.
 
