@@ -1,5 +1,12 @@
 # Änderungen
 
+## 23.12.2026 · Fehler aus der Vollanalyse
+
+- Geteilte Strecken zeigen den Tag in der Zeitzone des Besitzers statt in UTC.
+- Import- und Export-Dienst beenden sich bei einem Release sofort. Ein laufender Import geht danach direkt weiter, statt bis zu 10 Minuten zu warten.
+- Der Wechsel von Textseiten zu Anmeldung, App und 3D-Seite meldet keinen Fehler mehr im Hintergrund.
+- Der Hinweis auf einen ungültigen Teilen-Link steht am Computer wieder mittig.
+
 ## 23.12.2026 · Dokumentation nach PR 175 bis 180
 
 - README, Roadmap, Betriebsnachweis und Atlas-Status beschreiben den Live-Stand `7988379` mit Schema 32. Offen vermerkt: Freischaltung der Fehlerseite, Prüfung mit echtem Konto und echten Geräten. Keine Änderung an der App.
