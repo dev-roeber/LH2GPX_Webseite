@@ -382,6 +382,8 @@ const MX=(()=>{
 
  /* ---------- Legende ---------- */
  const lg=document.createElement('div');lg.id='mapLegend';lg.className='mx-legend';lg.hidden=true;$('#geo').append(lg)
+ // Das Feld „3D-Gelände“ steht über der Legende, wenn beide sichtbar sind.
+ new ResizeObserver(()=>$('#geo').style.setProperty('--legend-h',lg.offsetHeight?lg.offsetHeight+4+'px':'0px')).observe(lg)
  const legendMini=()=>cfg.legendMini??innerWidth<=840
  function place(){const g=$('#geo').getBoundingClientRect(),pl=$('#player'),mini=$('#geo').classList.contains('time-mini'),a=mini?chip:pl,lowest=parseFloat(getComputedStyle(chip).bottom)||16
   lg.style.bottom=(!pl.hidden&&a.offsetHeight?g.bottom-a.getBoundingClientRect().top+10:lowest)+'px'}
@@ -425,7 +427,11 @@ const MX=(()=>{
  sceneHud.className='mx-scenehud'
  sceneHud.setAttribute('aria-label','3D-Kartenstatus')
  sceneHud.hidden=true
- sceneHud.innerHTML='<span class="mx-scenehud-kicker"><i aria-hidden="true"></i>3D · GELÄNDE</span><strong class="mx-scenehud-height">– <small>m</small></strong><span class="mx-scenehud-source">Geländehöhe wird geladen</span><button type="button" class="mx-scenehud-view" aria-label="Kameraperspektive wechseln">Perspektive <b>60°</b></button><button type="button" class="mx-scenehud-view" id="reliefOpen">Höhe &amp; Schnitt</button>'
+ sceneHud.innerHTML='<button type="button" class="mx-scenehud-toggle" aria-controls="sceneHudBody"><i aria-hidden="true"></i><strong class="mx-scenehud-height">– <small>m</small></strong><span class="mx-scenehud-kicker">3D-Gelände</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><div class="mx-scenehud-body" id="sceneHudBody"><span class="mx-scenehud-source">Geländehöhe wird geladen</span><button type="button" class="mx-scenehud-view" aria-label="Kameraperspektive wechseln">Perspektive <b>60°</b></button><button type="button" class="mx-scenehud-view" id="reliefOpen">Höhe &amp; Schnitt</button></div>'
+ // Auf kleinen Bildschirmen beginnt das Feld als schmale Zeile. Die eigene Wahl gilt je Gerät.
+ const HUD='lh2gpx-hud3d',hudOpen=v=>{sceneHud.classList.toggle('compact',!v);sceneHud.querySelector('.mx-scenehud-toggle').setAttribute('aria-expanded',String(v))}
+ {let v=null;try{v=localStorage.getItem(HUD)}catch{};hudOpen(v?v==='open':innerWidth>840&&innerHeight>560)}
+ sceneHud.querySelector('.mx-scenehud-toggle').onclick=()=>{const v=sceneHud.classList.contains('compact');hudOpen(v);try{localStorage.setItem(HUD,v?'open':'min')}catch{}}
  $('#geo').append(sceneHud)
  let hudKey='',hudWait=0
  function updateSceneHud(){
