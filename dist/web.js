@@ -22,7 +22,7 @@ function openDB(){return new Promise((ok,no)=>{const r=indexedDB.open('lh2gpx-we
 function tx(names,write,fn){return new Promise((ok,no)=>{const t=db.transaction(names,write?'readwrite':'readonly')
  t.onabort=()=>no(t.error||Error('Speichern abgebrochen.'));let out;try{out=fn(n=>t.objectStore(n))}catch(e){t.abort();no(e);return}t.oncomplete=()=>ok(out?.result)})}
 const get=(k,s='prefs')=>tx(s,false,o=>o(s).get(k)),put=(k,v,s='prefs')=>tx(s,true,o=>o(s).put(v,k)),readAll=s=>tx(s,false,o=>o(s).getAll()),save=()=>put('settings',cfg)
-const num=(n,d=1)=>n.toLocaleString('de-DE',{maximumFractionDigits:d}),dist=m=>num(m/(cfg.unit==='mi'?1609.344:1000),2)+' '+cfg.unit, date=s=>/^\d{4}-/.test(s)?new Date(s+'T12:00Z').toLocaleDateString('de-DE',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):s,clock=t=>t!=null?cfg.timezone==='local'?new Date(t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit',timeZoneName:'short'}):new Date(t).toISOString().slice(11,16)+' UTC':'Ohne Zeit',sum=(list,key)=>list.reduce((v,r)=>v+r[key],0)
+const num=(n,d=1)=>n.toLocaleString('de-DE',{maximumFractionDigits:d}),dist=m=>num(m/(cfg.unit==='mi'?1609.344:1000),2)+' '+cfg.unit, date=s=>s?.includes('..')?s.split('..').map(date).join(' – '):/^\d{4}-/.test(s)?new Date(s+'T12:00Z').toLocaleDateString('de-DE',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):s,clock=t=>t!=null?cfg.timezone==='local'?new Date(t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit',timeZoneName:'short'}):new Date(t).toISOString().slice(11,16)+' UTC':'Ohne Zeit',sum=(list,key)=>list.reduce((v,r)=>v+r[key],0)
 const demo=[]
 function makeDemo(){
  const path=[[.32,.16],[.27,.23],[.25,.31],[.29,.36],[.23,.4],[.27,.51],[.31,.57],[.28,.6],[.34,.66],[.44,.68],[.48,.75],[.56,.74],[.62,.81],[.71,.78],[.72,.72],[.78,.66],[.7,.58],[.72,.51],[.63,.47],[.65,.39],[.57,.35],[.54,.27],[.46,.26],[.41,.2],[.32,.16]]
@@ -139,6 +139,7 @@ function rangeDialog(){
 function periodBar(){const r=cfg.range||'30',custom=r.includes('..')
  return '<div class="period" role="group" aria-label="Zeitraum">'+RANGES.map(([k,t])=>'<button class="seg" data-range="'+k+'" aria-pressed="'+(r===k)+'">'+t+'</button>').join('')+'<button class="seg seg-live" id="rangeLive" aria-pressed="'+(typeof Live!=='undefined'&&Live.state.on)+'"><i></i>Live</button><button class="seg" id="rangeCustom" aria-pressed="'+custom+'" aria-label="Eigener Zeitraum" title="Eigener Zeitraum">'+icon('calendar')+'<span>'+(custom?'Eigener':'Zeitraum')+'</span></button></div>'}
 function chosen(){
+ if(scope?.includes('..')){const r=Trips.record(scope);return r?[r]:[]}
  let items=scope?days.filter(d=>d.day===scope):period()
  return items.flatMap(d=>d.items.slice().sort((a,b)=>a.start-b.start)).filter(r=>(mapFilter.kind==='all'||r.kind===mapFilter.kind)&&(mapFilter.source==='all'||r.source===mapFilter.source))
 }
@@ -201,7 +202,7 @@ function list(items){
 function wire(el){el.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>detail(days.flatMap(d=>d.items).find(r=>r.id===b.dataset.key)||current().find(r=>r.id===b.dataset.key)))}
 function numbers(ds){return '<div class="numbers">'+[[dist(sum(ds,'m')),'Strecke'],[ds.some(d=>d.ele!==false)?num(sum(ds,'up'),0)+' m':'–','Aufstieg'],[ds.length,ds.length===1?'Tag':'Tage'],[sum(ds,'visits'),'Aufenthalte']].map(([n,k])=>'<div><strong>'+n+'</strong><small>'+k+'</small></div>').join('')+'</div>'}
 function side(){
- const ds=scope?days.filter(d=>d.day===scope):period(),shownItems=active.filter(r=>!tiny(r)),hidden=active.length-shownItems.length
+ const ds=scope?.includes('..')?Trips.inside(scope):scope?days.filter(d=>d.day===scope):period(),shownItems=active.filter(r=>!tiny(r)),hidden=active.length-shownItems.length
  $('#side').innerHTML=(!records.length?'<div class="hero"><div class="relief"><canvas data-scene="side" aria-hidden="true"></canvas></div><span class="tag">Beispieldaten</span><h2>Deine Wege.<br>In 3D.</h2><p>Melde dich an und lade deine Google-Zeitachse, GPX-, FIT- oder KML-Datei in dein Webkonto.</p><button class="ui-btn ui-btn--primary" data-action="import">Daten importieren</button></div>':'<div class="tag">Webkonto</div><h2>'+(scope?date(scope):'Meine Wege')+'</h2>'+(scope?'':periodBar())+'<p>'+(scope?'Ausgewählter Tag':periodNote(ds))+'</p><div class="relief-card"><div class="relief"><canvas data-scene="side" aria-hidden="true"></canvas></div><button type="button" class="rv-open" data-relief-big hidden aria-label="Relief in der Großansicht öffnen" title="Großansicht">'+icon('fit')+'</button><div class="caption"><b data-scene-name></b><span>'+icon('cube')+'3D · ziehen</span></div></div>')+
  (scope?'<button id="unscope" class="ui-btn ui-btn--secondary ui-btn--block">Alle Tage auf der Karte</button>':'')+numbers(ds)+
  (records.length&&!cfg.online?'<button class="ui-btn ui-btn--secondary ui-btn--block" id="tiles">Hintergrundkarte wählen</button>':'')+
@@ -471,13 +472,15 @@ function gpsError(e){say(e.code===1?'Standortfreigabe fehlt. Prüfe die Browser-
 function locate(p){setData('loc',pointFeature(p));map.easeTo({center:ll(p),zoom:15,animate:cfg.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches,duration:600})}
 $('#locate').onclick=()=>{if(!navigator.geolocation)return say('Kein Standortzugriff.');navigator.geolocation.getCurrentPosition(p=>locate([p.coords.latitude,p.coords.longitude]),gpsError,gpsOpts)}
 function applyTheme(){document.documentElement.dataset.theme=cfg.theme||'system'}
+const TITLES={karte:'Karte',tage:'Deine Tage',reisen:'Deine Reisen',statistik:'Statistik',mehr:'Mehr'}
 function render(){
  releaseImages();revisionMap++
- stop();let name=location.hash.slice(1);if(!['tage','statistik','mehr'].includes(name))name='karte'
+ stop();let name=location.hash.slice(1);if(name.startsWith('reise='))name='reisen';if(!Object.hasOwn(TITLES,name))name='karte'
+ if(!document.documentElement.classList.contains('landing-mode'))document.title=TITLES[name]+' · LH2GPX';if(name!=='reisen')Trips.leave()
  all('main').forEach(el=>el.hidden=el.id!==name)
- all('nav a').forEach(a=>{const active=a.hash==='#'+name;a.classList.toggle('active',active);if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})
+ all('nav a').forEach(a=>{const active=a.hash==='#'+(name==='reisen'?'tage':name);a.classList.toggle('active',active);if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})
  if(cfg.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches)$('#'+name).animate([{opacity:.78,transform:'translateX('+(name==='karte'?0:(+document.documentElement.style.getPropertyValue('--dir')||0)*16)+'px)'},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.16,1,.3,1)'})
- ;({karte:drawMap,tage:dayView,statistik:stats,mehr:more})[name]()
+ ;({karte:drawMap,tage:dayView,reisen:Trips.mount,statistik:stats,mehr:more})[name]()
 }
 document.addEventListener('click',e=>{if(e.target.closest('[data-action="import"]'))importDialog();const share=e.target.closest('[data-share]')
  if(share){

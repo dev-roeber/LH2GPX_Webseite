@@ -22,7 +22,7 @@ from .elevation import sample
 from .geo import Circle, ensure_zone
 from .ownership import AccountLimits
 from .render import photo, photo_semaphore
-from .stats import report, zone
+from .stats import cached, zone
 from .tracker import Fix
 
 
@@ -393,6 +393,7 @@ def sync_routes(connect, account, guard):
         zone(tz)
         async with await connect() as db:
             await device(request, db, cost=2)
-            return await report(db, year, tz)
+            uid = (await (await db.execute("SELECT web1.tenant()")).fetchone())[0]
+            return await cached(db, uid, year, tz)
 
     return router

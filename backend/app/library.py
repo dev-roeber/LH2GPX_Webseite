@@ -3,6 +3,10 @@ from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter,HTTPException,Query,Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import JSONResponse,Response
+
+from .yearcache import Cache,versions
 
 # One row per continuous stretch: split at segment changes, removed (private) points,
 # time gaps over 5 minutes, jumps over 1200 km/h and lines crossing a privacy zone,
@@ -46,6 +50,14 @@ ORDER BY started NULLS FIRST,seq
 """
 
 
+COUNT_POINTS = """SELECT extract(year FROM recorded_at AT TIME ZONE %(tz)s::text)::int,count(*) FROM web1.visible
+WHERE %(y)s::int IS NULL OR recorded_at>=make_timestamptz(%(y)s::int,1,1,0,0,0,%(tz)s::text)
+ AND recorded_at<make_timestamptz(%(y)s::int+1,1,1,0,0,0,%(tz)s::text) GROUP BY 1"""
+
+COUNT_EVENTS = """SELECT coalesce(extract(year FROM started AT TIME ZONE %(tz)s::text)::int,0),count(*)
+FROM web1.visible_events GROUP BY 1"""
+
+
 def zone(tz):
     try:
         ZoneInfo(tz)
@@ -55,6 +67,7 @@ def zone(tz):
 
 def routes(connect,account):
     router = APIRouter(prefix="/api/v1")
+    lists,bodies = Cache(1_000_000),Cache(48_000_000)  # bytes; the API may use 512 MB in total
 
     @router.get("/tracks")
     async def library(request:Request,offset:int=Query(default=0,ge=0,le=100000)):
@@ -100,12 +113,21 @@ def routes(connect,account):
         Year 0 holds undated stays. Points in privacy zones are not counted."""
         zone(tz)
         async with await connect() as db:
-            await account(request,db)
+            uid,_ = await account(request,db)
             await db.execute("SET LOCAL statement_timeout='30s'")
-            return await (await db.execute("""SELECT y,sum(p)::bigint,sum(e)::bigint FROM (
-                SELECT extract(year FROM recorded_at AT TIME ZONE %(tz)s::text)::int y,count(*) p,0 e FROM web1.visible GROUP BY 1
-                UNION ALL SELECT coalesce(extract(year FROM started AT TIME ZONE %(tz)s::text)::int,0),0,count(*)
-                FROM web1.visible_events GROUP BY 1) s GROUP BY y ORDER BY y DESC""",{"tz":tz})).fetchall()
+            base,marks = await versions(db)
+            known = lists.get((uid,tz),base)
+            if known:
+                old,points,events = known
+                points = dict(points)
+                changed = [y for y in marks if marks[y]!=old.get(y)]
+            else:
+                points,changed = {},[None]
+                events = dict(await (await db.execute(COUNT_EVENTS,{"tz":tz})).fetchall())
+            for y in changed:
+                points.update(await (await db.execute(COUNT_POINTS,{"y":y,"tz":tz})).fetchall())
+        lists.put((uid,tz),base,(marks,points,events),2000)
+        return [[y,points.get(y,0),events.get(y,0)] for y in sorted(points.keys()|events.keys(),reverse=True)]
 
     @router.get("/records/{year}")
     async def year_records(request:Request,year:int,tz:str="UTC"):
@@ -115,13 +137,20 @@ def routes(connect,account):
         # Stretches end at local midnight, so day, week and year totals use exact server distances.
         zone(tz)
         async with await connect() as db:
-            await account(request,db)
+            uid,_ = await account(request,db)
+            base,marks = await versions(db)
+            version = (base,marks.get(year))
+            body = bodies.get((uid,year,tz),version)
+            if body:
+                return Response(body,media_type="application/json")
             await db.execute("SET LOCAL statement_timeout='60s'")
             tracks = [] if year==0 else await (await db.execute(SPANS,{"y":year,"tz":tz})).fetchall()
             events = await (await db.execute(EVENTS.format("started IS NULL" if year==0 else
                 "started>=make_timestamptz(%(y)s,1,1,0,0,0,%(tz)s::text) AND started<make_timestamptz(%(y)s+1,1,1,0,0,0,%(tz)s::text)"),
                 {"y":year,"tz":tz})).fetchall()
-        return {"tracks":tracks,"events":events}
+        body = JSONResponse(jsonable_encoder({"tracks":tracks,"events":events})).body
+        bodies.put((uid,year,tz),version,body,len(body))
+        return Response(body,media_type="application/json")
 
     @router.get("/tracks/{track}/points")
     async def points(request:Request,track:UUID,segment:int=Query(ge=0),first:int=Query(ge=0),last:int=Query(ge=0)):

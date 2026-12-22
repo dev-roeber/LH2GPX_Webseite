@@ -1,0 +1,25 @@
+BEGIN;
+INSERT INTO web1.users VALUES ('00000000-0000-0000-0000-0000000000e1'),('00000000-0000-0000-0000-0000000000e2');
+SET LOCAL ROLE web1_api;
+SET LOCAL web1.user_id='00000000-0000-0000-0000-0000000000e1';
+INSERT INTO web1.tracks VALUES ('00000000-0000-0000-0000-0000000000e1','00000000-0000-0000-0000-0000000000f1');
+INSERT INTO web1.segments VALUES ('00000000-0000-0000-0000-0000000000e1','00000000-0000-0000-0000-0000000000f1',0);
+INSERT INTO web1.points(user_id,track_id,segment_no,seq,recorded_at,position)
+ VALUES(web1.tenant(),'00000000-0000-0000-0000-0000000000f1',0,0,'2024-06-01 12:00Z',ST_SetSRID(ST_MakePoint(8,53),4326));
+DO $$
+DECLARE b bigint;
+BEGIN
+ SELECT base INTO b FROM web1.map_version;
+ INSERT INTO web1.points(user_id,track_id,segment_no,seq,recorded_at,position)
+  VALUES(web1.tenant(),'00000000-0000-0000-0000-0000000000f1',0,1,'2025-12-31 20:00Z',ST_SetSRID(ST_MakePoint(8,53),4326));
+ IF (SELECT base FROM web1.map_version)<>b THEN RAISE EXCEPTION 'insert drops every year'; END IF;
+ IF (SELECT array_agg(year ORDER BY year) FROM web1.year_versions)<>ARRAY[2024,2025,2026] THEN RAISE EXCEPTION 'wrong years'; END IF;
+ IF (SELECT version FROM web1.year_versions WHERE year=2024)<>1 THEN RAISE EXCEPTION 'other year touched'; END IF;
+ IF NOT web1.remove_track('00000000-0000-0000-0000-0000000000f1') THEN RAISE EXCEPTION 'remove'; END IF;
+ IF (SELECT base FROM web1.map_version)<=b THEN RAISE EXCEPTION 'removal keeps old years'; END IF;
+END $$;
+SET LOCAL web1.user_id='00000000-0000-0000-0000-0000000000e2';
+DO $$ BEGIN
+ IF EXISTS(SELECT FROM web1.year_versions) THEN RAISE EXCEPTION 'read leak'; END IF;
+END $$;
+ROLLBACK;

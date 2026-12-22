@@ -45,6 +45,8 @@ def test_privacy(caplog):
             event = [r.message for r in caplog.records if r.name == "lh2gpx"][-1]
             assert "PRIVATE" not in event + res.text
             assert res.status_code == status == json.loads(event)["status"]
+            assert json.loads(event)["route"] == (None if status == 404 else "/failure")
+            assert json.loads(event).get("cause") == ("RuntimeError" if status == 500 else None)
             assert res.headers["x-request-id"] == json.loads(event)["request_id"]
             assert res.headers["cache-control"] == "no-store"
         assert client.post("/api/v1/health").status_code == 405
