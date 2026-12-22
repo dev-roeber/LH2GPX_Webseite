@@ -17,7 +17,7 @@ const near=[]
 const server=createServer(async(req,res)=>{
  const u=new URL(req.url,'http://localhost')
  if(u.pathname.startsWith('/api/v1/')){const key=u.pathname.slice(8);res.setHeader('content-type','application/json')
-  if(key==='tracks'&&u.searchParams.has('lat')){near.push(+u.searchParams.get('radius'));return res.end(JSON.stringify({total:2,seconds:5400,first:new Date(t0-864e5).toISOString(),visits:[{start:new Date(t0).toISOString(),end:new Date(t0+54e5).toISOString(),points:9,name:'Café <b>'},{start:new Date(t0-864e5).toISOString(),end:new Date(t0-864e5).toISOString(),points:1,name:null}]}))}
+  if(key==='tracks'&&u.searchParams.has('lat')){near.push(+u.searchParams.get('radius'));return res.end(JSON.stringify({total:2,seconds:5400,first:new Date(t0-864e5).toISOString(),day_count:2,days:[{day:'2021-05-01',start:new Date(t0).toISOString(),end:new Date(t0+54e5).toISOString(),seconds:5400,name:'Café <b>'},{day:'2021-04-30',start:new Date(t0-864e5).toISOString(),end:new Date(t0-864e5).toISOString(),seconds:0,name:null}]}))}
   if(key in api)return res.end(JSON.stringify(api[key]))
   if(key==='tracks/a1/points')return res.end(JSON.stringify(pts.map(p=>[...p,null])))
   res.statusCode=404;return res.end('{}')}
@@ -36,7 +36,7 @@ const server=createServer(async(req,res)=>{
   // „Wann war ich hier?“: Tippen sucht, wählt aber keinen Weg; ein Treffer öffnet den Tag
   await page.locator('#hereWhen').click()
   await page.locator('#map canvas.maplibregl-canvas').click({position:{x:400,y:520}})
-  await page.locator('.hw-box [role=status]',{hasText:'2-mal hier, zusammen 1 h 30 min'}).waitFor()
+  await page.locator('.hw-box [role=status]',{hasText:'An 2 Tagen hier, zusammen 1 h 30 min'}).waitFor()
   assert.equal(await page.locator('.hw-box li').count(),2)
   assert.match(await page.locator('.hw-box li small').innerText(),/Café <b>/)
   await page.locator('.hw-box select').selectOption('1000')

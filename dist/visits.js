@@ -1,32 +1,32 @@
 'use strict'
-/* LH2GPX · „Wann war ich hier?“: Tippen auf die Karte zeigt alle Aufenthalte an dieser Stelle, neueste zuerst.
+/* LH2GPX · „Wann war ich hier?“: Tippen auf die Karte zeigt alle Tage an dieser Stelle, neueste zuerst.
    Gesucht wird im Webkonto über alle Jahre und alle Originalpunkte. Orte in Privatzonen bleiben ausgenommen. */
 const HereTool=(()=>{
  const button=document.querySelector('#hereWhen'),SIZES=[50,100,250,1000]
  let box=null,point=null,mark=null,job=null,down=null,radius=100
  const host=()=>map.getContainer()
  const text=t=>{box.querySelector('[data-hw-text]').textContent=t}
- const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')
+ const zone=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'
  const clock=d=>d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})
  const day=d=>d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short',year:'numeric'})
  /* Ein Fingertipp trifft etwa 24 Pixel genau. Weit herausgezoomt wird der Umkreis entsprechend größer. */
  const fitting=lat=>{const m=40075016*Math.cos(lat*Math.PI/180)/(512*2**map.getZoom())*24;return SIZES.find(s=>s>=m)||SIZES.at(-1)}
  function row(v){
-  const a=new Date(v.start),b=new Date(v.end),same=iso(a)===iso(b),long=b-a>=60000
-  const when=clock(a)+(long?'–'+(same?'':day(b)+', ')+clock(b):'')+' Uhr'
-  return '<li><button type="button" data-hw-day="'+iso(a)+'"><b>'+esc(day(a))+'</b><span>'+esc(when+(long?' · '+dur(b-a):' · auf der Durchreise'))+'</span>'+(v.name?'<small>'+esc(PLACES[modeKey(v.name)]||v.name)+'</small>':'')+'</button></li>'
+  const a=clock(new Date(v.start)),b=clock(new Date(v.end)),full=b==='00:00'?'24:00':b
+  const when=(a===b?a:a+'–'+full)+' Uhr'
+  return '<li><button type="button" data-hw-day="'+esc(v.day)+'"><b>'+esc(day(new Date(v.day+'T12:00')))+'</b><span>'+esc(when+(v.seconds>=60?' · '+dur(v.seconds*1000):a===b?' · auf der Durchreise':''))+'</span>'+(v.name?'<small>'+esc(PLACES[modeKey(v.name)]||v.name)+'</small>':'')+'</button></li>'
  }
  async function search(){
   job?.abort();const my=job=new AbortController(),list=box.querySelector('[data-hw-list]')
   list.innerHTML='';text('Suche in allen Jahren …')
   try{
-   const res=await fetch('/api/v1/tracks?lat='+point[0].toFixed(6)+'&lon='+point[1].toFixed(6)+'&radius='+radius,{credentials:'same-origin',cache:'no-store',signal:AbortSignal.any?AbortSignal.any([my.signal,AbortSignal.timeout(20000)]):my.signal})
+   const res=await fetch('/api/v1/tracks?lat='+point[0].toFixed(6)+'&lon='+point[1].toFixed(6)+'&radius='+radius+'&tz='+encodeURIComponent(zone),{credentials:'same-origin',cache:'no-store',signal:AbortSignal.any?AbortSignal.any([my.signal,AbortSignal.timeout(20000)]):my.signal})
    if(!res.ok)throw Error(String(res.status))
    const found=await res.json();if(job!==my||!box)return
    if(!found.total)return text('Im Umkreis von '+radius+' m gibt es keine Aufzeichnung von dir.')
-   const more=found.total-found.visits.length
-   text((found.total===1?'Einmal hier':found.total+'-mal hier')+(found.seconds>=60?', zusammen '+dur(found.seconds*1000):'')+(found.total>1?'. Zuerst am '+day(new Date(found.first)):'')+'.'+(more>0?' Gezeigt werden die neuesten '+found.visits.length+'.':''))
-   list.innerHTML=found.visits.map(row).join('');list.scrollTop=0
+   const more=found.day_count-found.days.length,h=found.seconds/3600
+   text((found.day_count===1?'An einem Tag hier':'An '+num(found.day_count,0)+' Tagen hier')+(h>=48?', zusammen '+num(h,0)+' Stunden':h>=1/60?', zusammen '+dur(h*36e5):'')+(found.day_count>1?'. Zuerst am '+day(new Date(found.first)):'')+'.'+(more>0?' Gezeigt werden die neuesten '+found.days.length+'.':''))
+   list.innerHTML=found.days.map(row).join('');list.scrollTop=0
   }catch(e){if(job===my&&box)text(e.message==='401'?'Bitte melde dich neu an.':'Die Suche hat gerade nicht geklappt. Tippe noch einmal.')}
  }
  function at(p){

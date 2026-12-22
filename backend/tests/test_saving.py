@@ -30,7 +30,14 @@ def test_merge_visits():
     out = merge_visits(rows)
     assert out["total"] == 2 and out["seconds"] == 7200 and out["first"] == T
     assert out["visits"][1]["name"] == "Café" and out["visits"][1]["points"] == 5
-    assert merge_visits([]) == dict(total=0, seconds=0, first=None, visits=[])
+    assert [(d["seconds"], d["name"]) for d in out["days"]] == [(0, None), (7200, "Café")] and out["day_count"] == 2
+    assert merge_visits([]) == dict(total=0, seconds=0, first=None, visits=[], day_count=0, days=[])
+    # Two nights in Berlin: three local days, together exactly as long as the stay.
+    late = T.replace(hour=20, minute=0)
+    nights = merge_visits([(late, late+timedelta(hours=36), 2, None)], "Europe/Berlin")
+    assert nights["total"] == 1 and [d["seconds"] for d in nights["days"]] == [10*3600, 86400, 2*3600]
+    ends_at_midnight = merge_visits([(late, late+timedelta(hours=2), 2, None)], "Europe/Berlin")
+    assert ends_at_midnight["day_count"] == 1
 
 
 @DB
@@ -175,6 +182,7 @@ def test_visits_near(client):  # noqa: F811
     assert client.get("/api/v1/tracks?lat=42&lon=7").json()["total"] == 0
     assert client.get("/api/v1/tracks?lat=42").status_code == 422
     assert client.get(url+"&radius=5").status_code == 422
+    assert client.get(url+"&tz=Nirgendwo").status_code == 422
     client.post("/api/v1/privacy", json={"lat": 41.0001, "lon": 7.0, "radius": 200})
     assert client.get(url).json()["total"] == 0
     client.post("/api/v1/auth/logout")
