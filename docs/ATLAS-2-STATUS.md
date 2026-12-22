@@ -9,7 +9,8 @@ Plan: [ATLAS-2-ROADMAP.md](ATLAS-2-ROADMAP.md) (PR 147). Hier steht nur, was wir
 | A01 | Pilot umgesetzt | Amtliches DGM1 (LGLN, 1 m) für 16 km² um Wurmberg/Braunlage, weiter Übergang ins weltweite Modell, feineres Netz im Streckenlabor, Werkzeug „Höhe & Schnitt“, vier Szenen, 0–3× Überhöhung mit „Naturgetreu“. Zwei Fehler behoben: Schummerung fehlte in der 3D-Karte ganz, Höhenanzeige zeigte die verstärkte statt der echten Höhe. | Weitere Gebiete (Speicher und Freigabe je Gebiet), Geoid-Bezug der GPS-Höhe je Gerät, Messung auf echten Geräten |
 | A02 | Pilot umgesetzt | 707 amtliche Gebäude mit echten Dachformen (LoD2, LGLN) in Braunlage und Umgebung, gleicher Höhenbezug wie das Gelände, OSM-Blöcke dort ausgeblendet, Auskunft beim Antippen, Kameraschutz kennt die Gebäude. Kamera hob bei Überhöhung doppelt ab, behoben. | Materialien sind illustrativ (LoD2 enthält keine Farben), Landbedeckung nach Quelle, weitere Gebiete, Messung auf echten Geräten |
 | A03 | teilweise | Sonnenstand für „Jetzt“, „Morgen“ und freie Uhrzeit mit Zeitzone, weicher Lichtwechsel an Gebäuden, angenäherte Hausschatten aus Sonnenstand, Hausform und Gefälle am Haus, vier Stärken. Im Ruhezustand wird nicht neu gezeichnet. | Schatten von Bergen und von OSM-Gebäuden, Schatten auf anderen Häusern, Messung auf echten Geräten |
-| A04, A06–A09 | geplant | – | alles |
+| A04 | teilweise | `camera.js`: geglättete Kamerafahrt mit Vorausblick, Abstand nach Tempo, Schnitt statt Flug bei GPS-Lücken, Datumsgrenze. Vier Kameras (Folgen, Seitlich, Umkreisen, Von oben), Pause, Regler, Tempo, eigene Kamerapunkte je Weg (nur im Browser, als Versatz statt Koordinaten). Eingreifen von Hand hält die Fahrt an. Mit reduzierter Bewegung acht Standbilder. | Anflug vom Globus, Landeseite und Weltreise auf denselben Motor, Abnahme auf echten Geräten |
+| A06–A09 | geplant | – | alles |
 
 Messung 22.12.2026 (Chromium, Software-GL, kein Ersatz für echte Geräte):
 

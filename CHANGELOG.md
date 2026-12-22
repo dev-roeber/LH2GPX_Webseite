@@ -1,5 +1,12 @@
 # Änderungen
 
+## 22.12.2026 · Atlas 2.0 · A04 Kamerafahrt
+
+- „Flug“ hat jetzt Pause, Regler, Tempo und vier Kameras. Greifst du selbst in die Karte, hält die Fahrt an und springt nicht zurück.
+- „Kamera merken“ speichert eigene Kamerapunkte je Weg im Browser. Das Video nutzt dieselbe Fahrt.
+- Bei GPS-Lücken wartet die Kamera und schneidet um, statt eine Strecke zu erfinden.
+- Behoben: Während das Gelände lädt, kippt die Kamera nicht mehr in die Senkrechte.
+
 ## 22.12.2026 · Atlas 2.0 · A03 Licht und Schatten
 
 - Die Tageszeit in der 3D-Karte kennt jetzt auch „Jetzt“, „Morgen“ und eine freie Uhrzeit mit angezeigter Zeitzone.
