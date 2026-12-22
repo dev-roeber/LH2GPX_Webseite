@@ -681,5 +681,12 @@ nav a.active{font-weight:700}
 .vl-legend i{width:12px;height:12px;border-radius:3px;margin-left:8px}.vl-legend i:first-child{margin-left:0}.k-now,.k-high{background:var(--accent)}.k-low{background:var(--lab-lo)}.k-none{background:var(--line)}.vl-legend .k-old{height:3px;background:var(--contour)}.vl-legend .k-gap{width:4px;height:4px;border-radius:50%;background:var(--ink-2)}
 .vl-sky canvas{display:block;width:100%;height:clamp(280px,46vw,440px);touch-action:pan-y;cursor:grab}.vl-sky canvas:active{cursor:grabbing}.vl-sky small{color:var(--ink-2)}
 .vl-table{max-height:380px;overflow:auto;border:1px solid var(--line);border-radius:12px}.vl-table table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.vl-table :is(th,td){padding:9px 12px;text-align:right;border-bottom:1px solid var(--line);font-weight:400}.vl-table th:first-child{text-align:left}.vl-table thead th{position:sticky;top:0;background:var(--surface-2);font-weight:700}
+.tc-pick{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3);margin:var(--s3) 0}.tc-pick label{display:grid;gap:4px;min-width:0;font-size:var(--fs-s);color:var(--ink-2)}.tc-pick label span{display:flex;align-items:center;gap:8px}.tc-pick select{width:100%;min-width:0;text-overflow:ellipsis}
+@media(max-width:600px){.tc-pick{grid-template-columns:1fr}}
+i.tc-a,i.tc-b{flex:none;width:18px;height:0;border-top:3px solid var(--accent)}i.tc-b{border-top:3px dashed var(--heat)}
+.tc-line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.tc-line.a{stroke:var(--accent)}.tc-line.b{stroke:var(--heat);stroke-dasharray:8 6}
+.tc-cur line{stroke:var(--ink-2);stroke-width:1}.tc-cur circle{stroke:var(--surface);stroke-width:2}.tc-cur .a{fill:var(--accent)}.tc-cur .b{fill:var(--heat)}
+.vl-svg .tc-ta,.vl-svg .tc-tb{font-weight:700;fill:var(--ink);paint-order:stroke;stroke:var(--surface);stroke-width:3px}.vl-tip .tc-v{display:flex;align-items:center;gap:8px;font-size:var(--fs-m)}.tc-facts{margin:var(--s3) 0}.tc-facts td{white-space:nowrap}
+@media(max-width:600px){#cmpBtn{display:none}.tc-facts .vl-table :is(th,td){padding:9px 6px;font-size:var(--fs-s)}}
 @media print{.vl-tools,.vl-brush,.vl-foot button{display:none}}
 #statLab .seg{display:inline-flex;flex:none;width:auto;margin:0;gap:4px;padding:4px;border-radius:14px;background:var(--surface-2)}#statLab .seg button{min-height:40px;padding:0 14px;border:0;border-radius:10px;background:none;color:var(--ink-2);font-weight:600}#statLab .seg [aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow-1)}

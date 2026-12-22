@@ -1,5 +1,10 @@
 # Änderungen
 
+## 22.12.2026 · Atlas 2.0 · A06 Wege vergleichen
+
+- Statistik: zwei Wege nebeneinander, mit Höhe, Tempo oder Zeit über der Strecke und einer Tabelle der Unterschiede.
+- Jede Stelle im Vergleich lässt sich auf der Karte abspielen, jeder Zeitraum im Verlauf auf der Karte öffnen.
+
 ## 22.12.2026 · Atlas 2.0 · A04 Anflug vom Globus
 
 - Der Kameraflug beginnt im Weltall und fliegt bis zum Start deines Wegs. Abschaltbar, jederzeit unterbrechbar, bei reduzierter Bewegung aus.
