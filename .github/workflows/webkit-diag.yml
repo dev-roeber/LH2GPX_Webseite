@@ -7,10 +7,11 @@ permissions:
 jobs:
   diag:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 7
     strategy:
+      fail-fast: false
       matrix:
-        lauf: [1, 2]
+        variante: [direkt, ueberApp, ueberAppFrei, ohneSW, ruhig, ohneH1, ohneKarte, ohneBeide, ohneClip, ohneBild, ohneMotion, ohneKit, ohneScene]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,3 +20,6 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps webkit
       - run: node tests/webkit-diag.cjs
+        env:
+          VARIANTE: ${{ matrix.variante }}
+          DEBUG: pw:browser
