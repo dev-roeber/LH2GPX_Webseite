@@ -28,6 +28,11 @@ def reason(error):
     return "internal"
 
 
+class Stopped(Exception):
+    """The service is shutting down. The next worker continues after the last stored batch."""
+
+
+stopping = []
 BATCH = 100000
 LIMIT = 10000000
 
@@ -95,6 +100,8 @@ def run(db, side, uid, job, attempt, beat=None):
                 if seq>=LIMIT:
                     raise Rejected("too_many")
                 if seq%2000==0:
+                    if stopping:
+                        raise Stopped
                     # Cooperate with interactive requests under host load; never skip points.
                     busy = os.getloadavg()[0] > max(1, os.cpu_count() or 1)
                     budget = BATCH//4 if busy else BATCH
@@ -130,6 +137,13 @@ def run(db, side, uid, job, attempt, beat=None):
                    (points,len(extras.events),extras.skipped,source,Jsonb(quality.counts),job,attempt)).rowcount:
                     raise Rejected("internal")
                 db.execute("DELETE FROM web1.chunks WHERE id=%s",(job,))
+    except Stopped:
+        # Between transactions here. Without this the import would wait for the lease (10 minutes)
+        # and a few releases in a row would use up its attempts.
+        with db.transaction():
+            db.execute("SELECT set_config('web1.user_id',%s,true)",(str(uid),))
+            db.execute("""UPDATE web1.imports SET lease=now(),attempts=attempts-1
+                       WHERE id=%s AND attempts=%s AND state='running'""",(job,attempt))
     except Exception as error:
         logging.getLogger("lh2gpx.import").warning("import failed: %s", type(error).__name__)
         with db.transaction():
@@ -139,13 +153,15 @@ def run(db, side, uid, job, attempt, beat=None):
 
 
 if __name__ == "__main__":
+    # Python runs as PID 1, where an unhandled SIGTERM is ignored: every release waited 10 s for SIGKILL.
+    signal.signal(signal.SIGTERM, lambda *_: stopping.append(True))
     with psycopg.connect(host=os.environ["WEB1_HOST"], dbname="web1",user="web1_api",
                          password=Path(os.environ["WEB1_PASSWORD"]).read_text().strip(),
                          autocommit=True) as db, psycopg.connect(host=os.environ["WEB1_HOST"], dbname="web1",
                          user="web1_api",password=Path(os.environ["WEB1_PASSWORD"]).read_text().strip(),
                          autocommit=True) as side:
         next_cleanup = 0
-        while True:
+        while not stopping:
             if time.monotonic() >= next_cleanup:
                 db.execute("SELECT web1.expire_uploads()")
                 next_cleanup = time.monotonic()+60

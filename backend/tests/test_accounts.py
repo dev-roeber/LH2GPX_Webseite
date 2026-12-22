@@ -552,6 +552,12 @@ def test_import_resumes_after_crash(client, monkeypatch):
         monkeypatch.setattr(worker, "sample", crash)
         with pytest.raises(Crash):
             worker.run(db, None, *claim)
+        # A release stops the worker between two transactions: the import is free again at once.
+        monkeypatch.setattr(worker, "stopping", [True])
+        worker.run(db, None, *claim)
+        monkeypatch.setattr(worker, "stopping", [])
+        claim = db.execute("SELECT * FROM web1.claim()").fetchone()
+        assert str(claim[1]) == job and claim[2] == 1
         calls.clear()
         monkeypatch.setattr(worker, "sample", lambda lat, lon, alt: calls.append(lat) or (None, None))
         worker.run(db, None, *claim)

@@ -68,7 +68,7 @@ def trim(groups, cut=TRIM):
     return [seg for _, seg in sorted(out.items()) if len(seg) > 1]
 
 
-def snapshot(groups):
+def snapshot(groups, tz="UTC"):
     """groups: [[lat, lon, epoch_ms, height], ...] per segment, privacy-filtered."""
     groups = trim([[p for p in seg if p[0] is not None] for seg in groups])
     if not groups:
@@ -76,7 +76,7 @@ def snapshot(groups):
     count = sum(map(len, groups))
     step = max(1, math.ceil(count/MAX_POINTS))
     start = groups[0][0][2]
-    day = time.strftime("%Y-%m-%d", time.gmtime(start/1000))
+    day = datetime.fromtimestamp(start/1000, ZoneInfo(tz)).date().isoformat()  # local day of the owner
     distance = climb = 0.0
     out = []
     for seg in groups:
@@ -134,12 +134,12 @@ def routes(connect, account, guard, key):
         guard(request)
         if (body.kind == "track") != (body.track is not None) or (body.kind == "wrapped") != (body.year is not None):
             raise HTTPException(422)
+        zone(body.tz)
         bounds = None
         if body.first_day or body.last_day:
             if (body.kind != "track" or not body.first_day or not body.last_day
                     or body.first_day > body.last_day or body.last_day == date.max):
                 raise HTTPException(422)
-            zone(body.tz)
             tz = ZoneInfo(body.tz)
             bounds = (datetime.combine(body.first_day, day_time.min, tz).timestamp()*1000,
                       datetime.combine(body.last_day+timedelta(days=1), day_time.min, tz).timestamp()*1000)
@@ -168,9 +168,8 @@ def routes(connect, account, guard, key):
                         groups.append([])
                     split = False
                     groups[-1].append([y, x, float(t), h])
-                payload = snapshot(groups)
+                payload = snapshot(groups, body.tz)
             else:
-                zone(body.tz)
                 payload = review(await compute(db, body.year, body.tz))
             if not payload:
                 raise HTTPException(404)

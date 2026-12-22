@@ -223,11 +223,6 @@ def stats_routes(connect, account):
             await db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
             uid, _ = await account(request, db)
             return await cached(db, uid, year, tz)
-            result = await report(db, year, tz)
-            # Names of places may still arrive from the geocoder.
-            named = all(p["name"] and p["name"].upper() != p["name"] for p in result["places"])
-            cache.put(key, version, result, 1, 86400 if named else 60)
-            return result
 
     return router
 

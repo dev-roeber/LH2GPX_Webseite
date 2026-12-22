@@ -37,7 +37,7 @@ body.show{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font-
 @media (prefers-reduced-motion:reduce){.show-step,.show-bars i{animation:none}}
 .show-main.solo{grid-template-columns:minmax(0,680px);grid-template-rows:auto;justify-content:center}
 .show-main.solo--wide{grid-template-columns:minmax(0,920px)}
-.show-main.solo .show-side{max-height:none;overflow:visible}
+.show-main.solo .show-side{max-height:none;overflow:visible;align-self:start}
 .show-list{display:grid;gap:var(--s2);margin:0;padding:0;list-style:none}
 .show-list li{display:flex;gap:var(--s2);flex-wrap:wrap;align-items:center;justify-content:space-between;background:var(--surface-2);border-radius:var(--r-control);padding:10px 12px}
 .show-item-meta{display:block;font-size:var(--fs-s);color:var(--ink-2)}
@@ -50,7 +50,7 @@ body.show{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font-
 .show-head{background:var(--surface);color:var(--ink);border-color:var(--line)}
 .show-side{background:var(--surface);border-left:1px solid var(--line)}
 .show-nums div{border:1px solid var(--line);background:linear-gradient(145deg,var(--surface),var(--surface-2))}
-@media(min-width:841px){.show-main:has(.show-map){grid-template-columns:minmax(0,1fr) clamp(320px,26vw,390px);gap:12px;padding:12px}.show-map{border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:var(--shadow-2)}.show-side{border:1px solid var(--line);border-radius:22px}}
+@media(min-width:841px){.show-main:has(.show-map:not([hidden])){grid-template-columns:minmax(0,1fr) clamp(320px,26vw,390px);gap:12px;padding:12px}.show-map{border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:var(--shadow-2)}.show-side{border:1px solid var(--line);border-radius:22px}}
 /* Schmale Handys: Kopfzeile bleibt in einer Zeile, lange Etiketten brechen um statt die Seite zu verbreitern. */
 .show-head .pill,.show-head .brand{white-space:nowrap}
 .show-main .stack{grid-template-columns:minmax(0,1fr)}.show-main .tag{min-width:0;overflow-wrap:anywhere}
