@@ -150,7 +150,7 @@ def terrain_block(name, files, out):
             weight += core / steps
     fine_src = dict(src_transform=from_origin(x0 * 1000, y1 * 1000, 1, 1), src_crs=UTM, src_nodata=-9999, dst_nodata=np.nan, resampling=Resampling.average)
     soft_src = dict(src_transform=from_origin(x0 * 1000, y1 * 1000, 5, 5), src_crs=UTM, resampling=Resampling.bilinear)
-    names, bank = [], {}
+    names, bank, keep = [], {}, set()
     for z in ZOOMS:
         f, size = 1 << (z - BLOCK), dgm.WORLD * 2 / (1 << z)
         to = dict(dst_crs=MERC, dst_transform=from_origin(bx * f * size - dgm.WORLD, dgm.WORLD - by * f * size, size / 256, size / 256))
@@ -162,7 +162,10 @@ def terrain_block(name, files, out):
             for i in range(f):
                 part = np.s_[j * 256:(j + 1) * 256, i * 256:(i + 1) * 256]
                 x, y, pw, height = bx * f + i, by * f + j, w[part], fine[part].astype("float64")
-                if pw.max() == 0:
+                # A z14 tile is written with all its children or not at all, so the map never jumps between two models.
+                if z == ZOOMS[0] and pw.max() > 0:
+                    keep.add((x, y))
+                if (x >> z - ZOOMS[0], y >> z - ZOOMS[0]) not in keep:
                     continue
                 if pw.min() < .999:
                     height = np.nan_to_num(height) * pw + dgm.global_height(z, x, y, bank) * (1 - pw)

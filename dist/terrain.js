@@ -1,6 +1,6 @@
 'use strict'
 const DEM=(()=>{
- /* Höhen in Metern aus Terrarium-Kacheln. Amtliches DGM (Region3D.pilot) vor globalem Modell; fehlende Werte sind
+ /* Höhen in Metern aus Terrarium-Kacheln. Amtliches DGM (Region3D) vor globalem Modell; fehlende Werte sind
     NaN, nie 0 m. Rückgabe-Kacheln tragen .src ('regional'|'global') und .z (Zoom der echten Daten). */
  const pool=new Map(),MAX=48
  const R=()=>typeof Region3D==='object'?Region3D:null
@@ -27,7 +27,7 @@ const DEM=(()=>{
   const local=regional&&!!R()?.has?.(z,x,y),key=(local?'r':'g')+[z,x,y].join('/')
   const hit=pool.get(key);if(hit){pool.delete(key);pool.set(key,hit);return hit}
   const load=async()=>{
-   if(local)try{return Object.assign(await image('dgm-'+z+'-'+x+'-'+y+'.webp',signal),{src:'regional',z})}catch(e){if(e.name==='AbortError')throw e}
+   if(local)try{return Object.assign(await image(R().url(z,x,y),signal),{src:'regional',z})}catch(e){if(e.name==='AbortError')throw e}
    if(z>14){const f=2**(z-14),p=await tile(14,Math.floor(x/f),Math.floor(y/f),false);return Object.assign(crop(p,f,x%f,y%f),{src:'global',z:14})}
    return Object.assign(await image('https://s3.amazonaws.com/elevation-tiles-prod/terrarium/'+z+'/'+x+'/'+y+'.png',signal),{src:'global',z})
   }
@@ -42,8 +42,9 @@ const DEM=(()=>{
  const metresPerPixel=(lat,z)=>156543.034*Math.cos(lat*Math.PI/180)/2**z
  // Höhen an beliebigen Punkten [lat,lon]; höchstens maxTiles Kacheln, sonst gröberer Zoom.
  async function sample(points,{maxTiles=20,signal,regional:local=true}={}){
+  if(local&&points.length)await R()?.load?.(points[0][1],points[0][0])
   const fine=local&&points.length&&points.every(p=>R()?.covers?.(p[1],p[0]))
-  let z=fine?R().pilot.maxzoom:14,px,need
+  let z=fine?R().maxzoom:14,px,need
   for(;;z--){px=points.map(p=>project(p,z));need=new Set()
    for(const [x,y] of px)for(const dx of [-.5,.5])for(const dy of [-.5,.5])need.add(Math.floor(x+dx/256)+','+Math.max(0,Math.min(2**z-1,Math.floor(y+dy/256))))
    if(z<=0||need.size<=maxTiles)break}
@@ -54,7 +55,7 @@ const DEM=(()=>{
    const top=at(i,j)*(1-u)+(u?at(i+1,j)*u:0),bot=v?at(i,j+1)*(1-u)+(u?at(i+1,j+1)*u:0):0
    return top*(1-v)+bot*v})
   const regional=[...bank.values()].every(t=>t.src==='regional'),lat=points[0]?.[0]||0
-  return {heights,z,regional,res:Math.max(regional?R().pilot.sourceRes:30,metresPerPixel(lat,z))}
+  return {heights,z,regional,res:Math.max(regional?R().sourceRes:30,metresPerPixel(lat,z))}
  }
  async function surface(geo,N){
   const pts=[];for(let k=0;k<N*N;k++)pts.push(geo(k%N*2/(N-1)-1,Math.floor(k/N)*2/(N-1)-1))
@@ -67,7 +68,7 @@ const DEM=(()=>{
  function meshSize(geo,{interactive=false,tier=2}={}){
   const a=geo(-1,0),b=geo(1,0),span=Math.abs(b[1]-a[1])*111320*Math.cos(a[0]*Math.PI/180)
   const corners=[geo(-1,-1),geo(1,-1),geo(-1,1),geo(1,1)],fine=corners.every(p=>R()?.covers?.(p[1],p[0]))
-  const want=span/(fine?R().pilot.sourceRes:30)+1,cap=tier<1?65:tier<2?97:interactive?257:129
+  const want=span/(fine?R().sourceRes:30)+1,cap=tier<1?65:tier<2?97:interactive?257:129
   return Math.min(cap,STEPS.find(n=>n>=want)||257)
  }
  let protocolDone=false

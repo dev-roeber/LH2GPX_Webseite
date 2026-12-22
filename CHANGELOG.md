@@ -1,5 +1,10 @@
 # Änderungen
 
+## 22.12.2026 · Atlas 2.0 · A01/A02 Oldenburg, Wesermarsch und Ammerland
+
+- Die 3D-Karte kann amtliches Gelände (1 m) und echte Dachformen stückweise vom eigenen Server laden, nur für den gezeigten Ausschnitt.
+- Im Flachland blieben amtliche Häuser unsichtbar, wenn das Gelände fast auf 0 m liegt. Behoben.
+
 ## 22.12.2026 · Atlas 2.0 · A04 Landeseite auf demselben Kameramotor
 
 - Anflug aus dem All und alle Kamerafahrten der Landeseite laufen ruhiger, mit Vorausblick und ohne Ruck beim Start.

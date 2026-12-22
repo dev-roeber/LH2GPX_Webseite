@@ -1,6 +1,6 @@
 # Regionale 3D-Daten und Kameraschutz
 
-Außerhalb des Pilotgebiets gilt weltweit das Terrarium-Modell (ca. 30 m, Oberfläche mit Bewuchs). Im Pilotgebiet Harz liegen amtliche 1-m-Daten bei.
+Außerhalb der amtlichen Gebiete gilt weltweit das Terrarium-Modell (ca. 30 m, Oberfläche mit Bewuchs). Im Pilotgebiet Harz liegen amtliche 1-m-Daten bei.
 
 ## DGM1-Pilot Harz
 
@@ -12,6 +12,19 @@ Außerhalb des Pilotgebiets gilt weltweit das Terrarium-Modell (ca. 30 m, Oberfl
 ```sh
 uv run --with rasterio --with pillow --with numpy python tools/dgm_pilot.py ./dgm-out --cache ./dgm-cache --install dist
 node scripts/cache-release.cjs
+```
+
+## Oldenburg, Wesermarsch und Ammerland
+
+- **Umfang.** 1.822 Kilometerquadrate, Grenzen in `tools/geo_region.geojson` (© OpenStreetMap-Mitwirkende, ODbL). Befliegung 2020 und 2021, Lizenz und Höhenbezug wie im Harz.
+- **Ablage.** Nicht im Repo, sondern auf dem Server unter `/var/www/lh2gpx/geo`, ausgeliefert als `/geo/` (`deploy/enable-geo.sh`, einmalig mit sudo).
+- **Dateien.** `t/{z}/{x}/{y}.webp` (Gelände, Zoom 14 bis 16), `r/{x}/{y}.gz` (Gebäude, Zoom 15), `index.json` (vorhandene Kacheln). Fehlt etwas davon, zeigt die Karte das weltweite Gelände und die OSM-Gebäude.
+- **Erzeugen.** Jeder Schritt lässt sich abbrechen und fortsetzen, Rohdaten werden nach Gebrauch gelöscht:
+
+```bash
+cd tools && for s in plan terrain roofs index; do
+  uv run --with rasterio --with pillow --with numpy --with mapbox-earcut --with pyproj python ni_geo.py ../geo $s --work ../geo-work
+done
 ```
 
 ## LoD2-Pilot Harz

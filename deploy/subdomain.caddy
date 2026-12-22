@@ -15,6 +15,11 @@ https://lh2gpx.devroeber.de {
         Content-Security-Policy "default-src 'self'; script-src 'self' https://www.googletagmanager.com; img-src 'self' https://maps.dwd.de https://opendata.lgln.niedersachsen.de https://tiles.openfreemap.org data: blob: https://tile.openstreetmap.org https://tiles.maps.eox.at https://tile.opentopomap.org https://s3.amazonaws.com https://www.googletagmanager.com https://www.google-analytics.com https://region1.google-analytics.com; style-src 'self' 'unsafe-inline'; connect-src 'self' https://maps.dwd.de https://opendata.lgln.niedersachsen.de https://tiles.openfreemap.org data: https://api.open-meteo.com https://archive-api.open-meteo.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://tile.opentopomap.org https://www.googletagmanager.com https://www.google-analytics.com https://region1.google-analytics.com https://region1.analytics.google.com; font-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
         Cache-Control "no-cache"
     }
+    handle_path /geo/* {
+        root * /var/www/lh2gpx/geo
+        header Cache-Control "public, max-age=86400"
+        file_server
+    }
     @static_assets {
         path *.woff *.woff2 *.png *.webp *.svg /maplibre-gl.js /maplibre-gl-worker.js /maplibre-gl.css /mediabunny.js
     }
