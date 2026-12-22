@@ -24,18 +24,22 @@ const server=createServer(async(req,res)=>{
   await page.waitForFunction(()=>document.querySelector('#atlasInfo').textContent.includes('Liniensegmente'))
   await page.locator('#atlasSpin').click();await page.locator('#atlasIn').click();await page.locator('#close').click()}
   if(!isWebKit){
-   for(const width of [320,360,390,430,560]){
+   for(const width of [320,360,390,430,560])for(const compact of [true,false]){
     await page.setViewportSize({width,height:844})
-    const overlaps=await page.evaluate(()=>{
+    const overlaps=await page.evaluate(compact=>{
      const geo=document.querySelector('#geo'),weather=document.createElement('button'),hud=document.createElement('section')
      weather.className='mx-wx3';weather.textContent='6° Nebel, bedeckt · Wind aus Südwest · Böen 21 km/h'
-     hud.className='mx-scenehud';hud.innerHTML='<span class="mx-scenehud-kicker"><i></i>3D · GELÄNDE</span><strong class="mx-scenehud-height">26 <small>m</small></strong><span class="mx-scenehud-source">Globales Höhenmodell</span><button class="mx-scenehud-view">Perspektive <b>72°</b></button>'
+     hud.className='mx-scenehud'+(compact?' compact':'');hud.innerHTML=document.querySelector('.mx-scenehud').innerHTML;hud.querySelector('.mx-scenehud-height').innerHTML='1.804 <small>m</small>';hud.querySelector('.mx-scenehud-source').textContent='Amtliches DGM1 · LGLN · Raster bis 1,5 m'
      geo.append(weather,hud)
      const rect=el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom}}
      const intersects=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top
-     const result={weather:rect(weather),hud:rect(hud),locator:rect(document.querySelector('.locator')),weatherHud:intersects(rect(weather),rect(hud)),locatorHud:intersects(rect(document.querySelector('.locator')),rect(hud))}
+     const player=document.querySelector('#player'),above=!player.offsetParent||rect(hud).bottom<=rect(player).top
+     const result={above,right:rect(hud).right<=rect(geo).right-50,height:rect(hud).bottom-rect(hud).top,weather:rect(weather),hud:rect(hud),locator:rect(document.querySelector('.locator')),weatherHud:intersects(rect(weather),rect(hud)),locatorHud:intersects(rect(document.querySelector('.locator')),rect(hud))}
      weather.remove();hud.remove();return result
-    })
+    },compact)
+    assert.ok(overlaps.above,`3D status covers the player at ${width}px: ${JSON.stringify(overlaps)}`)
+    assert.ok(overlaps.right,`3D status covers the attribution lane at ${width}px`)
+    assert.ok(compact?overlaps.height<=48:overlaps.height<=150,`3D status height at ${width}px: ${overlaps.height}`)
     assert.equal(overlaps.weatherHud,false,`3D status overlaps weather chip at ${width}px`)
     assert.equal(overlaps.locatorHud,false,`3D status overlaps map locator at ${width}px: ${JSON.stringify(overlaps)}`)
    }

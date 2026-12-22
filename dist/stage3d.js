@@ -3,7 +3,7 @@
    Alle Bühnen teilen sich EINEN unsichtbaren WebGL-Kontext und kopieren ihr Bild in ein eigenes 2D-Canvas:
    so bleibt das Kontext-Limit von Safari für Karte und Reliefs frei.
    Stage3D.mount(host,{scene,label,yaw,pitch,dist,y,onPick}) → {update(data),refresh(),destroy()} oder null ohne WebGL.
-   Szenen: pulse (60 Minuten als Ring mit Datenstrom), bars (Zeilen × Spalten), pillars (Füllstände), tower (Aufteilung), core (Systemkern), zone (Endpunktschutz).
+   Szenen: pulse (60 Minuten als Ring mit Datenstrom), bars (Zeilen × Spalten), pillars (Füllstände), tower (Aufteilung), dial (Tag oder Jahr als Ring), core (Systemkern), zone (Endpunktschutz).
    Farben kommen aus den Tokens des Hosts. Ohne Bewegung (Motion.still) oder auf schwachen Geräten nur Standbilder;
    außerhalb des Bildes und im Hintergrund-Tab wird nicht gezeichnet. Werte stehen immer auch als Text auf der Seite. */
 const Stage3D=(()=>{
@@ -72,7 +72,7 @@ const Stage3D=(()=>{
  /* ---------- Farben ---------- */
  const probe=document.createElement('canvas').getContext('2d')
  function rgb(css){probe.fillStyle='#888';probe.fillStyle=css.trim()||'#888';const h=probe.fillStyle;return h[0]==='#'?[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255):[.5,.5,.5]}
- function palette(host){const s=getComputedStyle(host),g=k=>rgb(s.getPropertyValue(k));return {accent:g('--accent'),accent2:g('--accent-2'),heat:g('--heat'),line:g('--line'),muted:g('--ink-2'),surface:g('--surface-2'),contour:g('--contour'),sync:g('--sync'),weather:g('--weather'),danger:g('--danger'),ink:s.getPropertyValue('--ink').trim(),label:s.getPropertyValue('--ink-2').trim(),gold:[1,.79,.36]}}
+ function palette(host){const s=getComputedStyle(host),g=k=>rgb(s.getPropertyValue(k));return {accent:g('--accent'),accent2:g('--accent-2'),heat:g('--heat'),line:g('--line'),muted:g('--ink-2'),surface:g('--surface-2'),contour:g('--contour'),sync:g('--sync'),weather:g('--weather'),danger:g('--danger'),ink:s.getPropertyValue('--ink').trim(),label:s.getPropertyValue('--ink-2').trim(),halo:s.getPropertyValue('--halo').trim(),gold:[1,.79,.36]}}
  const level=(c,l)=>l==='bad'?c.danger:l==='warn'?c.heat:c.accent
 
  /* ---------- Szenen: update(data) und draw(r,age) ---------- */
@@ -140,6 +140,31 @@ const Stage3D=(()=>{
      r.mesh('hex',[0,0,0],[.7,Math.max(1.3,y+.03),.7],mix(c.accent,[1,1,1],.4),{k:3,a:.05})
     },
     tip:k=>d.items[k].tip,key:k=>d.items[k],
+   }
+  },
+  dial(){
+   /* Ring im Uhrzeigersinn, Beginn hinten. v: Werte (null = keine Daten), band: 0 leer, 1 unterwegs, 2 Aufenthalt,
+      marks: [{i,t}], center: Text in der Mitte, cursor: hervorgehobene Stelle. */
+   let d=null,since=0,was=[]
+   const shown=(i,now)=>{const a=was[i]??0,b=d.v[i]??0;return a+(b-a)*ease((now-since-i/d.v.length*500)/800)}
+   return {
+    update(n,now){if(!d||n.v!==d.v){was=d&&d.v.length===n.v.length?d.v.map((_,i)=>shown(i,now)/(d.max||1)*(n.max||1)):[];since=now}d=n},
+    draw(r,now){
+     if(!d)return
+     const c=r.c,n=d.v.length,mid=.98,w=TAU*mid/n*.84,max=d.max||1
+     r.floor(1.7,c.accent,.5)
+     for(let i=0;i<n;i++){
+      const t=(i+.5)/n*TAU,sx=Math.sin(t),sz=-Math.cos(t),rot=Math.PI-t,v=d.v[i],on=r.hover===i||d.cursor===i,f=clamp(shown(i,now)/max)
+      if(d.band)r.mesh('box',[sx*.7,0,sz*.7],[w*.73,.018,.07],d.band[i]===2?c.contour:d.band[i]===1?c.accent:c.line,{rot,i:d.band[i]?.12:0})
+      if(v==null||v<=0&&f<.002){r.mesh('box',[sx*mid,0,sz*mid],[w,v==null?.004:.012,.3],c.line,{rot,i:on?.5:0,a:v==null?.45:1});if(v!=null||on)r.pick(i,sx*mid,.02,sz*mid);continue}
+      const h=.03+f*(d.high||.62),col=mix(mix(c.accent,c.accent2,Math.min(1,f*2)),c.gold,clamp(f*1.5-.55))
+      r.mesh('box',[sx*mid,0,sz*mid],[w,h,.3],on?mix(col,[1,1,1],.45):col,{rot,g:1,i:on?.35:.05+f*.1});r.pick(i,sx*mid,h,sz*mid)
+     }
+     if(d.cursor!=null){const t=(d.cursor+.5)/n*TAU;r.glow([Math.sin(t)*mid,.06+clamp((d.v[d.cursor]||0)/max)*(d.high||.62),-Math.cos(t)*mid],.16,c.gold,.9)}
+     for(const m of d.marks||[]){const t=m.i/n*TAU;r.text(m.t,Math.sin(t)*1.33,0,-Math.cos(t)*1.33)}
+     if(d.center)r.text(d.center,0,.04,0,'center',1);if(d.sub)r.text(d.sub,0,-.02,.24)
+    },
+    tip:k=>d.tip(k),key:k=>k,
    }
   },
   core(){
@@ -239,7 +264,7 @@ const Stage3D=(()=>{
   const used=[]
   for(const [s,x,y,,al,big] of texts){g.font=(big?'700 15px ':'600 11.5px ')+'DM,system-ui,sans-serif';g.textAlign=al;
    const m=g.measureText(s).width,l=al==='left'?x:al==='right'?x-m:x-m/2,b=big?9:6;if(used.some(u=>l<u[1]+3&&l+m>u[0]-3&&y-b<u[3]&&y+b>u[2]))continue // überlappende Beschriftung weglassen
-   used.push([l,l+m,y-b,y+b]);g.fillStyle=big?v.c.ink:v.c.label;g.fillText(s,x,y)}
+   used.push([l,l+m,y-b,y+b]);if(v.c.halo){g.lineWidth=3.5;g.lineJoin='round';g.strokeStyle=v.c.halo;g.strokeText(s,x,y)}g.fillStyle=big?v.c.ink:v.c.label;g.fillText(s,x,y)}
  }
  const idle=(v,now)=>now-v.touched>1600
  function tick(dt,now){
