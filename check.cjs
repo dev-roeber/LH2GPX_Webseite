@@ -612,3 +612,13 @@ test('Schlagschatten: Länge passt zu Sonnenhöhe und Himmelsrichtung, ferne Ber
  const R = flat(); S.triangle(R, n, [[10, 10, 0], [30, 10, 0], [10, 30, 40]]); assert.ok(Math.abs(R[20 * n + 12] - 20) < 1e-3)
  const f = S.frame(10.6, 51.75, 15, 844); assert.ok(f.half > 400 && f.half < 25000 * f.scale)
 })
+
+test('Anflug vom Globus endet genau auf der Zielkamera und ist jederzeit abbrechbar', () => {
+ const C = require('./dist/camera.js'), to = { lat: 51.7, lng: 10.6, zoom: 15, pitch: 60, bearing: 300 }
+ const a = C.descent(to, 0), z = C.descent(to, 1); assert.ok(a.zoom < 2 && a.pitch === 0 && Math.abs(C.wrap(a.bearing)) < 1e-9)
+ for (const k of ['lat', 'lng', 'zoom', 'pitch', 'bearing']) assert.ok(Math.abs(z[k] - to[k]) < 1e-9, k)
+ let last = 0; for (let i = 0; i <= 50; i++) { const c = C.descent(to, i / 50); assert.ok(c.zoom >= last - 1e-9 && c.pitch <= 60 && c.pitch >= 0); last = c.zoom }
+ let step; const seen = [], states = [], p = C.player({ ms: 1000, approach: { ms: 100, camera: t => ({ ...C.descent(to, t), fall: t < 1 }) }, camera: f => ({ ...to, f }), apply: c => seen.push(c), read: () => to, onState: s => states.push(s), loop: fn => { step = fn; return () => { } } })
+ p.play('globe'); step(50); assert.equal(p.state, 'transition'); assert.ok(seen.at(-1).fall && p.f === 0); step(50); assert.equal(p.state, 'playing'); step(100); assert.ok(Math.abs(p.f - .1) < 1e-9)
+ p.stop(); p.seek(0); p.play('globe'); step(20); p.pause('manual'); assert.equal(p.state, 'manual'); p.play(); assert.equal(p.state, 'transition'); step(900); assert.equal(p.state, 'playing')
+})

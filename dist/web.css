@@ -253,6 +253,7 @@ main:not(#karte)>.row.spread:first-child,main:not(#karte)>h1:first-child{margin-
 .atlas :is(p,.tag){color:#9bc6c1}
 .atlas h2{font-size:clamp(24px,4vw,34px);color:#fff}
 .atlas-globe{width:100%;height:clamp(260px,56vh,480px);border-radius:16px;overflow:hidden;background:#050b18}
+#map.space{background:radial-gradient(1px 1px at 12% 18%,#fff,transparent),radial-gradient(1px 1px at 78% 12%,#cfe3ff,transparent),radial-gradient(1.5px 1.5px at 88% 62%,#fff,transparent),radial-gradient(1px 1px at 24% 74%,#dce8ff,transparent),radial-gradient(1px 1px at 58% 8%,#fff,transparent),radial-gradient(1.5px 1.5px at 6% 48%,#fff,transparent),radial-gradient(circle at 50% 55%,#12305a 0,#050b18 62%)!important}
 .atlas-globe .maplibregl-ctrl-attrib{font-size:10px}
 .atlas-controls{justify-content:center;margin-top:12px}
 .atlas-controls button{background:#ffffff14;color:#effff8;border:1px solid #ffffff1f}

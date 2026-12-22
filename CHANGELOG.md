@@ -1,5 +1,10 @@
 # Änderungen
 
+## 22.12.2026 · Atlas 2.0 · A04 Anflug vom Globus
+
+- Der Kameraflug beginnt im Weltall und fliegt bis zum Start deines Wegs. Abschaltbar, jederzeit unterbrechbar, bei reduzierter Bewegung aus.
+- Im Film wählbar: „Mit Anflug vom Globus beginnen“.
+
 ## 22.12.2026 · Atlas 2.0 · A03 Schlagschatten
 
 - Berge und Häuser werfen in der 3D-Karte Schatten passend zum Sonnenstand, auch ferne Berge außerhalb des Bildes.
