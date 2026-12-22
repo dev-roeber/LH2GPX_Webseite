@@ -7,10 +7,10 @@ first, then pushes its own data. Uploads carry app-side ids, so retries are harm
 import asyncio
 import json
 import zlib
+from contextlib import aclosing
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Request, Response
-from fastapi.responses import StreamingResponse
 from fastapi.encoders import jsonable_encoder
 from PIL import Image
 from psycopg.types.json import Jsonb
@@ -18,6 +18,7 @@ from pydantic import AwareDatetime, BaseModel, Field
 
 from .accounts import digest
 from .dedup import insert_fixes, lock_account, unseen_fixes
+from .downloads import Download
 from .elevation import sample
 from .geo import Circle, ensure_zone
 from .ownership import AccountLimits
@@ -200,10 +201,11 @@ def sync_routes(connect, account, guard):
                     yield json.dumps({"track": str(current), "points": rows}) + "\n"
         async def compressed():
             encoder = zlib.compressobj(level=3, wbits=31)
-            async for line in lines():
-                chunk = await asyncio.to_thread(encoder.compress, line.encode())
-                if chunk:
-                    yield chunk
+            async with aclosing(lines()) as source:
+                async for line in source:
+                    chunk = await asyncio.to_thread(encoder.compress, line.encode())
+                    if chunk:
+                        yield chunk
             yield encoder.flush()
 
         headers = {"Vary": "Accept-Encoding", "Cache-Control": "private, no-store"}
@@ -211,8 +213,8 @@ def sync_routes(connect, account, guard):
         accepts = {part.strip().lower() for part in request.headers.get("accept-encoding", "").split(",")}
         if "gzip" in accepts:
             headers["Content-Encoding"] = "gzip"
-            return StreamingResponse(compressed(), media_type="application/x-ndjson", headers=headers)
-        return StreamingResponse(lines(), media_type="application/x-ndjson", headers=headers)
+            return Download(uid, compressed(), media_type="application/x-ndjson", headers=headers)
+        return Download(uid, lines(), media_type="application/x-ndjson", headers=headers)
 
     @router.put("/sync/tracks/{client}")
     async def upload(request: Request, client: UUID, data: Points, strict: bool = False):

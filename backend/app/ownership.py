@@ -2,10 +2,10 @@
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Request, Response
-from fastapi.responses import StreamingResponse
 
 from .accounts import SESSION, cookie, digest
 from .dedup import lock_account
+from .downloads import Download
 from .ratelimit import AccountLimits
 
 
@@ -94,7 +94,7 @@ def routes(connect, account, guard):
                             first = False
                     yield "]"
                 yield "}"
-        return StreamingResponse(rows(),media_type="application/json", headers={
+        return Download(uid, rows(),media_type="application/json", headers={
             "Content-Disposition":'attachment; filename="LH2GPX-Konto.json"',
             "Cache-Control":"no-store", "X-Content-Type-Options":"nosniff"})
     return router

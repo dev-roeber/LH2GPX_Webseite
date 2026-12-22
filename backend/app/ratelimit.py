@@ -65,13 +65,20 @@ class IpLimits:
 
 
 class FailureLockout:
-    """Exponential backoff after repeated authentication failures per IP or account."""
+    """Exponential backoff after repeated authentication failures per IP or account.
 
-    def __init__(self, key: bytes, free_attempts: int = 5, max_wait: int = 900):
+    Failures count until `memory` seconds pass without another one. Forgetting them as soon as
+    no wait is active would let slow guessing run forever."""
+
+    def __init__(self, key: bytes, free_attempts: int = 5, max_wait: int = 900, memory: int = 3600,
+                 max_entries: int = 8192):
         self._key = key
         self.free_attempts = free_attempts
         self.max_wait = max_wait
-        self._hits: dict[bytes, tuple[int, float]] = {}
+        self.memory = memory
+        self.max_entries = max_entries
+        # digest -> (failures, locked until, forgotten at); oldest failure first
+        self._hits: dict[bytes, tuple[int, float, float]] = {}
 
     def _digest(self, kind: str, identifier: str) -> bytes:
         return hashlib.sha256(self._key + kind.encode() + b":" + identifier.encode()).digest()
@@ -81,24 +88,24 @@ class FailureLockout:
         for kind, identifier in keys:
             if not identifier:
                 continue
-            d = self._digest(kind, identifier)
-            _, until = self._hits.get(d, (0, 0.0))
+            _, until, _ = self._hits.get(self._digest(kind, identifier), (0, 0.0, 0.0))
             if until > now:
-                retry = str(1 + int(until - now))
-                raise HTTPException(429, headers={"Retry-After": retry})
+                raise HTTPException(429, headers={"Retry-After": str(1 + int(until - now))})
 
     def fail(self, *keys: tuple[str, str]) -> None:
         now = time.monotonic()
-        if len(self._hits) >= 8192:
-            self._hits = {k: v for k, v in self._hits.items() if v[1] > now}
         for kind, identifier in keys:
             if not identifier:
                 continue
             d = self._digest(kind, identifier)
-            n, _ = self._hits.get(d, (0, 0.0))
-            n += 1
-            wait = 0 if n < self.free_attempts else min(self.max_wait, 2 ** (n - self.free_attempts + 1) * 15)
-            self._hits[d] = (n, now + wait)
+            n, _, forget = self._hits.pop(d, (0, 0.0, 0.0))
+            n = n + 1 if forget > now else 1
+            wait = 0 if n < self.free_attempts else min(self.max_wait, 2 ** min(n - self.free_attempts + 1, 10) * 15)
+            if len(self._hits) >= self.max_entries:
+                self.purge()
+                while len(self._hits) >= self.max_entries:
+                    del self._hits[next(iter(self._hits))]
+            self._hits[d] = (n, now + wait, now + max(wait, self.memory))
 
     def ok(self, *keys: tuple[str, str]) -> None:
         for kind, identifier in keys:
@@ -107,5 +114,5 @@ class FailureLockout:
 
     def purge(self) -> None:
         now = time.monotonic()
-        for k in [k for k, (_, until) in self._hits.items() if until <= now]:
+        for k in [k for k, (_, _, forget) in self._hits.items() if forget <= now]:
             del self._hits[k]
