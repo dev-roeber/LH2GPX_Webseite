@@ -18,7 +18,19 @@ const overview={accounts:{total:5,active:4,disabled:1,admins:1,new_7d:1,logins_2
  system:{db_migration:24,devices_total:4,devices_sync_enabled:3,errors_24h:2,errors_unique:3,shares_active:5,imports_by_state:{done:41,running:1},exports_by_state:{}},
  runtime:{uptime_s:356400,db_size_bytes:2.1*GB,imports_active:1,exports_active:0,disk_free_bytes:62*GB,disk_total_bytes:100*GB,mem_rss_bytes:148e6,load_1m:.42,db_ping_ms:1.8,db_connections:11,db_max_connections:100}}
 const calls=[]
+// Datenverkehr: Messbeginn vor 40 Tagen, ein Tag Lücke; deutsche Tage
+const berlin=ms=>new Date(ms).toLocaleString('sv-SE',{timeZone:'Europe/Berlin'}).slice(0,10),plus=(d,n)=>new Date(Date.parse(d+'T12:00Z')+n*864e5).toISOString().slice(0,10),today=berlin(Date.now())
+const GAP=plus(today,-12),share={code:.42,media:.2,geo:.21,api:.13,page:.03,other:.01}
+let trafficMode='ok'
+const hourVal=(d,h)=>{const s=Date.parse(d)/864e5;return Math.round((2+Math.sin(h/24*6.28-2.2))*(3+s%5)*6e5)},nowH=+new Date().toLocaleString('sv-SE',{timeZone:'Europe/Berlin'}).slice(11,13)
+const hoursOf=d=>d===GAP||d>today||d<plus(today,-40)?[]:Array.from({length:d===today?nowH+1:24},(_,h)=>[d,h,hourVal(d,h),Math.round(hourVal(d,h)/9),20+h])
+const traffic=u=>{const live={sent_per_s:184320,received_per_s:5120,requests_per_min:96,observed_minutes:48,last:new Date().toISOString(),minutes:Array.from({length:60},(_,i)=>i<12?[0,0,0]:[Math.round(4e5*(2+Math.sin(i*.7)+Math.sin(i*.23))),9000,14])}
+ if(u.searchParams.has('live'))return {live}
+ const day=u.searchParams.get('day')||today,days=[];if(trafficMode==='empty')return {live:{...live,sent_per_s:0,last:null},today,day,since:null,days:[],hours:[]}
+ for(let i=-40;i<=0;i++){const d=plus(today,i),hs=hoursOf(d);if(!hs.length)continue;const t=[2,3,4].map(k=>hs.reduce((s,h)=>s+h[k],0));days.push({day:d,kinds:Object.fromEntries(Object.entries(share).map(([k,f])=>[k,t.map(x=>Math.round(x*f))]))})}
+ return {live,today,day,zone:'Europe/Berlin',since:plus(today,-40)+'T00:00:00+01:00',days,hours:Array.from({length:7},(_,i)=>hoursOf(plus(day,i-6))).flat()}}
 const admin={
+ traffic,
  overview:()=>overview,
  users:u=>({users:users.filter(x=>x.email.includes(u.searchParams.get('q')||'')),total_users:users.length}),
  sessions:()=>({sessions:Array.from({length:9},(_,i)=>({id:uid(90+i),user_id:uid(i%5),email:users[i%5].email,display_name:'',role:users[i%5].role,user_agent:ua[i%3],ip_hint:'203.0.113.0/24',last_seen_at:iso(i*50),expires:iso(-4e4),current:i===0}))}),
@@ -38,7 +50,7 @@ const server=createServer(async(q,r)=>{
  if(u.pathname.startsWith('/api/v1/admin/')){const [k,id]=u.pathname.slice(14).split('/');calls.push(q.method+' '+k)
   if(q.method!=='GET')return json({})
   if(k==='users'&&id)return json({...users.find(x=>x.user_id===id),identities:[{provider:'password',label:'Passwort',last_used_at:iso(9)}],sessions:[],devices:[],audit:audit.slice(0,4)})
-  return k in admin?json(admin[k](u)):json({},404)}
+  return k in admin&&!(k==='traffic'&&trafficMode==='off')?json(admin[k](u)):json({},404)}
  if(u.pathname.startsWith('/api/v1/')){const k=u.pathname.slice(8);return k in api?json(api[k]):json({},404)}
  try{const p=resolve(root,'.'+u.pathname.replace(/\/$/,'/index.html'));if(!p.startsWith(root+sep))throw 0;const b=await readFile(p);r.writeHead(200,{'content-type':mime[extname(p)]||'application/octet-stream'});r.end(b)}catch{r.writeHead(404);r.end()}
 })
@@ -55,7 +67,7 @@ const server=createServer(async(q,r)=>{
    await p.addScriptTag({content:axe})
    const r=await p.evaluate(()=>axe.run({runOnly:['wcag2a','wcag2aa','wcag21aa','wcag22aa']}))
    assert.deepEqual(r.violations.map(v=>v.id+' '+v.nodes.slice(0,3).map(n=>n.target.join(' ')+' '+(n.any[0]?.message||'').slice(0,140)).join(' | ')),[],name)
-   if(shots)await p.screenshot({path:resolve(shots,name+'.png')})
+   if(shots)await p.screenshot({fullPage:name.includes('verkehr'),path:resolve(shots,name+'.png')})
   }
   // Nicht leer: die Bühne hat sichtbar etwas gezeichnet
   const drawn=(p,s)=>p.waitForFunction(s=>{const c=document.querySelector(s+' canvas');if(!c?.width)return false;const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=64)if(d[i]>200)n++;return n>40},s)
@@ -101,11 +113,38 @@ const server=createServer(async(q,r)=>{
   await p.locator('#sessionSearch').fill('kim@');await p.waitForFunction(()=>document.querySelectorAll('#globalSessionsList article').length===2)
   await p.locator('.adm-nav [data-tab="overview"]').click()
   await p.locator('[data-open-user]').first().click();await p.locator('#sheetUsage',{hasText:'3.40 GB'}).waitFor()
-  assert.ok(!calls.some(c=>!c.startsWith('GET')),'nur Lesezugriffe: '+calls)
+  await p.keyboard.press('Escape')
+
+  /* ---------- Datenverkehr ---------- */
+  assert.match(await p.locator('#kpiTraffic').innerText(),/MB[\s\S]*KB\/s jetzt/)
+  await p.locator('#kpiTraffic').click()
+  assert.equal(new URL(p.url()).hash,'#traffic')
+  await p.waitForFunction(()=>document.querySelector('#trRate').textContent==='180 KB/s')
+  if(!wk)for(const s of ['#trStage','#trChart','#trKindTower','#trYear']){await p.locator(s).scrollIntoViewIfNeeded({timeout:4000});await drawn(p,s).catch(()=>{throw Error('leer: '+s)})}
+  assert.match(await p.locator('#trLiveText').innerText(),/48 Minuten seit dem Serverstart/)
+  const title=()=>p.locator('#trTitle').innerText(),table=async()=>(await p.locator('#trTable').textContent())
+  assert.equal(await title(),'Heute')
+  for(const [i,t] of [[1,'Gestern'],[2,'7 Tage'],[3,'30 Tage'],[5,'Seit Messbeginn']]){await p.locator('#trPeriods button').nth(i).click();assert.equal(await title(),t);assert.equal(await p.locator('#trPeriods [aria-pressed="true"]').count(),1)}
+  assert.match(await p.locator('#trPeriods button').nth(3).innerText(),/29 von 30 Tagen/)
+  // Älterer Tag: Stunden werden nachgeladen und stimmen mit der Quelle überein
+  const old=plus(today,-20);await p.locator('#trDate').fill(old)
+  await p.waitForFunction(()=>/^\S+tag, |^Mittwoch, /.test(document.querySelector('#trTitle').textContent)&&!document.querySelector('#trTable').textContent.includes('keine Daten'))
+  const oldSum=hoursOf(old).reduce((s,h)=>s+h[2],0);assert.ok((await p.locator('#trFacts').innerText()).includes((oldSum/2**20).toFixed(oldSum/2**20<100?1:0).replace('.',',')+' MB'))
+  assert.equal(await p.locator('#trCal [aria-pressed="true"]').getAttribute('data-tr-day'),old)
+  // Lücke: keine Daten statt 0
+  await p.locator('#trDate').fill(GAP);await p.locator('#trNone',{hasText:'Keine Daten'}).waitFor();assert.equal(await p.locator('#trBody').isVisible(),false)
+  await p.locator('#trNext').click();await p.locator('#trBody').waitFor()
+  await p.locator('[data-tr-metric="2"]').click();assert.match(await table(),/Abrufe/)
+  await p.locator('#trMonths button').last().click();assert.equal(await p.locator('#trPrev').isDisabled(),true)
   await p.close()
+  if(shots){const q=await open('/admin.html#traffic',1440,'light');for(const [i,s] of [[2,'#trChart'],[3,'#trKindTower'],[0,'#trYear']]){await q.locator('#trPeriods button').nth(i).click();await q.locator(s).scrollIntoViewIfNeeded();await q.waitForTimeout(1500);await q.screenshot({path:resolve(shots,'zoom'+i+'.png')})}await q.close()}
+  trafficMode='off';p=await open('/admin.html#traffic',1280,'light');await p.locator('#trOff',{hasText:'noch nicht freigeschaltet'}).waitFor();assert.equal(await p.locator('#adminState').innerText(),'');await p.close()
+  trafficMode='empty';p=await open('/admin.html#traffic',1280,'light');await p.locator('#trNone',{hasText:'noch keinen Abruf'}).waitFor();await p.close()
+  trafficMode='ok'
+  assert.ok(!calls.some(c=>!c.startsWith('GET')),'nur Lesezugriffe: '+calls)
 
   /* ---------- Barrierefreiheit, ohne Bewegung ---------- */
-  await Promise.all([['/#mehr',390,'light','mehr-handy-hell'],['/#mehr',1280,'dark','mehr-desktop-dunkel'],['/admin.html',390,'dark','admin-handy-dunkel'],['/admin.html',1280,'light','admin-desktop-hell'],['/admin.html#users',390,'light','admin-konten'],['/admin.html#errors',1280,'dark','admin-fehler'],['/admin.html#audit',390,'light','admin-audit'],['/admin.html#security',1280,'light','admin-sitzungen']].map(async([path,w,s,name])=>{
+  await Promise.all([['/#mehr',390,'light','mehr-handy-hell'],['/#mehr',1280,'dark','mehr-desktop-dunkel'],['/admin.html',390,'dark','admin-handy-dunkel'],['/admin.html',1280,'light','admin-desktop-hell'],['/admin.html#traffic',390,'light','admin-verkehr-handy-hell'],['/admin.html#traffic',390,'dark','admin-verkehr-handy-dunkel'],['/admin.html#traffic',1280,'light','admin-verkehr-hell'],['/admin.html#traffic',1280,'dark','admin-verkehr-dunkel'],['/admin.html#users',390,'light','admin-konten'],['/admin.html#errors',1280,'dark','admin-fehler'],['/admin.html#audit',390,'light','admin-audit'],['/admin.html#security',1280,'light','admin-sitzungen']].map(async([path,w,s,name])=>{
    const q=await open(path,w,s,{reducedMotion:'reduce'})
    await q.locator(path.includes('admin')?'#adminApp':'#mdRemote progress').waitFor();await q.waitForTimeout(900)
    await audited(q,name);await q.close()

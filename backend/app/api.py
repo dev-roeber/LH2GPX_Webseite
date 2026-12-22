@@ -1,6 +1,7 @@
 import asyncio
 from .accounts import routes, cleanup
 from .apm import install_apm
+from .traffic import start as start_traffic
 import json
 import logging
 import os
@@ -20,12 +21,15 @@ log = logging.getLogger("lh2gpx")
 async def lifespan(app):
     app.state.ready = True
     task = asyncio.create_task(cleanup(app)) if hasattr(app.state, "guests") else None
+    await start_traffic(app)
     try:
         yield
     finally:
         app.state.ready = False
         if hasattr(app.state, "live_events"):
             await app.state.live_events.close()
+        if hasattr(app.state, "traffic"):
+            await app.state.traffic.stop()
         if task:
             task.cancel()
             await asyncio.gather(task, return_exceptions=True)
