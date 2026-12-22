@@ -907,6 +907,11 @@ const MX=(()=>{
   if(typeof Engine!=='undefined'&&typeof Engine.calendarDay==='function')return Engine.calendarDay(ms,tz)
   return String(taken).slice(0,10)
  }
+ // Fotos aus der App, die zeitlich und örtlich zu einem Weg gehören: [{id,f}] mit f = Stelle im Weg (0…1).
+ function photosFor(r,s){
+  if(!r||!opt('appPhotos'))return []
+  return Playback.match(photoList,r.pts,s)
+ }
  function openPhotoModal(p){
   const ep=++photoModalEpoch
   show(p.name||'Foto','<p class="muted" role="status">Foto wird geladen …</p>')
@@ -1110,7 +1115,7 @@ const MX=(()=>{
  syncMini=()=>setMini(!!cfg.timeMini,false)
  const ft=$('#foldTime');ft.setAttribute('aria-expanded','false');ft.setAttribute('aria-label','Zeitachse ausklappen');$('#timeBody').hidden=true
 
- return {mapBase,paintTracks(){paintTracks();paintPhotos()},styles,weather,apply3D,setTilt,applyPreset,opt,sunLapse,seasons(){seasonKey='';seasons()},refreshPhotos:()=>appPhotos(true)}
+ return {mapBase,paintTracks(){paintTracks();paintPhotos()},styles,weather,apply3D,setTilt,applyPreset,opt,sunLapse,seasons(){seasonKey='';seasons()},refreshPhotos:()=>appPhotos(true),wxAdvance:dt=>wx3E?.advance(dt),wxRelease:()=>wx3E?.release(),photosFor}
 })()
 function mapBase(){MX.mapBase()}
 function paintTracks(){MX.paintTracks()}
