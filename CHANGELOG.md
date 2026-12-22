@@ -1,5 +1,14 @@
 # Änderungen
 
+## 22.12.2026 · Anmeldeseite in 3D
+
+- Neue Anmeldeseite: Hinter der Karte steht das echte Stilfser Joch bei Nacht. Ein Licht fährt die Passstraße hinauf, je weiter das Formular ausgefüllt ist. Nach der Anmeldung geht die Sonne auf.
+- Szene drehen, Gelände antippen für die Höhe, Animation anhalten. Bei reduzierter Bewegung und auf schwachen Geräten ein Standbild. Es werden keine fremden Kacheln geladen.
+- Der Browser schlägt vorhandene Passkeys direkt im E-Mail-Feld vor. Nach dem Registrieren kann man sofort einen Passkey einrichten.
+- Prüfung der E-Mail beim Tippen, Stärkeanzeige fürs Passwort, Hinweis bei Feststelltaste, zuletzt genutzter Anmeldeweg, verständliche Meldungen ohne Netz.
+- „Passwort vergessen?“ zeigt die Wege, die heute funktionieren. `login.html?mode=register` öffnet direkt die Registrierung.
+- Behoben: `next=` akzeptierte Adressen mit Backslash oder Tabulator, die auf fremde Seiten führen konnten.
+
 ## 22.12.2026 · Atlas 2.0 · Ladereihenfolge der 3D-Karte
 
 - Bei langsamer Verbindung konnte die 3D-Ansicht starten, bevor der Baustein für die Schatten geladen war. Die Karte blieb dann flach. Behoben.

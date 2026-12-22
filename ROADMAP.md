@@ -480,6 +480,7 @@ Reihenfolge: 1 Geräte-Stufen → 2 Himmel/Nebel → 4 Globus → 3 TripsLayer �
 - [x] Ein Kontosystem in der Datenbank (`web1.accounts`, `web1.auth_identities`, `web1.auth_challenges`, `web1.audit_log`, Migration 025, live 20.12.2026) statt separater Zugangsschutz-Konfigdatei + Webkonto
 - [x] Anmeldung mit Google (OIDC Code-Flow + PKCE S256, live aktiviert 20.12.2026) und Apple (OIDC + ES256-JWT + `form_post`, live aktiviert 20.12.2026)
 - [x] E-Mail + Passwort (`scrypt`, Anmeldung & Registrierung) und Passkeys (WebAuthn ES256/RS256 Registrierung & Login)
+- [x] Anmeldeseite in 3D (`login3d.js`, Stilfser Joch), Passkey-Vorschlag im E-Mail-Feld und Passkey-Angebot nach der Registrierung
 - [ ] Magic Link, optional TOTP, E-Mail bestätigen, Passwort zurücksetzen, E-Mail-Wechsel per Bestätigungslink, Hinweis bei neuem Gerät (SMTP)
 - [x] Profil und Einstellungen (Anzeigename, E-Mail, Passwortwechsel, Verknüpfung mit App-Einstellungen & Privatzonen unter `account.html` / `#mehr`)
 - [x] Sitzungen und Geräte: Liste aktiver Sitzungen mit Browser & gekürztem IP-Hinweis (`/24`/`/48`), einzeln oder alle anderen abmelden (30-Tage-DB-Sitzung in `__Host-web1`)
