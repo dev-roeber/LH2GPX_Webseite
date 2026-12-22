@@ -1,6 +1,18 @@
 # LH2GPX Web · Roadmap
 
-## Statusabgleich 21.12.2026
+## Statusabgleich 22.12.2026
+
+Geprüft am 22.12.2026, 21:25 MEZ gegen `main` und die Live-Seite, beide `a93d08d`, Schema 30 ([Nachweis](deploy/WEB1.md)). Seit dem 21.12. live:
+
+- **Atlas 2.0 A01–A10**, erste Ausbaustufe und Restpunkte (PRs #147–#159, #161–#164, #166, #167, #170). Alle zehn Pakete bleiben „teilweise“, offene Punkte im [Umsetzungsstand](docs/ATLAS-2-STATUS.md).
+- **„Mehr“ und Admin-Cockpit in 3D** (#160), **Datenverkehr** im Cockpit (#171, Migration 030).
+- **Statistik, Tage, 3D-Seite und Reliefs** (#168, #173), **Landingpage mit echter App** (#169), **Anmeldeseite in 3D** mit vorbereitetem Passwort-Reset (#172).
+
+Als Nächstes geplant: Vergleich mehrtägiger Reisen (Atlas A06, noch nicht gebaut). Größte offene Punkte: Abnahme auf echten Geräten, Mail-Zugang für den Passwort-Reset, Auswertung der Fehlermeldungen, vollständiges Staging.
+
+Ein offenes Kästchen unten heißt nicht, dass nichts davon existiert. Die O- und R-Pakete sind Sammelpunkte und werden erst abgehakt, wenn alle Teile gebaut und abgenommen sind.
+
+## Statusabgleich 21.12.2026 (historisch)
 
 Die nachfolgende Roadmap ist die ursprüngliche Planung. O01–O04 sind inzwischen teilweise umgesetzt und der Web-Anteil ist auf `acd4200` produktiv. Die aktuellen Teilfortschritte und verbleibenden Abnahmekriterien stehen in [O01–O04](docs/O01-O04.md). O05–O18 werden dadurch nicht als abgeschlossen gewertet; Priorität O vor R unverändert.
 
@@ -119,13 +131,22 @@ Bestehende 3D-Funktionen qualitativ ausbauen, keine wahllosen Effekte.
 
 **Vollständiger Karten-/Backend-Audit und priorisierte Ausbaufolge:** [docs/MAP-3D-AUDIT.md](docs/MAP-3D-AUDIT.md).
 
-**Atlas 2.0 – Cinematic 3D Experience (erste Ausbaustufe A01–A10 umgesetzt am 22.12.2026, Grenzen und offene Punkte im [Umsetzungsstand](docs/ATLAS-2-STATUS.md)):** [Detaillierte Umsetzungspakete A01–A10](docs/ATLAS-2-ROADMAP.md) erweitern O07; bestehende O-/R-Priorität bleibt unverändert.
+**Atlas 2.0 – Cinematic 3D Experience (erste Ausbaustufe A01–A10 umgesetzt und live seit 22.12.2026, Grenzen und offene Punkte im [Umsetzungsstand](docs/ATLAS-2-STATUS.md)):** [Detaillierte Umsetzungspakete A01–A10](docs/ATLAS-2-ROADMAP.md) erweitern O07; bestehende O-/R-Priorität bleibt unverändert.
 
 - [ ] Terrain: hochauflösende regionale Geländemodelle (DGM1/LoD2 nach Datenverfügbarkeit), adaptive Detailstufen, realistische Beleuchtung/Geländeschatten, einstellbare Höhenüberhöhung, interaktive Querschnitte, Luftbilder plus Höhenmodelle, dynamische Höhenlinien, sichtbare Quelle/Auflösung/Abdeckung und Lizenzprüfung.
 - [ ] Strecken exakt auf dem Gelände führen; animierte Richtungspfeile, geschwindigkeitsabhängige Farben, Streckenbreiten für häufig genutzte Wege, Steigungen, dynamische Kameraabstände und konfigurierbare Perspektiven, wirksamer Kollisionsschutz vor Gelände/Gebäuden.
 - [ ] Automatische Kamerafahrt über jede Reise, Tag-/Nachtübergänge, Wetter zur Aufzeichnungszeit, Sonnenstand/Schattenbewegung, Einblendung besuchter Orte und animierter Statistiktafeln, interaktive Kamerazeitleiste, individuelle Kamerapositionen und gespeicherte Touren.
 - [ ] 3D-Jahresrückblick: Globus mit bereisten Ländern, Flüge durch meistbesuchte Städte, monatlich animierte GPS-Strecken, 3D-Höhenreliefs schöner Touren, Rekorde/Highlights, Fotos und Erinnerungen, hochwertiger Videoexport.
 - [ ] Adaptive Grafikqualität, reduzierte Bewegung und 2D-Fallback; Datenschutz, Performance und Kameraführung auf realer Hardware prüfen.
+
+Teilstand 22.12.2026 (live, ohne Geräteabnahme):
+
+- [x] Amtliches Gelände und Dachformen für ein Harz-Gebiet, Oldenburg, Wesermarsch und Ammerland, „Höhe & Schnitt“, Überhöhung 0–3× (#149, #151, #163, #166, #170)
+- [x] Licht nach Sonnenstand, Schatten von Bergen und Gebäuden (#152, #159)
+- [x] Kamerafahrt mit vier Kameras, eigenen Kamerapunkten und Anflug vom Globus (#153, #161, #164)
+- [x] Räumliches Wetter mit einzelnen Schaltern (#154), Film mit Fotos und Messwerten (#156, #158)
+- [x] Verlauf, 3D-Kalender und Vergleich zweier Wege (#155, #162)
+- [ ] Vergleich mehrtägiger Reisen (A06)
 
 ### O08 – Heatmap-Engine 3.0
 
@@ -283,6 +304,8 @@ Ziel ist die Entwicklung vom GPS-Tracker zu einer eigenständigen umfassenden Pl
 
 **Erneuter Abgleich 21.12.2026 gegen `main` `3213ccb`:** Teilumgesetzt. O07/PRs #117 und #131 ergänzten regionale Gelände-/LoD2-Erkennung, Kollisionsschutz, Gelände-/Höhenlinien, Steigungsprofil, Presets und adaptive Grafiksteuerung. Globus, Wetter, Kameraflug und 3D-Streckenlabor sind vorhanden. PR #140 ergänzt Höhen-/Quellenstatus und direkte Kamerasteuerung und korrigiert Terrain-Schalter, kontogebundene MVT-ETags mit vollständigem Zeitbereich und Puffer an MVT-Kachelgrenzen. Offen: reale Abdeckungs- und Lizenzprüfung der Quelldaten, Hardwareabnahme für Gelände/Kollisionen, reduzierte Bewegung über alle Szenen sowie Export und Jahresrückblick. Keine Aussage über flächendeckende DGM1-/LoD2-Abdeckung.
 
+**Nachtrag 22.12.2026:** DGM1 und LoD2 sind für vier Gebiete mit Quelle und Lizenz (LGLN, CC BY 4.0) live (#149, #151, #166), eine gemeinsame Regel für reduzierte Bewegung gilt auf allen Seiten (#148), der Film-Export ist ausgebaut (#156, #158). Offen bleibt die Hardwareabnahme.
+
 - [ ] Echte regionale DGM1-/LoD2-Daten und Luftbilder mit Abdeckung, Quellenangaben, Lizenzen und Hardwareabnahme integrieren; Kamera-Kollisionsschutz auf realen Gebäuden und Terrain.
 - [ ] Interaktive 3D-Höhenreliefs/-profile, realistische Sonnen-/Schatten-, Wetter-, Jahreszeiten- und Tag-/Nachtübergänge; animierte Tracks, Globus und hochwertiger Videoexport.
 - [ ] Höhenband und interaktiven 3D-Jahresrückblick ausbauen; bestehende Grafikfunktionen und reduzierte Bewegung erhalten, Datenschutz und Performance prüfen.
@@ -305,8 +328,8 @@ Ziel ist die Entwicklung vom GPS-Tracker zu einer eigenständigen umfassenden Pl
 **Erneuter Abgleich 21.12.2026 gegen `main` `f3c60ca`:** Teilumgesetzt. Admin-Cockpit zeigt Konten, Sitzungen, Fehler, DB-Migration, Im-/Exporte, Speicher und Laufzeit; PR #116 ergänzt Zero-PII-APM mit Datadog-Transport, PR #118 Analytics mit Einwilligung. PR #135 ergänzt direkte DB-Antwortzeit, Verbindungszahl und 1-Minuten-Serverlast. Offen bleiben Alarmierung und Fehler-/Latenz-Trends im Cockpit, Backup-/Release-Zustand sowie die getrennte Diagnose des älteren SQLite-Sicherungsdienstes. DB-Antwortzeit ist ein punktueller Stichprobenwert, keine Latenzverteilung.
 
 - [ ] API-Latenzen/Fehlerquoten, CPU/RAM/Speicher, Datenbankzustand, Import-/Export-Queues, Live-Verbindungen, Sync-Fehler, Backups, Release-Versionen, Fehlergruppierung und Alarmierung.
-- [x] Admin-Cockpit und „Mehr“ neu gestaltet: 3D-Grafiken, Ampel, Verlauf, Befehle, Filter, Daten-Check (22.12.2026, `dist/stage3d.js`, `dist/settings.js`)
-- [x] Admin-Cockpit: Datenverkehr der Webseite live, je Tag, Monat und im Kalender, nur Summen ohne Personenbezug (22.12.2026, `backend/app/traffic.py`, `dist/admin-traffic.js`)
+- [x] Admin-Cockpit und „Mehr“ neu gestaltet: 3D-Grafiken, Ampel, Verlauf, Befehle, Filter, Daten-Check (22.12.2026, `dist/stage3d.js`, `dist/settings.js`) (#160)
+- [x] Admin-Cockpit: Datenverkehr der Webseite live, je Tag, Monat und im Kalender, nur Summen ohne Personenbezug (22.12.2026, `backend/app/traffic.py`, `dist/admin-traffic.js`; Messung live seit 21 Uhr MEZ) (#171)
 - [ ] Bestehendes Admin-Cockpit gezielt erweitern; Netdata/Datadog datensparsam anbinden und sensible Daten/Koordinaten ausschließen.
 - [ ] Älteren SQLite-Sicherungsdienst (`quick_check`-Fehler im Audit) getrennt vom erfolgreichen Web1-Backup/PITR diagnostizieren; Relevanz, Recovery und Alarmierung klären.
 
@@ -331,7 +354,7 @@ Ziel ist die Entwicklung vom GPS-Tracker zu einer eigenständigen umfassenden Pl
 
 ---
 
-Geprüft am 20.12.2026 (10:52 MEZ) gegen `61ed0bb`. [Betrieb und Tests](deploy/WEB1.md) · [Änderungen](CHANGELOG.md). Abgehakte Funktionen können weiterhin offene Abnahmepunkte haben.
+Historischer Stand vom 20.12.2026 (10:52 MEZ, `61ed0bb`), aktueller Abgleich ganz oben. [Betrieb und Tests](deploy/WEB1.md) · [Änderungen](CHANGELOG.md). Abgehakte Funktionen können weiterhin offene Abnahmepunkte haben.
 
 ### Entwicklungsstand auf `fix/lh2-20261220-w2` vom 20.12.2026
 
@@ -341,12 +364,13 @@ Diese Punkte beschreiben den Branch vor Merge und Freigabe. Der oben genannte Be
 - [x] Migration 024 für die räumliche Prüfung von Privatzonen, mit Regressionstests am Äquator und Datumswechselmeridian.
 - [x] Live-Abfrage auf letzte Sequenz je Strecke umgestellt. Punkte gebündelt einfügen, NDJSON bei passendem Accept-Encoding komprimieren.
 - [x] Einstellungen je Schlüssel in Reihenfolge speichern, vorübergehende Fehler einmal wiederholen und Misserfolg anzeigen.
-- [ ] Migration 024 vor dem produktiven Einsatz prüfen und gesondert freigeben. Auf Geräten auch ältere Caches nach Zonenänderungen kontrollieren.
+- [x] Migration 024 produktiv (live ist Schema 30, 22.12.2026)
+- [ ] Auf Geräten ältere Caches nach Zonenänderungen kontrollieren.
 - [ ] Datenvolumen, Laufzeit und Speicher großer Konten nach dem Update erneut messen.
 - [ ] Reale Timeline-Dateien von Android und iOS sowie die Gerätekopplung mit Live-Versand, Widerruf, Offline-Abgleich und Privatzonen abnehmen.
 - [ ] Fehlerberichte auswerten und Alarmierung festlegen. Die Erfassung ist vorhanden.
 
-Die Detailplanung unten enthält Überschneidungen bei Kamera und Dächern. Die vorhandene statische Vorschau deckt die geplante Vorabprüfung vor `main` nur teilweise ab. Bestehende Geräteverwaltung, Einstellungen, Export und Kontolimits sind Teilfunktionen der geplanten Kontoverwaltung. Die öffentliche Anbieterabfrage meldete Passwortanmeldung und keine externen Anbieter. Branch-Schutz war laut GitHub für `main` deaktiviert.
+Die Detailplanung unten enthält Überschneidungen bei Kamera und Dächern. Die vorhandene statische Vorschau deckt die geplante Vorabprüfung vor `main` nur teilweise ab. Bestehende Geräteverwaltung, Einstellungen, Export und Kontolimits sind Teilfunktionen der geplanten Kontoverwaltung. Die öffentliche Anbieterabfrage meldete damals Passwortanmeldung und keine externen Anbieter, Branch-Schutz war deaktiviert. Beides ist überholt: Google und Apple sind aktiv, `main` ist geschützt.
 
 Regel: Jeder erledigte Punkt wird hier abgehakt (`- [x]`), mit PR-Nummer dahinter, z. B. `(#52)`.
 
@@ -381,7 +405,7 @@ Regel: Jeder erledigte Punkt wird hier abgehakt (`- [x]`), mit PR-Nummer dahinte
 ### Absicherung
 - [x] Playwright-Smoke im CI, rot bei Seitenfehlern (`tests/smoke.cjs`) (#49)
 - [x] PostGIS im CI, DB-Tests laufen automatisch (war schon vorhanden: `backend/integration.sh`, Workflow Backend)
-- [ ] Branch-Schutz für main (main deployt automatisch) – Einstellung in GitHub durch Sebastian
+- [x] Branch-Schutz für main (main deployt automatisch): fünf Pflichtprüfungen, für Admins nicht erzwungen (geprüft 22.12.2026)
 
 ## Vorbereitung für die Kontoverwaltung (gilt ab sofort)
 
@@ -429,17 +453,19 @@ Tracker-App, eigenes Modul. Beide Richtungen, der Server ist die Quelle der Wahr
 - [x] Landingpage 2.0: Karte als Bühne mit Globus-Anflug, Scroll-Kapiteln, Bento, FAQ; Standbild-Fallback (Stufe 0/ohne WebGL 2), reduzierte Bewegung; SEO + Open-Graph (`og.png`, JSON-LD, Canonical, `robots.txt`) (PRs 91, 92)
 - [x] Kapitel „Wetter“: Weltreise zu 9 Orten mit passender Wetterlage auf echten Straßen (vorberechnet, `demo-world.json`) (PR 97)
 - [x] Alle Kapitel wie das Wetterkapitel (Verfolgerkamera, Wetter je Kapitel), Demo-Woche auf echten Wegen (`demo-week-routes.js`), neue Strecken-Darstellung mit Kontur, Pfeilen, Namen; Strecke bleibt bei Regen/Schnee/Nebel sichtbar (PR 102)
-- [ ] Kameraschutz für App und Landingpage auf realen Geräten abnehmen. Am 20.12. wieder aufgenommen und im Entwicklungszweig integriert.
+- [x] Landingpage: zwei Kapitel mehr, bedienbar, gemeinsamer Kameramotor (#157, #164), echte App im Fenster und Datei-Test (#169)
+- [ ] Kameraschutz (`camguard.js`, live in App und Landingpage) auf realen Geräten abnehmen.
 - [ ] LCP < 2,5 s mobil im echten Gerät bestätigen (Lighthouse-CI läuft)
 
 ## Phase 3 · 3D und Animation
 - [x] Animierte Wiedergabe als Kometenschweif (MapLibre `line-gradient`, liegt auf dem Gelände; statt deck.gl `TripsLayer`, spart ~300 kB), Farbe nach Tempo/Höhe wie bisher (PR 85)
 - [x] Realistische Karte Teil 1: LGLN DOP20-Luftbilder (WMS, CC BY 4.0, „LGLN (Jahr)“) im 3D-Modus in Niedersachsen, weltweit OpenFreeMap-Gebäude (PR 88; CSP: `sudo bash deploy/apply-csp-lgln.sh`)
-- [ ] Regionales DGM1 und LoD2 mit echten Daten abnehmen. [Werkzeug und Grenzen](docs/REGIONAL-3D.md) für die vorbereitete Verarbeitung von Höhenrastern und CityGML.
+- [x] Regionales DGM1 und LoD2 mit echten Daten: Harz-Pilot, Oldenburg, Wesermarsch und Ammerland (#149, #151, #166). [Quellen, Werkzeuge und Grenzen](docs/REGIONAL-3D.md)
+- [ ] Gelände und Dächer auf echten Geräten abnehmen
 - [x] Himmel, Nebel, Schummerung (Karte nach Sonnenstand, jetzt auch Demo/Landing/Freigaben-Karte) (PR 85)
 - [x] Globus (`atlas.js`) als MapLibre-Globus mit Atmosphäre und Flug zu den Wegen (PR 85)
 - [x] Kamera-Flüge über Touren (Knopf „Flug“ in der Zeitachse), Video-Export als MP4 (WebCodecs + mediabunny, Namensnennung im Bild) (PR 85)
-- [x] Jahresrückblick als 3D-Story: „Jahr in 3D“ in der Statistik (Globus → Hexsäulen-Heatmap → längste Tour pro Monat mit Kometenschweif → Abschluss), Privatzonen ausgeblendet, MP4-Export (PR 89). Offen: Höhenprofil als 3D-Band
+- [x] Jahresrückblick als 3D-Story: „Jahr in 3D“ in der Statistik (Globus → Hexsäulen-Heatmap → längste Tour pro Monat mit Kometenschweif → Abschluss), Privatzonen ausgeblendet, MP4-Export (PR 89). Offen: Höhenprofil als 3D-Band im Rückblick
 - [x] Wetter in 3D ausgebaut: Sturm mit Laub und Böen, sichtbarer Wind, Gewitter mit Blitzen, Nebelbänke, Wolkenschatten, Schnee auf Dächern, Wetterkarte mit Windrose und Sturmhinweis, Vorschau-Lagen (PR 93)
 - [x] Jedes echte Wetter in 3D: alle Open-Meteo-Wettercodes (Niesel, Eisregen, Hagel, Schneegriesel, Schauer, Raureif) plus Hitze, Frost, Nacht; Karte färbt sich passend ein; 21 Vorschau-Lagen; 3D-Karte standardmäßig an (PR 94)
 - [x] Kartenfehler behoben (MP4 mit Wetter, Windrose, LGLN nur in Niedersachsen, Wolken/Nebel am Boden, Nacht-Vorschau) und 3D realistischer: Schummerung aus mehreren Richtungen, 3D-Wald, Fensterlicht bei Nacht (PR 96)
@@ -481,8 +507,8 @@ Reihenfolge: 1 Geräte-Stufen → 2 Himmel/Nebel → 4 Globus → 3 TripsLayer �
 - [x] Ein Kontosystem in der Datenbank (`web1.accounts`, `web1.auth_identities`, `web1.auth_challenges`, `web1.audit_log`, Migration 025, live 20.12.2026) statt separater Zugangsschutz-Konfigdatei + Webkonto
 - [x] Anmeldung mit Google (OIDC Code-Flow + PKCE S256, live aktiviert 20.12.2026) und Apple (OIDC + ES256-JWT + `form_post`, live aktiviert 20.12.2026)
 - [x] E-Mail + Passwort (`scrypt`, Anmeldung & Registrierung) und Passkeys (WebAuthn ES256/RS256 Registrierung & Login)
-- [x] Anmeldeseite in 3D (`login3d.js`, Stilfser Joch), Passkey-Vorschlag im E-Mail-Feld und Passkey-Angebot nach der Registrierung
-- [ ] Passwort zurücksetzen per E-Mail: Code fertig (`password_reset.py`, `mail.py`, Anmeldeseite), aus bis zum Mail-Zugang. Einrichtung: `docs/MAIL.md`
+- [x] Anmeldeseite in 3D (`login3d.js`, Stilfser Joch), Passkey-Vorschlag im E-Mail-Feld und Passkey-Angebot nach der Registrierung (#172)
+- [ ] Passwort zurücksetzen per E-Mail: Code live, aber ausgeschaltet (`password_reset.py`, `mail.py`, Anmeldeseite) (#172), wartet auf den Mail-Zugang. Einrichtung: `docs/MAIL.md`
 - [ ] Magic Link, optional TOTP, E-Mail bestätigen, E-Mail-Wechsel per Bestätigungslink, Hinweis bei neuem Gerät (SMTP)
 - [x] Profil und Einstellungen (Anzeigename, E-Mail, Passwortwechsel, Verknüpfung mit App-Einstellungen & Privatzonen unter `account.html` / `#mehr`)
 - [x] Sitzungen und Geräte: Liste aktiver Sitzungen mit Browser & gekürztem IP-Hinweis (`/24`/`/48`), einzeln oder alle anderen abmelden (30-Tage-DB-Sitzung in `__Host-web1`)

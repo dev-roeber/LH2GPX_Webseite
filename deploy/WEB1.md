@@ -1,5 +1,19 @@
 # Web1 auf devroeber
 
+## Produktiver Release-Nachweis · 22.12.2026, 21:25 MEZ (`a93d08d`)
+
+Nur lesend geprüft, nichts verändert.
+
+- **Website.** `/var/www/lh2gpx/current` zeigt auf `releases/a93d08ddf25d06d3f754125c684c8edd2d27e9bf` (Merge von PR #172), live seit 21:10 MEZ. Alle 104 HTML-, CSS-, JS- und JSON-Dateien aus `dist/` waren öffentlich bytegleich mit `main`.
+- **Backend.** Die Images von API, DB, Import, Export und Vorschau tragen denselben Commit, alle fünf Dienste laufen seit 21:00 MEZ. `GET /api/v1/ready` intern 200.
+- **Datenbank.** Migrationsstand 30 per SQL gelesen. 030 legt `web1.traffic` an.
+- **Datenverkehr.** Messung läuft (`WEB1_TRAFFIC_PORT=8001`, Caddy-Log `lh2gpx_traffic`), erste Stunde ist 21 Uhr MEZ am 22.12.2026. Davor gibt es keine Werte. `/api/v1/admin/traffic` antwortet ohne Sitzung mit 401.
+- **Amtliche Geodaten.** `/geo/` liefert 20.118 Geländekacheln und 2.963 Gebäudekacheln, 298 MB, außerhalb von Git unter `/var/www/lh2gpx/geo`. Sie sind in keiner Sicherung dieses Projekts nachgewiesen, lassen sich aber mit `tools/ni_geo.py` neu erzeugen.
+- **Anmeldung.** `/auth/providers`: Google, Apple, Passwort, Passkey und Registrierung an, `"reset": false` (kein Mail-Zugang, siehe [MAIL.md](../docs/MAIL.md)).
+- **Sicherungen.** Verschlüsselter Dump vom 22.12.2026, 20:58 MEZ. WAL-Versand läuft alle 5 Minuten, letzte Basissicherung 20.12.2026, 03:10 MEZ. Kein neuer Wiederherstellungstest.
+- **CI.** `api`, `postgis`, `checks`, `lighthouse` und `mobile` auf `a93d08d` grün. `main` ist geschützt und verlangt diese fünf Prüfungen, für Admins nicht erzwungen.
+- **Nicht geprüft.** Anmeldung mit echtem Konto, Geräte, große echte Konten.
+
 ## Produktiver Release-Nachweis · 21.12.2026, 12:42 MEZ
 
 - PR #126 (inkl. #127): `acd4200b5375af012e10af0738776a28a3670ca0` produktiv. Isolierter Build und Smoke-Test auf exakt diesem Tree erfolgreich; 37 lokale Node-Tests und beide Main-CI-Workflows grün.
@@ -38,7 +52,7 @@ Vor der Vereinheitlichung lief die Website mit 3b325be (PR #32 und #35, Cache ma
 
 ## Release auf dem bestehenden Host
 
-Vorausgesetzt sind rootless Podman mit Quadlet, der getrennte Anmeldedienst, die vorhandenen Podman-Secrets, Storage Box, private Socket- und Datenvolumes, web1-hba.conf und eine initialisierte Web1-Datenbank mit allen Migrationen bis zur neuesten nummerierten SQL-Datei dieses Releases (O01–O03: 029). Die Datenbank- und Staging-Basisimages sind in den Quadlets per Digest festgelegt. Sie müssen ebenso wie das Python-Basisimage vor dem Build lokal vorliegen. Kontodaten, Rasterdateien, Schlüssel und Backups gehören nicht ins Repository.
+Vorausgesetzt sind rootless Podman mit Quadlet, die OIDC-Konfiguration unter `~/.config/lh2gpx-auth`, die vorhandenen Podman-Secrets, Storage Box, private Socket- und Datenvolumes, web1-hba.conf und eine initialisierte Web1-Datenbank mit allen Migrationen bis zur neuesten nummerierten SQL-Datei dieses Releases (`a93d08d`: 030). Die Datenbank- und Staging-Basisimages sind in den Quadlets per Digest festgelegt. Sie müssen ebenso wie das Python-Basisimage vor dem Build lokal vorliegen. Kontodaten, Rasterdateien, Schlüssel und Backups gehören nicht ins Repository.
 
 Nach grüner CI den vollständigen SHA von main prüfen. In einem sauberen Archiv dieses Commits als Dienstbenutzer ausführen. Die Befehle setzen ein Wartungsfenster für den kurzen API-Ausfall voraus. Der statische Webserver läuft weiter.
 
@@ -58,7 +72,7 @@ Der Publisher prüft den öffentlichen main-Stand und die Web-CI. Der Container-
 
 ## Caddy und Rückkehr zum vorherigen Stand
 
-`subdomain.caddy` enthält nur die beiden öffentlichen LH2GPX-Blöcke. Beim Einrichten diese Blöcke einmalig auf oberster Ebene einsetzen. Niemals das gesamte gemeinsame Caddyfile ersetzen. Alle vier Freigaben und die OpenFreeMap-CSP sind enthalten. Die historischen Skripte enable-elevation.sh, enable-tracker.sh, enable-live-storage.sh und enable-imports.sh sind für ihre jeweiligen Ausgangsstände mit Prüfsummen archiviert. Nicht erneut über die fertige Konfiguration laufen lassen. apply-csp-openfreemap.sh ist bei vorhandener Freigabe überflüssig.
+`subdomain.caddy` enthält nur die beiden öffentlichen LH2GPX-Blöcke. Beim Einrichten diese Blöcke einmalig auf oberster Ebene einsetzen. Niemals das gesamte gemeinsame Caddyfile ersetzen. Alle Freigaben einschließlich `/geo/` und Datenverkehrsmessung sowie die CSP der Kartendienste sind enthalten. Die historischen Skripte enable-elevation.sh, enable-tracker.sh, enable-live-storage.sh und enable-imports.sh sind für ihre jeweiligen Ausgangsstände mit Prüfsummen archiviert. Nicht erneut über die fertige Konfiguration laufen lassen. apply-csp-openfreemap.sh ist bei vorhandener Freigabe überflüssig.
 
 Vor Änderungen die aktive Konfiguration sichern. Mit dem installierten Caddy und dem Adapter caddyfile validieren. Nach Freigabe den öffentlichen Dienst aktualisieren und HTTPS, CSP, OPTIONS /api/v1/uploads (204) und GET /api/v1/tracks mit X-Web1 gleich 1 ohne Sitzung (401) prüfen. Im Fehlerfall nur die LH2GPX-Blöcke aus der Sicherung zurücksetzen, erneut validieren und den Dienst aktualisieren.
 

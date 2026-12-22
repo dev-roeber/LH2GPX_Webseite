@@ -1,5 +1,7 @@
 # LH2GPX Atlas – Web-Redesign
 
+**Stand 22.12.2026:** Live seit 21.12.2026 (PR #145). Seitdem kamen Atlas 2.0 und neue Seiten dazu, siehe [Umsetzungsstand](ATLAS-2-STATUS.md). Die Kartenengine ist inzwischen erweitert.
+
 Neue visuelle Richtung vom 21.12.2026: Kartenbühne zuerst, technische Oberfläche in tiefem Blau/Graphit mit Türkis-Akzenten, zusätzlich kontrastreiches helles Theme. Bestehende Kartenengine und Datenverarbeitung unverändert.
 
 - Desktop: linke, größere Karte und rechte Datenleiste; optionaler Kartenfokus (Schalter und Escape, bei Wechsel zu Mobile automatisch zurückgesetzt).
@@ -9,10 +11,10 @@ Neue visuelle Richtung vom 21.12.2026: Kartenbühne zuerst, technische Oberfläc
 - Die Designänderung steigert nicht automatisch die tatsächliche räumliche Auflösung; bestehende DEM/DGM-, LoD2- und Luftbildquellen bleiben maßgeblich.
 - Tests: vorhandene Browser-Suite unverändert weiterführen; zusätzliche Smoke-Prüfungen für den Kartenfokus, responsive Rückkehr, Karten-/Sidebar-Position und Kapitel-Bedienelemente.
 
-Produktive Aktivierung erst über normalen PR-/CI-/Deployment-Prozess. Visuelle Abnahme mit echten Geräten und großen Kartenbeständen ist weiterhin erforderlich.
+Visuelle Abnahme mit echten Geräten und großen Kartenbeständen ist weiterhin erforderlich.
 
 Visuelle Prüfung mit Demo-Daten: die erste Ansicht verwendet das vorhandene 3D-Kartenposter, solange die interaktive Karte lädt; bei WebGL-Bereitschaft ersetzt die echte Kartenbühne das Poster. Desktop-Zeitachse bietet mehr Platz für Länge und Streckentitel.
 
-## Geplanter Ausbau
+## Ausbau
 
-Siehe [Atlas 2.0 – Cinematic 3D Experience](ATLAS-2-ROADMAP.md): A01–A10 als detaillierte Unterpakete von O07. Die Planung verändert keine produktive Funktion.
+[Atlas 2.0 – Cinematic 3D Experience](ATLAS-2-ROADMAP.md): A01–A10 als Unterpakete von O07, erste Ausbaustufe seit 22.12.2026 live.

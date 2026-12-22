@@ -1,6 +1,6 @@
 # Sync-API iOS-App ↔ Webkonto (v1)
 
-## Aktueller Vertragsnachtrag · 21.12.2026 (produktiv `acd4200`)
+## Aktueller Vertragsnachtrag · 21.12.2026 (produktiv seit `acd4200`)
 
 - `GET /sync/changes?include_imports=true`: optional zusätzlich `imports` (max. 100 aktive/jüngere Aufträge, u. a. id, name, state, points, size, received, phase, progress, error). Nur autorisierte Geräte; lesend, Cursor/übrige Antwort unverändert. Ohne Flag unverändert.
 - `PUT /sync/tracks/{client_id}?strict=true`: vorhandene Sequenz mit abweichender Zeit oder Koordinate liefert HTTP 409 (`sequence_conflict`), keine stillschweigende Überschreibung; unveränderte Wiederholung weiterhin idempotent. Fix akzeptiert optional `accuracy_m` (0–100000), auch bei Live-Ingest. Bei älteren Messungen unbekannt; Rückgabe der bisherigen Punktarrays bleibt unverändert.
