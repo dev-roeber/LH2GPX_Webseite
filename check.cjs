@@ -555,3 +555,35 @@ test('Atlas A06: Verlauf trennt Null von fehlend, summiert exakt und kennt Woche
  const sum = many.reduce((a, x) => a + x.m, 0)
  for (const s of ['day', 'week', 'month', 'year']) assert.equal(L.bins(many, 'm', s, U(2012, 1, 1), U(2022, 12, 31)).reduce((a, b) => a + (b.v || 0), 0), sum)
 })
+
+test('Wiedergabe: Aufenthalte raffen, Tempo nur aus Messwerten, keine Linie über GPS-Lücken, fester Bildplan', () => {
+ const E = require('./dist/engine.js'), P = require('./dist/playback.js'), T = Date.UTC(2026, 5, 1), M = 60000
+ const pts = []
+ for (let i = 0; i <= 60; i++) pts.push([50 + i * .001, 10, T + i * M, 100 + i])
+ for (let i = 1; i <= 60; i++) pts.push([50.06 + (i % 2) * .0001, 10, T + (60 + i) * M, 160]) // eine Stunde Rast mit GPS-Zittern
+ for (let i = 1; i <= 60; i++) pts.push([50.06 + i * .001, 10, T + (120 + i) * M, 160])
+ const s = E.timeline(pts), w = P.pace(s, pts)
+ assert.equal(w.stops.length, 1); assert.equal((w.stops[0].to - w.stops[0].from) / M, 60)
+ let last = -1; for (let i = 0; i <= 500; i++) { const f = w.f(i / 500); assert.ok(f >= last && f <= 1); last = f; assert.ok(Math.abs(w.f(w.u(f)) - f) < 1e-9) }
+ assert.equal(w.f(0), 0); assert.equal(w.f(1), 1)
+ assert.ok(w.u(120 / 180) - w.u(60 / 180) < .02, 'eine Stunde Rast braucht weniger als 2 % der Filmzeit')
+ assert.ok(w.at(.5) && !w.at(.1)); assert.equal(P.pace(s, pts, false).f(.3), .3)
+ const v = P.speeds(s, pts); assert.ok(Math.abs(v[30] - 6.67) < .05); assert.ok(v[90] < 1)
+ // Unregelmäßige Abstände: 1 s und 60 s gemischt, gleiches echtes Tempo
+ const mix = [0, 1, 2, 62, 63, 123].map(x => [50 + x * .0001, 10, T + x * 1000, null]); for (const x of P.speeds(E.timeline(mix), mix)) assert.ok(Math.abs(x - 40) < .5, String(x))
+ // Ohne Zeit kein Tempo und nichts zu raffen
+ const bare = pts.map(p => [p[0], p[1], null, p[3]]), sb = E.timeline(bare); assert.ok(P.speeds(sb, bare).every(x => x === null)); assert.equal(P.pace(sb, bare).stops.length, 0)
+ // Lücke: 200 km Sprung nach zwei Stunden
+ const hole = [...pts.slice(0, 20), ...pts.slice(0, 20).map(p => [p[0] + 2, p[1], p[2] + 140 * M, p[3]])], cuts = P.cuts(hole)
+ assert.deepEqual(cuts, [20]); assert.equal(P.pace(E.timeline(hole), hole).stops.filter(x => x.gap).length, 1)
+ assert.equal(P.speeds(E.timeline(hole), hole).every(x => x === null || x < 10), true, 'über die Lücke entsteht kein Tempo')
+ const c = [0, 1, 2, 3, 4], idx = [0, 10, 20, 30, 40]
+ assert.deepEqual(P.lines(c, idx, [15, 35], 0, 3, 9, 32), [[0, 1], [2, 3, 9]])
+ assert.deepEqual(P.lines(c, idx, [15, 35], 0, 3, 9, 36), [[0, 1], [2, 3]], 'der Läufer hinter der Lücke wird nicht angebunden')
+ // Bildplan: feste Länge, Anflug steigt bis 1, Rückblick endet bei 0
+ for (const fps of [30, 60]) { const p = P.plan({ fps, secs: 10 }); assert.equal(p.n, 15.5 * fps); assert.equal(p.secs, 15.5); assert.equal(p.frame(0).part, 'intro'); assert.equal(p.frame(p.n - 1).k, 0); const r = Array.from({ length: p.n }, (_, i) => p.frame(i)).filter(x => x.part === 'ride'); assert.equal(r[0].u, 0); assert.equal(r.at(-1).u, 1) }
+ assert.deepEqual(P.size('wide', 1080), { w: 1920, h: 1080 }); assert.deepEqual(P.size('tall', 720), { w: 720, h: 1280 })
+ for (const k of ['wide', 'tall', 'square']) { const b = P.crop(390, 700, k); assert.ok(b.x >= 0 && b.y >= 0 && b.w <= 390.01 && b.h <= 700.01) }
+ // Großer Weg bleibt schnell
+ const big = Array.from({ length: 120000 }, (_, i) => [50 + i * 1e-5, 10, T + i * 1000, 100]), t0 = performance.now(), sg = E.timeline(big); P.pace(sg, big); P.speeds(sg, big); assert.ok(performance.now() - t0 < 1500)
+})

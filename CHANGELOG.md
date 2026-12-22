@@ -1,5 +1,12 @@
 # Änderungen
 
+## 22.12.2026 · Atlas 2.0 · A09 Wiedergabe und Film
+
+- Kameraflug zeigt Strecke, Tempo, Höhe und Uhrzeit. Lange Aufenthalte laufen im Zeitraffer, das lässt sich abschalten.
+- Video in Quer, Hochkant oder Quadrat, 720p oder 1080p, mit Überblick, Messwerten, Restzeit und Vorschau. Speichern oder direkt teilen.
+- Behoben: Die abgespielte Linie verband Teilstücke über GPS-Lücken. Im Video fehlten der Marker und seit A07 Regen, Schnee und Wolken.
+- Die Wiedergabe steht in Hintergrund-Tabs still und läuft danach an derselben Stelle weiter.
+
 ## 22.12.2026 · Atlas 2.0 · A06 Statistiken
 
 - Neuer „Verlauf“ in der Statistik: Strecke, Bewegungszeit, Aufstieg, Höchsttempo, Aufenthalte und erfasste Tage nach Tag, Woche, Monat oder Jahr.
