@@ -25,6 +25,8 @@ const ReliefView=(()=>{
  /* ---------- Luftbild: Ausschnitt laden und auf das Längen-/Breitengitter des Reliefs entzerren ---------- */
  const drapes=new Map(),merc=lat=>Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI // -1…1
  const load=src=>new Promise((ok,no)=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>ok(i);i.onerror=()=>no(Error('Luftbild nicht verfügbar'));i.src=src})
+ // Jenseits der Landesgrenze liefert der Dienst Weiß. Dann lieber das Satellitenbild für den ganzen Ausschnitt.
+ function blank(src){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(src,0,0,64,64);const d=g.getImageData(0,0,64,64).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i]>252&&d[i+1]>252&&d[i+2]>252)n++;return n>20}
  function drape(geo,size){
   const [N,W]=geo(-1,-1),[S,E]=geo(1,1),key=[N,W,S,E].map(v=>v.toFixed(5)).join()+size;if(drapes.has(key))return drapes.get(key)
   const job=(async()=>{
@@ -32,7 +34,7 @@ const ReliefView=(()=>{
    const y0=merc(N),y1=merc(S),R=20037508.342789,ni=typeof Region3D==='object'&&Region3D.bounds?.('ni-dop20'),wide=(E-W)*111.32*Math.cos(N*Math.PI/180)
    const src=document.createElement('canvas');src.width=src.height=size;const g=src.getContext('2d');let from
    const fine=ni&&W>=ni[0]&&S>=ni[1]&&E<=ni[2]&&N<=ni[3]&&wide<25
-   if(fine)try{g.drawImage(await load('https://opendata.lgln.niedersachsen.de/doorman/noauth/dop_wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=ni_dop20&STYLES=&CRS=EPSG:3857&BBOX='+[W/180*R,y1*R,E/180*R,y0*R].map(v=>v.toFixed(2)).join()+'&WIDTH='+size+'&HEIGHT='+size+'&FORMAT=image/jpeg'),0,0,size,size);from='Luftbild © LGLN ('+new Date().getFullYear()+'), CC BY 4.0'}catch(e){console.warn(e)}
+   if(fine)try{g.drawImage(await load('https://opendata.lgln.niedersachsen.de/doorman/noauth/dop_wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=ni_dop20&STYLES=&CRS=EPSG:3857&BBOX='+[W/180*R,y1*R,E/180*R,y0*R].map(v=>v.toFixed(2)).join()+'&WIDTH='+size+'&HEIGHT='+size+'&FORMAT=image/jpeg'),0,0,size,size);if(blank(src))g.clearRect(0,0,size,size);else from='Luftbild © LGLN ('+new Date().getFullYear()+'), CC BY 4.0'}catch(e){console.warn(e)}
    if(!from){
     const z=Math.max(1,Math.min(13,Math.ceil(Math.log2(size/256*360/(E-W)))-1)),k=2**z,X=l=>(l+180)/360*k,Y=y=>(1-y)/2*k,x0=X(W),x1=X(E),t0=Y(y0),t1=Y(y1),jobs=[]
     for(let x=Math.floor(x0);x<=Math.floor(x1);x++)for(let y=Math.floor(t0);y<=Math.floor(t1);y++)jobs.push(load('https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/'+z+'/'+y+'/'+x+'.jpg').then(i=>g.drawImage(i,(x-x0)/(x1-x0)*size,(y-t0)/(t1-t0)*size,size/(x1-x0)+.5,size/(t1-t0)+.5)))

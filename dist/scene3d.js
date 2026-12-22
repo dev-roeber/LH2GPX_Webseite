@@ -146,7 +146,7 @@ const Scene3D=(()=>{
  vec3 ramp(float x){vec3 c=mix(vec3(.24,.52,1.),vec3(.22,.88,.86),smoothstep(0.,.3,x));c=mix(c,vec3(.98,.86,.30),smoothstep(.3,.62,x));return mix(c,vec3(1.,.27,.22),smoothstep(.62,1.,x));}
  void main(){float lit=step(vt,prog),x=(prog-vt)*26.,head=exp(-x*x),side=1.-abs(vs);
   vec3 base=mix(vec3(.62,.78,.72),vec3(.45,1.,.66),lit);if(tone>.5)base=vq<-.5?vec3(.72,.75,.78):ramp(vq)*mix(.62,1.,lit);vec3 c=base+vec3(1.,.82,.42)*head*1.3;
-  float a=glow>.5?side*side*(.10+.22*lit+.6*head):(.35+.65*lit)*smoothstep(0.,.5,side)+head*side;
+  float a=glow>.5?side*side*(.10+.22*lit+.6*head):(tone>.5?.8+.2*lit:.35+.65*lit)*smoothstep(0.,.5,side)+head*side;
   if(glow>1.5){
    c=mix(vec3(.05,.46,.58),vec3(.99,.78,.28),vs);
    a=(.18+.34*lit)*vs+.35*smoothstep(.92,1.,vs);
