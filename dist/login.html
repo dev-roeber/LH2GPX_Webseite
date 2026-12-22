@@ -37,6 +37,15 @@
   <p class="login-fine" id="loginFine">Die Grundfunktionen kannst du auch ohne Konto nutzen.</p>
   <div class="login-guests"><a class="login-guest" href="./">Ohne Konto weiter</a><a class="login-guest" href="demo.html">Demo-Tour ansehen</a></div>
  </div>
+ <div id="resetPane" class="login-reset" hidden>
+  <h2 id="resetTitle">Neues Passwort festlegen</h2>
+  <div id="resetError" class="login-error" role="alert" hidden></div>
+  <form id="resetForm" class="login-form" novalidate>
+   <div class="field"><label for="newPass">Neues Passwort</label><input id="newPass" type="password" autocomplete="new-password" required aria-describedby="newHint"><p class="hint" id="newHint">Mindestens 10 Zeichen. Ein kurzer Satz ist leicht zu merken.</p></div>
+   <button class="ui-btn ui-btn--primary ui-btn--block login-submit" id="resetSave"><span>Speichern</span></button>
+  </form>
+  <a class="login-guest" href="login.html">Zur Anmeldung</a>
+ </div>
  <div id="passkeyPane" class="login-done" hidden>
   <span class="login-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9m-3 0h3v3m-5 2l2 2"/></svg></span>
   <h2 id="doneTitle" tabindex="-1">Dein Konto steht.</h2>

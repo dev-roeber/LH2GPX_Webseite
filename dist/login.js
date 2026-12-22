@@ -30,6 +30,7 @@
   cv.onpointercancel=()=>{d=null;scene.release()}
  }
  // Erst das Formular, dann die Szene: sie darf den ersten Eindruck nicht bremsen
+ addEventListener('hashchange',()=>openReset())
  addEventListener('load',()=>(window.requestIdleCallback||(f=>setTimeout(f,120)))(()=>openScene().catch(e=>console.warn('3D-Szene:',e)),{timeout:900}))
 
  // Karte neigt sich leicht zum Mauszeiger, außer während der Eingabe
@@ -86,7 +87,7 @@
  }
  const why=(x,fallback)=>x instanceof TypeError?'Keine Verbindung zum Anmeldedienst. Bitte prüfe dein Netz und versuche es erneut.':LH2GPXKit.errText(x.message,fallback)
  // Der Dienst antwortet bewusst nur mit einem Statuscode (http_error), den Text wählt die Seite
- const SAY={400:'bad_request',403:'account_disabled',422:'bad_request',429:'rate_limited'},AT={'auth/login':{401:'invalid_credentials'},'auth/register':{403:'registration_closed',409:'email_exists'},'auth/passkey/login/verify':{401:'Diesen Passkey kennt LH2GPX nicht oder die Anfrage ist abgelaufen. Bitte versuche es erneut.'}}
+ const SAY={400:'bad_request',403:'account_disabled',422:'bad_request',429:'rate_limited'},AT={'auth/password/reset':{400:'Der Link ist abgelaufen oder wurde schon benutzt. Bitte fordere einen neuen an.'},'auth/login':{401:'invalid_credentials'},'auth/register':{403:'registration_closed',409:'email_exists'},'auth/passkey/login/verify':{401:'Diesen Passkey kennt LH2GPX nicht oder die Anfrage ist abgelaufen. Bitte versuche es erneut.'}}
  async function post(url,body,extra){
   const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',...extra},body:JSON.stringify(body||{}),credentials:'same-origin'}),d=await r.json().catch(()=>({}))
   if(!r.ok)throw Error(AT[url]?.[r.status]||SAY[r.status]||(r.status>=500?'database_unavailable':''));return d
@@ -167,11 +168,42 @@
 
  $('#reveal').onclick=e=>{const i=$('#password'),show=i.type==='password';i.type=show?'text':'password';e.currentTarget.setAttribute('aria-pressed',String(show));e.currentTarget.setAttribute('aria-label',show?'Passwort verbergen':'Passwort anzeigen');i.focus()}
 
- // Ohne Mailversand gibt es keinen Link zum Zurücksetzen: ehrlich die Wege zeigen, die funktionieren
+ // „Passwort vergessen“: mit Mailversand ein Link, ohne ihn ehrlich die Wege, die heute funktionieren
  $('#forgot').onclick=()=>{
   const body=document.createElement('div');body.className='stack'
-  body.innerHTML='<p>Melde dich mit einem Passkey, Google oder Apple an, wenn du das in deinem Konto eingerichtet hast. Danach kannst du unter „Konto &amp; Sicherheit“ das alte Passwort entfernen und ein neues festlegen.</p><p>Kein anderer Anmeldeweg eingerichtet? Dann schreib uns. Die Adresse steht im <a href="impressum.html">Impressum</a>.</p>'
-  LH2GPXKit.sheet({title:'Passwort vergessen?',body,actions:[{label:'Verstanden',kind:'primary'}]})
+  const others='<p>Du hast einen Passkey, Google oder Apple eingerichtet? Dann melde dich damit an. Unter „Konto &amp; Sicherheit“ kannst du das alte Passwort entfernen und ein neues festlegen.</p>'
+  if(!config?.reset){
+   body.innerHTML=others+'<p>Kein anderer Anmeldeweg eingerichtet? Dann schreib uns. Die Adresse steht im <a href="impressum.html">Impressum</a>.</p>'
+   return LH2GPXKit.sheet({title:'Passwort vergessen?',body,actions:[{label:'Verstanden',kind:'primary'}]})
+  }
+  body.innerHTML='<p>Wir schicken dir einen Link, mit dem du ein neues Passwort festlegst. Er gilt 30 Minuten.</p><form class="login-form" novalidate><div class="field"><label for="resetMail">E-Mail</label><input id="resetMail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" aria-describedby="resetNote"><p class="hint" id="resetNote" role="status"></p></div><button class="ui-btn ui-btn--primary ui-btn--block login-submit"><span>Link senden</span></button></form>'+others
+  const sheet=LH2GPXKit.sheet({title:'Passwort vergessen?',body,actions:[{label:'Schließen',kind:'secondary'}]}),form=body.querySelector('form'),mail=form.querySelector('input'),note=form.querySelector('.hint'),b=form.querySelector('button')
+  mail.value=$('#user').value.trim();mail.focus()
+  form.onsubmit=async e=>{
+   e.preventDefault();const v=mail.value.trim(),say=(t,bad)=>{note.textContent=t;note.classList.toggle('bad',!!bad)}
+   if(!validMail(v)){say('Bitte gib eine gültige E-Mail-Adresse ein.',true);return mail.focus()}
+   say('');b.setAttribute('aria-busy','true')
+   try{await post('auth/password/forgot',{email:v});say('Wenn es zu dieser Adresse ein Konto mit Passwort gibt, ist der Link unterwegs. Schau auch im Spam-Ordner nach.');b.hidden=true}
+   catch(x){say(why(x,'Das hat nicht geklappt. Bitte versuche es später noch einmal.'),true)}finally{b.removeAttribute('aria-busy')}
+  }
+  return sheet
+ }
+ // Link aus der E-Mail: #reset=… Der Schlüssel verschwindet sofort aus Adresszeile und Verlauf.
+ function openReset(){
+  const token=new URLSearchParams(location.hash.slice(1)).get('reset');if(!token)return false
+  history.replaceState(null,'',location.pathname+location.search)
+  hidden('#authPane',true);hidden('#passkeyPane',true);hidden('#resetPane',false);card.setAttribute('aria-labelledby','resetTitle')
+  $('#heroTitle').textContent='Neues Passwort.';$('#heroText').textContent='Danach bist du auf allen Geräten abgemeldet und meldest dich neu an.'
+  $('#newPass').focus()
+  $('#newPass').oninput=()=>{const n=$('#newPass').value.length;$('#newHint').textContent=n&&n<10?'Noch '+(10-n)+' Zeichen.':'Mindestens 10 Zeichen. Ein kurzer Satz ist leicht zu merken.';drive(.3+Math.min(n,10)*.05,Math.min(n,10)*.09)}
+  $('#resetForm').onsubmit=async e=>{
+   e.preventDefault();const b=$('#resetSave'),box=$('#resetError'),password=$('#newPass').value,say=t=>{box.textContent=t;box.hidden=!t;if(t)scene?.fail()}
+   say('');if(password.length<10||password.length>128){say('Das Passwort muss 10 bis 128 Zeichen lang sein.');return $('#newPass').focus()}
+   b.setAttribute('aria-busy','true')
+   try{await post('auth/password/reset',{token,password});hidden('#resetPane',true);hidden('#authPane',false);card.setAttribute('aria-labelledby','loginTitle');setMode('login',true);LH2GPXKit.toast('Neues Passwort gespeichert. Melde dich jetzt an.');$('#user').focus()}
+   catch(x){say(why(x,'Das hat nicht geklappt. Bitte fordere einen neuen Link an.'))}finally{b.removeAttribute('aria-busy')}
+  }
+  return true
  }
 
  $('#loginForm').onsubmit=async e=>{
@@ -189,5 +221,5 @@
  }
 
  setMode('login',true);if(q.get('error'))err(q.get('error'));load()
- fetch('auth/me',{cache:'no-store'}).then(r=>r.ok&&r.json()).then(me=>{if(me&&!reauth&&!q.get('error'))location.replace(next)}).catch(()=>{})
+ if(!openReset())fetch('auth/me',{cache:'no-store'}).then(r=>r.ok&&r.json()).then(me=>{if(me&&!reauth&&!q.get('error'))location.replace(next)}).catch(()=>{})
 })()

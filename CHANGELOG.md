@@ -1,5 +1,9 @@
 # Änderungen
 
+## 22.12.2026 · Passwort zurücksetzen vorbereitet
+
+- Backend und Anmeldeseite können ein vergessenes Passwort per E-Mail-Link neu setzen: 30 Minuten gültig, einmal nutzbar, danach überall abgemeldet. Ohne Mail-Zugang bleibt alles aus und unsichtbar (`docs/MAIL.md`). Keine Datenbankänderung.
+
 ## 22.12.2026 · Anmeldeseite in 3D
 
 - Neue Anmeldeseite: Hinter der Karte steht das echte Stilfser Joch bei Nacht. Ein Licht fährt die Passstraße hinauf, je weiter das Formular ausgefüllt ist. Nach der Anmeldung geht die Sonne auf.

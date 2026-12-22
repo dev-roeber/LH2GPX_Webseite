@@ -50,6 +50,17 @@ const full={'/auth/providers':()=>[200,{providers:['google','apple'],password:tr
   // Fremde Ziele werden nie angesprungen
   for(const bad of ['//evil.example','/\\evil.example','/\t/evil.example','https://evil.example']){p=await open('/login.html?next='+encodeURIComponent(bad));const h=await p.locator('#providers a').first().getAttribute('href');assert.ok(h.endsWith('next=.%2F'),bad+' → '+h);await p.context().close()}
 
+  // Passwort vergessen: ohne Mailversand nur Hinweise, mit Mailversand Link anfordern und einlösen
+  p=await open('/login.html');await p.locator('#passkeyLogin').waitFor();await p.locator('#forgot').click();await p.locator('dialog[open]').getByText('Impressum').waitFor();assert.equal(await p.locator('#resetMail').count(),0);await p.context().close()
+  api={...full,'/auth/providers':()=>[200,{...full['/auth/providers']()[1],reset:true}],'/auth/password/forgot':()=>[202,{ok:true}],'/auth/password/reset':b=>b.token==='abc'?[200,{ok:true}]:[400,{error:'http_error'}]}
+  p=await open('/login.html');await p.locator('#passkeyLogin').waitFor();await p.locator('#user').fill('a@example.org');await p.locator('#forgot').click();await p.waitForTimeout(500);await check(p,'Link anfordern')
+  await p.getByText('Link senden').click();await p.getByText('ist der Link unterwegs').waitFor();assert.equal(calls.find(c=>c[0]==='/auth/password/forgot')[1].email,'a@example.org');await p.context().close()
+  for(const token of ['alt','abc']){p=await open('/login.html#reset='+token);await p.locator('#newPass').waitFor();assert.ok(!p.url().includes('reset'),'Schlüssel nicht mehr in der Adresse');await p.locator('#newPass').fill('ein-neues-passwort')
+   if(token==='alt'){await p.locator('#resetSave').click();await p.getByText('Der Link ist abgelaufen').waitFor();await check(p,'Neues Passwort')}
+   else{await p.locator('#resetSave').click();await p.getByText('Neues Passwort gespeichert').waitFor();assert.ok(await p.locator('#loginForm').isVisible())}
+   await p.context().close()}
+  api=full
+
   // Erneut bestätigen, Meldung aus der Adresse, Dienst nicht erreichbar, 320 px
   p=await open('/login.html?reauth=1&error=Anmeldung%20abgebrochen.');await p.getByText('Kurz bestätigen').waitFor();assert.ok(await p.locator('#loginError').isVisible());assert.ok(!(await p.locator('#modeTabs').isVisible()));await p.context().close()
   api={};p=await open('/login.html');await p.locator('#retry').waitFor();assert.ok(!(await p.locator('#loginForm').isVisible()));api=full;await p.locator('#retry').click();await p.locator('#passkeyLogin').waitFor();await p.context().close()

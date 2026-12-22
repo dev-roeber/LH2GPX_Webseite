@@ -32,6 +32,7 @@ from .auth_core import (
     validate_password,
 )
 from .dedup import lock_account
+from .mail import load_config
 from .webauthn import verify_authentication, verify_registration
 
 RP_ID = os.getenv("LH2GPX_RP_ID", "lh2gpx.devroeber.de")
@@ -133,6 +134,7 @@ def routes(app, connect, account, guard, ip_limits, lockout, session_cookie_name
             "password": True,
             "passkey": True,
             "registration": registration_open(),
+            "reset": load_config() is not None,
         }
 
     @auth.get("/auth/me")

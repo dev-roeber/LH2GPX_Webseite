@@ -87,6 +87,9 @@ body.login{--night:#0b1c28;min-height:100dvh;display:grid;grid-template-columns:
 .login-guests{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 22px}
 .login-guest{display:inline-flex;align-items:center;min-height:32px;font-size:14px;font-weight:700}
 
+.login-reset{display:grid;gap:var(--s4)}
+.login-reset[hidden]{display:none}
+.login-reset .login-guest{justify-self:center}
 .login-done{display:grid;gap:var(--s3);justify-items:center;text-align:center;padding:var(--s4) 0}
 .login-done h2:focus{outline:none}
 .login-done p{margin:0 0 var(--s2);max-width:34ch}
