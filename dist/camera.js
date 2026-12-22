@@ -57,15 +57,22 @@ const Cine=(()=>{
  const offset=(base,c)=>({dx:wrap(c.lng-base.lng)*111320*Math.cos(base.lat*rad),dy:(c.lat-base.lat)*111320,zoom:c.zoom,pitch:c.pitch,bearing:c.bearing})
  // Übergang von einer freien Kamera auf die Fahrt: kürzester Winkelweg, kein Zurückspringen.
  const blend=(a,b,t)=>{const e=t*t*(3-2*t),m=k=>a[k]+(b[k]-a[k])*e;return {...b,lat:m('lat'),lng:a.lng+wrap(b.lng-a.lng)*e,zoom:m('zoom'),pitch:m('pitch'),bearing:a.bearing+wrap(b.bearing-a.bearing)*e}}
- function player({ms,camera,apply,read,onState=()=>{},still=()=>false,loop}){
-  let state='idle',f=0,rate=1,halt=null,run=0,free=null,blendT=1
+ /* Anflug vom Globus: erst dreht sich die Erde zum Ziel, dann geht es hinunter, zuletzt neigt sich die Kamera.
+    t = 1 ist genau die Zielkamera. */
+ function descent(to,t,{zoom=1.5,turn=75}={}){
+  const s=(a,b)=>{const x=clamp((t-a)/(b-a),0,1);return x*x*x*(x*(6*x-15)+10)},near=s(0,.6),low=Math.min(zoom,to.zoom)
+  return {...to,lat:to.lat*(.55+.45*near),lng:to.lng-turn*(1-near),zoom:low+(to.zoom-low)*s(.08,1),pitch:to.pitch*s(.55,1),bearing:wrap(to.bearing)*s(.5,1)+(to.bearing-wrap(to.bearing))}
+ }
+ function player({ms,approach=null,camera,apply,read,onState=()=>{},still=()=>false,loop}){
+  let state='idle',f=0,rate=1,halt=null,run=0,free=null,blendT=1,fall=1
   const set=(s,why)=>{if(s!==state){state=s;onState(s,why)}}
   const end=()=>{run++;halt?.();halt=null}
   const show=c=>{try{apply(c,f);return true}catch(e){end();console.warn(e);set('error');return false}}
-  function play(){
+  function play(from){
    if(state==='playing'||state==='transition')return;if(f>=1)f=0
-   end();const id=run;free=read();blendT=free&&!still()?0:1;let hold=0;set(blendT<1?'transition':'playing')
+   end();const id=run;free=read();blendT=free&&!still()?0:1;fall=from==='globe'&&approach&&!still()?0:1;if(!fall)blendT=1;let hold=0;set(blendT<1||!fall?'transition':'playing')
    halt=loop(dt=>{if(id!==run)return false
+    if(fall<1){fall=Math.min(1,fall+dt/approach.ms);if(!show(approach.camera(fall)))return false;if(fall===1)set('playing');return}
     if(blendT<1){blendT=Math.min(1,blendT+dt/900);if(!show(blend(free,camera(f),blendT)))return false;if(blendT===1)set('playing');return}
     if(still()){hold+=dt;if(hold<1400)return;hold=0;f=Math.min(1,(Math.floor(f*8+1e-6)+1)/8)} // reduzierte Bewegung: acht Standbilder statt Flug
     else f=Math.min(1,f+dt/ms*rate)
@@ -74,9 +81,9 @@ const Cine=(()=>{
   }
   return {play,
    pause(why){if(state!=='playing'&&state!=='transition')return;end();set(why==='manual'?'manual':'paused')},
-   seek(v){f=clamp(v,0,1);if(state==='playing'||state==='transition'){blendT=1;set('playing')}else if(state!=='idle')set('paused');show(camera(f))},
+   seek(v){f=clamp(v,0,1);if(state==='playing'||state==='transition'){blendT=fall=1;set('playing')}else if(state!=='idle')set('paused');show(camera(f))},
    stop(){end();set('idle','stop')},set rate(v){rate=clamp(+v||1,.25,8)},get rate(){return rate},get f(){return f},get state(){return state}}
  }
- return {track,at,spline,place,offset,blend,player,wrap,metres}
+ return {track,at,descent,spline,place,offset,blend,player,wrap,metres}
 })()
 if(typeof module!=='undefined')module.exports=Cine
