@@ -1,6 +1,6 @@
 # Änderungen
 
-## 22.12.2026 · Atlas 2.0 · A08 Landingpage (Entwurf)
+## 22.12.2026 · Atlas 2.0 · A08 Landingpage
 
 - Zwei neue Kapitel: Statistik mit antippbarer Beispielwoche und der Harz aus amtlicher Vermessung.
 - Bewegung lässt sich anhalten, Kapitel lassen sich einzeln weiterschalten.
