@@ -46,6 +46,9 @@ const Flight=(()=>{
   if(tier()>0&&typeof MX==='object'&&$('#tilt')?.getAttribute('aria-pressed')!=='true')await MX.setTilt(true)
   return true
  }
+ // Weltkugel nur für den Anflug. Ab etwa Zoom 12 sind beide Ansichten deckungsgleich, der Wechsel bleibt unsichtbar.
+ let round=false
+ const globe=on=>{on=on&&tier()>0;if(on===round)return;round=on;map.getContainer().classList.toggle('space',on);try{map.setProjection({type:on?'globe':'mercator'})}catch(e){console.warn(e)}}
  let hud=null,play=null,cams=[],size=null,low=''
  const pause=s=>{const m=Math.round((s.to-s.from)/60000);return m<60?m+' min':Math.floor(m/60)+' h '+m%60+' min'}
  const clock=ms=>{const t=Math.round(ms/1000);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}
@@ -57,15 +60,15 @@ const Flight=(()=>{
   const id=++job;setWay();loadKeys();cams=base();if(!cams.length)return
   lock(true);$('#flyBtn').disabled=false;$('#flyBtn').setAttribute('aria-pressed','true')
   let pad=frame();const ms=(cams.length-1)/FPS*1000
-  play=Cine.player({ms,still:calm,loop:Motion.loop,camera:f=>camOf(cams,f),
+  play=Cine.player({ms,approach:{ms:6500,camera:t=>{globe(t<1);return {...Cine.descent(camOf(cams,play.f),t),fall:t<1}}},still:calm,loop:Motion.loop,camera:f=>camOf(cams,f),
    read:()=>{const c=map.getCenter();return {lat:c.lat,lng:c.lng,zoom:map.getZoom(),pitch:map.getPitch(),bearing:map.getBearing()}},
-   apply:(c,f)=>{if(id!==job||!replay)throw Error('Weg gewechselt');cam(view(c,pad));if(play.state!=='transition'||f===0)seek(way.f(f));paint(c)},
-   onState:(s,why)=>{if(!hud)return;const on=s==='playing'||s==='transition',b=hud.querySelector('[data-c="play"]');hud.dataset.state=s;b.innerHTML=icon(on?'pause':'play');b.setAttribute('aria-label',on?'Pause':'Abspielen')
+   apply:(c,f)=>{if(id!==job||!replay)throw Error('Weg gewechselt');if(!c.fall)globe(false);cam(view(c,pad));if(play.state!=='transition'||f===0)seek(way.f(f));paint(c)},
+   onState:(s,why)=>{if(s!=='transition')globe(false);if(!hud)return;const on=s==='playing'||s==='transition',b=hud.querySelector('[data-c="play"]');hud.dataset.state=s;b.innerHTML=icon(on?'pause':'play');b.setAttribute('aria-label',on?'Pause':'Abspielen')
     note(s==='manual'?'Deine Kamera. Abspielen führt zurück auf die Fahrt.':s==='error'?'Die Fahrt wurde angehalten.':why==='end'?'Ende der Fahrt.':'')}})
   hud=document.createElement('section');hud.className='cine';hud.setAttribute('aria-label','Kamerafahrt')
   hud.innerHTML='<div class="cine-row"><button type="button" class="ui-btn ui-btn--primary ui-btn--icon" data-c="play"></button><div class="cine-line"><div class="cine-marks" aria-hidden="true"></div><input type="range" min="0" max="1000" value="0" aria-label="Position der Kamerafahrt"></div><output data-c="time"></output><button type="button" class="ui-btn ui-btn--secondary ui-btn--icon" data-c="x" aria-label="Kamerafahrt beenden">'+icon('close')+'</button></div>'+
    '<div class="cine-row cine-opts"><label><span class="ui-sr">Kamera</span><select data-c="style">'+Object.entries(STYLES).map(([k,t])=>'<option value="'+k+'">'+t+'</option>').join('')+'</select></label><label><span class="ui-sr">Tempo</span><select data-c="rate"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>'+
-   ''+(way.stops.length||cfg.flyPauses===false?'<button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-c="pauses" aria-pressed="'+(cfg.flyPauses!==false)+'" title="Aufenthalte ab 3 Minuten laufen im Zeitraffer">Pausen raffen</button>':'')+'<button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-c="add" title="Merkt sich Abstand, Neigung und Blickrichtung an dieser Stelle">Kamera merken</button><button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-c="prev" aria-label="Voriger Kamerapunkt">'+'‹</button><button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-c="next" aria-label="Nächster Kamerapunkt">›</button><button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-c="move">Verschieben</button><button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-c="del">Löschen</button><button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-c="reset">Zurücksetzen</button></div><div class="cine-vals" data-c="vals"></div><p role="status"></p>'
+   (tier()>0?'<button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-c="globe" aria-pressed="'+(cfg.flyGlobe!==false)+'" title="Der Flug beginnt im Weltall">Anflug vom Globus</button>':'')+(way.stops.length||cfg.flyPauses===false?'<button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-c="pauses" aria-pressed="'+(cfg.flyPauses!==false)+'" title="Aufenthalte ab 3 Minuten laufen im Zeitraffer">Pausen raffen</button>':'')+'<button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-c="add" title="Merkt sich Abstand, Neigung und Blickrichtung an dieser Stelle">Kamera merken</button><button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-c="prev" aria-label="Voriger Kamerapunkt">'+'‹</button><button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-c="next" aria-label="Nächster Kamerapunkt">›</button><button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-c="move">Verschieben</button><button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-c="del">Löschen</button><button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-c="reset">Zurücksetzen</button></div><div class="cine-vals" data-c="vals"></div><p role="status"></p>'
   const q=k=>hud.querySelector('[data-c="'+k+'"]'),range=hud.querySelector('input'),near=()=>keys.findIndex(k=>Math.abs(k.f-play.f)<.004);let grab=null
   function note(t){hud.querySelector('p').textContent=t}
   function marks(){hud.querySelector('.cine-marks').innerHTML=keys.map(k=>'<i style="left:'+k.f*100+'%"></i>').join('');const i=near(),none=!keys.length;hud.classList.toggle('has-keys',!none);q('del').disabled=i<0;q('move').disabled=i<0&&!grab;q('move').textContent=grab?'Hier ablegen':'Verschieben';q('prev').disabled=q('next').disabled=q('reset').disabled=none}
@@ -75,6 +78,7 @@ const Flight=(()=>{
   range.oninput=()=>play.seek(range.value/1000)
   q('style').onchange=async e=>{cfg.flyStyle=e.target.value;cams=base();if(keys.length)note('Deine Kamerapunkte gelten weiter. Zurücksetzen zeigt die neue Kamera.');if(play.state!=='playing')play.seek(play.f);await save()}
   if(q('pauses'))q('pauses').onclick=async e=>{const on=cfg.flyPauses===false,f=way.f(play.f);cfg.flyPauses=on;e.currentTarget.setAttribute('aria-pressed',String(on));const real=keys.map(k=>way.f(k.f));setWay();keys.forEach((k,i)=>{k.f=way.u(real[i])});cams=base();play.seek(way.u(f));marks();await save()}
+  if(q('globe'))q('globe').onclick=async e=>{const on=cfg.flyGlobe===false;cfg.flyGlobe=on;e.currentTarget.setAttribute('aria-pressed',String(on));if(on){play.pause();play.seek(0);play.play('globe')}await save()}
   q('rate').onchange=e=>{play.rate=e.target.value}
   hud.onclick=e=>{const k=e.target.closest('button')?.dataset.c;if(!k)return
    if(k==='play')play.state==='playing'||play.state==='transition'?play.pause():play.play()
@@ -86,11 +90,11 @@ const Flight=(()=>{
    else{const list=k==='next'?keys:[...keys].reverse(),t=list.find(p=>k==='next'?p.f>play.f+.004:p.f<play.f-.004)||list[0];if(t){play.pause();play.seek(t.f)}}}
   hud.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();close()}else if(e.key===' '&&e.target===range){e.preventDefault();q('play').click()}}
   $('#geo').append(hud);$('#geo').classList.add('cine-on');low=$('#geo').style.getPropertyValue('--player-h');size=new ResizeObserver(()=>{if(hud)$('#geo').style.setProperty('--player-h',hud.offsetHeight+16+'px')});size.observe(hud);for(const t of MANUAL)map.on(t,byHand);map.getCanvasContainer().addEventListener('wheel',wheel,{passive:true})
-  marks();q('play').focus({preventScroll:true});pad=frame();play.play()
+  marks();q('play').focus({preventScroll:true});pad=frame();play.play(cfg.flyGlobe!==false?'globe':'')
  }
  const wheel=()=>play?.pause('manual')
  function close(){
-  if(!hud)return;play?.stop();job++;for(const t of MANUAL)map.off(t,byHand);map.getCanvasContainer().removeEventListener('wheel',wheel);const had=hud.contains(document.activeElement);size.disconnect();hud.remove();hud=null;play=null;$('#geo').style.setProperty('--player-h',low)
+  if(!hud)return;play?.stop();globe(false);job++;for(const t of MANUAL)map.off(t,byHand);map.getCanvasContainer().removeEventListener('wheel',wheel);const had=hud.contains(document.activeElement);size.disconnect();hud.remove();hud=null;play=null;$('#geo').style.setProperty('--player-h',low)
   $('#geo').classList.remove('cine-on');lock(false);$('#flyBtn').setAttribute('aria-pressed','false');if(had)$('#flyBtn').focus({preventScroll:true})
  }
  addEventListener('hashchange',close)
@@ -101,7 +105,7 @@ const Flight=(()=>{
  const cam=c=>{let e=null;try{e=map.getTerrain?.()?map.queryTerrainElevation(c.center):null}catch{};map.jumpTo(e!=null?{...c,elevation:e}:c)}
  const grab=draw=>new Promise(ok=>{map.once('render',()=>{draw();ok()});map.triggerRepaint()})
  /* ---------- Film ---------- */
- const VID={shape:'wide',res:720,fps:30,stats:true,intro:true,photos:true}
+ const VID={shape:'wide',res:720,fps:30,stats:true,intro:true,photos:true,globe:false}
  const vid=()=>({...VID,...cfg.vid})
  function video(){
   if(busy){job++;return}
@@ -112,7 +116,7 @@ const Flight=(()=>{
   const pick=(k,t,list)=>'<label>'+t+'<select data-v="'+k+'">'+list.map(([a,b])=>'<option value="'+a+'"'+(String(v[k])===String(a)?' selected':'')+'>'+b+'</option>').join('')+'</select></label>'
   const tick=(k,t,on)=>'<label class="film-tick"><input type="checkbox" data-v="'+k+'"'+(on?' checked':'')+'> '+t+'</label>'
   body.innerHTML=pick('shape','Format',[['wide','Quer 16:9'],['tall','Hochkant 9:16'],['square','Quadrat 1:1']])+pick('res','Auflösung',[[720,'720p'],[1080,'1080p']])+(tier()>1?pick('fps','Bilder pro Sekunde',[[30,'30'],[60,'60']]):'')+
-   tick('stats','Strecke, Tempo, Höhe und Uhrzeit einblenden',v.stats)+tick('intro','Mit Überblick beginnen und enden',v.intro)+(pics.length?tick('photos',pics.length===1?'Dein Foto von diesem Weg zeigen':'Deine '+pics.length+' Fotos von diesem Weg zeigen',v.photos):'')+(Playback.stops(series,replay.pts).length?tick('pauses','Aufenthalte ab 3 Minuten raffen',cfg.flyPauses!==false):'')+
+   tick('stats','Strecke, Tempo, Höhe und Uhrzeit einblenden',v.stats)+tick('intro','Mit Überblick beginnen und enden',v.intro)+(tier()>0?tick('globe','Mit Anflug vom Globus beginnen',v.globe):'')+(pics.length?tick('photos',pics.length===1?'Dein Foto von diesem Weg zeigen':'Deine '+pics.length+' Fotos von diesem Weg zeigen',v.photos):'')+(Playback.stops(series,replay.pts).length?tick('pauses','Aufenthalte ab 3 Minuten raffen',cfg.flyPauses!==false):'')+
    '<p data-v="sum" role="status"></p><p>Der Film entsteht auf deinem Gerät und wird nicht hochgeladen. Er zeigt alles, was auf der Karte zu sehen ist, auch Start und Ziel. Prüfe das, bevor du ihn teilst.</p>'
   const read=()=>{for(const e of body.querySelectorAll('select,input')){const k=e.dataset.v,x=e.type==='checkbox'?e.checked:k==='shape'?e.value:+e.value;if(k==='pauses')cfg.flyPauses=x;else v[k]=x}
    const p=Playback.plan({fps:v.fps,secs:runSecs(),...(v.intro?{}:{intro:0,outro:0})}),z=Playback.size(v.shape,v.res);body.querySelector('[data-v=sum]').textContent=Math.round(p.secs)+' Sekunden, '+z.w+' × '+z.h+', '+num(p.n)+' Bilder. Je mehr Bilder, desto länger dauert es.'}
@@ -129,7 +133,7 @@ const Flight=(()=>{
   const curve=known.length>1&&hi>lo?Array.from({length:121},(_,i)=>{const e=series.at(way.f(i/120)).p?.[3];return e==null?null:(e-lo)/(hi-lo)}):null
   const put=c=>{const s=c.width/cssW;g.drawImage(c,box.x*s,box.y*s,box.w*s,box.h*s,0,0,W,H)}
   return (step,f,shot)=>{
-   g.filter=src.style.filter||'none';put(src);g.filter='none'
+   if(round){g.fillStyle='#050b18';g.fillRect(0,0,W,H)}g.filter=src.style.filter||'none';put(src);g.filter='none'
    for(const c of map.getContainer().querySelectorAll('.mx-wx3-fx'))if(c.width&&c.style.display!=='none')put(c)
    const a=values(f),p=series.at(f).p
    if(p){const q=map.project(ll(nearMap(p))),x=(q.x-box.x)*k,y=(q.y-box.y)*k,R=fs*.42;g.beginPath();g.arc(x,y,R*2.1,0,7);g.fillStyle='rgba(255,122,61,.28)';g.fill();g.beginPath();g.arc(x,y,R,0,7);g.fillStyle='#ff7a3d';g.fill();g.lineWidth=R*.45;g.strokeStyle='#fff';g.stroke()}
@@ -177,14 +181,14 @@ const Flight=(()=>{
    const box=Playback.crop(el.clientWidth,el.clientHeight,v.shape);map.setPixelRatio(Math.min(4,W/box.w))
    const cv=document.createElement('canvas');cv.width=W;cv.height=H
    const paint=painter(cv,box,v),closer=Math.max(-1.6,Math.min(0,Math.log2(box.h/600))),far=v.intro?overview(cams,box):null
-   const plan=Playback.plan({fps:v.fps,secs:(cams.length-1)/v.fps,...(far?{}:{intro:0,outro:0})}),pad={top:box.h*.22,bottom:0,left:0,right:0}
+   const plan=Playback.plan({fps:v.fps,secs:(cams.length-1)/v.fps,...(far?{}:{intro:0,outro:0}),...(v.globe&&tier()>0?{intro:6}:{})}),pad={top:box.h*.22,bottom:0,left:0,right:0}
    out=new M.Output({format:new M.Mp4OutputFormat({fastStart:'in-memory'}),target:new M.BufferTarget()})
    const vs=new M.CanvasSource(cv,{codec:'avc',bitrate:M.QUALITY_HIGH,keyFrameInterval:2});out.addVideoTrack(vs,{frameRate:v.fps});await out.start()
    if(v.photos)shots=await loadShots((cams.length-1)/v.fps)
    const t0=performance.now(),bar=card.querySelector('progress'),txt=card.querySelector('output')
    for(let i=0;i<plan.n;i++){
     if(id!==job){await out.cancel?.();out=null;say('Video abgebrochen.');return}
-    const s=plan.frame(i),f=way.f(s.u),ride=camOf(cams,s.u),near={...ride,zoom:ride.zoom+closer},c=s.k<1?Cine.blend(far,near,s.k):near
+    const s=plan.frame(i),f=way.f(s.u),ride=camOf(cams,s.u),near={...ride,zoom:ride.zoom+closer},fall=s.part==='intro'&&v.globe&&tier()>0&&s.k<1,c=fall?Cine.descent(near,s.k):s.k<1?Cine.blend(far,near,s.k):near;globe(fall)
     cam(view({...c,f:s.u},pad));seek(f);await idle();if(typeof Shade==='object')await Shade.update();const now=plan.time(i)-plan.ride,shot=shots.find(x=>now>=x.at&&now<x.to);await grab(()=>{MX.wxAdvance?.(1/v.fps);paint(s,f,shot&&{img:shot.img,k:(now-shot.at)/(shot.to-shot.at)})})
     await vs.add(plan.time(i),1/v.fps)
     if(i%5===0){bar.value=i/plan.n;const left=(performance.now()-t0)/(i+1)*(plan.n-i-1)/1000;txt.textContent=Math.round(i/plan.n*100)+' %'+(i>=20?' · noch etwa '+(left<90?Math.max(5,Math.round(left/5)*5)+' s':Math.round(left/60)+' min'):'')}
@@ -193,7 +197,7 @@ const Flight=(()=>{
    const day=(replay.day||'').replace(/[^0-9-]/g,'')||'weg',name='lh2gpx-flug-'+day+'.mp4',blob=new Blob([out.target.buffer],{type:'video/mp4'});out=null
    finished(blob,name,plan.secs)
   }catch(e){console.warn(e);try{await out?.cancel?.()}catch{};say('Video fehlgeschlagen: '+(e.message||e))}
-  finally{MX.wxRelease?.();for(const x of shots)x.img.close();lockScreen?.release?.().catch?.(()=>{});card.remove();$('#geo').classList.remove('cine-on');map.setPixelRatio(ratio);map.jumpTo(back);lock(false);if(replay&&!$('#player').hidden)seek(was);$('#videoBtn').setAttribute('aria-pressed','false')}
+  finally{globe(false);MX.wxRelease?.();for(const x of shots)x.img.close();lockScreen?.release?.().catch?.(()=>{});card.remove();$('#geo').classList.remove('cine-on');map.setPixelRatio(ratio);map.jumpTo(back);lock(false);if(replay&&!$('#player').hidden)seek(was);$('#videoBtn').setAttribute('aria-pressed','false')}
  }
  function finished(blob,name,secs){
   const body=document.createElement('div'),v=document.createElement('video'),file=new File([blob],name,{type:blob.type}),url=URL.createObjectURL(blob);body.className='film-done'
