@@ -87,14 +87,15 @@ const CamGuard=(()=>{
        else if(h>fallbackRoof)fallbackRoof=h
       }
      }
+     if(typeof Lod2==='object')boxes.push(...Lod2.obstacles())
     }
     const terrain=map.getTerrain()
-    const exag=Number(terrain?.exaggeration)||1
-    const padDeg=35/111320
+        const padDeg=35/111320
     const roofFn=boxes.length
      ?([x,y])=>Math.max(fallbackRoof,localRoof(boxes,x,y,padDeg))
      :fallbackRoof
-    return correction(view,p=>terrain?map.queryTerrainElevation(p):null,roofFn,{exaggeration:exag})
+    // MapLibre v6 liefert die Höhe schon mit Überhöhung, daher hier nicht noch einmal verstärken.
+    return correction(view,p=>terrain?map.queryTerrainElevation(p):null,roofFn,{exaggeration:1})
    }catch{return {pitch:Math.min(view.pitch,45),zoom:Math.min(view.zoom,16)}}
   })
  }

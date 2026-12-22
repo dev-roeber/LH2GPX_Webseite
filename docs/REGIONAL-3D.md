@@ -14,6 +14,17 @@ uv run --with rasterio --with pillow --with numpy python tools/dgm_pilot.py ./dg
 node scripts/cache-release.cjs
 ```
 
+## LoD2-Pilot Harz
+
+- **Quelle.** LGLN Niedersachsen, LoD2 (CityGML 1.0), 9 Kacheln, Stand Juni 2024, Lizenz CC BY 4.0 steht in jedem Gebäude. Höhenbezug DHHN2016 wie beim DGM1. Adressen und SHA-256 stehen in `docs/lod2-pilot.json`.
+- **Ausgabe.** `dist/lod2-harz.json` mit Kennung, Bodenhöhe, Gebäudehöhe, Dachform sowie Dach- und Wanddreiecken in Zentimetern. Keine Adressen, Funktionen oder Eigentümerangaben.
+- **Darstellung.** `dist/lod2.js` zeichnet eine eigene MapLibre-Ebene. Die Überhöhung hebt nur den Boden, nie den Baukörper. Wände reichen unsichtbar 3 m in den Boden. Farben sind frei gewählt.
+
+```sh
+uv run --with mapbox-earcut --with numpy --with pyproj python tools/lod2_pilot.py ./lod2-gml
+node scripts/cache-release.cjs
+```
+
 Weitere Gebiete brauchen eine eigene Entscheidung: etwa 0,25 MB je km² liegen im Repository und auf dem Server.
 
 ## Regionalpaket lokal erzeugen
@@ -33,4 +44,4 @@ Das Ziel muss neu sein. Beide Quelldateien sind einzeln nutzbar. Vor einer Verö
 - **Kamera.** Die App und die Landeseite verwenden die Kamerametriken von MapLibre. Die Korrektur nutzt vier Geländeproben und die maximale Höhe geladener Gebäudedaten. Ungeladene Hindernisse und Gelände zwischen den Proben bleiben Grenzen des Verfahrens. Kamerafahrten mit steilen Hängen und hohen Gebäuden auf realer Hardware prüfen.
 - **Höhenband.** Das interaktive 3D-Streckenlabor stellt relative Höhen als farbiges Band dar. Ohne Höhenwerte bleibt die Bodenspur. Das Band verwendet die normalisierten Höhen der jeweiligen Szene.
 
-Der Stand enthält keine LoD2-Daten und keine Änderung der produktiven Serverkonfiguration.
+Der Stand enthält keine Änderung der produktiven Serverkonfiguration.

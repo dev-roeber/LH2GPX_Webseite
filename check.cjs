@@ -239,6 +239,18 @@ test('DGM-Pilot: Kachelindex, Dateien und ortsgenaue Abdeckung',()=>{
 test('Karte: keine Kartenquelle mit undefinierter Quellenangabe (MapLibre verwirft sie still)',()=>{
  assert.doesNotMatch(require('node:fs').readFileSync('dist/mapx.js','utf8'),/attribution:undefined/)
 })
+test('LoD2-Pilot: Dächer zeigen nach oben, keine negativen Höhen, Boden passt zum Gelände, eindeutige IDs',()=>{
+ const L=require('./dist/lod2.js'),reg=require('./dist/region.js'),raw=JSON.parse(require('node:fs').readFileSync('dist/'+reg.lod2.file)),d=L.decode(raw),f=L.vertices(d),n=new Int8Array(f.buffer)
+ assert.ok(d.list.length>500);assert.equal(new Set(d.list.map(b=>b.id)).size,d.list.length)
+ let up=0,roofs=0
+ for(const b of d.list){assert.ok(b.base>500&&b.base<980&&b.height>0&&b.height<80,b.id)
+  for(const i of [...b.roofs,...b.walls])assert.ok(i*3+2<b.v.length)
+  for(let z=2;z<b.v.length;z+=3)assert.ok(b.v[z]>=-1)
+  for(let i=0;i<b.roofs.length;i+=3){const [p,q,r]=[0,1,2].map(j=>b.roofs[i+j]*3),a=Math.abs((b.v[q]-b.v[p])*(b.v[r+1]-b.v[p+1])-(b.v[q+1]-b.v[p+1])*(b.v[r]-b.v[p]));roofs+=a;if(n[(b.first+i)*20+18]>0)up+=a}}
+ assert.ok(up/roofs>.995,'Dachnormalen '+up/roofs);assert.equal(f.length,d.vertices*5)
+ const c=reg.coverage((reg.pilot.bounds[0]+reg.pilot.bounds[2])/2,(reg.pilot.bounds[1]+reg.pilot.bounds[3])/2);assert.equal(c.buildings.id,'ni-lod2')
+ assert.match(reg.lod2.attribution,/LGLN.*CC BY 4\.0/)
+})
 test('DEM: Kodierung, Vorrang, Übergang ohne Stufe, Ausfall ist nie 0 m, Netzdichte',async()=>{
  const vm=require('node:vm'),fs=require('node:fs'),reg=require('./dist/region.js'),P=reg.pilot
  // Höhe = 500 + 1000·(x-Anteil in der Kachelwelt), überall stetig; regional zusätzlich +20 m.

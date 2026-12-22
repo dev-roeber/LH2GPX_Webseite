@@ -1,0 +1,55 @@
+{
+ "id": "ni-lod2-harz",
+ "provider": "LGLN",
+ "license": "CC BY 4.0",
+ "crs": "EPSG:25832",
+ "vertical": "DHHN2016",
+ "bounds": [
+  10.58164,
+  51.72963,
+  10.63403,
+  51.76216
+ ],
+ "buildings": 707,
+ "triangles": 23252,
+ "outsideArea": 369,
+ "bytes": 387653,
+ "sources": [
+  {
+   "url": "https://lod2.s3.eu-de.cloud-object-storage.appdomain.cloud/LoD2_32_609_5732_1_ni.gml",
+   "sha256": "d798a17357ac9f3bf03d8f9c437871a7d02e4a94bf845dc20528c9b11840afa5"
+  },
+  {
+   "url": "https://lod2.s3.eu-de.cloud-object-storage.appdomain.cloud/LoD2_32_609_5733_1_ni.gml",
+   "sha256": "a1041f0a21c47709a6b10fe1bd4957e9d1f17c0c60624ecc5dbb23a5670542cf"
+  },
+  {
+   "url": "https://lod2.s3.eu-de.cloud-object-storage.appdomain.cloud/LoD2_32_610_5732_1_ni.gml",
+   "sha256": "cd34c5ee5223cddabf3624daf473e3dbba3a28ec82f57429b77d16829a1bbfb3"
+  },
+  {
+   "url": "https://lod2.s3.eu-de.cloud-object-storage.appdomain.cloud/LoD2_32_610_5733_1_ni.gml",
+   "sha256": "24a4f04354134f49da16a3a687eb619bf7af21b45bd1c8366b6cd435629c646f"
+  },
+  {
+   "url": "https://lod2.s3.eu-de.cloud-object-storage.appdomain.cloud/LoD2_32_611_5732_1_ni.gml",
+   "sha256": "c339bc4a09aa94ee7d62c127f79094390c4dfe09d31f313c9ef4c0bd4f2841c4"
+  },
+  {
+   "url": "https://lod2.s3.eu-de.cloud-object-storage.appdomain.cloud/LoD2_32_611_5733_1_ni.gml",
+   "sha256": "df55d41f131fa2b48cada7d0387cbbe84f3289b4b35e4da9911ac333b610b616"
+  },
+  {
+   "url": "https://lod2.s3.eu-de.cloud-object-storage.appdomain.cloud/LoD2_32_611_5734_1_ni.gml",
+   "sha256": "94832d7de2e404e9625f16cc8a7214097008860a9b7d45945cb6c8fa46a5c2b4"
+  },
+  {
+   "url": "https://lod2.s3.eu-de.cloud-object-storage.appdomain.cloud/LoD2_32_611_5735_1_ni.gml",
+   "sha256": "014d3e6772eccd1615b6c67e5431133d5ea0b8720fe9ed80d0486747b4abbd33"
+  },
+  {
+   "url": "https://lod2.s3.eu-de.cloud-object-storage.appdomain.cloud/LoD2_32_612_5732_1_ni.gml",
+   "sha256": "b39ad09de9d1589c5b76550e736b76eea343ba5d35e0856015db33f562bc3b70"
+  }
+ ]
+}
