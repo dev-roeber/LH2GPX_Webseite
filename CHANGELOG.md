@@ -3,6 +3,7 @@
 ## 22.12.2026 · Atlas 2.0 · Ladereihenfolge der 3D-Karte
 
 - Bei langsamer Verbindung konnte die 3D-Ansicht starten, bevor der Baustein für die Schatten geladen war. Die Karte blieb dann flach. Behoben.
+- „Kartenstil“ öffnete seit dem letzten Stand nicht mehr. Behoben, der Schalter „Amtliches Gelände“ gilt jetzt für alle Gebiete.
 - Amtliches Gelände und Dächer für Oldenburg, Wesermarsch und Ammerland sind freigeschaltet.
 
 ## 22.12.2026 · Atlas 2.0 · A01/A02 Oldenburg, Wesermarsch und Ammerland
