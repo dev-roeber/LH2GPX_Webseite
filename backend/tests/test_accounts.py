@@ -317,6 +317,8 @@ def test_import_events_and_reasons(client, monkeypatch):
     assert (info["state"], info["points"], info["events"], info["skipped"], info["source"]) == ("preview", 3, 2, 1, "google")
     assert client.post("/api/v1/imports/"+job+"/commit").status_code == 200
     assert client.get("/api/v1/records").json() == [[2021, 3, 2]]
+    assert client.get("/api/v1/records").json() == [[2021, 3, 2]]  # from the cache
+    assert client.get("/api/v1/records/2021").content == client.get("/api/v1/records/2021").content
     year = client.get("/api/v1/records/2021").json()
     (track,) = year["tracks"]
     assert track[0] == job and track[2:4] == [0, 2] and track[8] == 3 and track[9] == "google"
@@ -636,3 +638,33 @@ def test_oidc_binding_and_explicit_link(client, monkeypatch):
     assert export["account"][0]["email"] == email
     assert len(export["identities"]) == 2
     assert all(set(item) == {"provider","email","created_at","last_used_at"} for item in export["identities"])
+
+
+def test_year_cache():
+    from app.yearcache import Cache
+    cache = Cache(100)
+    cache.put("a", (1, 1), b"x", 20)
+    cache.put("b", (1, None), b"y", 20)
+    assert cache.get("a", (1, 1)) == b"x" and cache.get("a", (1, 2)) is None and cache.get("a", (2, 1)) is None
+    cache.put("big", (1, 1), b"z", 30)
+    assert cache.get("big", (1, 1)) is None  # one answer may use a quarter at most
+    for i in range(4):
+        cache.put(i, 1, b"", 20)
+    assert cache.get("a", (1, 1)) == b"x" and cache.get("b", (1, None)) is None and cache.size == 100
+    cache.put("a", 2, b"", 20, ttl=-1)
+    assert cache.get("a", 2) is None and cache.size == 100
+
+
+@pytest.mark.skipif(not os.getenv("WEB1_TEST_DB"), reason="requires disposable PostGIS")
+def test_admin_sees_new_errors(client):
+    from pathlib import Path
+    import psycopg
+    email = os.urandom(8).hex()+"@example.org"
+    client.headers.update({"Origin": accounts.ORIGIN, "X-Web1": "1"})
+    assert client.post("/auth/register", json={"email": email, "password": "test-only-password"}).status_code == 201
+    assert client.post("/api/v1/errors", json={"message": "RangeError", "place": "web.js:7:7", "release": "ui-32"}).status_code == 204
+    assert "newest_error" not in client.get("/auth/me").json()
+    with psycopg.connect(host=os.environ["WEB1_HOST"], dbname="web1", user="web1_api",
+                         password=Path(os.environ["WEB1_PASSWORD"]).read_text().strip()) as db:
+        db.execute("UPDATE web1.accounts SET role='admin' WHERE email=%s", (email,))
+    assert client.get("/auth/me").json()["newest_error"].startswith("20")

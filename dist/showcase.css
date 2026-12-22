@@ -60,3 +60,7 @@ body.show{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font-
 @media(max-width:400px){.show-head:has(.pill+.ui-btn+.pill) .brand{font-size:0;gap:0}}
 /* Weicher Wechsel zwischen den Textseiten; Seiten mit 3D-Fläche überspringt motion.js. */
 @view-transition{navigation:auto}
+
+/* Fehlerseite */
+.nf svg{width:100%;max-width:420px}.nf-way,.nf-lost{fill:none;stroke:var(--accent);stroke-width:6;stroke-linecap:round}.nf-way{stroke-dasharray:1;animation:nf-draw 1.8s ease both}.nf-lost{stroke-width:4;stroke-dasharray:.1 11;opacity:.6}.nf-start{fill:var(--surface);stroke:var(--accent);stroke-width:4}.nf text{font-size:40px;font-weight:700;fill:var(--accent)}
+@keyframes nf-draw{from{stroke-dashoffset:1}}@media(prefers-reduced-motion:reduce){.nf-way{animation:none}}

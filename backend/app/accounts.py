@@ -221,6 +221,7 @@ def routes(app):
     @app.exception_handler(psycopg.Error)
     async def unavailable(request, exc):
         from fastapi.responses import JSONResponse
+        request.state.cause = type(exc).__name__
         return JSONResponse({"error":"database_unavailable"}, status_code=503)
 
     async def database_ready():

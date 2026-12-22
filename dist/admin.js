@@ -94,6 +94,7 @@
   $('#sectionTag').textContent=m.tag
   $('#sectionTitle').textContent=m.title
   $('#sectionSub').textContent=m.sub
+  if(tab==='errors')markSeen()
   Traffic.live(tab==='traffic')
   if(location.hash.slice(1)!==tab)history.replaceState(null,'',tab==='overview'?location.pathname:'#'+tab)
  }
@@ -160,14 +161,14 @@
  function renderOverview(ov){
   const a=ov.accounts,st=ov.storage,sy=ov.system||{},rt=ov.runtime||{}
   const pct=st.quota_bytes>0?Math.min(100,(st.used_bytes/st.quota_bytes)*100):0
-  const queues=(rt.imports_active||0)+(rt.exports_active||0),errs=sy.errors_24h||0
+  const queues=(rt.imports_active||0)+(rt.exports_active||0),errs=sy.errors_24h||0,news=fresh().length
   const disk=rt.disk_total_bytes>0?(rt.disk_total_bytes-rt.disk_free_bytes)/rt.disk_total_bytes:NaN
   const conns=rt.db_max_connections>0?rt.db_connections/rt.db_max_connections:NaN
   trend.push({t:Date.now(),ping:rt.db_ping_ms,conns:rt.db_connections,load:rt.load_1m,mem:rt.mem_rss_bytes})
   trend=trend.slice(-60);try{sessionStorage.setItem(TREND,JSON.stringify(trend))}catch{}
 
   // Zustand aus festen Schwellen, jede Abweichung wird benannt
-  const L={err:lvl(errs,1,25),disk:lvl(disk,.85,.94),ping:lvl(rt.db_ping_ms,50,250),conns:lvl(conns,.7,.9),store:lvl(pct,85,95)}
+  const L={err:worst([lvl(errs,1,25),news?'warn':'ok']),disk:lvl(disk,.85,.94),ping:lvl(rt.db_ping_ms,50,250),conns:lvl(conns,.7,.9),store:lvl(pct,85,95)}
   // Sicherungen: jede meldet sich nach Erfolg. Grenzen = Abstand der Zeitpläne plus Reserve.
   const bak=ov.backups&&[['dump','Tagessicherung',26,50],['base','Wochensicherung',192,360],['wal','Laufende Sicherung',3,12]].map(([k,name,w,b])=>{
    const at=ov.backups[k],h=at?at.age_s/3600:null
@@ -176,7 +177,8 @@
   bak.forEach((b,i)=>L['bak'+i]=b.level)
   const all=worst(Object.values(L)),signals=[
    ...bak.filter(b=>b.level!=='ok').map(b=>[b.level,b.name+': '+b.text,'overview']),
-   errs?[L.err,errs+(errs===1?' Fehler':' Fehler')+' in 24 Stunden','errors']:null,
+   news?['warn',news+(news===1?' neuer Fehler':' neue Fehler')+' seit deinem letzten Besuch','errors']:null,
+   errs?[L.err,errs+' Fehler in 24 Stunden','errors']:null,
    L.disk!=='ok'?[L.disk,'Festplatte zu '+Math.round(disk*100)+' % belegt','overview']:null,
    L.ping!=='ok'?[L.ping,'Datenbank antwortet langsam ('+rt.db_ping_ms+' ms)','overview']:null,
    L.conns!=='ok'?[L.conns,'Viele Datenbank-Verbindungen ('+rt.db_connections+')','overview']:null,
@@ -311,11 +313,19 @@
    </article>`).join('')||'<div class="ui-empty"><span class="ui-empty__title">Keine passenden Sitzungen</span></div>'
  }
 
+ /* Neu ist, was seit dem letzten Blick in die Liste zum ersten Mal auftrat (je Browser gemerkt). */
+ const SEEN='lh2gpx-errors-seen'
+ const seen=()=>{try{return Date.parse(localStorage.getItem(SEEN))||0}catch{return 0}}
+ const newest=()=>Math.max(0,...(state.errors||[]).map(e=>Date.parse(e.first)||0))
+ let since=seen()
+ const fresh=()=>(state.errors||[]).filter(e=>Date.parse(e.first)>since)
+ function markSeen(){const n=newest();if(n>seen())try{localStorage.setItem(SEEN,new Date(n).toISOString())}catch{}}
  function renderErrors(data){
   if(data)state.errors=data.errors||[]
+  if(state.tab==='errors')markSeen();else since=seen()
   const by=$('#errSort').value,list=[...state.errors].sort((a,b)=>by==='count'?b.count-a.count:new Date(b.last)-new Date(a.last))
   const sum=list.reduce((s,e)=>s+e.count,0),client=list.filter(e=>e.kind!=='api').reduce((s,e)=>s+e.count,0),max=Math.max(1,...list.map(e=>e.count))
-  setBadge('errors',list.length)
+  setBadge('errors',list.length);for(const b of $$('[data-badge=errors]'))b.classList.toggle('is-new',fresh().length>0)
   $('#errorsSum').hidden=!list.length
   $('#errorsSum').innerHTML=`<div><small>Vorkommen</small><strong>${sum}</strong></div><div><small>Verschiedene</small><strong>${list.length}</strong></div><div class="adm-split"><small>Browser ${client} · Server ${sum-client}</small><span class="adm-bar" aria-hidden="true"><i style="width:${sum?(client/sum*100).toFixed(1):0}%"></i></span></div>`
   $('#errorsList').innerHTML=list.map(e=>`
@@ -324,6 +334,7 @@
      <div class="row wrap gap">
       <span class="adm-badge ${e.kind==='api'?'adm-badge--danger':'adm-badge--sync'}">${e.kind==='api'?'Server':'Browser'}</span>
       <strong>${esc(e.message)}</strong>
+      ${Date.parse(e.first)>since?'<span class="adm-badge adm-badge--danger">Neu</span>':''}
       <span class="adm-chip">${e.count}×</span>
       ${e.release?`<span class="adm-chip">${esc(e.release)}</span>`:''}
      </div>
@@ -377,11 +388,12 @@
 
  async function loadAll(silent=false){
   if(!silent)notify('')
+  const errors=loadErrors()
   const results=await Promise.allSettled([
-   api('/api/v1/admin/overview').then(renderOverview),
+   Promise.all([api('/api/v1/admin/overview'),errors.catch(()=>{})]).then(([ov])=>renderOverview(ov)),
    loadUsers(),
    loadSessions(),
-   loadErrors(),
+   errors,
    Traffic.load().then(()=>{trafficReady=true}),
    // Nachgeladene ältere Einträge nicht durch die stille Aktualisierung verwerfen
    silent&&state.auditEntries.length>100?null:loadAudit(),

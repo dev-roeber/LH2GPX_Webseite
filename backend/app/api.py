@@ -59,13 +59,20 @@ def create_app():
         rid = uuid4().hex
         try:
             response = await call_next(request)
-        except Exception:
+        except Exception as exc:
+            request.state.cause = type(exc).__name__
             response = error(500, "internal_error")
         response.headers["X-Request-ID"] = rid
         response.headers["Cache-Control"] = "no-store"
-        log.info(json.dumps(dict(event="request", request_id=rid, env=env,
-                                 status=response.status_code,
-                                 ms=round((monotonic()-start)*1000, 2))))
+        ms = round((monotonic()-start)*1000, 2)
+        # Route template and error class only: the address itself may carry coordinates.
+        entry = dict(event="request", request_id=rid, env=env, method=request.method,
+                     route=getattr(request.scope.get("route"), "path", None), status=response.status_code, ms=ms)
+        if cause := getattr(request.state, "cause", None):
+            entry["cause"] = cause
+        if ms > 2000:
+            entry["slow"] = True
+        log.log(logging.WARNING if cause or ms > 2000 else logging.INFO, json.dumps(entry))
         return response
 
     @api.exception_handler(HTTPException)

@@ -85,7 +85,7 @@ const server=createServer(async(req,res)=>{
   }
   // 320 px: keine Seite darf seitlich überlaufen
   const mc=await browser.newContext({viewport:{width:320,height:568}})
-  await Promise.all(['login.html','en.html','gps-heatmap-3d.html','json-zu-gpx.html','google-zeitachse-exportieren.html','datenschutz.html','impressum.html','demo.html','share.html','#karte'].map(async path=>{
+  await Promise.all(['login.html','en.html','gps-heatmap-3d.html','json-zu-gpx.html','google-zeitachse-exportieren.html','datenschutz.html','impressum.html','404.html','demo.html','share.html','#karte'].map(async path=>{
    const mp=await mc.newPage(),merr=[];mp.on('pageerror',e=>merr.push(e.message))
    await mp.goto('http://127.0.0.1:'+server.address().port+'/'+path);await mp.evaluate(()=>document.fonts.ready)
    const over=await mp.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)

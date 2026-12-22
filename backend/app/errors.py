@@ -16,13 +16,15 @@ CATEGORIES = frozenset(("Error", "TypeError", "ReferenceError", "RangeError", "S
                         "URIError", "EvalError", "AbortError", "NetworkError", "DOMException",
                         "ValueError", "RuntimeError", "KeyError", "AttributeError", "IndexError",
                         "AssertionError", "TimeoutError", "ArithmeticError", "ZeroDivisionError",
-                        "OSError", "OperationalError", "IntegrityError"))
+                        "OSError", "OperationalError", "IntegrityError",
+                        "QueryCanceled", "PoolTimeout", "SlowRequest"))
+SLOW = 5  # seconds; uploads and other writes may take longer and are not reported
 CLIENT_FILES = frozenset("""
 account.js admin-traffic.js admin.js analytics.js atlas.js boot.js camera.js camguard.js cloud.js compare.js core.js daybar.js dayspage.js
 demo-week-routes.js demo-week.js demo-world.js demo-year.js demo.js engine.js extras.js flight.js freigaben.js gate.js geo.js gps.js import-worker.js
 insights.js kit.js landing-app.js landing.js live.js lod2.js login.js login3d.js maplibre-gl-worker.js maplibre-gl.js maplibre.js mapx.js
 mediabunny.js motion.js my-data.js perf.js playback.js redirect.js region.js relief.js reliefview.js report.js rhythm.js scene3d.js settings.js
-shade.js share.js showmap.js stage3d.js statlab.js statpage.js storage.js terrain.js theme-sync.js tier.js tour.js tripcmp.js journey.js ui.js visits.js weather3d.js
+shade.js share.js showmap.js stage3d.js statlab.js statpage.js storage.js terrain.js theme-sync.js tier.js tour.js tripcmp.js journey.js trips.js ui.js visits.js weather3d.js
 web.js wxfx.js wxsky.js year3d.js
 """.split())
 PLACE = re.compile(r"([a-z0-9_.-]+\.js):(\d{1,5})(?::(\d{1,5}))?", re.I)
@@ -89,19 +91,27 @@ def routes(app, connect, guard):
 
     @app.middleware("http")
     async def crashes(request, call_next):
+        started = time.monotonic()
+        # Use only the server-defined route template, never the actual URL.
+        route = lambda: getattr(request.scope.get("route"), "path", "unknown")
         try:
-            return await call_next(request)
+            response = await call_next(request)
         except Exception as exc:
-            # Use only the server-defined route template, never the actual URL.
-            route = getattr(request.scope.get("route"), "path", "unknown")
             frames = traceback.extract_tb(exc.__traceback__)
             frame = frames[-1] if frames else None
-            where = route
+            where = route()
             if frame:
                 filename = frame.filename.rsplit("/", 1)[-1]
                 if re.fullmatch(r"[a-z0-9_]+\.py", filename):
                     where += f" {filename}:{frame.lineno}"
             await record(connect, "api", type(exc).__name__, where[:300])
             raise
+        # Database errors answered with 503 and slow reads would otherwise go unnoticed.
+        cause = getattr(request.state, "cause", None)
+        if not cause and request.method == "GET" and time.monotonic()-started > SLOW:
+            cause = "SlowRequest"
+        if cause:
+            await record(connect, "api", cause, route()[:300])
+        return response
 
     return router

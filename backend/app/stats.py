@@ -1,12 +1,12 @@
 """Statistics engine: per local day (tz), split like library.SPANS and the web app
 (segment changes, removed private points, gaps over 5 min, jumps over 1200 km/h,
 lines through privacy zones, local midnight). Numbers only, no coordinates."""
-from collections import OrderedDict
-from time import monotonic
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Request
+
+from .yearcache import Cache, versions
 
 # Rows: local day, metres, seconds, climb, points, source, track. Covers the year before for comparisons.
 DAYS = """
@@ -192,10 +192,27 @@ async def compute(db, year, tz, today=None):
     return summarize(rows, year, events, today)
 
 
+CACHE = Cache(400)  # entries
+
+
+async def cached(db, uid, year, tz):
+    """report() from memory while the data of the account is unchanged, for website and app."""
+    base, marks = await versions(db)
+    # A year compares itself with the one before, year 0 covers everything.
+    version = (base, tuple(sorted(marks.items())) if year == 0 else (marks.get(year-1), marks.get(year)))
+    key = (str(uid), year, tz, datetime.now(ZoneInfo(tz)).date())
+    result = CACHE.get(key, version)
+    if result:
+        return result
+    result = await report(db, year, tz)
+    # Names of places may still arrive from the geocoder.
+    named = all(p["name"] and p["name"].upper() != p["name"] for p in result["places"])
+    CACHE.put(key, version, result, 1, 86400 if named else 60)
+    return result
+
+
 def stats_routes(connect, account):
     router = APIRouter(prefix="/api/v1")
-
-    cache = OrderedDict()
 
     @router.get("/stats/{year}")
     async def stats(request: Request, year: int, tz: str = "UTC"):
@@ -205,17 +222,11 @@ def stats_routes(connect, account):
         async with await connect() as db:
             await db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
             uid, _ = await account(request, db)
-            version = await (await db.execute("SELECT version FROM web1.map_version")).fetchone()
-            key = (uid, version, year, tz, datetime.now(ZoneInfo(tz)).date())
-            cached = cache.get(key)
-            if cached and cached[0] > monotonic():
-                cache.move_to_end(key)
-                return cached[1]
+            return await cached(db, uid, year, tz)
             result = await report(db, year, tz)
-            cache[key] = (monotonic()+60, result)
-            cache.move_to_end(key)
-            if len(cache) > 32:
-                cache.popitem(last=False)
+            # Names of places may still arrive from the geocoder.
+            named = all(p["name"] and p["name"].upper() != p["name"] for p in result["places"])
+            cache.put(key, version, result, 1, 86400 if named else 60)
             return result
 
     return router

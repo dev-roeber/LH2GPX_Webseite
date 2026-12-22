@@ -201,3 +201,12 @@ dialog.rv-full[open]{display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px
 .jr-col{fill:var(--accent)}.jr-col.b{fill:var(--heat)}.jr-gap{fill:var(--ink-2)}.jr-cur{fill:var(--ink);opacity:.07}.jr-mode{display:flex;justify-content:flex-end;margin-bottom:var(--s2)}
 @media(max-width:700px){.jr-pick{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.jr-way.in{animation:none;stroke-dasharray:none}}
+
+/* Reisen */
+.tp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:var(--s4)}
+.tp-card{display:grid;gap:4px;margin:0;color:inherit;text-decoration:none;transition:transform .25s var(--ease),box-shadow .25s var(--ease)}.tp-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-2,var(--shadow-1))}
+.tp-card svg,.tp-none{width:100%;aspect-ratio:16/9;border-radius:14px;background:var(--surface-2);margin-bottom:8px}.tp-none{display:grid;place-items:center;color:var(--ink-2);font-size:var(--fs-s)}.tp-card small{color:var(--ink-2)}
+.tp-stage{position:relative;height:min(56vh,460px);min-height:260px;border-radius:14px;overflow:hidden;background:var(--surface-2);margin-bottom:var(--s3)}.tp-stage>svg{width:100%;height:100%}.tp-live{position:absolute!important;inset:0;opacity:0;transition:opacity .6s var(--ease)}.is-live .tp-live{opacity:1}
+#reisen .tp-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr))}
+#reisen h2{margin-top:0;margin-bottom:var(--s3)}.tp-days{list-style:none;margin:0;padding:0;display:grid;gap:6px}.tp-days li>*{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;padding:10px 12px;border-radius:12px;text-align:left;font-weight:400;background:var(--surface-2)}.tp-days i{flex:none;width:12px;height:12px;border-radius:50%;border:1px solid var(--line)}.tp-days .grow{min-width:0}.tp-days small{display:block;color:var(--ink-2)}.tp-wx{text-align:right;font-size:var(--fs-s)}
+@media(prefers-reduced-motion:reduce){.tp-card,.tp-live{transition:none}.tp-card:hover{transform:none}}
