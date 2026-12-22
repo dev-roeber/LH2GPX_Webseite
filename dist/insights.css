@@ -49,7 +49,7 @@ dialog.rv-full[open]{display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px
 .rv-full .rv-stage.relief-card{height:100%;min-height:0}
 .rv-full .rv-panel{max-height:44dvh;overflow:auto}
 @media(min-width:900px){.rv-full .rv:has(.rv-panel:not([hidden])){grid-template-columns:minmax(0,1fr) 340px}.rv-full .rv-panel{grid-column:2;grid-row:1/4;max-height:none;grid-template-columns:1fr;align-content:start}.rv-full .rv-stage,.rv-full .rv-bar,.rv-full .rv-now{grid-column:1}}
-.lab-look{margin:var(--s4) 0}
+.lab-look{margin:0;order:1}@media(min-width:981px){.lab-look{grid-column:1/-1}}@media(max-width:980px){.lab-side{order:2}}
 .lab-stage .rv-labels{z-index:1}.lab-stage .rv-tip{z-index:3}
 .lab-ways{margin-bottom:var(--s4);padding:14px 16px}
 .lab-ways-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.lab-ways-head h2{margin:0 auto 0 0;font-size:var(--fs-l)}
@@ -68,7 +68,7 @@ dialog.rv-full[open]{display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px
 .lab-check .k0{background:#3d6fd1}.lab-check .k1{background:#58b5cf}.lab-check .k2{background:#57ae78}.lab-check .k3{background:#e59a35}.lab-check .k4{background:#d3492f}
 .lab-spots{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:18px}
 .lab-page header .pill{white-space:nowrap;flex:none}.lab-page header .pill svg{flex:none;width:20px;height:20px}
-@media(max-width:840px){.lab-look{max-height:46dvh;overflow:auto;scroll-margin-bottom:96px}}
+@media(max-width:840px){.lab-look{max-height:38dvh;overflow:auto;scroll-margin-bottom:96px}}
 .lab-spots>*{justify-content:start;display:grid;gap:2px;align-content:center;justify-items:start;min-height:78px;padding:10px 14px;border:1px solid var(--line);border-radius:16px;background:var(--surface-2);color:var(--ink);text-align:left}
 .lab-spots small{color:var(--ink-2);font-size:13px;font-weight:400;white-space:normal}.lab-spots b{font-size:20px}.lab-spots button:hover{border-color:var(--accent)}.lab-spots button small:last-child{color:var(--accent);font-weight:700}
 #lookNote:empty{display:none}
