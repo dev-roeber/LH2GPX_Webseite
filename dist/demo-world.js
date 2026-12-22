@@ -84,21 +84,22 @@ const DemoWorld=(()=>{
  // Strecke abfahren: Spur wächst mit Kometenschweif, Kamera schräg dahinter, Blick etwas voraus, Peilung weich.
  function drive(st,ms,zoom,padding,alive){
   const pts=st.pts||st,along=[0];for(let i=1;i<pts.length;i++)along.push(along[i-1]+metres(pts[i-1],pts[i]))
-  const total=along.at(-1)||1,ahead=Math.max(80,total*.035),runSrc=map.getSource('run'),trail=map.getSource('trail')
+  const total=along.at(-1)||1,runSrc=map.getSource('run'),trail=map.getSource('trail')
   const at=d=>{d=Math.max(0,Math.min(total,d));let k=along.findIndex(a=>a>=d);if(k<1)k=1;const a=pts[k-1],b=pts[k],f=(d-along[k-1])/((along[k]-along[k-1])||1);return {k,p:[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]}}
-  let b=null,last=0
-  return new Promise(done=>{const t0=performance.now()
-   const step=now=>{
-    if(!alive())return done()
-    const f=Math.min(1,(now-t0)/ms),e=f<.5?2*f*f:1-(-2*f+2)**2/2,ease=f*.7+e*.3,d=ease*total,{k,p}=at(d),q=at(d+ahead).p,raw=metres(p,q)>2?brg(p,q):b??0,dt=Math.min(100,now-(last||now));last=now
-    if(b==null)b=raw;else{const df=((raw-b+540)%360)-180;b=(b+df*Math.min(1,dt/550)+360)%360}
+  // Kamera aus demselben Motor wie der Flug in der App (camera.js): geglättet, mit Vorausblick, Abstand nach Tempo.
+  const ease=f=>f*.7+(f<.5?2*f*f:1-(-2*f+2)**2/2)*.3,n=Math.max(2,Math.round(ms/1000*30)),pitch=tier()>0?66:0
+  const cams=Cine.track(Array.from({length:n+1},(_,i)=>at(ease(i/n)*total).p),{fps:30,zoom,pitch,start:map.getBearing()})
+  const c0=map.getCenter(),from={lat:c0.lat,lng:c0.lng,zoom:map.getZoom(),pitch:map.getPitch(),bearing:map.getBearing()}
+  return new Promise(done=>{let t=0
+   Motion.loop(dt=>{
+    if(!alive()){done();return false}
+    t+=dt;const f=Math.min(1,t/ms),{k,p}=at(ease(f)*total)
     const line=[...pts.slice(0,k),p].map(x=>[x[1],x[0]]);map.__run=line
     runSrc?.setData({type:'FeatureCollection',features:[{type:'Feature',geometry:{type:'LineString',coordinates:line.length>1?line:[line[0],line[0]]}},{type:'Feature',geometry:{type:'Point',coordinates:line.at(-1)}}]})
     const tl=line.slice(-Math.max(6,Math.round(pts.length*.14)));trail?.setData(tl.length>1?{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:tl}}:{type:'FeatureCollection',features:[]})
-    const c={center:[p[1],p[0]],bearing:b,pitch:tier()>0?66:0,zoom,padding};let el=null;try{el=map.getTerrain?.()?map.queryTerrainElevation(c.center):null}catch{}
+    const v=Cine.at(cams,f),w=t<900&&ms>2000?Cine.blend(from,v,t/900):v,c={center:[w.lng,w.lat],bearing:w.bearing,pitch:w.pitch,zoom:w.zoom,padding};let el=null;try{el=map.getTerrain?.()?map.queryTerrainElevation(c.center):null}catch{}
     map.jumpTo(el!=null?{...c,elevation:el}:c)
-    if(f<1)requestAnimationFrame(step);else{map.__run=null;done()}}
-   requestAnimationFrame(step)})
+    if(f>=1){map.__run=null;done();return false}})})
  }
  // h: {pad, hud, wait, calm} aus landing.js; t: Abbruch-Token des Kapitels
  async function scene(m,t,h){

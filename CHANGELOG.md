@@ -1,5 +1,10 @@
 # Änderungen
 
+## 22.12.2026 · Atlas 2.0 · A04 Landeseite auf demselben Kameramotor
+
+- Anflug aus dem All und alle Kamerafahrten der Landeseite laufen ruhiger, mit Vorausblick und ohne Ruck beim Start.
+- Handy: Messwert und Quellen verdecken die Überschrift im ersten Kapitel nicht mehr.
+
 ## 22.12.2026 · Atlas 2.0 · Restpunkte A01, A02, A05, A07, A10
 
 - „Höhe & Schnitt“ erklärt, warum GPS-Höhen im Ganzen zu hoch oder zu tief liegen können.

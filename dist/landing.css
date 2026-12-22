@@ -278,3 +278,6 @@
 .lp-week [aria-pressed=true]{background:#ffffff17;color:#fff}
 @media(max-width:860px){.lp-ch{padding-bottom:122px}/* Messwert und Quellen über der Karte statt hinter der Kapitelkarte */.lp-stage .maplibregl-ctrl-bottom-right{top:76px;bottom:auto;left:12px;right:auto}.lp-live{top:calc(140px - 100svh);bottom:auto}.lp-hud{flex-wrap:nowrap;gap:6px}.lp-hud .lp-dots{flex:1;min-width:0;width:auto}.lp-ctl{flex:none;padding:4px}.lp-ctl [data-lp-ctl=prev],.lp-ctl [data-lp-ctl=next]{display:none}.lp-week,.lp-week button{height:112px}.lp-week{margin-top:var(--s2)}}
 @media(prefers-reduced-motion:reduce){.lp-week i{transform:none;transition:none}}
+
+/* Auf dem Handy liegt im ersten Kapitel die Überschrift dort, wo sonst Messwert und Quellen stehen. */
+@media(max-width:860px){.lp-live{transition:opacity var(--t-mid) var(--ease)}.lp-stage[data-scene=hero] .lp-live{opacity:0}.lp-stage[data-scene=hero] .maplibregl-ctrl-bottom-right{top:auto;bottom:84px}}
