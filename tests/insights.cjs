@@ -98,7 +98,7 @@ if(require.main===module)(async()=>{
     if(shots)await p.screenshot({path:shots+'/reise-'+w+'.png',fullPage:true})
     const km=await p.evaluate(()=>{const [,a,b]=location.hash.match(/=(.*)\.\.(.*)/);return Trips.record(a+'..'+b).m});assert.ok(km>1e4)
     await p.locator('.tp-days button').first().click();await p.locator('.dy-head h2').waitFor();await p.goBack();await p.locator('[data-do=map]').click()
-    await p.waitForFunction(()=>location.hash==='#karte'&&selected?.id.startsWith('trip:')&&scope.includes('..'));await p.goBack();await p.locator('[data-do=film]').click();await p.locator('#flyBtn[aria-pressed=true]').waitFor({state:'attached'});await p.evaluate(()=>{location.hash='reise=2001-01-01..2001-01-04'})
+    await p.waitForFunction(()=>location.hash==='#karte'&&selected?.id.startsWith('trip:')&&scope?.includes('..'));await p.evaluate(()=>reload(true));assert.ok(await p.evaluate(()=>scope.includes('..')&&selected.id.startsWith('trip:')),'Reise bleibt beim Nachladen');await p.goBack();await p.locator('[data-do=film]').click();await p.locator('#flyBtn[aria-pressed=true]').waitFor({state:'attached'});await p.evaluate(()=>{location.hash='reise=2001-01-01..2001-01-04'})
     await p.locator('h1',{hasText:'Reise nicht gefunden'}).waitFor();await p.close()}
   }
   const lab=async()=>{

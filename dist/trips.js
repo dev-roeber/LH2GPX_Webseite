@@ -62,8 +62,8 @@ const Trips=(()=>{
   const r=record(t.from+'..'+t.to);if(!r)return
   // Den Weg erst freigeben: Lag er schon auf der Karte, würde der Flug sonst vor dem Neuzeichnen starten und gleich wieder enden.
   heat=false;$('#heat').setAttribute('aria-pressed','false');replay=null;pick(r);if(what==='map')return
-  for(let n=0;n<600&&selected===r&&replay?.id!==r.id;n++)await new Promise(ok=>setTimeout(ok,100))
-  if(location.hash==='#karte'&&selected===r&&replay?.id===r.id)what==='video'?Flight.video():Flight.fly()
+  for(let n=0;n<600&&scope===r.day&&replay?.id!==r.id;n++)await new Promise(ok=>setTimeout(ok,100))
+  if(location.hash==='#karte'&&scope===r.day&&replay?.id===r.id)what==='video'?Flight.video():Flight.fly()
  }
  async function stage(box,t,color,my){
   if(!cfg.online||typeof maplibregl!=='object')return

@@ -47,8 +47,11 @@ async function reload(keepHeight=false){
  const history=await get('history')
  if(version!==reloadVersion)return
  records=next.map(r=>heightView.get(r.id)||r)
- log=history||[];selected=null;scope=null;page=0;await recompute(version)
+ // Eine offene Reise bleibt auf der Karte, wenn ältere Jahre nachladen.
+ const trip=keepHeight===true&&scope?.includes('..')?scope:null
+ log=history||[];selected=null;scope=trip;page=0;await recompute(version)
  if(version!==reloadVersion)return
+ if(trip)selected=Trips.record(trip)
  // Erster Start: auf heute fokussieren (sonst den letzten Tag mit Daten) und hinfliegen.
  if(!firstFocus){firstFocus=true;const t=new Date(),k=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'),ds=dated();const d=ds.find(x=>x.day===k)||ds.reduce((a,b)=>!a||b.day>a.day?b:a,null);if(d){scope=d.day;flyNext=true}}
  render()}
