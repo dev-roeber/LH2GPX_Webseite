@@ -1,5 +1,10 @@
 # Änderungen
 
+## 22.12.2026 · Atlas 2.0 · A02 Gebäude (Pilot Harz)
+
+- In Braunlage und Umgebung stehen 707 Gebäude mit ihren amtlichen Dachformen (LoD2, LGLN, CC BY 4.0) auf dem 1-m-Gelände. Antippen zeigt Dachform, Höhe und Bodenhöhe.
+- Behoben: Bei verstärkten Höhen hob der Kameraschutz die Kamera doppelt an.
+
 ## 22.12.2026 · Atlas 2.0 · A05 Bewegung, zweiter Teil
 
 - Auswahlfelder (Zeitraum, Tour, Kartenstil, Konto, Verwaltung) gleiten zur neuen Auswahl. Zustand und Fokus stimmen sofort.

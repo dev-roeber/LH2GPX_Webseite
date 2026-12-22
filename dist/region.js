@@ -53,6 +53,8 @@ const Region3D=(()=>{
  if(pilot)pilot.attribution='Gelände Harz: DGM1 © LGLN ('+pilot.year+'), bearbeitet · <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>'
  const has=(z,x,y)=>{const r=pilot?.rows[z]?.[y];return !!r&&x>=r[0]&&x<=r[1]}
  const covers=(lng,lat)=>{const b=pilot?.bounds;return !!b&&lng>=b[0]&&lng<=b[2]&&lat>=b[1]&&lat<=b[3]}
+ // Amtliche Gebäude im selben Gebiet (tools/lod2_pilot.py, Herkunft in docs/lod2-pilot.json). Boden und Gelände teilen den Höhenbezug.
+ const lod2=pilot?{file:'lod2-harz.json',bounds:pilot.bounds,attribution:'Gebäude Harz: LoD2 © LGLN (2024), bearbeitet · <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>'}:null
  const roofs=false
  const credit=''
  const inBounds=(b,lng,lat)=>Array.isArray(b)&&b.length===4&&lng>=b[0]&&lng<=b[2]&&lat>=b[1]&&lat<=b[3]
@@ -64,14 +66,14 @@ const Region3D=(()=>{
   const items=sources.filter(s=>!hasCoord||inBounds(s.bounds,lng,lat)).map(s=>{
    let active=s.live
    if(s.kind==='dgm1')active=localDgm&&s.id==='ni-dgm1'
-   if(s.kind==='lod2')active=localRoofs
+   if(s.kind==='lod2')active=localRoofs||(!!lod2&&localDgm&&s.id==='ni-lod2')
    return {...s,active}
   })
   const terrain=items.find(s=>s.kind==='dgm1'&&s.active)||items.find(s=>s.id==='global-dem')
   const buildings=items.find(s=>s.kind==='lod2'&&s.active)||items.find(s=>s.id==='global-b3d')
   const aerial=items.find(s=>s.kind==='aerial'&&s.active)||null
-  return {items,terrain,buildings,aerial,regionalDgm:localDgm,regionalRoofs:localRoofs}
+  return {items,terrain,buildings,aerial,regionalDgm:localDgm,regionalRoofs:localRoofs||(!!lod2&&localDgm)}
  }
- return {pilot,has,covers,roofs,credit,sources,bounds,inBounds,coverage}
+ return {pilot,lod2,has,covers,roofs,credit,sources,bounds,inBounds,coverage}
 })()
 if(typeof module!=='undefined')module.exports=Region3D

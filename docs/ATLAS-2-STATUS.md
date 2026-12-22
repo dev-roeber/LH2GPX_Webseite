@@ -7,7 +7,8 @@ Plan: [ATLAS-2-ROADMAP.md](ATLAS-2-ROADMAP.md) (PR 147). Hier steht nur, was wir
 | A10 | teilweise | `motion.js`: eine Regel für reduzierte Bewegung auf allen Seiten, gemeinsame Bildschleife mit Pause im Hintergrund. `tier.js`: laufende Anpassung im Modus „Automatisch“ mit Hysterese und Grund. `scene3d.js`: Puffer werden freigegeben, Wiederherstellung nach Kontextverlust, Drosselung auf schwachen Geräten. Messmodus `?perf=1`. | Messwerte auf iPhone, Android und schwachem Gerät; übrige Schleifen auf `Motion.loop` umstellen |
 | A05 | teilweise | Bewegungs-Tokens im Zielbereich, Seitenwechsel mit Richtung, kein Abfotografieren der laufenden Karte, Aufklappen/Schließen animiert, Lichtkegel, Aufsteigen beim Scrollen ohne Transparenz. Auswahlfelder gleiten, Farbwechsel als Kreis auf allen Seiten mit Umschalter, weicher Wechsel zwischen Textseiten, Kennzahlen zählen nur vom letzten echten Wert statt von 0 | Abnahme mit Screenreader, 200 % Zoom und echten Geräten |
 | A01 | Pilot umgesetzt | Amtliches DGM1 (LGLN, 1 m) für 16 km² um Wurmberg/Braunlage, weiter Übergang ins weltweite Modell, feineres Netz im Streckenlabor, Werkzeug „Höhe & Schnitt“, vier Szenen, 0–3× Überhöhung mit „Naturgetreu“. Zwei Fehler behoben: Schummerung fehlte in der 3D-Karte ganz, Höhenanzeige zeigte die verstärkte statt der echten Höhe. | Weitere Gebiete (Speicher und Freigabe je Gebiet), Geoid-Bezug der GPS-Höhe je Gerät, Messung auf echten Geräten |
-| A02–A04, A06–A09 | geplant | – | alles |
+| A02 | Pilot umgesetzt | 707 amtliche Gebäude mit echten Dachformen (LoD2, LGLN) in Braunlage und Umgebung, gleicher Höhenbezug wie das Gelände, OSM-Blöcke dort ausgeblendet, Auskunft beim Antippen, Kameraschutz kennt die Gebäude. Kamera hob bei Überhöhung doppelt ab, behoben. | Materialien sind illustrativ (LoD2 enthält keine Farben), Landbedeckung nach Quelle, weitere Gebiete, Messung auf echten Geräten |
+| A03, A04, A06–A09 | geplant | – | alles |
 
 Messung 22.12.2026 (Chromium, Software-GL, kein Ersatz für echte Geräte):
 
@@ -28,3 +29,5 @@ A01-Pilot, Prüfung gegen die Originalraster (4.000 zufällige Punkte, Kachel Zo
 | Größte Abweichung | 0,76 m (Geländekanten) |
 | Weltweites Modell minus DGM1 (Median) | +10,35 m, es enthält Baumkronen |
 | Umfang | 186 Kacheln, 3,7 MB, geladen wird nur der sichtbare Ausschnitt |
+
+A02-Pilot: 23.252 Dreiecke in einem Zeichenaufruf, 1,4 MB GPU-Puffer, 388 KB Datei (137 KB komprimiert), geladen erst ab Zoom 13,5 im Gebiet. Antippen findet das vorderste Gebäude in rund 13 ms (Software-GL).

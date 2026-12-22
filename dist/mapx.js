@@ -537,13 +537,14 @@ const MX=(()=>{
   el.innerHTML='<i class="mx-wxstrip-bar"></i>'+marks.filter((m,i)=>i===0||m[0]-marks[i-1][0]>.08).map(m=>'<span style="left:'+(m[0]*100).toFixed(1)+'%" title="'+hh(m[3])+' Uhr: '+m[2].label+'">'+wxIcon(m[1]==='storm'?'storm':m[1],false)+'</span>').join('')
  }
  const snowy=()=>!!wx3&&(wx3.kind==='snow'||wx3.snowDepth>.01)
+ const noRoofs=()=>{if(typeof Lod2==='object')Lod2.sync(map,false,{},undefined,()=>{})}
  function apply3D(){
   if(!map.getLayer('heat'))return
   localRoofs(tilted&&cfg.online&&opt('buildings')&&(typeof Tier!=='object'||Tier.level()>0))
   if(!tilted){
    try{if(map.getTerrain?.())map.setTerrain(null)}catch{}
    for(const id of ['hill3d','b3d','wood3d','water3d','glow3d','glowres3d'])if(map.getLayer(id))map.removeLayer(id)
-   waves(false)
+   waves(false);noRoofs()
    for(const s of ['dem3d','dem3dh'])if(map.getSource(s))map.removeSource(s)
    return
   }
@@ -577,10 +578,13 @@ const MX=(()=>{
     if(!map.getLayer('b3d'))map.addLayer({id:'b3d',type:'fill-extrusion',source:'ofm','source-layer':'building',minzoom:13,filter:['!=',['get','hide_3d'],true],paint:{'fill-extrusion-height':['interpolate',['linear'],['zoom'],13,0,14.6,h],'fill-extrusion-base':['interpolate',['linear'],['zoom'],13,0,14.6,['coalesce',['get','render_min_height'],0]],'fill-extrusion-opacity':.93,'fill-extrusion-vertical-gradient':true}},before())
     if(map.getLayer('local-roofs'))map.moveLayer('local-roofs',before())
     map.setPaintProperty('b3d','fill-extrusion-color',['interpolate',['linear'],h,0,c[0],25,c[1],120,c[2]]);map.setPaintProperty('b3d','fill-extrusion-opacity',+opt('bOpacity')||.93)
-   }else if(map.getLayer('b3d'))map.removeLayer('b3d')
+    // Im Pilotgebiet ersetzen amtliche Dachformen die OSM-Blöcke, nie beide zugleich.
+    const roofs=typeof Lod2==='object'&&Lod2.sync(map,true,{style:bs,snow:snowy(),night:dk&&s.alt<-4,alt:s.alt,az:s.az,dull:!wx3?.kind||wx3.kind==='clear'?1:.55,opacity:+opt('bOpacity')||1},before(),()=>apply3D())
+    map.setFilter('b3d',roofs?['all',['!=',['get','hide_3d'],true],['>',['distance',Lod2.area()],0]]:['!=',['get','hide_3d'],true])
+   }else{if(map.getLayer('b3d'))map.removeLayer('b3d');noRoofs()}
    forest(opt('forest')&&T>1)
    water3d(opt('water')&&T>0);lights3d(opt('lights')&&T>0&&(s.alt<-4||!!wx3?.night))
-  }else{try{map.setTerrain(null)}catch{};for(const id of ['hill3d','b3d','wood3d','water3d','glow3d','glowres3d'])if(map.getLayer(id))map.removeLayer(id);for(const id of ['dem3d','dem3dh'])if(map.getSource(id))map.removeSource(id);waves(false);dop20(false)}
+  }else{noRoofs();try{map.setTerrain(null)}catch{};for(const id of ['hill3d','b3d','wood3d','water3d','glow3d','glowres3d'])if(map.getLayer(id))map.removeLayer(id);for(const id of ['dem3d','dem3dh'])if(map.getSource(id))map.removeSource(id);waves(false);dop20(false)}
   updateSceneHud()
  }
  /* Waldflächen im 3D-Modus: als hangfolgende Fläche (fill statt fill-extrusion), damit Wälder an Bergen nicht als flache Platten schweben. */
