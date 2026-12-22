@@ -11,7 +11,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variante: [direkt, ueberApp, ueberAppFrei, ohneSW, ruhig, ohneH1, ohneKarte, ohneBeide, ohneClip, ohneBild, ohneMotion, ohneKit, ohneScene]
+        variante: [direkt]
+        lauf: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,4 +23,3 @@ jobs:
       - run: node tests/webkit-diag.cjs
         env:
           VARIANTE: ${{ matrix.variante }}
-          DEBUG: pw:browser

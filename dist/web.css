@@ -297,7 +297,8 @@ dialog>.row.spread{position:sticky;top:calc(var(--s5)*-1);margin:calc(var(--s5)*
 @keyframes spinIn{from{opacity:0;transform:rotate(-90deg) scale(.8)}}
 @keyframes sheetIn{from{opacity:0;transform:translateY(24px) scale(.98)}}
 @keyframes toastIn{from{opacity:0;transform:translateY(16px) scale(.94)}}
-@keyframes storyIn{from{opacity:0;transform:translateY(22px) rotateX(-25deg);filter:blur(6px)}}
+/* Ohne Weichzeichner und 3D-Drehung: Auf Verlaufstext bringt beides Safari (WebKit) zum Absturz, etwa jeder dritte Aufruf der Anmeldeseite. */
+@keyframes storyIn{from{opacity:0;transform:translateY(22px)}}
 .card,#player,.hero,.filters,.recap{animation:appear .5s var(--ease) both}
 main:not(#karte)>*:nth-child(2){animation-delay:50ms}main:not(#karte)>*:nth-child(3){animation-delay:100ms}main:not(#karte)>*:nth-child(4){animation-delay:150ms}main:not(#karte)>*:nth-child(n+5){animation-delay:200ms}
 ::view-transition-old(root){animation:.22s var(--ease) both vtOut}
