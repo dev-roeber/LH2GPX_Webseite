@@ -38,7 +38,7 @@ const ReliefView=(()=>{
    if(!from){
     const z=Math.max(1,Math.min(13,Math.ceil(Math.log2(size/256*360/(E-W)))-1)),k=2**z,X=l=>(l+180)/360*k,Y=y=>(1-y)/2*k,x0=X(W),x1=X(E),t0=Y(y0),t1=Y(y1),jobs=[]
     for(let x=Math.floor(x0);x<=Math.floor(x1);x++)for(let y=Math.floor(t0);y<=Math.floor(t1);y++)jobs.push(load('https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/'+z+'/'+y+'/'+x+'.jpg').then(i=>g.drawImage(i,(x-x0)/(x1-x0)*size,(y-t0)/(t1-t0)*size,size/(x1-x0)+.5,size/(t1-t0)+.5)))
-    await Promise.all(jobs);from='Satellitenbild © EOX, Sentinel-2 cloudless 2016, CC BY 4.0'
+    await Promise.all(jobs);g.globalCompositeOperation='lighter';g.globalAlpha=.75;g.drawImage(src,0,0);from='Satellitenbild © EOX, Sentinel-2 cloudless 2016, CC BY 4.0'
    }
    const out=document.createElement('canvas');out.width=out.height=size;const o=out.getContext('2d'),step=8
    for(let j=0;j<size;j+=step){const at=v=>(y0-merc(N+(S-N)*v/size))/(y0-y1)*size,a=at(j),b=at(j+step);o.drawImage(src,0,a,size,Math.max(.01,b-a),0,j,size,step)}
