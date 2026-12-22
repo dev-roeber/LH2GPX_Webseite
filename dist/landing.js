@@ -73,9 +73,9 @@ const Landing=(()=>{
  const WX={'☀️':'clear','⛅':'rays','🌤️':'rays','🌦️':'showers','☁️':'overcast'}
  const W3=(key,L,pts,c)=>typeof DemoWorld==='object'&&typeof WxFx==='object'?DemoWorld.weather(map,key,L,pts,calm(),c):null
  // Strecke filmisch abfahren (Verfolgerkamera wie im Wetterkapitel), danach kurz innehalten und wiederholen
- async function chaseLoop(t,d,seg,{ms,zoom}){const pts=d.segs[seg]
+ async function chaseLoop(t,d,seg,{ms,zoom,hero=false}){const pts=d.segs[seg]
   while(!t.off&&map){if(typeof DemoWorld!=='object'){await playLoop(t,d,{ms,follow:true});return}
-   await DemoWorld.chase(map,pts,{ms:calm()?1:ms,zoom,padding:pad(false),alive:()=>!t.off&&!!map});if(calm()||!(await wait(1600,t)))return}}
+   await DemoWorld.chase(map,pts,{ms:calm()?1:ms,zoom,padding:pad(hero),alive:()=>!t.off&&!!map});if(calm()||!(await wait(1600,t)))return}}
  async function playLoop(t,d,o){while(!t.off&&map){await ShowMap.play(map,[d.segs[0]],{ms:o.ms,follow:o.follow,onTick:f=>{if(!t.off)hud(km(d.metres/d.segs.length*f),d.title)}});if(calm()||!(await wait(1400,t)))return}}
  const SCENES={
   async hero(t){const d=DemoWeek.WEEK[5],s=d.segs[0][0]
@@ -85,7 +85,7 @@ const Landing=(()=>{
     else{await dive({center:LL(s),zoom:wide()?15.2:14.8,pitch:66,bearing:-38},t);if(t.off)return}}
    if(calm()||map.getZoom()<14)await move({center:LL(s),zoom:wide()?15.2:14.8,pitch:66,bearing:-38,duration:4600,curve:1.7},true);if(t.off)return
    W3('clear',{sun:34,temp:d.wx[1]},d.segs[0]);hud(km(d.metres/2),d.title+' · '+d.wx[0]+' '+d.wx[1]+' °C')
-   await chaseLoop(t,d,0,{ms:32000,zoom:wide()?15.2:14.8})},
+   await chaseLoop(t,d,0,{ms:32000,zoom:wide()?15.2:14.8,hero:true})},
   async week(t){const W=DemoWeek;base(0);W3(null,{sun:30});const fr=frame(W.WEEK.filter((d,i)=>i!==5).flatMap(d=>d.segs),{pitch:55,bearing:-12})
    for(let i=0;i<7;i++){base(j=>j<=i?1:0);hud(km(W.WEEK.slice(0,i+1).reduce((a,x)=>a+x.metres,0)),W.WEEK[i].name+' importiert');if(!(await wait(520,t)))return}
    base(1,-1,true);hud(km(W.total),'7 Tage · jeder Tag eine Farbe');await fr;if(!t.off)orbit(18,10000)},
