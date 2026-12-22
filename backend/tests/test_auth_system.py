@@ -79,6 +79,33 @@ def test_ratelimit_and_lockout():
     lock.check(("ip", "192.0.2.1"), ("email", "a@example.com"))
 
 
+def test_lockout_remembers_slow_guessing(monkeypatch):
+    from app import ratelimit
+    now = [1000.0]
+    monkeypatch.setattr(ratelimit.time, "monotonic", lambda: now[0])
+    lock = FailureLockout(os.urandom(32), max_entries=3)
+    who = ("email", "a@example.com")
+    for _ in range(5):  # the cleanup task runs between the attempts
+        lock.check(who)
+        lock.fail(who)
+        now[0] += 5.2
+        lock.purge()
+    with pytest.raises(HTTPException):
+        lock.check(who)
+    now[0] += 30
+    lock.check(who)
+    lock.fail(who)  # the next wait is longer, not a fresh start
+    now[0] += 31
+    with pytest.raises(HTTPException):
+        lock.check(who)
+    now[0] += 3601
+    lock.purge()
+    assert not lock._hits
+    for i in range(9):
+        lock.fail(("ip", str(i)))
+    assert len(lock._hits) == 3
+
+
 def test_password_email_ip_and_next():
     h = hash_password("super-secret-passphrase", n=2**12)
     assert check_password("super-secret-passphrase", h)

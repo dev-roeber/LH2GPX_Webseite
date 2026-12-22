@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from . import mail
-from .auth_core import audit, b64u, hash_password, normalize_email, validate_password
+from .auth_core import audit, b64u, hash_password_async, normalize_email, validate_password
 from .auth_routes import _same_origin_post
 
 TTL = 30 * 60
@@ -132,7 +132,7 @@ def routes(app, connect, ip_limits, lockout, peer, origin):
             if not row or not row[1] or not verify(key, parts, row[1]):
                 raise expired
             await db.execute("UPDATE web1.auth_identities SET secret_hash = %s WHERE id = %s",
-                             (hash_password(password), row[0]))
+                             (await hash_password_async(password), row[0]))
             await db.execute("DELETE FROM web1.sessions WHERE user_id = %s", (uid,))
             await audit(db, uid, uid, "account.password.reset", {})
         lockout.ok(("email", row[2]))

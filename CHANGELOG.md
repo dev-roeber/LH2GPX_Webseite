@@ -9,6 +9,12 @@
 - Cockpit meldet neue Fehler seit dem letzten Besuch. Verwalter sehen auch auf der Karte einen Punkt am Konto.
 - Eigene Fehlerseite (`404.html`, aktiv nach `sudo bash deploy/enable-404.sh`) und eigene Seitentitel für Karte, Tage, Reisen, Statistik und Mehr.
 
+## 22.12.2026 · Anmeldung und Downloads abgesichert
+
+- Behoben: Die Anmeldesperre vergaß falsche Passwörter nach spätestens 5 Sekunden und griff bei langsamen Versuchen nie. Fehlversuche zählen jetzt, bis eine Stunde lang keiner mehr dazukommt.
+- Passwörter werden außerhalb des Hauptablaufs geprüft. Eine Anmeldung hält andere Anfragen nicht mehr auf. Die Antwortzeit verrät nicht, ob ein Konto existiert.
+- Kontoexport und Gesamtabgleich: höchstens 2 gleichzeitig je Konto und 4 insgesamt. Nimmt der Empfänger 60 Sekunden lang nichts an, wird der Download beendet und die Datenbankverbindung frei.
+
 ## 22.12.2026 · Reisen vergleichen
 
 - Statistik: neuer Bereich „Reisen vergleichen“. Zwei mehrtägige Reisen stehen Tag für Tag nebeneinander, mit Strecke, Aufstieg und Zeit in Bewegung, je Tag oder aufsummiert.

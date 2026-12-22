@@ -19,9 +19,9 @@ from .auth_core import (
     audit,
     b64u,
     build_oidc_authorize_url,
-    check_password,
+    check_password_async,
     exchange_oidc_code,
-    hash_password,
+    hash_password_async,
     load_oidc_providers,
     mask_ip,
     normalize_email,
@@ -185,13 +185,15 @@ def routes(app, connect, account, guard, ip_limits, lockout, session_cookie_name
                    WHERE i.provider = 'password' AND i.subject = %s""",
                 (email,),
             )).fetchone()
-            if not row or not row[1] or not check_password(body.password, row[1]):
-                lockout.fail(("ip", client_ip), ("email", email))
-                raise HTTPException(401, detail="E-Mail oder Passwort falsch.")
-            if row[2]:
-                raise HTTPException(403, detail="Dieses Konto ist gesperrt.")
-            uid = row[0]
-            lockout.ok(("ip", client_ip), ("email", email))
+        # The slow check runs without holding a database connection.
+        if not await check_password_async(body.password, row[1] if row else None):
+            lockout.fail(("ip", client_ip), ("email", email))
+            raise HTTPException(401, detail="E-Mail oder Passwort falsch.")
+        if row[2]:
+            raise HTTPException(403, detail="Dieses Konto ist gesperrt.")
+        uid = row[0]
+        lockout.ok(("ip", client_ip), ("email", email))
+        async with await connect() as db:
             await db.execute("UPDATE web1.auth_identities SET last_used_at = now() WHERE provider = 'password' AND subject = %s", (email,))
             await open_user_session(db, uid, request, response)
             await audit(db, uid, uid, "login.password", {"ip_hint": mask_ip(client_ip)})
@@ -210,7 +212,7 @@ def routes(app, connect, account, guard, ip_limits, lockout, session_cookie_name
         except ValueError as exc:
             raise HTTPException(400, detail=str(exc)) from None
 
-        pw_hash = hash_password(pw)
+        pw_hash = await hash_password_async(pw)
         token = token_urlsafe(32)
         display_name = (body.display_name or "").strip()[:120]
         try:
@@ -670,18 +672,18 @@ def routes(app, connect, account, guard, ip_limits, lockout, session_cookie_name
                 (uid,),
             )).fetchone()
             if pw_row:
-                if not body.current_password or not check_password(body.current_password, pw_row[1] or ""):
+                if not body.current_password or not await check_password_async(body.current_password, pw_row[1]):
                     raise HTTPException(401, detail="Aktuelles Passwort ist falsch.")
                 await db.execute(
                     "UPDATE web1.auth_identities SET secret_hash = %s, last_used_at = now() WHERE id = %s",
-                    (hash_password(new_pw), pw_row[0]),
+                    (await hash_password_async(new_pw), pw_row[0]),
                 )
             else:
                 if not acc or not acc[0]:
                     raise HTTPException(400, detail="Bitte zuerst eine E-Mail-Adresse im Profil hinterlegen.")
                 await db.execute(
                     "INSERT INTO web1.auth_identities (user_id, provider, subject, email, secret_hash) VALUES (%s, 'password', %s, %s, %s)",
-                    (uid, acc[0].lower(), acc[0].lower(), hash_password(new_pw)),
+                    (uid, acc[0].lower(), acc[0].lower(), await hash_password_async(new_pw)),
                 )
             await db.execute("DELETE FROM web1.sessions WHERE user_id = %s AND digest <> %s",
                              (uid, digest(request.cookies.get(session_cookie_name, ""))))
@@ -870,7 +872,7 @@ def routes(app, connect, account, guard, ip_limits, lockout, session_cookie_name
             pw = validate_password(body.password)
         except ValueError as exc:
             raise HTTPException(400, detail=str(exc)) from None
-        pw_hash = hash_password(pw)
+        pw_hash = await hash_password_async(pw)
         dummy_digest = digest(token_urlsafe(32))
         try:
             async with await connect() as db:
