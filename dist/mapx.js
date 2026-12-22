@@ -513,16 +513,15 @@ const MX=(()=>{
   return {'sky-color':night?'#060b16':gold?'#f2a15f':dk?'#0c1a24':'#7fb5e6','horizon-color':night?'#1a2438':gold?'#ffd3a1':dk?'#24413a':'#e8efe6','fog-color':night?'#0a0f18':gold?'#f6d7b3':dk?'#0f1611':'#eef2ea','sky-horizon-blend':.55,'horizon-fog-blend':.5,'fog-ground-blend':gold?.10:.14}
  }
  /* Weicher Himmelswechsel: Farben und Nebel gleiten in 1,8 s zum neuen Wetter statt zu springen. */
- let skyCur=null,skyRaf=0
+ let skyCur=null,skyRaf=null
  const mixC=(a,b,t)=>{const x=rgba(a),y=rgba(b);return 'rgba('+[0,1,2].map(i=>Math.round(x[i]+(y[i]-x[i])*t)).join(',')+','+(x[3]+(y[3]-x[3])*t).toFixed(3)+')'}
  function skyTo(o){
-  cancelAnimationFrame(skyRaf)
+  skyRaf?.();skyRaf=null
   if(calm()||!skyCur||lapse){skyCur=o;try{map.setSky(o)}catch{};return}
-  const from=skyCur,t0=performance.now()
-  const step=n=>{const k=Math.min(1,(n-t0)/1800),e=k*k*(3-2*k),m={}
+  const from=skyCur;let t=0
+  skyRaf=Motion.loop(dt=>{t+=dt;const k=Math.min(1,t/1800),e=k*k*(3-2*k),m={}
    for(const key in o){const a=from[key],b=o[key];m[key]=typeof a==='number'&&typeof b==='number'?a+(b-a)*e:typeof a==='string'&&typeof b==='string'&&a!==b?mixC(a,b,e):b}
-   skyCur=k<1?m:o;try{map.setSky(skyCur)}catch{};if(k<1)skyRaf=requestAnimationFrame(step)}
-  skyRaf=requestAnimationFrame(step)
+   skyCur=k<1?m:o;try{map.setSky(skyCur)}catch{};if(k>=1)return false})
  }
  /* Wetterleiste in der Zeitachse: wie sich das Wetter während des Wegs ändert (alle 10 min aus den Stundenwerten). */
  const KC={clear:'#f6c445',cloud:'#a9b4bf',fog:'#c9cfd2',rain:'#4f8fd8',snow:'#e8eef6',storm:'#5b4a8a'}
@@ -581,7 +580,9 @@ const MX=(()=>{
     const h=['coalesce',['get','render_height'],8],bs=opt('bStyle'),c=s.alt<-4&&bs==='natur'&&!snowy()?['#2b2a33','#6a5636','#ffd27a']:snowy()&&bs==='natur'?['#dfe5ea','#eef2f5','#ffffff']:wx3&&(wx3.kind==='rain'||wx3.kind==='storm')&&bs==='natur'&&!dk?['#9f978a','#bcb4a6','#d9d1c4']:bs==='glas'?['#1d2b3a','#2f4f6f','#8fd3ff']:bs==='hoehe'?['#f4d7a1','#e98a4f','#8b3fa8']:bs==='hell'?['#eeeae3','#f6f3ee','#ffffff']:dk?['#26303a','#394856','#6f93b8']:darkBase()?['#bdb3a2','#dcd3c4','#fbf8f2']:['#c4baa9','#ddd4c5','#f4efe6']
     if(!map.getLayer('b3d'))map.addLayer({id:'b3d',type:'fill-extrusion',source:'ofm','source-layer':'building',minzoom:13,filter:['!=',['get','hide_3d'],true],paint:{'fill-extrusion-height':['interpolate',['linear'],['zoom'],13,0,14.6,h],'fill-extrusion-base':['interpolate',['linear'],['zoom'],13,0,14.6,['coalesce',['get','render_min_height'],0]],'fill-extrusion-opacity':.93,'fill-extrusion-vertical-gradient':true}},before())
     if(map.getLayer('local-roofs'))map.moveLayer('local-roofs',before())
-    map.setPaintProperty('b3d','fill-extrusion-color',['interpolate',['linear'],h,0,c[0],25,c[1],120,c[2]]);map.setPaintProperty('b3d','fill-extrusion-opacity',+opt('bOpacity')||.93)
+    const ramp=['interpolate',['linear'],h,0,c[0],25,c[1],120,c[2]],real=bs==='natur'&&s.alt>=-4&&!snowy()
+    // Wo OSM eine Gebäudefarbe oder ein Material kennt, gilt sie. Sonst eine freie Farbe nach Höhe.
+    map.setPaintProperty('b3d','fill-extrusion-color',real?['case',['has','colour'],['to-color',['get','colour'],c[1]],ramp]:ramp);map.setPaintProperty('b3d','fill-extrusion-opacity',+opt('bOpacity')||.93)
     // Im Pilotgebiet ersetzen amtliche Dachformen die OSM-Blöcke, nie beide zugleich.
     const roofs=typeof Lod2==='object'&&Lod2.sync(map,true,{style:bs,snow:snowy(),night:s.alt<-4,bright:!darkBase(),alt:s.alt,az:s.az,dull:!wx3?.kind||wx3.kind==='clear'?1:.55,opacity:+opt('bOpacity')||1,shadow:T>1?opt('shadow'):'off',fast:!!lapse},before(),()=>apply3D())
     map.setFilter('b3d',roofs?['all',['!=',['get','hide_3d'],true],['>',['distance',Lod2.area()],0]]:['!=',['get','hide_3d'],true])
@@ -603,7 +604,7 @@ const MX=(()=>{
  const labelAt=()=>map.getStyle().layers.find(l=>l.type==='symbol'&&l.id!=='trk-arrows'&&!/^(pts|replay|loc|live)/.test(l.id))?.id||before()
  /* Wasser: Wellenmuster als Bild, das in kleinen Schritten neu gezeichnet wird (bewegte Wellen ohne eigenen Shader).
     Wellenhöhe und Richtung folgen dem Wind aus dem 3D-Wetter, der Glanz dem Sonnenstand. */
- let waveRaf=0,waveT=0,waveLast=0
+ let waveRaf=null,waveT=0,waveLast=0
  function wavePx(t){
   const N=64,d=new Uint8Array(N*N*4),w=wx3?.wind??12,amp=Math.min(1,.25+w/45),s=lightNow(),dk=dark()||s.alt<-4,gl=s.alt>0&&s.alt<25?1:s.alt>=25?.6:.25
   const a=((wx3?.dir??240)+180)*rad,cx=Math.sin(a),cy=-Math.cos(a)
@@ -616,11 +617,10 @@ const MX=(()=>{
   return {width:N,height:N,data:d}
  }
  function waves(on){
-  if(!on){cancelAnimationFrame(waveRaf);waveRaf=0;return}
+  if(!on){waveRaf?.();waveRaf=null;return}
   if(!map.hasImage('wx-waves'))map.addImage('wx-waves',wavePx(0))
   if(waveRaf||calm())return
-  const loop=now=>{waveRaf=requestAnimationFrame(loop);if(document.hidden||now-waveLast<90)return;waveLast=now;waveT+=.09;try{map.updateImage('wx-waves',wavePx(waveT))}catch{}}
-  waveRaf=requestAnimationFrame(loop)
+  waveRaf=Motion.loop((dt,now)=>{if(now-waveLast<90)return;waveLast=now;waveT+=.09;try{map.updateImage('wx-waves',wavePx(waveT))}catch{}})
  }
  function water3d(on){
   if(!on){if(map.getLayer('water3d'))map.removeLayer('water3d');waves(false);return}
@@ -766,23 +766,23 @@ const MX=(()=>{
   let rise=noon-6*36e5,set=noon+6*36e5
   for(let t=noon;t>noon-12*36e5;t-=3e5)if(sun(t,lat,lon).alt<-.8){rise=t;break}
   for(let t=noon;t<noon+12*36e5;t+=3e5)if(sun(t,lat,lon).alt<-.8){set=t;break}
-  const t0=rise-50*6e4,t1=set+80*6e4,dur=24000,start=performance.now()
+  const t0=rise-50*6e4,t1=set+80*6e4,dur=24000
   const hud=document.createElement('div');hud.className='mx-lapse chrome';hud.setAttribute('role','status')
   hud.innerHTML='<span class="mx-lapse-ico" aria-hidden="true"></span><b></b><small>'+d.toLocaleDateString('de-DE',{day:'numeric',month:'long'})+'</small><button class="ui-btn ui-btn--secondary ui-btn--icon icon" aria-label="Sonnenlauf beenden">'+icon('close')+'</button>'
   $('#geo').append(hud)
-  let raf=0,lastA=0,wasNight=null
+  let halt=null,ran=0,lastA=0,wasNight=null
   const cv=map.getCanvas(),f0=cv.style.filter,tr0=cv.style.transition;cv.style.transition='filter .3s linear'
-  lapse={t:t0,lat,lon,stop(){cancelAnimationFrame(raf);hud.remove();lapse=null;cv.style.filter=f0;setTimeout(()=>{cv.style.transition=tr0},400);apply3D()}}
+  lapse={t:t0,lat,lon,stop(){halt?.();hud.remove();lapse=null;cv.style.filter=f0;setTimeout(()=>{cv.style.transition=tr0},400);apply3D()}}
   hud.querySelector('button').onclick=()=>lapse?.stop()
-  const step=now=>{if(!lapse)return;const k=Math.min(1,(now-start)/dur),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2
+  const step=(dt,now)=>{if(!lapse)return false;ran+=dt;const k=Math.min(1,ran/dur),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2
    lapse.t=t0+(t1-t0)*e;const s=sun(lapse.t,lat,lon),night=s.alt<-4
    // Farbstimmung der ganzen Karte: Nacht blau und dunkel, Dämmerung warm, Mittag neutral
    const n=Math.max(0,Math.min(1,(-s.alt-1)/9)),gd=s.alt>-4&&s.alt<12?1-Math.abs(s.alt-4)/8:0
    cv.style.filter='brightness('+(1-.5*n-.06*gd).toFixed(3)+') saturate('+(1-.35*n+.25*gd).toFixed(3)+') sepia('+(.35*gd).toFixed(3)+') hue-rotate('+(-18*n).toFixed(1)+'deg) contrast('+(1+.08*n).toFixed(3)+')'
    hud.querySelector('b').textContent=new Date(lapse.t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});hud.dataset.phase=night?'night':s.alt<10?'gold':'day'
    if(now-lastA>200||night!==wasNight){lastA=now;wasNight=night;apply3D();if(wx3)wx3Paint()}
-   if(k<1)raf=requestAnimationFrame(step);else setTimeout(()=>lapse?.stop(),1800)}
-  const go=()=>{raf=requestAnimationFrame(step)}
+   if(k>=1){setTimeout(()=>lapse?.stop(),1800);return false}}
+  const go=()=>{if(lapse)halt=Motion.loop(step)}
   if(!tilted){setTilt(true);setTimeout(go,calm()?0:1600)}else go()
  }
  async function setTilt(on){

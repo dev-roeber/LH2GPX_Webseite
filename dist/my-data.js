@@ -574,10 +574,9 @@ const MyData=(()=>{
   if(!el||el.hidden||!cfg.motion||matchMedia('(prefers-reduced-motion: reduce)').matches)return
   el.classList.add('md-live')
   for(const b of el.querySelectorAll('[data-count]')){
-   const end=+b.dataset.count,t0=performance.now()
+   const end=+b.dataset.count
    if(!(end>0))continue
-   const step=t=>{const k=Math.min(1,(t-t0)/1100);b.textContent=num(Math.round(end*(1-(1-k)**3)));if(k<1&&b.isConnected)requestAnimationFrame(step)}
-   requestAnimationFrame(step)
+   Motion.count(b,0,end,v=>num(Math.round(v)),1100)
   }
   let raf=0
   const tilt=(x,y)=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{el.style.setProperty('--tx',x.toFixed(3));el.style.setProperty('--ty',y.toFixed(3))})}

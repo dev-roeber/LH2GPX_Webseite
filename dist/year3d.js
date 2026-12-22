@@ -84,7 +84,7 @@ const Year3D=(()=>{
  const pad=n=>innerWidth<560?{top:180,bottom:100,left:24,right:24}:{top:n+60,bottom:n,left:n,right:n}
  function go(i){
   if(!st)return
-  const {map,d,steps}=st;st.i=i;const job=++st.job;clearTimeout(st.timer);cancelAnimationFrame(st.raf)
+  const {map,d,steps}=st;st.i=i;const job=++st.job;clearTimeout(st.timer);st.halt?.()
   st.el.querySelectorAll('[data-i]').forEach(x=>x.classList.toggle('on',+x.dataset.i===i))
   const s=steps[i],ms=calm()?0:1,Y=st.year||'Alle Jahre',all=bounds(d.lines)
   map.getSource('y-run')?.setData(fc([]))
@@ -98,10 +98,9 @@ const Year3D=(()=>{
   else if(s.k==='month'){hex(false);const {mo,v}=s,r=v.r
    cap(MONTHS[mo],label(r),km(v.m)+(r.start!=null?' · '+clock(r.start):'')+' · längste Tour im '+MONTHS[mo])
    const b=bounds(v.segs);map.fitBounds(b,{padding:pad(80),pitch:60,bearing:(mo*47)%360-150,duration:4000*ms,maxZoom:15.2})
-   const path=v.segs.flat();const t0=performance.now()+(ms?3600:0),dur=ms?4200:0
-   const step=now=>{if(job!==st?.job)return;const f=dur?Math.max(0,Math.min(1,(now-t0)/dur)):1,n=Math.max(2,Math.round(f*path.length))
-    map.getSource('y-run')?.setData({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:path.slice(0,n)}});if(f<1)st.raf=requestAnimationFrame(step)}
-   st.raf=requestAnimationFrame(step);wait=8600}
+   const path=v.segs.flat(),dur=ms?4200:0;let t=ms?-3600:0
+   st.halt?.();st.halt=Motion.loop(dt=>{if(job!==st?.job)return false;t+=dt;const f=dur?Math.max(0,Math.min(1,t/dur)):1,n=Math.max(2,Math.round(f*path.length))
+    map.getSource('y-run')?.setData({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:path.slice(0,n)}});if(f>=1)return false});wait=8600}
   else{hex(false);cap('Rückblick '+Y,km(d.meters),num(d.days,0)+' Tage unterwegs · '+num(d.months.length,0)+' Monate mit Touren · Danke fürs Mitnehmen!')
    map.fitBounds(all,{padding:pad(60),pitch:45,bearing:20,duration:4000*ms,maxZoom:12});wait=7000}
   if(st.playing&&i<steps.length-1)st.timer=setTimeout(()=>job===st?.job&&go(i+1),calm()?4000:wait)
@@ -136,6 +135,6 @@ const Year3D=(()=>{
   }catch(e){console.warn(e);say('Video fehlgeschlagen: '+(e.message||e))}
   finally{if(st){st.rec=false;st.onEnd=null};b.disabled=false;b.textContent='Video'}
  }
- function close(){if(!st)return;clearTimeout(st.timer);cancelAnimationFrame(st.raf);st.job++;try{st.map.remove()}catch{};st.el.remove();st=null}
+ function close(){if(!st)return;clearTimeout(st.timer);st.halt?.();st.job++;try{st.map.remove()}catch{};st.el.remove();st=null}
  return {open,close,collect}
 })()

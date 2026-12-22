@@ -77,7 +77,7 @@ function parseGPX(xml){
 }
 
 /* ---------- Zustand ---------- */
-let sel=0,scene=null,local=null,pct=0,playing=false,rate=1,follow=false,orbit=!still(),light=0,iso=false,profile=[],totalKm=0,stopsAt=[],playRaf=0,then=0
+let sel=0,scene=null,local=null,pct=0,playing=false,rate=1,follow=false,orbit=!still(),light=0,iso=false,profile=[],totalKm=0,stopsAt=[],playRaf=null
 const stage=$('.lab-stage'),legendDemo='Die Beispiele zeigen erfundene Landschaften. Für deine Wege laden wir echte Geländehöhen.'
 function freshCanvas(){const old=$('#relief'),c=old.cloneNode();old.replaceWith(c);return c}
 function applyState(){if(!scene)return;scene.setOrbit(orbit);scene.setLight(light);scene.setContours(iso);scene.setFollow(follow);scene.setProgress(pct)}
@@ -155,9 +155,9 @@ function weather(){
  const key=p[0].toFixed(1)+','+p[1].toFixed(1)+','+Math.floor(p[2]/36e5);if(key===wxKey)return;wxKey=key
  Wx.at(p[0],p[1],p[2]).then(w=>{if(key!==wxKey)return;scene?.setWeather(w);note.hidden=false;note.innerHTML=icon(w.kind==='clear'?'sun':'cloud')+Wx.chip(w)+' · '+new Date(w.time).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}).catch(()=>{note.hidden=true})
 }
-function stopPlay(){playing=false;cancelAnimationFrame(playRaf);$('#go').innerHTML=icon('play');$('#go').setAttribute('aria-label','Tour abspielen')}
-function play(){if(pct>=1)pct=0;playing=true;then=performance.now();$('#go').innerHTML=icon('pause');$('#go').setAttribute('aria-label','Pause')
- const step=now=>{if(!playing)return;pct=min(1,pct+(now-then)/1000*rate/40);then=now;scene?.setProgress(pct);paint();weather();if(pct>=1)return stopPlay();playRaf=requestAnimationFrame(step)};playRaf=requestAnimationFrame(step)}
+function stopPlay(){playing=false;playRaf?.();playRaf=null;$('#go').innerHTML=icon('play');$('#go').setAttribute('aria-label','Tour abspielen')}
+function play(){if(pct>=1)pct=0;playing=true;$('#go').innerHTML=icon('pause');$('#go').setAttribute('aria-label','Pause')
+ playRaf=Motion.loop(dt=>{if(!playing)return false;pct=min(1,pct+dt/1000*rate/40);scene?.setProgress(pct);paint();weather();if(pct>=1){stopPlay();return false}})}
 $('#go').onclick=()=>playing?stopPlay():play()
 $('#rate').onclick=()=>{rate=rate>=8?1:rate*2;$('#rate').textContent=rate+'×'}
 $('#position').oninput=e=>{stopPlay();seek(e.target.value/1000)}

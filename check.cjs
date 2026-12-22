@@ -632,3 +632,8 @@ test('Wege vergleichen: Werte über der Strecke, Lücken bleiben Lücken, Stelle
  const hole = pts.map((p, i) => i > 10 ? [p[0] + 1, p[1], p[2] + 36e5 * 5, p[3]] : p), h = T.curve({ pts: hole, m: 0 }); assert.equal(h.cut.size, 1)
  const free = T.curve({ pts: pts.map(p => [p[0], p[1], null, null]), m: 0 }); assert.equal(T.value(free, 't', 100), null); assert.equal(T.value(free, 'v', 100), null); assert.equal(T.facts(free).up, null)
 })
+
+test('GPS-Höhe: Geoidraster ist vorhanden und alle Bildschleifen der Karte laufen über Motion.loop', () => {
+ const fs = require('node:fs'), png = fs.readFileSync('dist/geoid.png'); assert.equal(png.readUInt32BE(16), 361); assert.equal(png.readUInt32BE(20), 181)
+ for (const f of ['mapx.js', 'year3d.js', 'tour.js']) assert.doesNotMatch(fs.readFileSync('dist/' + f, 'utf8').replace(/requestAnimationFrame\(\(\)=>/g, ''), /requestAnimationFrame\(/, f)
+})
