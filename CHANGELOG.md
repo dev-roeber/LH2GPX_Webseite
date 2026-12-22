@@ -1,5 +1,9 @@
 # Änderungen
 
+## 22.12.2026 · Dokumentation auf dem geprüften Stand
+
+- README, Roadmap, Betriebsnachweis und die Atlas-Dokumente beschreiben jetzt den Live-Stand `a93d08d` mit Schema 30. Überholte Angaben (Browser-Import, lokale Sicherung, fehlender Branch-Schutz, „DGM1 nicht aktiv“) sind korrigiert oder als historisch gekennzeichnet. Keine Änderung an der App.
+
 ## 22.12.2026 · Passwort zurücksetzen vorbereitet
 
 - Backend und Anmeldeseite können ein vergessenes Passwort per E-Mail-Link neu setzen: 30 Minuten gültig, einmal nutzbar, danach überall abgemeldet. Ohne Mail-Zugang bleibt alles aus und unsichtbar (`docs/MAIL.md`). Keine Datenbankänderung.

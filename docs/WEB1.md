@@ -1,8 +1,8 @@
 # Web 1.0 · Stand 17.12.2026
 
-**Aktualisierung 21.12.2026:** Aktueller Produktivstand `acd4200`, Schema 29, siehe [Betriebsnachweis](../deploy/WEB1.md) und [Teilumsetzung O01–O04](O01-O04.md). Die nachfolgenden historischen Abschnitte bleiben erhalten.
+**Aktualisierung 22.12.2026:** Aktueller Produktivstand `a93d08d`, Schema 30, siehe [Betriebsnachweis](../deploy/WEB1.md) und [Teilumsetzung O01–O04](O01-O04.md). Die nachfolgenden historischen Abschnitte bleiben erhalten.
 
-**Einordnung am 20.12.2026.** Die folgenden Abschnitte dokumentieren den damaligen Plan oder Verlauf. Für den geprüften Betrieb auf `5026836` gelten der [Betriebsnachweis](../deploy/WEB1.md), die [offenen Arbeiten](../ROADMAP.md) und die [Sync-API](SYNC-API.md). Der Tracker nutzt bereits Gerätekopplung, Live-Versand und Abgleich. Eine vollständige Geräteabnahme steht aus.
+**Einordnung am 20.12.2026.** Die folgenden Abschnitte dokumentieren den damaligen Plan oder Verlauf. Für den aktuellen Betrieb gelten der [Betriebsnachweis](../deploy/WEB1.md), die [offenen Arbeiten](../ROADMAP.md) und die [Sync-API](SYNC-API.md). Der Tracker nutzt bereits Gerätekopplung, Live-Versand und Abgleich. Eine vollständige Geräteabnahme steht aus.
 
 Aktueller Betrieb und Freigaben siehe [Release-Anleitung](../deploy/WEB1.md). Der folgende Projektverlauf beschreibt die jeweiligen Zwischenstände. Die Oberfläche aus Paket 11 wurde durch „Meine Daten“ ersetzt.
 

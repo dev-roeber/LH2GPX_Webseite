@@ -2,6 +2,8 @@
 
 Plan: [ATLAS-2-ROADMAP.md](ATLAS-2-ROADMAP.md) (PR 147). Hier steht nur, was wirklich gebaut und wie es geprüft ist.
 
+Stand 22.12.2026, 21:25 MEZ: Alles in dieser Tabelle ist live (`a93d08d`, PRs #147–#159, #161–#164, #166, #167, #170). „Teilweise“ bleibt stehen, bis die offenen Punkte erledigt und auf echten Geräten abgenommen sind. Als Nächstes geplant: Vergleich mehrtägiger Reisen (A06).
+
 | Paket | Stand | Umgesetzt | Offen |
 |---|---|---|---|
 | A10 | teilweise | `motion.js`: eine Regel für reduzierte Bewegung auf allen Seiten, gemeinsame Bildschleife mit Pause im Hintergrund. `tier.js`: laufende Anpassung im Modus „Automatisch“ mit Hysterese und Grund. `scene3d.js`: Puffer werden freigegeben, Wiederherstellung nach Kontextverlust, Drosselung auf schwachen Geräten. Messmodus `?perf=1`. | Messwerte auf iPhone, Android und schwachem Gerät |
