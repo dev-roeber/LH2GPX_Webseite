@@ -129,7 +129,7 @@ const server=createServer(async(req,res)=>{
   await pair.getByText('Gerät entfernen').click()
   await pair.getByText('0 von 3 Geräten gekoppelt').waitFor()
   await second.close()
-  await page.locator('[data-config="theme"]').selectOption('dark')
+  await page.locator('[data-config="theme"][value="dark"]').check()
   assert.equal(await page.locator('html').getAttribute('data-theme'),'dark')
   // Browser-only imports are retired (Webkonto only). Import flows: tests/webkonto.cjs and backend tests.
   const heights=await page.evaluate(async()=>{

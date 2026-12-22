@@ -16,6 +16,12 @@
 - Amtliche Häuser liegen im Schatten von Nachbarhäusern und Hängen.
 - Hausdächer bleiben bei tiefer Sonne erkennbar statt fast schwarz.
 
+## 22.12.2026 · „Mehr“ und Admin-Cockpit in 3D
+
+- „Mehr“: drehbare 3D-Landschaft der aktiven Tage je Monat und Jahr, Speicherturm, Endpunktschutz mit 3D-Vorschau, Daten-Check mit Empfehlungen, Quellen, Bereichsleiste mit Suche und neu geordnete Einstellungen.
+- Admin-Cockpit: Systemkern mit Ampel und benannten Hinweisen, 3D-Säulen für Aktivität, Füllstände und Tagesrhythmus, Messwerte mit Verlauf, Befehle über Strg/Cmd + K, Filter für Sitzungen, Fehler und Audit, Audit als Zeitleiste mit Nachladen.
+- Behoben: Speicher-Ring auf „Mehr“ war winzig, Fehlermeldungen im Admin sahen aus wie Erfolge, gesperrte Konten waren schlecht lesbar.
+
 ## 22.12.2026 · Atlas 2.0 · A09 Fotos und Wetter im Film
 
 - Eigene Fotos vom Weg erscheinen im Film dort, wo sie aufgenommen wurden. Fotos in Privatzonen bleiben außen vor.
