@@ -267,3 +267,5 @@ html.still .adm-cal-d{animation:none}
 .adm-sect{display:grid;align-content:start;gap:var(--s4);min-width:0}.adm-sect[hidden]{display:none}.adm-sect>*{min-width:0}
 .adm-cal-d:not(:disabled) small{color:var(--ink)}
 .adm-periods .adm-kpi[aria-pressed=true],.adm-periods .adm-kpi[aria-pressed=true]:hover,.adm-sublist .adm-month[aria-pressed=true],.adm-sublist .adm-month[aria-pressed=true]:hover{background:var(--accent-soft);color:var(--ink)}
+
+.adm-nav-count.is-new,.adm-nav-btn[aria-selected="true"] .adm-nav-count.is-new{background:var(--danger);color:#fff}

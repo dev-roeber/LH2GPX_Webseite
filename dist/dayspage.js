@@ -26,7 +26,7 @@ const DaysPage=(()=>{
  function view(){
   kept=held?$('#dayDetail'):null;held=false
   const opts=(l,c)=>l.map(([v,t])=>'<option value="'+v+'"'+(v===c?' selected':'')+'>'+t+'</option>').join('')
-  $('#tage').innerHTML='<div class="row spread"><h1>Deine Tage</h1><button id="rangeExport" class="ui-btn ui-btn--primary">Export</button></div>'+
+  $('#tage').innerHTML='<div class="row spread"><h1>Deine Tage</h1><a class="pill" href="#reisen" id="toTrips">Reisen</a><button id="rangeExport" class="ui-btn ui-btn--primary">Export</button></div>'+
    '<div class="filters dy-filters"><label class="dy-find">Ort, Aktivität oder Titel<input type="search" id="query" placeholder="Suchen" value="'+esc(filter.q)+'"></label><label>Von<input id="since" type="date" value="'+esc(filter.s)+'"></label><label>Bis<input type="date" id="until" value="'+esc(filter.u)+'"></label><label>Sortierung<select id="daySort">'+opts(SORT,sort)+'</select></label><button class="ui-btn ui-btn--secondary" id="reset">Zurücksetzen</button>'+
    '<div class="pg-chips" role="group" aria-label="Schnellauswahl">'+QUICK.map(([v,t])=>'<button type="button" data-quick="'+v+'" aria-pressed="'+(quick===v)+'">'+t+'</button>').join('')+'</div></div>'+
    '<div class="dy-grid"><section id="dayCal" class="card dy-cal" aria-label="Monatskalender"></section><section id="dayDetail" class="card dy-day" aria-live="off"></section><section class="dy-list" aria-label="Tagesliste"><div id="results"></div></section></div>'

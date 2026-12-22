@@ -1,5 +1,14 @@
 # Änderungen
 
+## 22.12.2026 · Reisen, Zwischenspeicher, Warnungen
+
+- Neue Seite „Reisen“ (`#reisen`, erreichbar über Tage und Statistik): Mehrtägige Reisen werden erkannt. Jede hat eine eigene Adresse mit Karte, Tagesliste, Wetter, Fotos, Film und Video.
+- Jahre, Jahresdaten und Statistik bleiben im Speicher der API, bis sich ihre Daten ändern. Neue Live-Punkte erneuern nur das betroffene Jahr (Migration 031: `year_versions`, `map_version.base`).
+- Migration 031 entfernt den doppelten Index `points_time` (gleich wie `point_time`, nie benutzt).
+- API-Protokoll: Route, Methode und Fehlerursache je Anfrage, ab 2 Sekunden als langsam markiert. Datenbankfehler und Lesezugriffe über 5 Sekunden stehen im Fehler-Monitor. Adressen und Koordinaten werden weiterhin nicht protokolliert.
+- Cockpit meldet neue Fehler seit dem letzten Besuch. Verwalter sehen auch auf der Karte einen Punkt am Konto.
+- Eigene Fehlerseite (`404.html`, aktiv nach `sudo bash deploy/enable-404.sh`) und eigene Seitentitel für Karte, Tage, Reisen, Statistik und Mehr.
+
 ## 22.12.2026 · Anmeldung und Downloads abgesichert
 
 - Behoben: Die Anmeldesperre vergaß falsche Passwörter nach spätestens 5 Sekunden und griff bei langsamen Versuchen nie. Fehlversuche zählen jetzt, bis eine Stunde lang keiner mehr dazukommt.

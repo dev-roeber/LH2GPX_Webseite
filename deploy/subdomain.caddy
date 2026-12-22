@@ -392,4 +392,12 @@ https://lh2gpx.devroeber.de {
         header_down Cache-Control "no-store"
     }
     file_server
+    handle_errors 404 {
+        @page not path /api/* /auth/* /geo/*
+        handle @page {
+            root * /var/www/lh2gpx/current
+            rewrite * /404.html
+            file_server
+        }
+    }
 }

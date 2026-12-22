@@ -153,7 +153,11 @@ def routes(app, connect, account, guard, ip_limits, lockout, session_cookie_name
             if not row:
                 raise HTTPException(401)
             await db.execute("UPDATE web1.sessions SET last_seen_at = now() WHERE digest = %s", (digest(token),))
+            newest = None
+            if row[3] == "admin":  # hint in the account menu, compared with the last visit to the error list
+                newest = (await (await db.execute("SELECT max(first) FROM web1.errors")).fetchone())[0]
         return {
+            **({"newest_error": newest} if newest else {}),
             "user": str(row[0]),
             "email": row[1],
             "display_name": row[2],

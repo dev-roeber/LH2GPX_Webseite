@@ -88,6 +88,20 @@ if(require.main===module)(async()=>{
    await p.locator('#year').selectOption('all').catch(()=>{});await p.locator('.st-big').waitFor()
    await p.locator('#stBest [data-open]').first().click();await p.locator('.dy-head h2').waitFor();await p.close()
   }
+  // Reisen: Übersicht, eigene Seite, Weg zur großen Karte und zurück zu den Tagen
+  const trips=async()=>{
+   for(const [w,scheme] of [[390,'light'],[1280,'dark']]){
+    const p=await open('/#reisen',w,scheme);await p.waitForFunction(()=>document.querySelectorAll('.tp-card').length>=3)
+    assert.match(await p.title(),/^Deine Reisen/);await p.locator('.tp-card').first().click();await p.locator('.tp-days li').first().waitFor()
+    assert.match(p.url(),/#reise=\d{4}-\d\d-\d\d\.\.\d{4}/);assert.match(await p.title(),/Juli \d{4}/);assert.match(await text(p,'.tp-facts'),/Tage[\s\S]*km/)
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'Reise passt in die Breite')
+    if(shots)await p.screenshot({path:shots+'/reise-'+w+'.png',fullPage:true})
+    const km=await p.evaluate(()=>{const [,a,b]=location.hash.match(/=(.*)\.\.(.*)/);return Trips.record(a+'..'+b).m});assert.ok(km>1e4)
+    await p.locator('.tp-days button').first().click();await p.locator('.dy-head h2').waitFor();await p.goBack();await p.locator('[data-do=map]').click()
+    await p.waitForFunction(()=>location.hash==='#karte'&&selected?.id.startsWith('trip:')&&scope?.includes('..'));await p.evaluate(()=>{window.before=days;reload(true)})
+    await p.waitForFunction(()=>days!==before&&scope?.includes('..')&&selected?.id.startsWith('trip:'));await p.goBack();await p.locator('[data-do=film]').click();await p.locator('#flyBtn[aria-pressed=true]').waitFor({state:'attached'});await p.evaluate(()=>{location.hash='reise=2001-01-01..2001-01-04'})
+    await p.locator('h1',{hasText:'Reise nicht gefunden'}).waitFor();await p.close()}
+  }
   const lab=async()=>{
    const p=await open('/tour.html',1280,'light')
    await p.locator('#shelf [aria-pressed=true]').waitFor();assert.match(await text(p,'#kind'),/Webkonto/i)
@@ -106,7 +120,7 @@ if(require.main===module)(async()=>{
    await audited(p,name);await p.close()
   }
   const D='#dayDetail .rv',S='.st-curves svg',L='#shelf [aria-pressed=true]'
-  await Promise.all([days(),stats(),lab()])
+  await Promise.all([days(),stats(),trips(),lab()])
   await Promise.all([['/#tage',390,'light','tage-handy-hell',D],['/#tage',1280,'dark','tage-desktop-dunkel',D],['/#statistik',390,'dark','statistik-handy-dunkel',S]].map(still))
   await Promise.all([['/#statistik',1280,'light','statistik-desktop-hell',S],['/tour.html',390,'dark','3d-handy-dunkel',L],['/tour.html',1280,'light','3d-desktop-hell',L]].map(still))
   assert.deepEqual([errors,faults],[[],[]])

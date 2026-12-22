@@ -904,7 +904,7 @@ const MX=(()=>{
  let photoMarks=[],photoList=[],photoEpoch=0,photoLoaded=false,photoBlobUrl='',photoModalEpoch=0
  function clearPhotoMarks(){for(const m of photoMarks)m.remove();photoMarks=[]}
  function photoRange(){
-  if(scope)return {from:scope,to:scope}
+  if(scope){const [from,to=from]=scope.split('..');return {from,to}}
   if(!days.length)return null
   const p=typeof period==='function'?period():days
   if(!p||!p.length)return {empty:true}

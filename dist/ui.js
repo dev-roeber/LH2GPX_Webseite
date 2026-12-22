@@ -27,7 +27,7 @@
  /* ---------- Seitenwechsel mit View Transition ---------- */
  /* Richtung folgt der Reihenfolge in der Navigation. Seiten mit laufender WebGL-Karte werden nicht abfotografiert:
     das kostet auf iPhones spürbar Zeit und kann die Navigation blockieren; dort bewegt sich nur die neue Seite. */
- const order=['karte','tage','statistik','mehr'],at=()=>Math.max(0,order.indexOf(location.hash.slice(1)))
+ const order=['karte','tage','statistik','mehr'],at=()=>location.hash.startsWith('#reise')?1:Math.max(0,order.indexOf(location.hash.slice(1)))
  let place=at()
  window.onhashchange=()=>{
   const next=at(),was=place,live=was===0||next===0;place=next
@@ -92,7 +92,7 @@
   const feats=Array.isArray(u.features)?u.features:(u.role==='admin'?['member','admin']:['member'])
   const isAdmin=u.role==='admin'||feats.includes('admin')
   const via={password:'E-Mail und Passwort',google:'Google',apple:'Apple',passkey:'Passkey',session:'Webkonto'}[u.via]||u.via||'Webkonto'
-  show('Dein Konto','<div class="stack"><div class="row"><span class="avatar" aria-hidden="true">'+esc(label[0].toUpperCase())+'</span><span class="grow"><b>'+esc(label)+'</b>'+(u.email&&u.email!==label?'<small class="muted" style="display:block">'+esc(u.email)+'</small>':'')+'<small class="muted" style="display:block">Angemeldet über '+esc(via)+'</small></span></div><h3>Freigeschaltet</h3><div class="row wrap">'+(feats.length?feats.map(f=>'<span class="chip">'+esc(featureNames[f]||f)+'</span>').join(''):'<small>Keine zusätzlichen Funktionen.</small>')+'</div><p>Deine bisherigen Wege bleiben im Browser. Standorte aus der App werden nur mit deiner Freigabe im Konto gespeichert.</p><div class="row wrap gap"><a class="ui-btn ui-btn--primary" href="account.html">Konto &amp; Passkeys</a>'+(isAdmin?'<a class="ui-btn ui-btn--secondary" href="admin.html">Admin-Cockpit</a>':'')+'<button id="logout" class="ui-btn ui-btn--danger">Abmelden</button></div></div>')
+  show('Dein Konto','<div class="stack"><div class="row"><span class="avatar" aria-hidden="true">'+esc(label[0].toUpperCase())+'</span><span class="grow"><b>'+esc(label)+'</b>'+(u.email&&u.email!==label?'<small class="muted" style="display:block">'+esc(u.email)+'</small>':'')+'<small class="muted" style="display:block">Angemeldet über '+esc(via)+'</small></span></div><h3>Freigeschaltet</h3><div class="row wrap">'+(feats.length?feats.map(f=>'<span class="chip">'+esc(featureNames[f]||f)+'</span>').join(''):'<small>Keine zusätzlichen Funktionen.</small>')+'</div><p>Deine bisherigen Wege bleiben im Browser. Standorte aus der App werden nur mit deiner Freigabe im Konto gespeichert.</p><div class="row wrap gap"><a class="ui-btn ui-btn--primary" href="account.html">Konto &amp; Passkeys</a>'+(isAdmin?'<a class="ui-btn ui-btn--secondary" href="admin.html'+(LH2GPX.alarm?'#errors">Neue Fehler ansehen':'">Admin-Cockpit')+'</a>':'')+'<button id="logout" class="ui-btn ui-btn--danger">Abmelden</button></div></div>')
   $('#logout').onclick=async()=>{try{
    await MyData.logout().catch(e=>{if(e!==404)throw e})
    if(!(await fetch('auth/logout',{method:'POST',credentials:'same-origin'})).ok)throw Error()
@@ -106,7 +106,9 @@
    const me=info&&info.signed_in===false?{ok:false}:await fetch('auth/me',{cache:'no-store'})
    acct.hidden=false
    if(me.ok){const u=await me.json();const feats=Array.isArray(u.features)?u.features:(u.role==='admin'?['member','admin']:['member']);const label=u.display_name||u.email||u.user||'?';LH2GPX.user={...u,features:feats};LH2GPX.signedIn=true;try{localStorage.setItem('lh2gpx-acct','1')}catch{};document.querySelector('.md-guest')?.remove();LH2GPX.features=new Set(feats)
-    acct.innerHTML='<span class="avatar" aria-hidden="true">'+esc(label[0].toUpperCase())+'</span><span class="acct-name">Konto</span>';acct.removeAttribute('href');acct.setAttribute('role','button');acct.tabIndex=0
+    // Verwaltung: Punkt am Konto, wenn seit dem letzten Blick ins Cockpit ein neuer Fehler auftrat.
+    let last=0;try{last=Date.parse(localStorage.getItem('lh2gpx-errors-seen'))||0}catch{};LH2GPX.alarm=Date.parse(u.newest_error)>last
+    acct.innerHTML='<span class="avatar" aria-hidden="true">'+esc(label[0].toUpperCase())+'</span><span class="acct-name">Konto</span>'+(LH2GPX.alarm?'<span class="acct-alarm"><span class="ui-sr">Neue Fehler im Cockpit</span></span>':'');acct.removeAttribute('href');acct.setAttribute('role','button');acct.tabIndex=0
     acct.onclick=e=>{e.preventDefault();accountDialog()};acct.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();accountDialog()}}
    }else{LH2GPX.signedIn=false;try{localStorage.removeItem('lh2gpx-acct')}catch{};acct.href='login.html?next='+encodeURIComponent('/'+location.hash)}
    gate();document.dispatchEvent(new CustomEvent('lh2gpx:account',{detail:LH2GPX}))
