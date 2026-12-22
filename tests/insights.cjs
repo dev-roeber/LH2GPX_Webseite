@@ -36,7 +36,8 @@ if(require.main===module)(async()=>{
   const url='http://127.0.0.1:'+server.address().port,wk=process.env.LH2GPX_BROWSER==='webkit'
   browser=await (wk?webkit:chromium).launch({executablePath:(wk?process.env.LH2GPX_WEBKIT:process.env.LH2GPX_CHROMIUM)||undefined,args:wk?[]:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
   const errors=[],faults=[]
-  const open=async(path,w,scheme,extra={},acct=true,before=()=>{})=>{const p=await browser.newPage({viewport:{width:w,height:w<500?844:900},colorScheme:scheme,...extra});p.setDefaultTimeout(20000);p.on('pageerror',e=>errors.push(path+': '+e.message))
+  // Drei 3D-Seiten rechnen gleichzeitig ohne Grafikkarte; auf vollen CI-Rechnern dauert der Aufbau über 20 s.
+  const open=async(path,w,scheme,extra={},acct=true,before=()=>{})=>{const p=await browser.newPage({viewport:{width:w,height:w<500?844:900},colorScheme:scheme,...extra});p.setDefaultTimeout(60000);p.on('pageerror',e=>errors.push(path+': '+e.message))
    if(!net)await p.route(u=>u.hostname!=='127.0.0.1',r=>r.abort())
    await p.addInitScript(a=>{localStorage.setItem('lh2gpx-fx','2');if(a)localStorage.setItem('lh2gpx-acct','1')},acct);await before(p);await p.goto(url+path);return p}
   const audited=async(p,name)=>{
@@ -57,7 +58,7 @@ if(require.main===module)(async()=>{
    const first=await text(p,'.dy-head h2')
    await p.locator('.rv').evaluate(e=>{e.dataset.same='1'});const n=await p.evaluate(()=>days.length);free();await p.waitForFunction(n=>days.length>n&&new Set(days.map(d=>d.day.slice(0,4))).size===4,n)
    await p.waitForFunction(()=>document.querySelector('.dy-past'));assert.equal(await p.locator('.rv').getAttribute('data-same'),'1','Relief bleibt beim Nachladen stehen')
-   if(!wk){await p.waitForFunction(()=>[...document.querySelectorAll('.rv-sign:not(.off)')].some(e=>/translate/.test(e.style.transform)),null,{timeout:20000})
+   if(!wk){await p.waitForFunction(()=>[...document.querySelectorAll('.rv-sign:not(.off)')].some(e=>/translate/.test(e.style.transform)))
     await p.locator('.rv [data-do=tune]').click();await p.locator('[data-rv=color][value=speed]').check({force:true})
     assert.match(await text(p,'[data-key]'),/km\/h/);assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('lh2gpx-relief')).color),'speed')
     await p.locator('.rv [data-do=big]').click();await p.locator('dialog.rv-full canvas').waitFor();await p.keyboard.press('Escape');await p.locator('dialog.rv-full').waitFor({state:'detached'})}

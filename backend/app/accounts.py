@@ -264,6 +264,8 @@ def routes(app):
     )
     app.include_router(auth_router)
     app.include_router(account_admin_router)
+    from .password_reset import routes as reset_routes
+    reset_routes(app, connect, ip_limits, lockout, peer, ORIGIN)
 
 
 async def cleanup(app):

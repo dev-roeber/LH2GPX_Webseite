@@ -20,7 +20,7 @@ CATEGORIES = frozenset(("Error", "TypeError", "ReferenceError", "RangeError", "S
 CLIENT_FILES = frozenset("""
 web.js motion.js tier.js relief.js lod2.js shade.js camera.js playback.js wxsky.js flight.js region.js geo.js storage.js statlab.js tripcmp.js insights.js engine.js terrain.js my-data.js gps.js extras.js
 atlas.js kit.js core.js cloud.js import-worker.js maplibre-gl-csp.js maplibre-gl-csp-worker.js
-tour.js scene3d.js ui.js live.js weather3d.js login.js mapx.js report.js redirect.js
+tour.js scene3d.js ui.js live.js weather3d.js login.js login3d.js mapx.js report.js redirect.js
 """.split())
 PLACE = re.compile(r"([a-z0-9_.-]+\.js):(\d{1,5})(?::(\d{1,5}))?", re.I)
 

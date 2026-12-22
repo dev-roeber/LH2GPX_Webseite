@@ -1,5 +1,19 @@
 # Änderungen
 
+## 22.12.2026 · Passwort zurücksetzen vorbereitet
+
+- Backend und Anmeldeseite können ein vergessenes Passwort per E-Mail-Link neu setzen: 30 Minuten gültig, einmal nutzbar, danach überall abgemeldet. Ohne Mail-Zugang bleibt alles aus und unsichtbar (`docs/MAIL.md`). Keine Datenbankänderung.
+
+## 22.12.2026 · Anmeldeseite in 3D
+
+- Neue Anmeldeseite: Hinter der Karte steht das echte Stilfser Joch bei Nacht. Ein Licht fährt die Passstraße hinauf, je weiter das Formular ausgefüllt ist. Nach der Anmeldung geht die Sonne auf.
+- Szene drehen, Gelände antippen für die Höhe, Animation anhalten. Bei reduzierter Bewegung und auf schwachen Geräten ein Standbild. Es werden keine fremden Kacheln geladen.
+- Der Browser schlägt vorhandene Passkeys direkt im E-Mail-Feld vor. Nach dem Registrieren kann man sofort einen Passkey einrichten.
+- Prüfung der E-Mail beim Tippen, Stärkeanzeige fürs Passwort, Hinweis bei Feststelltaste, zuletzt genutzter Anmeldeweg, verständliche Meldungen ohne Netz.
+- „Passwort vergessen?“ zeigt die Wege, die heute funktionieren. `login.html?mode=register` öffnet direkt die Registrierung.
+- Behoben: Bei falschem Passwort stand nur „http_error“ in der Karte. Jetzt sagt sie, was los ist.
+- Behoben: `next=` akzeptierte Adressen mit Backslash oder Tabulator, die auf fremde Seiten führen konnten.
+
 ## 22.12.2026 · Admin-Cockpit · Datenverkehr
 
 - Neuer Bereich „Datenverkehr“: aktuelle Rate mit 3D-Ring der letzten 60 Minuten, Heute, Gestern, 7 Tage, 30 Tage, Monate, Gesamt und jeder einzelne Tag über Kalender oder Datumsfeld.

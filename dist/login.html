@@ -1,29 +1,59 @@
-<!doctype html><html lang="de" data-theme="system"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f6f1e6" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0f1611" media="(prefers-color-scheme: dark)"><meta name="description" content="Bei LH2GPX anmelden oder kostenloses Webkonto erstellen – mit Passkey, Google, Apple oder E-Mail."><title>Anmelden · LH2GPX</title><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="components.css"><link rel="stylesheet" href="web.css"><link rel="stylesheet" href="login.css"><script src="report.js"></script><script src="motion.js"></script>
-<script defer src="kit.js"></script><script defer src="scene3d.js"></script><script defer src="login.js"></script></head>
-<body class="login"><a class="ui-skip ui-btn ui-btn--primary" href="#loginCard">Zum Inhalt springen</a>
-<div class="login-scene relief"><canvas data-login-scene aria-hidden="true"></canvas></div>
+<!doctype html><html lang="de" data-theme="system"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1c28"><meta name="description" content="Bei LH2GPX anmelden oder kostenloses Webkonto erstellen – mit Passkey, Google, Apple oder E-Mail."><title>Anmelden · LH2GPX</title><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="components.css"><link rel="stylesheet" href="web.css"><link rel="stylesheet" href="login.css"><script src="report.js"></script><script src="motion.js"></script>
+<script defer src="kit.js"></script><script defer src="tier.js"></script><script defer src="login3d.js"></script><script defer src="login.js"></script></head>
+<body class="login" data-mode="login"><a class="ui-skip ui-btn ui-btn--primary" href="#loginCard">Zum Inhalt springen</a>
+<div class="login-scene" id="scene" aria-hidden="true"><canvas></canvas></div>
 <a class="brand login-brand" href="./"><svg viewBox="0 0 42 46" aria-hidden="true"><path class="mark-bg" d="M21 45C14 37 2 28 2 20a19 19 0 1 1 38 0c0 8-12 18-19 25Z"/><path class="mark-fg" d="m6 26 12-19 7 11 4-5 8 13-9-8-4 6-6-10Z"/><path class="mark-fg" d="M22 37Q8 31 22 28Q29 26 21 24Q34 26 23 30Q15 32 22 37"/></svg>LH2GPX</a>
-<div class="login-copy"><span class="tag">Deine Wege · lokal · in 3D</span><h1>Willkommen zurück.</h1><p>Melde dich an, um deine Wege, Geräte und Einstellungen sicher im Webkonto zu verwalten.</p></div>
+<div class="login-copy">
+ <span class="tag">Webkonto</span>
+ <h1 id="heroTitle">Willkommen zurück.</h1>
+ <p id="heroText">Deine Wege, Geräte und Einstellungen warten auf dich.</p>
+ <ul class="login-perks" id="perks" hidden>
+  <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span><b>Alle Wege an einem Ort</b>Karte, Statistik und 3D auf jedem Gerät</span></li>
+  <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg><span><b>Server in Deutschland</b>Privatzonen schützen Start und Ziel</span></li>
+  <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 21h14"/></svg><span><b>Deine Daten bleiben deine</b>Jederzeit exportieren oder löschen</span></li>
+ </ul>
+</div>
 <section id="loginCard" class="login-card" aria-labelledby="loginTitle" tabindex="-1">
- <h2 id="loginTitle">Anmelden</h2>
- <p class="login-sub">Mit Passkey, E-Mail &amp; Passwort, Google oder Apple</p>
- <div id="loginError" class="login-error" role="alert" hidden></div>
- <button type="button" id="passkeyLogin" class="pill provider" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9m-3 0h3v3m-5 2l2 2"/></svg><span>Mit Passkey anmelden</span></button>
- <div id="providers" class="stack" hidden></div>
- <div id="divider" class="login-divider" hidden><span>oder</span></div>
- <div id="modeTabs" class="login-tabs" role="group" aria-label="Anmeldeart" hidden>
-  <button type="button" data-mode="login" aria-pressed="true">Anmelden</button>
-  <button type="button" data-mode="register" aria-pressed="false">Konto erstellen</button>
+ <div id="authPane">
+  <h2 id="loginTitle" class="ui-sr">Anmelden</h2>
+  <div id="modeTabs" class="login-tabs login-wait" role="group" aria-label="Anmelden oder Konto erstellen">
+   <button type="button" data-mode="login" aria-pressed="true">Anmelden</button>
+   <button type="button" data-mode="register" aria-pressed="false">Konto erstellen</button>
+  </div>
+  <div id="loginError" class="login-error" role="alert" hidden></div>
+  <div id="alt" class="login-alt login-wait">
+   <button type="button" id="passkeyLogin" class="provider passkey"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9m-3 0h3v3m-5 2l2 2"/></svg><span>Mit Passkey anmelden</span></button>
+   <div id="providers" class="login-providers"><span class="provider"></span><span class="provider"></span></div>
+   <div id="divider" class="login-divider"><span>oder mit E-Mail</span></div>
+  </div>
+  <form id="loginForm" class="login-form" novalidate>
+   <div class="field" id="nameWrap" hidden><label for="displayName">Name <small>(optional)</small></label><input id="displayName" name="display_name" type="text" maxlength="120" autocomplete="name"></div>
+   <div class="field"><label for="user">E-Mail</label><span class="box"><input id="user" name="user" type="email" inputmode="email" autocomplete="username webauthn" required autocapitalize="none" spellcheck="false" aria-describedby="userHint"><i class="tick" aria-hidden="true"></i></span><p class="hint bad" id="userHint" hidden></p></div>
+   <div class="field"><span class="field-top"><label for="password">Passwort</label><button type="button" id="forgot" class="linkish">Passwort vergessen?</button></span><span class="box pw"><input id="password" name="password" type="password" autocomplete="current-password" required aria-describedby="passHint capsHint"><button type="button" id="reveal" aria-label="Passwort anzeigen" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button></span>
+    <span class="meter" id="meter" aria-hidden="true" hidden><i></i><i></i><i></i></span><p class="hint" id="passHint" hidden></p><p class="hint warn" id="capsHint" role="status" hidden>Feststelltaste ist an.</p></div>
+   <button class="ui-btn ui-btn--primary ui-btn--block login-submit" id="submit"><span>Anmelden</span></button>
+  </form>
+  <div id="offline" class="login-note" role="status" hidden><p>Der Anmeldedienst ist gerade nicht erreichbar. Du kannst LH2GPX trotzdem ohne Konto nutzen.</p><button type="button" id="retry" class="ui-btn ui-btn--secondary ui-btn--sm">Erneut versuchen</button></div>
+  <p class="login-fine" id="loginFine">Die Grundfunktionen kannst du auch ohne Konto nutzen.</p>
+  <div class="login-guests"><a class="login-guest" href="./">Ohne Konto weiter</a><a class="login-guest" href="demo.html">Demo-Tour ansehen</a></div>
  </div>
- <form id="loginForm" class="stack" novalidate>
-  <label id="nameWrap" hidden>Name (optional)<input id="displayName" name="display_name" type="text" maxlength="120" autocomplete="name"></label>
-  <label>E-Mail<input id="user" name="user" type="email" inputmode="email" autocomplete="username webauthn" required autocapitalize="none" spellcheck="false"></label>
-  <label>Passwort<span class="pw"><input id="password" name="password" type="password" autocomplete="current-password" required><button type="button" id="reveal" class="ui-btn ui-btn--secondary ui-btn--sm" aria-label="Passwort anzeigen">Zeigen</button></span></label>
-  <button class="ui-btn ui-btn--primary ui-btn--block" id="submit">Anmelden</button>
- </form>
- <div id="offline" class="login-note" hidden>Der Anmeldedienst ist gerade nicht erreichbar. Du kannst LH2GPX trotzdem ohne Konto nutzen.</div>
- <a class="pill full login-guest" href="./">Ohne Konto weiter</a>
- <a class="pill full login-guest" href="demo.html">Demo-Tour ansehen</a>
- <small class="login-fine" id="loginFine">Die Grundfunktionen kannst du auch ohne Konto nutzen.</small>
+ <div id="resetPane" class="login-reset" hidden>
+  <h2 id="resetTitle">Neues Passwort festlegen</h2>
+  <div id="resetError" class="login-error" role="alert" hidden></div>
+  <form id="resetForm" class="login-form" novalidate>
+   <div class="field"><label for="newPass">Neues Passwort</label><input id="newPass" type="password" autocomplete="new-password" required aria-describedby="newHint"><p class="hint" id="newHint">Mindestens 10 Zeichen. Ein kurzer Satz ist leicht zu merken.</p></div>
+   <button class="ui-btn ui-btn--primary ui-btn--block login-submit" id="resetSave"><span>Speichern</span></button>
+  </form>
+  <a class="login-guest" href="login.html">Zur Anmeldung</a>
+ </div>
+ <div id="passkeyPane" class="login-done" hidden>
+  <span class="login-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9m-3 0h3v3m-5 2l2 2"/></svg></span>
+  <h2 id="doneTitle" tabindex="-1">Dein Konto steht.</h2>
+  <p>Beim nächsten Mal ohne Passwort? Mit einem Passkey meldest du dich per Gesicht, Fingerabdruck oder Geräte-PIN an.</p>
+  <div id="doneError" class="login-error" role="alert" hidden></div>
+  <button type="button" id="passkeyAdd" class="ui-btn ui-btn--primary ui-btn--block">Passkey einrichten</button>
+  <button type="button" id="passkeySkip" class="ui-btn ui-btn--ghost ui-btn--block">Später</button>
+ </div>
 </section>
-<footer class="login-foot"><a href="datenschutz.html">Datenschutz</a><span>·</span><a href="impressum.html">Impressum</a><span>·</span><a href="./">Startseite</a></footer></body></html>
+<div class="login-hud" id="hud" hidden><span class="hud-alt" aria-hidden="true"><b id="hudAlt">–</b><small id="hudKm"></small></span><span class="hud-place"><b>Stilfser Joch</b><small>Höhen: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" rel="noopener">Mapzen</a> · Straße: © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a></small></span><button type="button" id="sceneToggle" aria-pressed="false" aria-label="Animation anhalten"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path class="ico-pause" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/><path class="ico-play" d="M8 5v14l11-7z"/></svg></button></div>
+<footer class="login-foot"><a href="datenschutz.html">Datenschutz</a><span aria-hidden="true">·</span><a href="impressum.html">Impressum</a><span aria-hidden="true">·</span><a href="./">Startseite</a></footer></body></html>
