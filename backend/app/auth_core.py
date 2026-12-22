@@ -1,4 +1,5 @@
 """Core helpers for unified DB authentication, OIDC (Google/Apple), passwords and audit logging."""
+import asyncio
 import base64
 import hashlib
 import hmac
@@ -8,6 +9,7 @@ import os
 import re
 import time
 import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from secrets import token_urlsafe
 
@@ -69,6 +71,21 @@ def check_password(password: str, stored: str) -> bool:
         return hmac.compare_digest(got, unb64u(dk))
     except Exception:
         return False
+
+
+# scrypt needs about 0.1 s and 32 MB. Two workers keep the event loop free and the memory bounded.
+_PASSWORDS = ThreadPoolExecutor(max_workers=2, thread_name_prefix="scrypt")
+_NOBODY = hash_password("no account uses this password")
+
+
+async def hash_password_async(password: str) -> str:
+    return await asyncio.get_running_loop().run_in_executor(_PASSWORDS, hash_password, password)
+
+
+async def check_password_async(password: str, stored: str | None) -> bool:
+    """Without a stored hash the same work is done, so timing does not reveal which accounts exist."""
+    ok = await asyncio.get_running_loop().run_in_executor(_PASSWORDS, check_password, password, stored or _NOBODY)
+    return ok and bool(stored)
 
 
 def safe_next(value: str | None) -> str:
