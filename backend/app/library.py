@@ -1,4 +1,5 @@
 from .quality import track_quality
+from datetime import datetime,time,timedelta,timezone
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
@@ -65,8 +66,9 @@ def zone(tz):
         raise HTTPException(422) from None
 
 
-def merge_visits(rows, limit=200):
-    """rows: (start, end, points, name). Join stays that overlap or follow within 30 minutes; newest first."""
+def merge_visits(rows, tz="UTC", limit=200):
+    """rows: (start, end, points, name). Join stays that overlap or follow within 30 minutes, then sum them up
+    per local day. Sparse recordings leave thousands of short stays at home, a day is what people look for."""
     out = []
     for start, end, points, name in sorted(rows, key=lambda r: r[0]):
         end = max(start, end)
@@ -77,8 +79,22 @@ def merge_visits(rows, limit=200):
             last["name"] = last["name"] or name
         else:
             out.append(dict(start=start, end=end, points=points, name=name))
+    days, local = {}, ZoneInfo(tz)
+    for v in out:
+        start = v["start"]
+        while True:  # stays over midnight count on every day they touch
+            day = start.astimezone(local).date()
+            midnight = datetime.combine(day+timedelta(days=1), time(), local).astimezone(timezone.utc)
+            end = min(v["end"], midnight)
+            d = days.setdefault(day, dict(day=day, start=start, end=end, seconds=0, name=None))
+            d["end"], d["name"] = max(d["end"], end), d["name"] or v["name"]
+            d["seconds"] += round((end-start).total_seconds())
+            if v["end"] <= midnight:
+                break
+            start = midnight
     return dict(total=len(out), seconds=round(sum((v["end"]-v["start"]).total_seconds() for v in out)),
-                first=out[0]["start"] if out else None, visits=out[::-1][:limit])
+                first=out[0]["start"] if out else None, visits=out[::-1][:limit],
+                day_count=len(days), days=list(days.values())[::-1][:limit])
 
 
 def routes(connect,account):
@@ -88,17 +104,18 @@ def routes(connect,account):
     @router.get("/tracks")
     async def library(request:Request,offset:int=Query(default=0,ge=0,le=100000),
                       lat:float|None=Query(default=None,ge=-90,le=90),lon:float|None=Query(default=None,ge=-180,le=180),
-                      radius:int=Query(default=100,ge=20,le=2000)):
+                      radius:int=Query(default=100,ge=20,le=2000),tz:str=Query(default="UTC",max_length=64)):
         """Newest first, 100 per page: page with ?offset=100, 200, ... until fewer than 100 come back.
         With lat and lon: all stays within the radius ("When was I here?"), without private places."""
         if (lat is None) != (lon is None):
             raise HTTPException(422)
+        zone(tz)
         async with await connect() as db:
             await account(request,db)
             if lat is not None:
                 await db.execute("SET LOCAL statement_timeout='15s'")
                 return merge_visits(await (await db.execute(
-                    "SELECT * FROM web1.visits_near(%s,%s,%s)",(lat,lon,radius))).fetchall())
+                    "SELECT * FROM web1.visits_near(%s,%s,%s)",(lat,lon,radius))).fetchall(),tz)
             return await (await db.execute("""SELECT track_id,min(first),sum(n)::bigint FROM (
                 SELECT track_id,min(recorded_at) first,count(*) n FROM web1.visible GROUP BY track_id
                 UNION ALL SELECT track_id,min(started),0 FROM web1.visible_events GROUP BY track_id) s

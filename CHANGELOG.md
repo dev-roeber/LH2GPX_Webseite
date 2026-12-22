@@ -2,7 +2,7 @@
 
 ## 22.12.2026 · „Wann war ich hier?“, schnellere Privatzonen, robuste Importe
 
-- Karte: neues Werkzeug „Wann war ich hier?“. Eine Stelle antippen zeigt alle Aufenthalte dort, neueste zuerst, mit Datum, Uhrzeit und Dauer. Gesucht wird über alle Jahre und Originalpunkte. Ein Eintrag öffnet den Tag. Orte in Privatzonen bleiben ausgenommen.
+- Karte: neues Werkzeug „Wann war ich hier?“. Eine Stelle antippen zeigt alle Tage, an denen du dort warst, neueste zuerst, mit Uhrzeit und Dauer. Gesucht wird über alle Jahre und Originalpunkte. Ein Eintrag öffnet den Tag. Orte in Privatzonen bleiben ausgenommen.
 - Privatzonen werden beim Speichern markiert statt bei jeder Abfrage neu berechnet (Migration 032). Mit einer Zone und 240.000 Punkten sinkt die Abfrage lokal von 824 auf 124 ms.
 - Importe werden in Blöcken von 50.000 Punkten gespeichert. Bricht der Server ab, geht es beim letzten fertigen Block weiter.
 - Admin-Cockpit: letzte Tages-, Wochen- und laufende Sicherung mit Alter. Bleibt eine aus, erscheint ein Hinweis.
