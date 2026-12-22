@@ -6,7 +6,7 @@ const StatPage=(()=>{
  const zone=()=>cfg.timezone==='local'?'local':'UTC',today=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}
  const MON=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'],WEEK=['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'],alt=v=>num(v,0)+' m',round=m=>num(m/(cfg.unit==='mi'?1609.344:1000),m<1e5?1:0)+' '+cfg.unit
  const NAV=[['stTop','Überblick'],['statLab','Verlauf'],['stWeek','Muster'],['stBest','Rekorde'],['stMonths','Monate'],['stYears','Vergleich']]
- let stages=[],watch=null
+ let stages=[],watch=null,draft=null // draft: getipptes Jahresziel, übersteht das Nachladen älterer Jahre
  const openDay=k=>{selectedDay=k;filter={s:k,u:k};page=0;location.hash='tage'}
  const pct=(a,b)=>b>0?(a>=b?'+':'−')+num(Math.abs(a/b-1)*100,0)+' %':''
  const minutes=v=>{const m=Math.floor(v)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')+' Uhr'}
@@ -106,7 +106,8 @@ const StatPage=(()=>{
   if(c.week?.best){const s=Stage3D.mount($('#stClock'),{scene:'bars',yaw:.24,pitch:.66,dist:3.15,y:.1,label:'3D-Wochenuhr: Strecke je Wochentag und Stunde'});s?.update({v:c.week.rows,cols:Array.from({length:24},(_,i)=>String(i)),rows:WEEK.map(w=>w.slice(0,2)),step:3,deep:1.1,high:.7,tip:(i,j,v)=>WEEK[i]+', '+j+' bis '+(j+1)+' Uhr · '+(v>=1?dist(v):'keine Strecke')});stages.push(s)}
   const m=breakdown(c.ds).slice(0,6);if($('#stTower')){const s=Stage3D.mount($('#stTower'),{scene:'tower',pitch:.42,dist:4,y:.62,label:'3D-Turm: Anteile der Fortbewegungsarten'});s?.update({items:m.map(([k,v],i)=>({v:v.m,c:i,tip:modeName(k.slice(2))+' · '+dist(v.m)}))});stages.push(s)}
   for(const b of root.querySelectorAll('[data-open]'))b.onclick=()=>openDay(b.dataset.open)
-  root.querySelector('.st-goal-form').onsubmit=async e=>{e.preventDefault();const v=+e.target.querySelector('input').value;cfg.goalYear=v>0?Math.round(v*(cfg.unit==='mi'?1609.344:1000)):0;await save();const g=$('#stGoal');g.innerHTML=goalHTML(c);const f=e.target.onsubmit;g.querySelector('form').onsubmit=f;say(cfg.goalYear?'Jahresziel gespeichert.':'Jahresziel entfernt.')}
+  $('#stGoal').oninput=e=>{draft=e.target.value};if(draft!=null)$('#stGoal input').value=draft
+  root.querySelector('.st-goal-form').onsubmit=async e=>{e.preventDefault();const v=+e.target.querySelector('input').value;draft=null;cfg.goalYear=v>0?Math.round(v*(cfg.unit==='mi'?1609.344:1000)):0;await save();const g=$('#stGoal');g.innerHTML=goalHTML(c);const f=e.target.onsubmit;g.querySelector('form').onsubmit=f;say(cfg.goalYear?'Jahresziel gespeichert.':'Jahresziel entfernt.')}
   curves($('#stCurves'),c)
   watch?.disconnect();const chips=[...root.querySelectorAll('.pg-nav button')],mark=id=>{for(const b of chips)b.dataset.goto===id?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current')}
   for(const b of chips)b.onclick=()=>{document.getElementById(b.dataset.goto)?.scrollIntoView({behavior:Motion.still()?'auto':'smooth',block:'start'});mark(b.dataset.goto)}

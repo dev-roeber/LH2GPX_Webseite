@@ -36,11 +36,13 @@ if(require.main===module)(async()=>{
   const url='http://127.0.0.1:'+server.address().port,wk=process.env.LH2GPX_BROWSER==='webkit'
   browser=await (wk?webkit:chromium).launch({executablePath:(wk?process.env.LH2GPX_WEBKIT:process.env.LH2GPX_CHROMIUM)||undefined,args:wk?[]:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
   const errors=[],faults=[]
-  const open=async(path,w,scheme,extra={},acct=true)=>{const p=await browser.newPage({viewport:{width:w,height:w<500?844:900},colorScheme:scheme,...extra});p.setDefaultTimeout(20000);p.on('pageerror',e=>errors.push(path+': '+e.message))
+  const open=async(path,w,scheme,extra={},acct=true,before=()=>{})=>{const p=await browser.newPage({viewport:{width:w,height:w<500?844:900},colorScheme:scheme,...extra});p.setDefaultTimeout(20000);p.on('pageerror',e=>errors.push(path+': '+e.message))
    if(!net)await p.route(u=>u.hostname!=='127.0.0.1',r=>r.abort())
-   await p.addInitScript(a=>{localStorage.setItem('lh2gpx-fx','2');if(a)localStorage.setItem('lh2gpx-acct','1')},acct);await p.goto(url+path);return p}
+   await p.addInitScript(a=>{localStorage.setItem('lh2gpx-fx','2');if(a)localStorage.setItem('lh2gpx-acct','1')},acct);await before(p);await p.goto(url+path);return p}
   const audited=async(p,name)=>{
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0,name+': kein seitliches Scrollen')
+   // Vom Seitenanfang aus messen: die feste Kopfzeile verdeckt sonst je nach Scrollstand Knöpfe zur Hälfte.
+   await p.evaluate(()=>scrollTo(0,0))
    await p.addScriptTag({content:axe})
    const r=await p.evaluate(()=>axe.run({runOnly:['wcag2a','wcag2aa','wcag21aa','wcag22aa']}))
    const bad=r.violations.map(v=>v.id+' '+v.nodes.slice(0,3).map(n=>n.target.join(' ')+' '+(n.any[0]?.message||'').slice(0,140)).join(' | '));if(bad.length)faults.push(name+': '+bad.join(' ; '))
@@ -49,9 +51,12 @@ if(require.main===module)(async()=>{
   const text=(p,s)=>p.locator(s).first().innerText()
 
   const days=async()=>{
-   const p=await open('/#tage',1280,'light')
+   // Ältere Jahre erst nach dem Öffnen der Einstellungen liefern: Der offene Tag muss dabei stehen bleiben.
+   let free;const wait=new Promise(k=>{free=k}),p=await open('/#tage',1280,'light',{},true,p=>p.route(u=>u.pathname==='/api/v1/records/'+(Y-1),async r=>{await wait;await r.continue()}))
    await p.locator('#dayDetail .rv-stage').waitFor()
    const first=await text(p,'.dy-head h2')
+   await p.locator('.rv').evaluate(e=>{e.dataset.same='1'});const n=await p.evaluate(()=>days.length);free();await p.waitForFunction(n=>days.length>n&&new Set(days.map(d=>d.day.slice(0,4))).size===4,n)
+   await p.waitForFunction(()=>document.querySelector('.dy-past'));assert.equal(await p.locator('.rv').getAttribute('data-same'),'1','Relief bleibt beim Nachladen stehen')
    if(!wk){await p.waitForFunction(()=>[...document.querySelectorAll('.rv-sign:not(.off)')].some(e=>/translate/.test(e.style.transform)),null,{timeout:20000})
     await p.locator('.rv [data-do=tune]').click();await p.locator('[data-rv=color][value=speed]').check({force:true})
     assert.match(await text(p,'[data-key]'),/km\/h/);assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('lh2gpx-relief')).color),'speed')
