@@ -1,0 +1,21 @@
+name: webkit-diag
+on:
+  push:
+    branches: [claude/project-thread-pay0ca]
+permissions:
+  contents: read
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      matrix:
+        lauf: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - run: node tests/webkit-diag.cjs
