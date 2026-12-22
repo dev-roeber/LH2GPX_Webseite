@@ -62,8 +62,22 @@ def parse(path):
         if not faces["Roof"] or not faces["Ground"]:
             continue
         kinds = {k.text for k in building.iter(f"{B}roofType")}
-        yield dict(id=building.get(f"{G}id"), base=float(min(p[:, 2].min() for p in faces["Ground"])), height=max(height),
+        cuts = [np.array(p.text.split(), "float64").reshape(-1, 3) for t in building.iter(f"{B}lod2TerrainIntersection") for p in t.iter(f"{G}posList")]
+        yield dict(cut=np.concatenate(cuts) if cuts else None, id=building.get(f"{G}id"), base=float(min(p[:, 2].min() for p in faces["Ground"])), height=max(height),
                    roof=ROOFS.get(kind.text, "") if kind is not None and len(kinds) == 1 else "Mischform" if len(kinds) > 1 else "", faces=faces)
+
+
+def plane(cut, base, origin, mercator):
+    """Ground around the building as a plane (cm above base at origin of the building, slope per mille), for shadows."""
+    if cut is None or len(cut) < 3:
+        return [0, 0, 0]
+    x, y = mercator.transform(cut[:, 0], cut[:, 1])
+    a = np.stack([x - origin[0], y - origin[1], np.ones(len(x))], 1)
+    middle = a[:, :2].mean(0)
+    a[:, :2] -= middle
+    gx, gy, level = np.linalg.lstsq(a, cut[:, 2] - base, rcond=1e-3)[0]
+    steep = max(1, math.hypot(gx, gy) / .6)
+    return [round(level * 100), round(gx / steep * 1000), round(gy / steep * 1000)]
 
 
 def build(files, inner):
@@ -97,7 +111,7 @@ def build(files, inner):
                 last = k
             if item["roof"] not in kinds:
                 kinds.append(item["roof"])
-            rows.append([item["id"], round(item["base"], 2), round(item["height"], 1), kinds.index(item["roof"]), flat, *parts])
+            rows.append([item["id"], round(item["base"], 2), round(item["height"], 1), kinds.index(item["roof"]), flat, *parts, plane(item["cut"], item["base"], origin, mercator)])
     if not 0 < len(rows) <= MAX_BUILDINGS or count > MAX_TRIANGLES:
         raise ValueError(f"Unexpected size: {len(rows)} buildings, {count} triangles")
     rows.sort(key=lambda r: r[0])

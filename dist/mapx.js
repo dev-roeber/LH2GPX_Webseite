@@ -29,7 +29,7 @@ Object.assign(paths,{
 })
 const MX=(()=>{
  const OFM='https://tiles.openfreemap.org/',OFM_ATTR='<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> · Daten © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
- const D={appPhotos:true,density:'Punkten',trackMode:'solid',allColorMode:'vivid',trackWidth:1,trackOpacity:.94,trackCasing:true,trackFocus:'low',corridorWidth:false,arrows:true,glow:true,googleLines:false,heatMode:'2d',heatPalette:'glut',heatRadius:1,heatIntensity:1,buildings:true,exag:1.4,pitch:62,camPreset:'oblique',light:'auto',wxConsent:false,fx:'2',fxManual:'2',hill:'mid',haze:'mid',bStyle:'natur',bOpacity:.93,flyLen:'mid',flyDist:'mid',wx3d:true,tilt3d:true,dop:true,wxFx:'mid',forest:true,water:true,lights:true,wxFlash:true,wxPreview:'real',autoNight:true,seasons:true,radar:true}
+ const D={appPhotos:true,density:'Punkten',trackMode:'solid',allColorMode:'vivid',trackWidth:1,trackOpacity:.94,trackCasing:true,trackFocus:'low',corridorWidth:false,arrows:true,glow:true,googleLines:false,heatMode:'2d',heatPalette:'glut',heatRadius:1,heatIntensity:1,buildings:true,exag:1.4,pitch:62,camPreset:'oblique',light:'auto',lightHour:15,shadow:'mid',wxConsent:false,fx:'2',fxManual:'2',hill:'mid',haze:'mid',bStyle:'natur',bOpacity:.93,flyLen:'mid',flyDist:'mid',wx3d:true,tilt3d:true,dop:true,wxFx:'mid',forest:true,water:true,lights:true,wxFlash:true,wxPreview:'real',autoNight:true,seasons:true,radar:true}
  const CAM_PRESETS={flat:{pitch:0,zoomDelta:0,label:'Flach'},bird:{pitch:35,zoomDelta:-.4,label:'Vogel'},oblique:{pitch:60,zoomDelta:0,label:'Schräg'},chase:{pitch:72,zoomDelta:.5,label:'Verfolger'}}
  const opt=k=>cfg[k]??D[k],rad=Math.PI/180,root=document.documentElement
  const calm=()=>!cfg.motion||matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.webdriver
@@ -486,6 +486,9 @@ const MX=(()=>{
   const m=opt('light')
   if(lapse)return sun(lapse.t,lapse.lat,lapse.lon)
   if(wx3?.preview&&wx3.night)return {alt:-14,az:30}
+  if(m==='now'||m==='hour'){const c=map.getCenter(),t=new Date();if(m==='hour'){const h=+opt('lightHour'),d=replay?.pts?.[0]?.[2]??selected?.pts?.[0]?.[2];if(d!=null)t.setTime(d);t.setHours(Math.floor(h),Math.round(h%1*60),0,0)}
+   return sun(t.getTime(),c.lat,c.wrap().lng)}
+  if(m==='morning')return {alt:9,az:110}
   if(m==='day')return {alt:55,az:200}
   if(m==='golden')return {alt:7,az:250}
   if(m==='night')return {alt:-12,az:0}
@@ -579,7 +582,7 @@ const MX=(()=>{
     if(map.getLayer('local-roofs'))map.moveLayer('local-roofs',before())
     map.setPaintProperty('b3d','fill-extrusion-color',['interpolate',['linear'],h,0,c[0],25,c[1],120,c[2]]);map.setPaintProperty('b3d','fill-extrusion-opacity',+opt('bOpacity')||.93)
     // Im Pilotgebiet ersetzen amtliche Dachformen die OSM-Blöcke, nie beide zugleich.
-    const roofs=typeof Lod2==='object'&&Lod2.sync(map,true,{style:bs,snow:snowy(),night:dk&&s.alt<-4,alt:s.alt,az:s.az,dull:!wx3?.kind||wx3.kind==='clear'?1:.55,opacity:+opt('bOpacity')||1},before(),()=>apply3D())
+    const roofs=typeof Lod2==='object'&&Lod2.sync(map,true,{style:bs,snow:snowy(),night:s.alt<-4,bright:!darkBase(),alt:s.alt,az:s.az,dull:!wx3?.kind||wx3.kind==='clear'?1:.55,opacity:+opt('bOpacity')||1,shadow:T>1?opt('shadow'):'off',fast:!!lapse},before(),()=>apply3D())
     map.setFilter('b3d',roofs?['all',['!=',['get','hide_3d'],true],['>',['distance',Lod2.area()],0]]:['!=',['get','hide_3d'],true])
    }else{if(map.getLayer('b3d'))map.removeLayer('b3d');noRoofs()}
    forest(opt('forest')&&T>1)
@@ -962,7 +965,7 @@ const MX=(()=>{
   if(!tilted)setTilt(true)
   else map.easeTo({pitch:p.pitch,zoom:Math.max(2,Math.min(18,map.getZoom()+(p.zoomDelta||0))),duration:calm()?0:750})
  }
- const FMT={bOpacity:v=>num(v*100,0)+' %',exag:v=>num(v,1)+'×',pitch:v=>num(v,0)+'°',trackWidth:v=>num(v*100,0)+' %',trackOpacity:v=>num(v*100,0)+' %',heatRadius:v=>num(v*100,0)+' %',heatIntensity:v=>num(v*100,0)+' %'}
+ const FMT={lightHour:v=>{const m=Math.round(v*60);return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')+' Uhr'},bOpacity:v=>num(v*100,0)+' %',exag:v=>num(v,1)+'×',pitch:v=>num(v,0)+'°',trackWidth:v=>num(v*100,0)+' %',trackOpacity:v=>num(v*100,0)+' %',heatRadius:v=>num(v*100,0)+' %',heatIntensity:v=>num(v*100,0)+' %'}
  const COLORS=['#ff4d00','#00c853','#0091ff','#b517ff','#00e5ff','#ff1777','#ffc400','#00f5a0']
  function styles(start){
   if(typeof start==='string')tab=start
@@ -985,7 +988,7 @@ const MX=(()=>{
    rng('pitch','Neigung',30,85,1,FMT.pitch,'Feinabstimmung für den schrägen Blickwinkel.')+'</div>'+
    '<h3 class="sub">Gelände</h3><div class="settings-list">'+sw('realTerrain','Echtes Gelände','Berge und Täler in ihrer echten Höhe.',cfg.realTerrain!==false)+rng('exag','Höhen verstärken',0,3,.1,FMT.exag,'Nur Darstellung, gemessene Höhen bleiben gleich. 1× ist naturgetreu, 0× flach.')+'<button class="ui-btn ui-btn--sm" id="mxExag1">Naturgetreu (1×)</button>'+(pilot()?sw('fineTerrain','Amtliches Gelände im Harz','Rund um Braunlage und Wurmberg: Höhen aus dem 1-Meter-Modell des LGLN statt des weltweiten Modells.',opt('fineTerrain')!==false,!cfg.online):'')+seg('hill','Schattierung',[['off','Aus'],['low','Leicht'],['mid','Normal'],['high','Kräftig']],'Schatten an Hängen, damit man die Form der Landschaft sieht.')+sw('dop','Luftbilder Niedersachsen','Echte Fotos aus der Luft (20 cm genau), ab nahem Zoom. Quelle: LGLN.',opt('dop'),!cfg.online)+'</div>'+
    '<h3 class="sub">Gebäude und Natur</h3><div class="settings-list">'+sw('buildings','3D-Gebäude','Häuser stehen in ihrer echten Höhe auf der Karte.',opt('buildings'),!cfg.online)+seg('bStyle','Gebäudefarbe',[['natur','Natur'],['hell','Hell'],['glas','Glas'],['hoehe','Nach Höhe']],'„Nach Höhe“ färbt hohe Gebäude kräftiger.')+rng('bOpacity','Durchsichtigkeit der Gebäude',.4,1,.05,FMT.bOpacity,'Weniger Deckkraft lässt deinen Weg zwischen den Häusern durchscheinen.')+sw('forest','Waldflächen','Wälder folgen dem Gelände und färben sich nach Jahreszeit und Schnee (nur bei Effekte „Alle“).',opt('forest'),!cfg.online)+sw('water','Wasser mit Wellen','Seen und Flüsse glänzen in der Sonne, Wellen folgen dem Wind.',opt('water'),!cfg.online)+'</div>'+
-   '<h3 class="sub">Licht und Himmel</h3><div class="settings-list">'+seg('light','Tageszeit',[['auto','Echt'],['day','Mittag'],['golden','Abend'],['night','Nacht']],'„Echt“ nimmt den Sonnenstand zur Zeit deines Wegs.')+seg('haze','Dunst',[['off','Aus'],['low','Leicht'],['mid','Normal'],['high','Stark']],'Leichter Nebel am Horizont, wie bei weiter Sicht in der Natur.')+sw('lights','Stadtlichter','Nachts leuchten Straßen, Orte und Fenster.',opt('lights'),!cfg.online)+'</div><button class="ui-btn mx-wide" id="mxLapse">'+icon('sun')+'Sonnenlauf abspielen</button><p class="muted mx-note">Zeigt den Tag deines Wegs im Zeitraffer: vom Morgengrauen über den Sonnenuntergang bis in die Nacht.</p>'+
+   '<h3 class="sub">Licht und Himmel</h3><div class="settings-list">'+seg('light','Tageszeit',[['auto','Echt'],['now','Jetzt'],['morning','Morgen'],['day','Mittag'],['golden','Abend'],['night','Nacht'],['hour','Uhrzeit']],'„Echt“ nimmt den Sonnenstand zur Zeit deines Wegs, „Jetzt“ den von diesem Moment.')+'<div id="mxHour"'+(opt('light')==='hour'?'':' hidden')+'>'+rng('lightHour','Uhrzeit',0,23.75,.25,FMT.lightHour,'Am Tag deines Wegs, sonst heute. Zeitzone dieses Geräts: '+esc(Intl.DateTimeFormat().resolvedOptions().timeZone||'lokal')+'.')+'</div>'+seg('shadow','Schatten der Häuser',[['off','Aus'],['low','Leicht'],['mid','Normal'],['high','Stark']],'Angenähert aus Sonnenstand und Hausform, dort wo amtliche Gebäude vorliegen.')+seg('haze','Dunst',[['off','Aus'],['low','Leicht'],['mid','Normal'],['high','Stark']],'Leichter Nebel am Horizont, wie bei weiter Sicht in der Natur.')+sw('lights','Stadtlichter','Nachts leuchten Straßen, Orte und Fenster.',opt('lights'),!cfg.online)+'</div><button class="ui-btn mx-wide" id="mxLapse">'+icon('sun')+'Sonnenlauf abspielen</button><p class="muted mx-note">Zeigt den Tag deines Wegs im Zeitraffer: vom Morgengrauen über den Sonnenuntergang bis in die Nacht.</p>'+
    '<h3 class="sub">Kameraflug</h3><div class="settings-list">'+seg('flyLen','Dauer',[['short','Kurz'],['mid','Normal'],['long','Lang']],'Wie lange der Flug über deinen Weg dauert (Knopf „Flug“).')+seg('flyDist','Abstand',[['near','Nah'],['mid','Mittel'],['far','Weit']],'Wie nah die Kamera deinem Weg folgt.')+'</div>'+
    (()=>{const c=map.getCenter?.(),cov=typeof Region3D==='object'&&Region3D.coverage?Region3D.coverage(c?.lng,c?.lat):null;if(!cov)return ''
     const row=(k,s,badge)=>s?'<div class="setting"><span><b>'+k+(badge?' <small class="ui-badge">'+esc(badge)+'</small>':'')+'</b><small>'+esc(s.label)+' · '+esc(s.provider)+' ('+esc(s.license)+')</small></span><a class="ui-btn ui-btn--ghost" href="'+esc(s.url)+'" target="_blank" rel="noopener">Quelle</a></div>':''
@@ -1017,10 +1020,11 @@ const MX=(()=>{
   for(const b of all('[data-tab]'))b.onclick=()=>{const k=b.dataset.tab;if(k===tab)return;document.startViewTransition&&!calm()?document.startViewTransition(()=>showTab(k)):showTab(k)}
   requestAnimationFrame(()=>showTab(tab));showTab(tab)
   const after=k=>{
+   if(k==='light'&&$('#mxHour'))$('#mxHour').hidden=opt('light')!=='hour'
    if(k==='lines'||k==='autoNight')mapBase()
    else if(k==='radar'){radarCur='';radarUpdate()}
    else if(k==='seasons'){seasonKey='';seasons();apply3D()}
-   else if(['fineTerrain','buildings','exag','light','hill','haze','bStyle','bOpacity','dop','forest','water','lights'].includes(k))apply3D()
+   else if(['fineTerrain','buildings','exag','light','lightHour','shadow','hill','haze','bStyle','bOpacity','dop','forest','water','lights'].includes(k))apply3D()
    else if(k==='wx3d'){if(!cfg.wx3d)wx3Off();else if(opt('wxConsent')||opt('wxPreview')!=='real')wx3Update(true);else{$('#modal').close();setTimeout(()=>wx3Update(true),80)}}
    else if(k==='wxPreview'){wx3Key='';if(!cfg.wx3d){cfg.wx3d=true;save();const el=$('[data-mx="wx3d"]');if(el)el.checked=true}if(cfg.wxPreview==='real'&&!opt('wxConsent')){$('#modal').close();setTimeout(()=>wx3Update(true),80)}else wx3Update(true)}
    else if(k==='wxFx'||k==='wxFlash'){wx3E?.destroy();wx3E=null;wx3Paint()}

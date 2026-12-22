@@ -1,5 +1,10 @@
 # Änderungen
 
+## 22.12.2026 · Atlas 2.0 · A03 Licht und Schatten
+
+- Die Tageszeit in der 3D-Karte kennt jetzt auch „Jetzt“, „Morgen“ und eine freie Uhrzeit mit angezeigter Zeitzone.
+- Amtliche Gebäude werfen Schatten, passend zum Sonnenstand. Sie sind angenähert und lassen sich abschwächen oder ausschalten. Beim Sonnenlauf wandern sie mit.
+
 ## 22.12.2026 · Atlas 2.0 · A02 Gebäude (Pilot Harz)
 
 - In Braunlage und Umgebung stehen 707 Gebäude mit ihren amtlichen Dachformen (LoD2, LGLN, CC BY 4.0) auf dem 1-m-Gelände. Antippen zeigt Dachform, Höhe und Bodenhöhe.
