@@ -1,5 +1,11 @@
 # Änderungen
 
+## 22.12.2026 · Atlas 2.0 · A06 Statistiken
+
+- Neuer „Verlauf“ in der Statistik: Strecke, Bewegungszeit, Aufstieg, Höchsttempo, Aufenthalte und erfasste Tage nach Tag, Woche, Monat oder Jahr.
+- Zeitraum mit zwei Reglern wählen, mit dem Vorjahr vergleichen, als Tabelle lesen, als CSV sichern, Tage direkt öffnen.
+- 3D-Kalender: jede Säule ein Tag, drehbar, mit Wert zum Antippen.
+
 ## 22.12.2026 · Atlas 2.0 · A07 Wetterwelt
 
 - Regen, Schnee und Wolken stehen jetzt in der Landschaft und drehen sich mit der Karte.

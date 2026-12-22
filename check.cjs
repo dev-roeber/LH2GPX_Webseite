@@ -533,3 +533,25 @@ test('Verlaufstext wird ohne Weichzeichner und 3D-Drehung eingeblendet (stürzt 
  const css = require('node:fs').readFileSync('dist/web.css', 'utf8'), k = css.match(/@keyframes storyIn\{.*\}/)[0]
  assert.doesNotMatch(k, /filter|rotate/)
 })
+
+test('Atlas A06: Verlauf trennt Null von fehlend, summiert exakt und kennt Woche, Schaltjahr und Vorjahr', () => {
+ const L = require('./dist/statlab.js'), U = (y, m, d) => Date.UTC(y, m - 1, d)
+ const days = [{ day: '2024-02-29', m: 5000, up: 10, visits: 0, items: [{ top: 12 }] }, { day: '2023-12-31', m: 1000, up: 0, visits: 1, items: [] },
+  { day: '2024-01-01', m: 0, up: 50, ele: false, visits: 2, items: [] }, { day: 'Undatiert', m: 9e9, up: 0, visits: 0, items: [] }]
+ const d = L.bins(days, 'm', 'day', U(2023, 12, 30), U(2024, 1, 2))
+ assert.deepEqual(d.map(b => b.v), [null, 1000, 0, null])
+ // Woche ab Montag: 31.12.2023 ist Sonntag, 1.1.2024 Montag.
+ assert.deepEqual(L.bins(days, 'm', 'week', U(2023, 12, 25), U(2024, 1, 7)).map(b => b.v), [1000, 0])
+ assert.deepEqual(L.bins(days, 'm', 'month', U(2023, 12, 1), U(2024, 3, 31)).map(b => b.v), [1000, 0, 5000, null])
+ assert.equal(L.bins(days, 'up', 'day', U(2024, 1, 1), U(2024, 1, 1))[0].v, null, 'ohne Höhendaten kein Nullwert')
+ assert.equal(L.bins(days, 'top', 'year', U(2024, 1, 1), U(2024, 12, 31))[0].v, 12)
+ assert.equal(L.back(U(2024, 2, 29), 'day'), null)
+ assert.equal(new Date(L.back(U(2024, 6, 3), 'week')).getUTCDay(), 1)
+ const cmp = L.bins(days, 'm', 'month', U(2024, 12, 1), U(2025, 2, 28))
+ assert.deepEqual(L.compare(days, 'm', 'month', cmp), [1000, 0, null], 'Vorjahr nur bis zum 28. Februar, der 29. bleibt draußen')
+ for (const v of [.4, 3, 9.9, 87, 1234]) { const t = L.ticks(v); assert.ok(t.at(-1) >= v && t.length <= 6 && t[0] === 0, v + ': ' + t) }
+ // Zufallsreihe über zwölf Jahre: jede Schrittweite ergibt dieselbe Summe wie die Rohdaten.
+ const many = Array.from({ length: 4000 }, (_, i) => ({ day: new Date(U(2012, 1, 1) + i * 864e5).toISOString().slice(0, 10), m: (i * 7919) % 30011, items: [], up: 0, visits: 0 }))
+ const sum = many.reduce((a, x) => a + x.m, 0)
+ for (const s of ['day', 'week', 'month', 'year']) assert.equal(L.bins(many, 'm', s, U(2012, 1, 1), U(2022, 12, 31)).reduce((a, b) => a + (b.v || 0), 0), sum)
+})
