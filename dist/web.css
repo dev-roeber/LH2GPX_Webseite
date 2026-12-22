@@ -131,7 +131,7 @@ html[data-theme=dark] #map{background:#121a15}
 #map .maplibregl-ctrl-group button+button{border-top:1px solid var(--chrome-line)}
 #map .maplibregl-ctrl-group button:hover{transform:none;background-color:color-mix(in srgb,var(--chrome) 85%,var(--chrome-ink) 15%)}
 #map .maplibregl-ctrl-top-right .maplibregl-ctrl{margin:16px 16px 0 0}
-#map .maplibregl-ctrl-bottom-right,#map .maplibregl-ctrl-bottom-left{bottom:calc(var(--player-h) + 8px);transition:bottom var(--t-mid) var(--ease)}
+#map .maplibregl-ctrl-bottom-right,#map .maplibregl-ctrl-bottom-left{bottom:calc(var(--player-h,0px) + 8px);transition:bottom var(--t-mid) var(--ease)}
 #map .maplibregl-ctrl-bottom-left .maplibregl-ctrl,#map .maplibregl-ctrl-bottom-right .maplibregl-ctrl{margin:0 16px 8px}
 #map .maplibregl-ctrl-attrib{font-size:10.5px;border-radius:12px;max-width:min(70vw,520px)}
 #map .maplibregl-ctrl-attrib a{color:inherit}

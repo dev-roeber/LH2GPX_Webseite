@@ -1061,7 +1061,7 @@ const MX=(()=>{
   '<small class="privacy">'+icon('lock')+'<span>Bei Online-Karten sieht der Anbieter (OpenFreeMap, OSM, EOX oder OpenTopoMap) den Kartenausschnitt und deine IP-Adresse. Für Höhenlinien und 3D-Gelände lädt die Karte Daten von Amazon S3, für Luftbilder in Niedersachsen vom LGLN. „Nur lokale Spuren“ kommt ohne diese Dienste aus.</span></small>')
   const showTab=k=>{tab=k;for(const b of all('[data-tab]'))b.setAttribute('aria-selected',b.dataset.tab===k);for(const p of all('[data-pane]'))p.hidden=p.dataset.pane!==k
    const b=$('[data-tab="'+k+'"]'),ink=$('.mx-tab-ink');if(b&&ink){ink.style.width=b.offsetWidth+'px';ink.style.transform='translateX('+b.offsetLeft+'px)'}}
-  for(const b of all('[data-tab]'))b.onclick=()=>{const k=b.dataset.tab;if(k===tab)return;document.startViewTransition&&!calm()?document.startViewTransition(()=>showTab(k)):showTab(k)}
+  for(const b of all('[data-tab]'))b.onclick=()=>{const k=b.dataset.tab;if(k===tab)return;Motion.swap(()=>showTab(k))}
   requestAnimationFrame(()=>showTab(tab));showTab(tab)
   const after=k=>{
    if(k==='light'&&$('#mxHour'))$('#mxHour').hidden=opt('light')!=='hour'

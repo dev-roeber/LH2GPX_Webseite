@@ -2,7 +2,7 @@
 (()=>{
  let sent=0;const seen=new Set();
  const codes=new Set(['Error','TypeError','ReferenceError','RangeError','SyntaxError','URIError','EvalError','AbortError','NetworkError','DOMException']);
- const files=new Set('web.js motion.js perf.js relief.js lod2.js shade.js camera.js playback.js flight.js region.js camguard.js geo.js storage.js statlab.js tripcmp.js journey.js insights.js engine.js terrain.js my-data.js gps.js extras.js atlas.js kit.js core.js cloud.js import-worker.js maplibre.js maplibre-gl.js maplibre-gl-worker.js mediabunny.js tour.js scene3d.js ui.js live.js weather3d.js wxsky.js wxfx.js login.js account.js admin.js landing.js demo.js demo-week.js demo-week-routes.js demo-world.js share.js freigaben.js daybar.js flight.js year3d.js showmap.js tier.js gate.js boot.js mapx.js compare.js report.js redirect.js theme-sync.js analytics.js'.split(' '));
+ const files=new Set('account.js admin-traffic.js admin.js analytics.js atlas.js boot.js camera.js camguard.js cloud.js compare.js core.js daybar.js dayspage.js demo-week-routes.js demo-week.js demo-world.js demo-year.js demo.js engine.js extras.js flight.js freigaben.js gate.js geo.js gps.js import-worker.js insights.js kit.js landing-app.js landing.js live.js lod2.js login.js login3d.js maplibre-gl-worker.js maplibre-gl.js maplibre.js mapx.js mediabunny.js motion.js my-data.js perf.js playback.js redirect.js region.js relief.js reliefview.js report.js rhythm.js scene3d.js settings.js shade.js share.js showmap.js stage3d.js statlab.js statpage.js storage.js terrain.js theme-sync.js tier.js tour.js tripcmp.js journey.js ui.js weather3d.js web.js wxfx.js wxsky.js year3d.js'.split(' '));
  const kind=name=>codes.has(name)?name:'UnknownError';
  const where=(file,line,col)=>{
   try{
@@ -16,7 +16,7 @@
   const key=message+'|'+place;if(seen.has(key))return;seen.add(key);sent++;
   try{fetch('/api/v1/errors',{method:'POST',keepalive:true,credentials:'omit',
    headers:{'Content-Type':'application/json','X-Web1':'1'},
-   body:JSON.stringify({message,place,release:'ui-33'})}).catch(()=>{});}catch{}
+   body:JSON.stringify({message,place,release:'ui-25772b13'})}).catch(()=>{});}catch{}
  };
  addEventListener('error',e=>{if(e.message)send(kind(e.error&&e.error.name),where(e.filename,e.lineno,e.colno));});
  addEventListener('unhandledrejection',e=>send(kind(e.reason&&e.reason.name),'unknown'));

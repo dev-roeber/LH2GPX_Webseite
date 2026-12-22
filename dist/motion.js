@@ -3,6 +3,7 @@
    Motion.still()     Systemeinstellung ODER „Kartenanimationen“ aus (gilt auf allen Seiten)
    Motion.loop(fn)    Schleife fn(dt,now); pausiert in Hintergrund-Tabs, dt höchstens 100 ms; fn → false beendet; Rückgabe: stop()
    Motion.count(...)  Zahl von echtem Wert zu echtem Wert; der Endwert steht sofort in aria-label
+   Motion.swap(f)     Ansicht f() mit View Transition wechseln; ein übersprungener Übergang ist kein Fehler
    Motion.reveal(b,f) Farbwechsel f() als Kreis vom Knopf b aus
    Messmodus: ?perf=1 lädt perf.js (nur lokal, sendet nichts). */
 const Motion=(()=>{
@@ -26,11 +27,15 @@ const Motion=(()=>{
   el.setAttribute('aria-label',end);let t=0
   counts.set(el,loop(dt=>{t+=dt;const p=Math.min(1,t/ms),e=1-Math.pow(1-p,3);el.textContent=p<1?fmt(from+(to-from)*e):end;if(p>=1){el.removeAttribute('aria-label');return false}}))
  }
+ /* Wer schnell weiterklickt, bricht den laufenden Übergang ab. Der Browser lehnt dann ready/finished ab: gewollt, also still.
+    Fehler aus dem Wechsel selbst meldet weiterhin updateCallbackDone. */
+ const hush=t=>{t.ready.catch(()=>{});t.finished.catch(()=>{});return t}
+ const swap=go=>{if(document.startViewTransition&&!still()&&!navigator.webdriver)return hush(document.startViewTransition(go));go()}
  /* Farbwechsel als Kreis vom Knopf aus. Ohne Unterstützung, bei reduzierter Bewegung oder in Tests sofort. */
  function reveal(btn,go){
   if(!document.startViewTransition||still()||navigator.webdriver)return go()
   const b=btn.getBoundingClientRect();root.style.setProperty('--vt-x',b.left+b.width/2+'px');root.style.setProperty('--vt-y',b.top+b.height/2+'px');root.classList.add('vt-theme')
-  const t=document.startViewTransition(go);t.ready.catch(()=>{});t.finished.catch(()=>{}).finally(()=>root.classList.remove('vt-theme'))
+  hush(document.startViewTransition(go)).finished.catch(()=>{}).finally(()=>root.classList.remove('vt-theme'))
  }
  /* Auswahlfeld gleitet zur neuen Auswahl. Der Zustand (ARIA, Fokus) ist sofort richtig, nur die Fläche bewegt sich.
     Viele Leisten werden beim Klick neu gebaut, deshalb zählt die Lage in der Gruppe und nicht das Element. */
@@ -50,11 +55,12 @@ const Motion=(()=>{
  }
  addEventListener('click',e=>{const g=e.target.closest?.(GROUP);if(g&&e.target.closest('button,a')&&!e.target.closest(ON))glide(g)},true)
  // Seitenwechsel zwischen Textseiten blendet weich über. Seiten mit laufender 3D-Fläche werden nicht abfotografiert.
- addEventListener('pageswap',e=>{if(e.viewTransition&&(still()||document.querySelector('canvas')))e.viewTransition.skipTransition()})
+ addEventListener('pageswap',e=>{if(!e.viewTransition)return;hush(e.viewTransition);if(still()||document.querySelector('canvas'))e.viewTransition.skipTransition()})
+ addEventListener('pagereveal',e=>{if(e.viewTransition)hush(e.viewTransition)})
  // Lichtkegel auf Karten, folgt dem Mauszeiger (nur Maus; Darstellung in components.css).
  const SPOT='.ui-card,.card,.numbers>div,.item,.show-list li,.lp-card'
  if(matchMedia('(hover:hover) and (pointer:fine)').matches){let ev=null
   addEventListener('pointermove',e=>{if(still())return;if(!ev)requestAnimationFrame(()=>{const c=ev.target.closest?.(SPOT);if(c){const b=c.getBoundingClientRect();c.style.setProperty('--mx',ev.clientX-b.left+'px');c.style.setProperty('--my',ev.clientY-b.top+'px')}ev=null});ev=e},{passive:true})}
  if(/[?&]perf=1(&|$)/.test(location.search)){const s=document.createElement('script');s.src='perf.js';s.async=false;document.head.append(s)}
- return {still,setApp,loop,count,reveal,active:()=>loops.size}
+ return {still,setApp,loop,count,swap,reveal,active:()=>loops.size}
 })()
