@@ -227,7 +227,7 @@ const MyData=(()=>{
       if(active())await run()
      }else{
       if(!(await auth('challenge')).reauthenticate)throw Error()
-      if(active())location.assign('/login.html?reauth=1&next='+encodeURIComponent('/?tracker=link#mehr'))
+      if(active()){releaseMaps();location.assign('/login.html?reauth=1&next='+encodeURIComponent('/?tracker=link#mehr'))}
      }
     }catch(e){
      if(!active())return

@@ -109,7 +109,7 @@
    if(me.ok){const u=await me.json();const feats=Array.isArray(u.features)?u.features:(u.role==='admin'?['member','admin']:['member']);const label=u.display_name||u.email||u.user||'?';LH2GPX.user={...u,features:feats};LH2GPX.signedIn=true;try{localStorage.setItem('lh2gpx-acct','1')}catch{};document.querySelector('.md-guest')?.remove();LH2GPX.features=new Set(feats)
     acct.innerHTML='<span class="avatar" aria-hidden="true">'+esc(label[0].toUpperCase())+'</span><span class="acct-name">Konto</span>';acct.removeAttribute('href');acct.setAttribute('role','button');acct.tabIndex=0
     acct.onclick=e=>{e.preventDefault();accountDialog()};acct.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();accountDialog()}}
-   }else{LH2GPX.signedIn=false;try{localStorage.removeItem('lh2gpx-acct')}catch{};acct.href='login.html?next='+encodeURIComponent('/'+location.hash)}
+   }else{LH2GPX.signedIn=false;try{localStorage.removeItem('lh2gpx-acct')}catch{};acct.href='login.html?next='+encodeURIComponent('/'+location.hash);acct.addEventListener('click',e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&typeof releaseMaps==='function')releaseMaps()})}
    gate();document.dispatchEvent(new CustomEvent('lh2gpx:account',{detail:LH2GPX}))
   }catch{}
  }

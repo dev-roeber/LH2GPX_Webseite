@@ -55,6 +55,11 @@ async function reload(keepHeight=false){
 let firstFocus=false,flyNext=false
 const ll=p=>[p[1],p[0]],emptyFC={type:'FeatureCollection',features:[]},trackIndex=new Map()
 let viewSet=false,popup=null,liveParts=[],tileFail=false
+/* Grafikspeicher der Karten vor dem Wechsel zur Anmeldung freigeben. Safari lädt die neue Seite im selben Prozess,
+   mit mehreren offenen WebGL-Karten stürzte er dort vereinzelt ab. Kommt jemand per Zurück wieder, lädt die Seite neu. */
+let mapsReleased=false
+function releaseMaps(){mapsReleased=true;for(const c of document.querySelectorAll('.maplibregl-canvas'))try{(c.getContext('webgl2')||c.getContext('webgl'))?.getExtension('WEBGL_lose_context')?.loseContext()}catch{}}
+addEventListener('pageshow',e=>{if(e.persisted&&mapsReleased)location.reload()})
 const map=new maplibregl.Map({container:'map',
  transformRequest:url=>url.startsWith(location.origin+'/api/v1/map/')?{url,headers:{'X-Web1':'1'},credentials:'same-origin'}:{url},
  style:{version:8,sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#e7efe4'}}]},center:[10,51],zoom:4,minZoom:1,maxZoom:18,maxPitch:76,attributionControl:false,pixelRatio:typeof Tier==='object'?Tier.pixelRatio():undefined,maxTileCacheSize:typeof Tier==='object'?(Tier.level()===0?32:Tier.level()===1?64:140):(matchMedia('(pointer:coarse)').matches?64:140),dragRotate:false,pitchWithRotate:false,locale:{'Map.Title':'Karte. Pfeiltasten verschieben, Plus und Minus zoomen','NavigationControl.ZoomIn':'Vergrößern','NavigationControl.ZoomOut':'Verkleinern'}})
