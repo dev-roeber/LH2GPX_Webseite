@@ -37,7 +37,7 @@ function makeDemo(){
 }
 makeDemo()
 const current=()=>records.length?records:demo
-Cloud.onupdate=()=>reload(true)
+Cloud.onupdate=()=>{if(typeof DaysPage==='object')DaysPage.hold();return reload(true)}
 async function recompute(version=reloadVersion){const next=await cachedDays(current());if(version!==reloadVersion)return;days=next;if(!days.some(d=>d.day===selectedDay))selectedDay=days[0]?.day}
 let reloadVersion=0
 async function reload(keepHeight=false){

@@ -4,7 +4,7 @@
    bewegt alle. Werte stammen aus days, die Muster aus rhythm.js. */
 const DaysPage=(()=>{
  const QUICK=[['','Alle'],['track','Mit Weg'],['long','Lange Tage'],['up','Mit Höhenmetern'],['visit','Mit Aufenthalten'],['week','Wochenende']]
- const SORT=[['new','Neueste zuerst'],['old','Älteste zuerst'],['m','Längste Strecke'],['up','Meister Aufstieg'],['moving','Längste Zeit in Bewegung']]
+ const SORT=[['new','Neueste zuerst'],['old','Älteste zuerst'],['m','Längste Strecke'],['up','Größter Aufstieg'],['moving','Längste Zeit in Bewegung']]
  let quick='',sort='new',month='',shown=[],relief=null,ring=null,epoch=0
  const zone=()=>cfg.timezone==='local'?'local':'UTC',real=d=>/^\d{4}-/.test(d.day)
  const long=s=>real({day:s})?new Date(s+'T12:00Z').toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}):'Ohne Datum'
@@ -19,7 +19,12 @@ const DaysPage=(()=>{
  }
  function median(){const v=days.map(d=>d.m).filter(m=>m>0).sort((a,b)=>a-b);return v.length?v[v.length>>1]:0}
 
+ /* Ältere Jahre kommen nach: Der offene Tag bleibt samt Relief, Einstellungen und Wiedergabe stehen, nur die Umgebung wird neu gebaut. */
+ let held=false,kept=null,sig=''
+ const mark=d=>d?[d.day,d.m,d.items.map(r=>r.id).join(),cfg.unit,cfg.timezone,cfg.realTerrain,cfg.weather3d].join('|'):''
+ const hold=()=>{held=!!$('#dayDetail .dy-head')&&!$('#tage').hidden}
  function view(){
+  kept=held?$('#dayDetail'):null;held=false
   const opts=(l,c)=>l.map(([v,t])=>'<option value="'+v+'"'+(v===c?' selected':'')+'>'+t+'</option>').join('')
   $('#tage').innerHTML='<div class="row spread"><h1>Deine Tage</h1><button id="rangeExport" class="ui-btn ui-btn--primary">Export</button></div>'+
    '<div class="filters dy-filters"><label class="dy-find">Ort, Aktivität oder Titel<input type="search" id="query" placeholder="Suchen" value="'+esc(filter.q)+'"></label><label>Von<input id="since" type="date" value="'+esc(filter.s)+'"></label><label>Bis<input type="date" id="until" value="'+esc(filter.u)+'"></label><label>Sortierung<select id="daySort">'+opts(SORT,sort)+'</select></label><button class="ui-btn ui-btn--secondary" id="reset">Zurücksetzen</button>'+
@@ -29,7 +34,7 @@ const DaysPage=(()=>{
   $('#daySort').onchange=e=>{sort=e.target.value;page=0;search(true)}
   for(const b of all('[data-quick]'))b.onclick=()=>{quick=b.dataset.quick;page=0;for(const x of all('[data-quick]'))x.setAttribute('aria-pressed',x===b);search(true)}
   $('#reset').onclick=()=>{filter={};quick='';sort='new';page=0;view()}
-  search()
+  search();kept=null
  }
  function search(fresh){
   filter={q:$('#query').value,s:$('#since').value,u:$('#until').value}
@@ -107,21 +112,26 @@ const DaysPage=(()=>{
   return {box,set(f){const m=f*T;let i=V.d.findIndex(q=>q>=m);if(i<0)i=V.d.length-1;cur.hidden=tag.hidden=false;cur.style.left=f*100+'%';tag.textContent=v[i]==null?'–':fmt(v[i]);tag.style.left=Math.min(88,Math.max(12,f*100))+'%'}}
  }
 
+ const past=d=>real(d)?days.filter(x=>real(x)&&x.day.slice(5)===d.day.slice(5)&&x.day!==d.day):[]
+ const pastHTML=d=>{const l=past(d);return l.length?'<h3>An diesem Datum in anderen Jahren</h3><div class="dy-past">'+l.map(x=>'<button type="button" data-go="'+x.day+'">'+dayGlyph(x)+'<span><b>'+x.day.slice(0,4)+'</b><small>'+dist(x.m)+'</small></span></button>').join('')+'</div>':''}
+ const go=(x,t,s)=>'<button type="button" class="ui-btn ui-btn--secondary ui-btn--icon icon" '+(x?'data-go="'+x.day+'" title="'+date(x.day)+'"':'disabled')+' aria-label="'+t+'">'+s+'</button>'
+ const steps=d=>{const o=days.slice().sort((a,b)=>a.day.localeCompare(b.day)),i=o.findIndex(x=>x.day===d.day);return go(o[i-1],'Voriger Tag','‹')+go(o[i+1],'Nächster Tag','›')}
+ const links=el=>{for(const b of el.querySelectorAll('[data-go]'))b.onclick=()=>{const k=b.dataset.go;if(!shown.some(x=>x.day===k)){filter={};quick='';selectedDay=k;view()}else select(k)}}
  async function show(d){
+  if(kept&&d&&mark(d)===sig){const el=kept;kept=null;$('#dayDetail').replaceWith(el);el.querySelector('.dy-head .row').innerHTML=steps(d);el.querySelector('.dy-badges').innerHTML=badges(d);el.querySelector('.dy-years').innerHTML=pastHTML(d);links(el);return}
+  sig=mark(d)
   const my=++epoch;relief?.dispose();relief=null;ring?.destroy();ring=null;releaseImages()
   const el=$('#dayDetail');if(!d){el.innerHTML='<p>Kein passender Tag.</p>';return}
-  const R=Rhythm.day(d,zone()),rows=d.items.filter(r=>r.kind==='track'&&r.pts.length>1).sort((a,b)=>(a.start??0)-(b.start??0)),order=days.slice().sort((a,b)=>a.day.localeCompare(b.day)),i=order.findIndex(x=>x.day===d.day),prev=order[i-1],next=order[i+1]
-  const past=real(d)?days.filter(x=>real(x)&&x.day.slice(5)===d.day.slice(5)&&x.day!==d.day):[]
-  const go=(x,t,s)=>'<button type="button" class="ui-btn ui-btn--secondary ui-btn--icon icon" '+(x?'data-go="'+x.day+'" title="'+date(x.day)+'"':'disabled')+' aria-label="'+t+'">'+s+'</button>'
-  el.innerHTML='<div class="dy-head"><div><span class="tag">'+(records.length?cfg.timezone==='local'?'Gerätezeit':'UTC':'Beispieldaten')+'</span><h2>'+long(d.day)+'</h2></div><div class="row">'+go(prev,'Voriger Tag','‹')+go(next,'Nächster Tag','›')+'</div></div><p class="dy-story">'+story(d,R)+'</p><div class="dy-badges">'+badges(d)+'</div>'+
+  const R=Rhythm.day(d,zone()),rows=d.items.filter(r=>r.kind==='track'&&r.pts.length>1).sort((a,b)=>(a.start??0)-(b.start??0))
+  el.innerHTML='<div class="dy-head"><div><span class="tag">'+(records.length?cfg.timezone==='local'?'Gerätezeit':'UTC':'Beispieldaten')+'</span><h2>'+long(d.day)+'</h2></div><div class="row">'+steps(d)+'</div></div><p class="dy-story">'+story(d,R)+'</p><div class="dy-badges">'+badges(d)+'</div>'+
    (rows.length?(rows.length>1?'<label class="dy-pick">Im Relief<select id="pathChoice"><option value="all">Ganzer Tag</option>'+rows.map((r,k)=>'<option value="'+k+'">'+esc(label(r))+' · '+span(r)+' · '+dist(r.m)+'</option>').join('')+'</select></label>':'')+'<div id="dayRelief"></div><div id="dayCharts" class="dy-charts"><div></div><div></div></div>':'')+
    numbers([d])+'<div class="row wrap dy-actions"><button class="ui-btn ui-btn--primary" id="dayMap">Auf Karte</button>'+(rows.length?'<button class="ui-btn ui-btn--secondary" id="replayDay">Ab hier abspielen</button>':'')+'<button class="ui-btn ui-btn--secondary" id="dayFile">GPX</button><button class="ui-btn ui-btn--secondary" data-share>Teilen</button><button class="ui-btn ui-btn--secondary" id="weather">Wetter</button></div>'+
    (R.first!=null?'<h3>Dein Tag rund um die Uhr</h3>'+(R.timed?'<div class="dy-ring" id="dayRing"></div>':'')+band(d,R):'')+
    '<h3>Chronik</h3><div class="list dy-chron">'+chronicle(d)+'</div>'+
-   (past.length?'<h3>An diesem Datum in anderen Jahren</h3><div class="dy-past">'+past.map(x=>'<button type="button" data-go="'+x.day+'">'+dayGlyph(x)+'<span><b>'+x.day.slice(0,4)+'</b><small>'+dist(x.m)+'</small></span></button>').join('')+'</div>':'')+
+   '<div class="dy-years">'+pastHTML(d)+'</div>'+
    '<details class="dy-more"><summary>Alle Messwerte</summary>'+details([d])+'</details><div id="photo"></div>'
   const ids=new Set(rows.filter(r=>r.cloud?.track).map(r=>r.cloud.track));if(ids.size===1)el.querySelector('[data-share]').dataset.share=[...ids][0]
-  wire(el);for(const b of el.querySelectorAll('[data-go]'))b.onclick=()=>{const k=b.dataset.go;if(!shown.some(x=>x.day===k)){filter={};quick='';selectedDay=k;view()}else select(k)}
+  wire(el);links(el)
   $('#dayMap').onclick=()=>pick(rows[0]||d.items[0]);$('#dayFile').onclick=()=>exportDialog(d.items);$('#weather').onclick=()=>weather(d)
 
   /* Eine gemeinsame Stelle für alles */
@@ -151,7 +161,7 @@ const DaysPage=(()=>{
   if(typeof Cloud!=='undefined'&&Cloud.state()==='account')await cloudGallery(d,$('#photo'),photos)
   else await gallery(d,$('#photo'),photos)
  }
- return {view,show}
+ return {hold,view,show}
 })()
 function dayView(){DaysPage.view()}
 function displayDay(d){return DaysPage.show(d)}

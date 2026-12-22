@@ -21,6 +21,8 @@
 - **Tage:** Monatskalender mit Spuren, Schnellauswahl, 3D-Ring über 24 Stunden, Tagesband, Einordnung („so weit wie …“), Chronik mit Lücken, Höhe und Tempo gekoppelt mit dem Relief, derselbe Tag in anderen Jahren.
 - **Statistik:** 3D-Jahresring, Kennzahlen mit Verlauf, Jahresziel mit Hochrechnung, Meilensteine, 3D-Wochenuhr, Rekorde, Jahreskurven.
 - **3D-Seite:** eigene Wege und ganze Tage aus dem Webkonto direkt wählen und sortieren, Verlauf für Höhe, Tempo und Steigung, Steigungsklassen, besondere Stellen zum Anspringen, Kinofahrt, Bild speichern.
+- 3D-Seite auf dem Handy: „Ansicht“ öffnet direkt unter dem Relief, Änderungen sind sofort zu sehen.
+- Behoben: Kamen ältere Jahre nach, schloss die Tageseite offene Einstellungen und setzte das Relief zurück.
 - Behoben: Der Abstieg zählte bei Wegen aus dem Webkonto jedes Messrauschen mit. Er passt jetzt zum geglätteten Aufstieg.
 - Behoben: „3D pausiert“ blieb nach dem Wechsel der Tour über dem Gelände stehen. Tage im Aktivitätskalender sind groß genug zum Antippen.
 
