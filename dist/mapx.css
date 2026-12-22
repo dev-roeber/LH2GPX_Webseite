@@ -343,6 +343,10 @@ html[data-theme=dark] .mx-hero{background:linear-gradient(180deg,#0c1a24,#24413a
 .cine:not(.has-keys) :is([data-c=prev],[data-c=next],[data-c=move],[data-c=del],[data-c=reset]){display:none}
 .cine p{margin:0;font-size:var(--fs-s);color:var(--ink-2)}.cine p:empty{display:none}
 #geo.cine-on :is(#player,.rt-box){visibility:hidden}
+.cine-vals{font-size:var(--fs-s);font-weight:700;font-variant-numeric:tabular-nums}.cine-vals:empty{display:none}
+.film progress{flex:1;min-width:0;height:8px;accent-color:var(--signal,#ff7a3d)}
+.film-form{display:grid;gap:12px}.ui-sheet .film-form{margin-top:12px}.ui-sheet .film-form>label:not(.film-tick){flex-direction:row;margin:0;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:12px}.film-form select{min-height:44px}.ui-sheet .film-form>.film-tick{flex-direction:row;margin:0;display:flex;align-items:center;justify-content:flex-start;gap:10px;min-height:44px;text-align:left}.ui-sheet .film-tick input{width:20px;height:20px;flex:none}.film-form p{margin:0;font-size:var(--fs-s);color:var(--ink-2)}.film-form p[role=status]{font-weight:700;color:var(--ink)}
+.film-done{margin-top:12px}.film-done video{display:block;width:100%;max-height:56vh;border-radius:14px;background:#000}
 @media(max-width:840px){.cine{width:auto;left:10px;right:10px;translate:none;bottom:calc(var(--nav-h,64px) + 24px);padding:10px}#geo.cine-on .mx-scenehud{visibility:hidden}}
 /* Regenradar: Zeit, Farbskala und Zeitraffer */
 .mx-radar{position:absolute;left:12px;top:calc(var(--mx-top,72px) + 64px);z-index:3;display:flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;border-radius:22px;background:color-mix(in srgb,var(--surface,#fff) 88%,transparent);backdrop-filter:blur(14px);box-shadow:0 6px 20px rgba(8,24,28,.16)}

@@ -301,8 +301,10 @@ $('#elevation').parentNode.addEventListener('pointermove',e=>{
  seek(f)
 })
 $('#speed').onclick=e=>{rate=rate>=4096?1:rate*2;e.currentTarget.textContent=num(rate)+'×'}
+let haltPlay=null
 $('#play').onclick=()=>{if(playing)return stop();playing=true;if(percent>=1)seek(0);$('#play').innerHTML=icon('pause');$('#play').setAttribute('aria-label','Pause')
- let prev=performance.now();function frame(now){if(!playing)return;seek(Math.min(1,percent+Math.min(now-prev,120)*rate/series.duration));prev=now;if(percent<1)timer=requestAnimationFrame(frame);else stop()}timer=requestAnimationFrame(frame)}
+ // Gemeinsame Uhr: steht in Hintergrund-Tabs still und springt danach nicht.
+ haltPlay?.();haltPlay=Motion.loop(dt=>{if(!playing)return false;seek(Math.min(1,percent+dt*rate/series.duration));if(percent>=1){stop();return false}})}
 $('#open3').onclick=async()=>{const out=C.exportXML([replay]);if(out.xml.length>8e6)return say('3D-Vorschau bis 8 MB.');await put('track',{time:Date.now(),xml:out.xml},'bridge');location.href='tour.html?track=local#tour'}
 
 function syncLocal(){try{localStorage.setItem('lh2gpx-real-terrain',cfg.realTerrain===false?'0':'1');localStorage.setItem('lh2gpx-weather-3d',cfg.weather3d===false?'0':'1')}catch{}}

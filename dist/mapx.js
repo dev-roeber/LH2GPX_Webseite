@@ -264,7 +264,7 @@ const MX=(()=>{
 
  /* Wiedergabe: Fortschritt, Marker mit Richtung, Start/Ziel, farbige Abschnitte */
  let syncMini=null
- const cache={r:null,c:[],i:[],seg:false,lo:0,hi:0,unit:''}
+ const cache={r:null,c:[],i:[],holes:[],seg:false,lo:0,hi:0,unit:''}
  const mk=(cls,html)=>{const el=document.createElement('div');el.className=cls;el.innerHTML=html;return el}
  const runner=new maplibregl.Marker({element:mk('mx-runner','<span class="mx-cone"></span><span class="mx-dot"></span>'),rotationAlignment:'map',pitchAlignment:'map'})
  const startM=new maplibregl.Marker({element:mk('mx-end mx-start',icon('play')),anchor:'center'})
@@ -275,7 +275,7 @@ const MX=(()=>{
  function build(){
   const r=replay;cache.r=r;if(!r)return
   const pts=r.pts,n=pts.length,step=Math.max(1,Math.ceil(n/2500))
-  cache.c=[];cache.i=[]
+  cache.c=[];cache.i=[];cache.holes=Playback.cuts(pts)
   for(let i=0;i<n;i+=step){cache.c.push(ll(nearMap(pts[i])));cache.i.push(i)}
   if(cache.i.at(-1)!==n-1){cache.c.push(ll(nearMap(pts[n-1])));cache.i.push(n-1)}
   startM.setLngLat(cache.c[0]).addTo(map);endM.setLngLat(cache.c.at(-1)).addTo(map)
@@ -312,9 +312,10 @@ const MX=(()=>{
   while(lo<hi){const m=(lo+hi+1)>>1;if(cache.i[m]<=idx)lo=m;else hi=m-1}
   if(a.p){
    const here=ll(nearMap(a.p))
-   setData('prog',f>0?{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[...cache.c.slice(0,lo+1),here]}}:[])
+   setData('prog',f>0?{type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:Playback.lines(cache.c,cache.i,cache.holes,0,lo,here,idx)}}:[])
    const T=typeof Tier==='object'?Tier.level():2,tail=Math.max(6,Math.round(cache.c.length*.07))
-   setData('trail',f>0&&f<1&&T>0?{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[...cache.c.slice(Math.max(0,lo-tail),lo+1),here]}}:[])
+   const tip=f>0&&f<1&&T>0?Playback.lines(cache.c,cache.i,cache.holes,Math.max(0,lo-tail),lo,here,idx).at(-1):null
+   setData('trail',tip?{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:tip}}:[])
    if(map.getLayer('trail-glow'))map.setLayoutProperty('trail-glow','visibility',T>1?'visible':'none')
    const nx=cache.c[Math.min(lo+1,cache.c.length-1)],pv=cache.c[lo]
    runner.setLngLat(here);if(nx&&pv&&(nx[0]!==pv[0]||nx[1]!==pv[1]))runner.setRotation(bearing(pv,nx))
