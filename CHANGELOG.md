@@ -9,6 +9,12 @@
 - Behoben: Der Abstieg zählte bei Wegen aus dem Webkonto jedes Messrauschen mit. Er passt jetzt zum geglätteten Aufstieg.
 - Behoben: „3D pausiert“ blieb nach dem Wechsel der Tour über dem Gelände stehen. Tage im Aktivitätskalender sind groß genug zum Antippen.
 
+## 22.12.2026 · Atlas 2.0 · Ladereihenfolge der 3D-Karte
+
+- Bei langsamer Verbindung konnte die 3D-Ansicht starten, bevor der Baustein für die Schatten geladen war. Die Karte blieb dann flach. Behoben.
+- „Kartenstil“ öffnete seit dem letzten Stand nicht mehr. Behoben, der Schalter „Amtliches Gelände“ gilt jetzt für alle Gebiete.
+- Amtliches Gelände und Dächer für Oldenburg, Wesermarsch und Ammerland sind freigeschaltet.
+
 ## 22.12.2026 · Atlas 2.0 · A01/A02 Oldenburg, Wesermarsch und Ammerland
 
 - Die 3D-Karte kann amtliches Gelände (1 m) und echte Dachformen stückweise vom eigenen Server laden, nur für den gezeigten Ausschnitt.

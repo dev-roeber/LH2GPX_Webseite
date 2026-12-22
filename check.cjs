@@ -616,6 +616,11 @@ test('Film: Fotos nach Zeit und Ort zuordnen, Einblendungen ohne Überlappung', 
  }
 })
 
+test('Ladereihenfolge: Bausteine der 3D-Karte stehen vor mapx.js', () => {
+ const h = require('fs').readFileSync('dist/index.html', 'utf8'), at = f => h.indexOf(`src="${f}.js"`)
+ for (const f of ['region', 'terrain', 'lod2', 'shade', 'playback']) assert.ok(at(f) > 0 && at(f) < at('mapx'), f)
+})
+
 test('Schlagschatten: Länge passt zu Sonnenhöhe und Himmelsrichtung, ferne Berge wirken über den Rand', () => {
  const S = require('./dist/shade.js'), n = 101, flat = () => new Float32Array(n * n)
  for (const [az, dx, dy] of [[180, 0, -1], [90, -1, 0], [270, 1, 0], [0, 0, 1], [135, -Math.SQRT1_2, -Math.SQRT1_2], [215, Math.sin(35 * Math.PI / 180), -Math.cos(35 * Math.PI / 180)]]) {

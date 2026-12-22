@@ -40,6 +40,12 @@ const server=createServer(async(req,res)=>{
     await page.waitForFunction(()=>document.querySelector('#mapFocus').getAttribute('aria-pressed')==='false')
     assert.ok(await side.isVisible(),'Atlas: responsive layout restores panel')
    }else assert.ok(!(await page.locator('#mapFocus').isVisible()),'Atlas: phone already uses full-width map')
+   // Kartenstil: jeder Reiter muss sich öffnen (Regression: „pilot is not defined“)
+   for(const tab of ['karte','3d','wege','heat','wetter']){
+    await page.evaluate(t=>MX.styles(t),tab)
+    assert.equal(await page.locator('.mx-tabs [data-tab="'+tab+'"]').getAttribute('aria-selected'),'true',name+': style tab '+tab)
+   }
+   assert.deepEqual(errors,[],name+': page errors in style dialog')
    await ctx.close()
    // Landingpage: Gäste ohne # sehen sie; „Ohne Konto ausprobieren“ öffnet die App
    const lc=await browser.newContext(opts),lp=await lc.newPage(),lerr=[]
