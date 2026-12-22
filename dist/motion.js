@@ -3,6 +3,7 @@
    Motion.still()     Systemeinstellung ODER „Kartenanimationen“ aus (gilt auf allen Seiten)
    Motion.loop(fn)    Schleife fn(dt,now); pausiert in Hintergrund-Tabs, dt höchstens 100 ms; fn → false beendet; Rückgabe: stop()
    Motion.count(...)  Zahl von echtem Wert zu echtem Wert; der Endwert steht sofort in aria-label
+   Motion.reveal(b,f) Farbwechsel f() als Kreis vom Knopf b aus
    Messmodus: ?perf=1 lädt perf.js (nur lokal, sendet nichts). */
 const Motion=(()=>{
  const KEY='lh2gpx-motion',root=document.documentElement,mq=matchMedia('(prefers-reduced-motion: reduce)'),loops=new Set()
@@ -25,10 +26,35 @@ const Motion=(()=>{
   el.setAttribute('aria-label',end);let t=0
   counts.set(el,loop(dt=>{t+=dt;const p=Math.min(1,t/ms),e=1-Math.pow(1-p,3);el.textContent=p<1?fmt(from+(to-from)*e):end;if(p>=1){el.removeAttribute('aria-label');return false}}))
  }
+ /* Farbwechsel als Kreis vom Knopf aus. Ohne Unterstützung, bei reduzierter Bewegung oder in Tests sofort. */
+ function reveal(btn,go){
+  if(!document.startViewTransition||still()||navigator.webdriver)return go()
+  const b=btn.getBoundingClientRect();root.style.setProperty('--vt-x',b.left+b.width/2+'px');root.style.setProperty('--vt-y',b.top+b.height/2+'px');root.classList.add('vt-theme')
+  const t=document.startViewTransition(go);t.ready.catch(()=>{});t.finished.catch(()=>{}).finally(()=>root.classList.remove('vt-theme'))
+ }
+ /* Auswahlfeld gleitet zur neuen Auswahl. Der Zustand (ARIA, Fokus) ist sofort richtig, nur die Fläche bewegt sich.
+    Viele Leisten werden beim Klick neu gebaut, deshalb zählt die Lage in der Gruppe und nicht das Element. */
+ const GROUP='.period,.seg-group,.mt-tabs,.acc-nav,.acc-mobile-tabs,.adm-nav,.adm-mobile-tabs',ON='[aria-pressed=true],[aria-checked=true],[aria-selected=true]'
+ const twin=(g,label,cls)=>g.isConnected?g:[...document.querySelectorAll(GROUP)].find(x=>x.className===cls&&x.getAttribute('aria-label')===label)
+ const box=(g,el)=>{const a=g.getBoundingClientRect(),b=el.getBoundingClientRect();return {x:b.left-a.left+g.scrollLeft,y:b.top-a.top+g.scrollTop,w:b.width,h:b.height}}
+ function glide(g){
+  const old=g.querySelector(ON);if(!old||still()||!root.animate)return
+  const from=box(g,old),label=g.getAttribute('aria-label'),cls=g.className,text=old.textContent,n=performance.now()
+  const look=()=>{const now=twin(g,label,cls),el=now?.querySelector(ON)
+   if(!el||el.textContent===text){if(performance.now()-n<600)requestAnimationFrame(look);return}
+   const to=box(now,el);if(!to.w||!to.h||!from.w)return
+   el.style.setProperty('--glide-bg',getComputedStyle(el).backgroundColor);el.classList.add('gliding')
+   const a=el.animate([{transform:'translate('+(from.x-to.x)+'px,'+(from.y-to.y)+'px) scale('+from.w/to.w+','+from.h/to.h+')'},{transform:'none'}],{duration:320,easing:'cubic-bezier(.4,0,.2,1)',pseudoElement:'::before'})
+   a.finished.catch(()=>{}).finally(()=>{el.classList.remove('gliding');el.style.removeProperty('--glide-bg')})}
+  requestAnimationFrame(look)
+ }
+ addEventListener('click',e=>{const g=e.target.closest?.(GROUP);if(g&&e.target.closest('button,a')&&!e.target.closest(ON))glide(g)},true)
+ // Seitenwechsel zwischen Textseiten blendet weich über. Seiten mit laufender 3D-Fläche werden nicht abfotografiert.
+ addEventListener('pageswap',e=>{if(e.viewTransition&&(still()||document.querySelector('canvas')))e.viewTransition.skipTransition()})
  // Lichtkegel auf Karten, folgt dem Mauszeiger (nur Maus; Darstellung in components.css).
  const SPOT='.ui-card,.card,.numbers>div,.item,.show-list li,.lp-card'
  if(matchMedia('(hover:hover) and (pointer:fine)').matches){let ev=null
   addEventListener('pointermove',e=>{if(still())return;if(!ev)requestAnimationFrame(()=>{const c=ev.target.closest?.(SPOT);if(c){const b=c.getBoundingClientRect();c.style.setProperty('--mx',ev.clientX-b.left+'px');c.style.setProperty('--my',ev.clientY-b.top+'px')}ev=null});ev=e},{passive:true})}
  if(/[?&]perf=1(&|$)/.test(location.search)){const s=document.createElement('script');s.src='perf.js';s.async=false;document.head.append(s)}
- return {still,setApp,loop,count,active:()=>loops.size}
+ return {still,setApp,loop,count,reveal,active:()=>loops.size}
 })()

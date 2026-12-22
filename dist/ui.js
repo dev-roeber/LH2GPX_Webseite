@@ -12,9 +12,7 @@
  tbtn.onclick=async()=>{
   cfg.theme=themes[(themes.indexOf(cfg.theme||'system')+1)%3]
   const go=()=>{applyTheme();paintTheme();Scene3D.sweep()}
-  // Kreis-Enthüllung vom Knopf aus (Phase 3, View Transitions)
-  if(document.startViewTransition&&!calm()){const b=tbtn.getBoundingClientRect(),r=document.documentElement;r.style.setProperty('--vt-x',b.left+b.width/2+'px');r.style.setProperty('--vt-y',b.top+b.height/2+'px');r.classList.add('vt-theme')
-   document.startViewTransition(go).finished.finally(()=>r.classList.remove('vt-theme'))}else go()
+  calm()?go():Motion.reveal(tbtn,go)
   await save();if(typeof pushServerSetting==='function')pushServerSetting('theme');if(location.hash==='#mehr')more();say(labels[cfg.theme])
  }
  const origApply=applyTheme
@@ -65,23 +63,19 @@
   }
  }
 
- /* ---------- Zahlen hochzählen ---------- */
- const fmt=new Intl.NumberFormat('de-DE')
- function countUp(el){
+ /* ---------- Zahlen: nur vom zuletzt gezeigten echten Wert zum neuen, nie von 0 ---------- */
+ const shown=new Map(),NUM='.numbers strong,.viz-kpis strong,.facts b',split=t=>{const m=t.match(/^([+-]?)([\d.]+(?:,\d+)?)(.*)$/s);return m&&{sign:m[1],unit:m[3],dec:(m[2].split(',')[1]||'').length,v:parseFloat(m[2].replace(/\./g,'').replace(',','.'))}}
+ function countFrom(el){
   if(el.dataset.counted)return;el.dataset.counted=1
-  const m=el.textContent.match(/^([+-]?)([\d.]+(?:,\d+)?)(.*)$/s);if(!m)return
-  const target=parseFloat(m[2].replace(/\./g,'').replace(',','.'));if(!isFinite(target)||target===0)return
-  const dec=(m[2].split(',')[1]||'').length,f=new Intl.NumberFormat('de-DE',{minimumFractionDigits:dec,maximumFractionDigits:dec}),t0=performance.now(),dur=900
-  const final=el.textContent
-  const step=now=>{const k=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-k,4);el.textContent=m[1]+f.format(target*e)+m[3];if(k<1&&el.isConnected)requestAnimationFrame(step);else el.textContent=final}
-  requestAnimationFrame(step)
+  const now=split(el.textContent),name=(el.parentElement.textContent||'').replace(el.textContent,'').trim();if(!now||!name||!isFinite(now.v))return
+  const key=location.hash+'|'+name,was=shown.get(key);shown.set(key,now)
+  if(calm()||!was||was.v===now.v||was.unit!==now.unit||was.sign!==now.sign||el.children.length)return
+  const f=new Intl.NumberFormat('de-DE',{minimumFractionDigits:now.dec,maximumFractionDigits:now.dec});Motion.count(el,was.v,now.v,x=>now.sign+f.format(x)+now.unit)
  }
- const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){io.unobserve(e.target);countUp(e.target)}},{threshold:.4})
-
 
  /* ---------- Nach jedem Rendern ---------- */
  let queued=false
- function after(){queued=false;moveInk();Scene3D.gc();mountScenes();if(!calm())for(const el of document.querySelectorAll('.numbers strong,.viz-kpis strong,.facts b'))if(!el.dataset.counted)io.observe(el)}
+ function after(){queued=false;moveInk();Scene3D.gc();mountScenes();for(const el of document.querySelectorAll(NUM))countFrom(el)}
  new MutationObserver(()=>{if(!queued){queued=true;requestAnimationFrame(after)}}).observe(document.body,{childList:true,subtree:true})
 
  /* ---------- Attribution auf Mobilgeräten einklappen ---------- */

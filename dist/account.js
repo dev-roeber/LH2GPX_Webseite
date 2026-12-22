@@ -51,7 +51,7 @@
   const cur=document.documentElement.dataset.theme||'system'
   const next=themes[(themes.indexOf(cur)+1)%themes.length]
   try{localStorage.setItem('lh2gpx-theme',next)}catch{}
-  applyTheme(next)
+  Motion.reveal(b,()=>applyTheme(next))
  }
 
  const setBadge=(name,val)=>{for(const el of $$(`[data-badge="${name}"]`))el.textContent=String(val)}

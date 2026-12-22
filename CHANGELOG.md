@@ -1,5 +1,11 @@
 # Änderungen
 
+## 22.12.2026 · Atlas 2.0 · A05 Bewegung, zweiter Teil
+
+- Auswahlfelder (Zeitraum, Tour, Kartenstil, Konto, Verwaltung) gleiten zur neuen Auswahl. Zustand und Fokus stimmen sofort.
+- Hell/Dunkel wechselt auf allen Seiten mit Umschalter als Kreis vom Knopf aus. Textseiten blenden beim Wechsel weich über.
+- Kennzahlen zählen nur noch vom zuletzt gezeigten echten Wert zum neuen. Vorher liefen sie bei jedem Anzeigen von 0 hoch.
+
 ## 22.12.2026 · Atlas 2.0 · A01 Gelände (Pilot Harz)
 
 - Rund um Wurmberg und Braunlage nutzt die 3D-Karte amtliche 1-m-Höhendaten (DGM1, LGLN, CC BY 4.0). Überall sonst bleibt das weltweite Modell.
