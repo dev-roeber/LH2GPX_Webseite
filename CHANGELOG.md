@@ -1,5 +1,11 @@
 # Änderungen
 
+## 22.12.2026 · Atlas 2.0 · A08 Landingpage
+
+- Zwei neue Kapitel: Statistik mit antippbarer Beispielwoche und der Harz aus amtlicher Vermessung.
+- Bewegung lässt sich anhalten, Kapitel lassen sich einzeln weiterschalten.
+- Behoben: Die Kamera kam nach einem Kapitelwechsel manchmal nicht am Ziel an. Auf dem iPhone verdeckte die Karte des Kapitels die Leiste, Messwert und Quellenangaben.
+
 ## 22.12.2026 · Atlas 2.0 · A09 Wiedergabe und Film
 
 - Kameraflug zeigt Strecke, Tempo, Höhe und Uhrzeit. Lange Aufenthalte laufen im Zeitraffer, das lässt sich abschalten.

@@ -119,7 +119,7 @@ Bestehende 3D-Funktionen qualitativ ausbauen, keine wahllosen Effekte.
 
 **Vollständiger Karten-/Backend-Audit und priorisierte Ausbaufolge:** [docs/MAP-3D-AUDIT.md](docs/MAP-3D-AUDIT.md).
 
-**Atlas 2.0 – Cinematic 3D Experience (geplant):** [Detaillierte Umsetzungspakete A01–A10](docs/ATLAS-2-ROADMAP.md) erweitern O07; bestehende O-/R-Priorität bleibt unverändert.
+**Atlas 2.0 – Cinematic 3D Experience (erste Ausbaustufe A01–A10 umgesetzt am 22.12.2026, Grenzen und offene Punkte im [Umsetzungsstand](docs/ATLAS-2-STATUS.md)):** [Detaillierte Umsetzungspakete A01–A10](docs/ATLAS-2-ROADMAP.md) erweitern O07; bestehende O-/R-Priorität bleibt unverändert.
 
 - [ ] Terrain: hochauflösende regionale Geländemodelle (DGM1/LoD2 nach Datenverfügbarkeit), adaptive Detailstufen, realistische Beleuchtung/Geländeschatten, einstellbare Höhenüberhöhung, interaktive Querschnitte, Luftbilder plus Höhenmodelle, dynamische Höhenlinien, sichtbare Quelle/Auflösung/Abdeckung und Lizenzprüfung.
 - [ ] Strecken exakt auf dem Gelände führen; animierte Richtungspfeile, geschwindigkeitsabhängige Farben, Streckenbreiten für häufig genutzte Wege, Steigungen, dynamische Kameraabstände und konfigurierbare Perspektiven, wirksamer Kollisionsschutz vor Gelände/Gebäuden.

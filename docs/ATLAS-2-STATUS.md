@@ -13,7 +13,7 @@ Plan: [ATLAS-2-ROADMAP.md](ATLAS-2-ROADMAP.md) (PR 147). Hier steht nur, was wir
 | A07 | teilweise | `wxsky.js`: Regen, Schnee und Wolken stehen im Raum und drehen sich mit der Karte (eigenes WebGL2-Bild, die Karte wird dafür nicht dauernd neu gezeichnet, flache Darstellung als Rückfall). Schalter für Regen und Schnee, Wind, Wolken, Nebel, Himmel, Blitze und Bewegung. Fehlende Werte heißen „unbekannt“ statt 0. Vorhersage, letzte Tage und Archiv sind benannt, mit Abrufzeit. Bei Datenfehler neutraler Himmel. Regenradar mit Zeit, Skala und Zeitraffer über zwei Stunden. | Tropfen und Wolken werden nicht einzeln von Bergen verdeckt (nur Wolken als Ganzes), Wolkenform ist gestaltet, Messung auf echten Geräten |
 | A06 | teilweise | `statlab.js`: Verlauf für sechs Werte nach Tag, Woche, Monat oder Jahr, Zeitraum mit zwei Reglern, Vorjahr, Tabelle, CSV, Sprung in die Tagesliste, Tastatur. 3D-Kalender in Parallelprojektion (gleiche Höhe = gleicher Wert). „Keine Daten“ und 0 getrennt. Rechnet nur mit vorhandenen Tageswerten. | Kopplung mit Karte und Player nur über die Tagesauswahl, Vergleich einzelner Reisen, Abgleich gegen echte Serverantworten |
 | A09 | teilweise | `playback.js`: Aufenthalte ab 3 Minuten im Zeitraffer (abschaltbar, Uhrzeit bleibt echt), Tempo nur aus Zeit und Strecke, keine Linie über GPS-Lücken. Wiedergabe nutzt die gemeinsame Uhr und springt nach Tabwechsel nicht. Film: Quer, Hochkant, Quadrat, 720p oder 1080p, 30 oder 60 Bilder, Überblick am Anfang und Ende, Messwerte und Höhenprofil im Bild, Quellen immer sichtbar, Fortschritt mit Restzeit, Abbruch, Vorschau, Teilen. Entsteht auf dem Gerät, nichts wird hochgeladen. | Export über den Server mit Warteschlange und Kontingent, Fotos im Film, Wetter läuft im Film in Echtzeit statt im Bildtakt, Test auf echten Geräten |
-| A08 | in Arbeit | – | eigener Entwurf |
+| A08 | teilweise | Zwei neue Kapitel: Statistik (Beispielwoche als antippbare Balken, hebt den Tag auf der Karte hervor) und Gelände (Wurmberg mit amtlichem DGM1 und Luftbild, Sonne zieht über den Berg). Bedienung für Pause, vor und zurück. Wetterkapitel nutzt den räumlichen Regen aus A07. Die acht bisherigen Kapitel bleiben. | Test auf echten Geräten |
 
 Messung 22.12.2026 (Chromium, Software-GL, kein Ersatz für echte Geräte):
 
@@ -21,6 +21,14 @@ Messung 22.12.2026 (Chromium, Software-GL, kein Ersatz für echte Geräte):
 |---|---|---|
 | GPU-Puffer nach 10 Geländewechseln einer Szene | 43 → 223 | 43 → 43 |
 | Steuerung nach Kontextverlust und Wiederherstellung (5 Zyklen) | 0 von 5 | 5 von 5 |
+
+Abschlussmessung 22.12.2026, Stand vor Atlas 2.0 gegen Stand mit A01 bis A10 (Chromium 390 × 844, lokaler Server, Median aus 3 Läufen, ohne Kartenkacheln, kein Ersatz für echte Geräte):
+
+| Seite | Erster Inhalt | Geladen | Übertragen (gzip) | Verschiebung (CLS) |
+|---|---|---|---|---|
+| Landingpage | 132 → 124 ms | 100 → 93 ms | 863 → 915 KB | 0,000 → 0,000 |
+| App | 68 → 84 ms | 231 → 265 ms | 749 → 802 KB | 0,005 → 0,010 |
+| Anmeldung | 60 → 96 ms | 53 → 83 ms | 407 → 412 KB | 0,000 → 0,000 |
 
 `Alle Effekte` bleibt Standard. Die laufende Anpassung greift nur, wenn „Adaptive Qualitätsstufe“ an ist, und schaltet nie von selbst auf „Flach“.
 

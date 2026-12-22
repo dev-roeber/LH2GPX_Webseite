@@ -5,7 +5,8 @@
 const Landing=(()=>{
  const root=document.documentElement,$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)]
  const still=()=>Motion.still()
- const calm=()=>still()||navigator.webdriver
+ let paused=false
+ const calm=()=>still()||paused||navigator.webdriver
  const wide=()=>innerWidth>860
  let map=null,tok={},spinId=0,cur='',introDone=false,chIO=null
  function leave(){if(!root.classList.contains('landing-mode'))return
@@ -49,7 +50,8 @@ const Landing=(()=>{
   if(wide())return{left:Math.round(w*(hero?.5:.42)),right:60,top:100,bottom:110}
   return hero?{left:16,right:16,top:Math.round(h*.6),bottom:50}:{left:20,right:20,top:80,bottom:Math.round(h*.42)}}
  function move(o,hero){if(!map)return Promise.resolve();o={...o,padding:pad(hero)}
-  return new Promise(r=>{map.once('moveend',()=>r());calm()?map.jumpTo(o):map.flyTo({duration:3000,essential:true,...o})})}
+  // Erst die laufende Bewegung beenden: Ihr moveend würde sonst als Ankunft der neuen Fahrt zählen.
+  map.stop();return new Promise(r=>{map.once('moveend',()=>r());calm()?map.jumpTo(o):map.flyTo({duration:3000,essential:true,...o})})}
  // Eigener Ausschnitt statt fitBounds (fitBounds bewegt sich im Globus-Modus mit Neigung nicht zuverlässig)
  function frame(segs,o={},hero){if(!map)return Promise.resolve();const pts=segs.flat(),X=p=>(p[1]+180)/360,Y=p=>{const s=Math.sin(p[0]*Math.PI/180);return .5-Math.log((1+s)/(1-s))/(4*Math.PI)}
   const xs=pts.map(X),ys=pts.map(Y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),pd=pad(hero),el=map.getContainer()
@@ -92,6 +94,16 @@ const Landing=(()=>{
   async city(t){const d=DemoWeek.WEEK[6];base(i=>i===6?.45:.25,6,true);W3('showers',{sun:12,temp:13},d.segs[0],LPC[6]);hud('3D','Altstadt Oldenburg · Schauer mit Regenbogen')
    await move({center:LL(d.segs[0][0]),zoom:17,pitch:66,bearing:-30,duration:3200});if(t.off)return
    await chaseLoop(t,d,0,{ms:26000,zoom:17.2})},
+  // Beispielwoche als Balken in der Karte des Kapitels: Ein Tipp hebt den Tag auf der Karte hervor.
+  async stats(t){const W=DemoWeek,i=dayPick,d=W.WEEK[i];base(j=>j===i?1:.14,i,true);W3('night',{sun:-20});weekBars()
+   hud(km(d.metres),d.name+' · '+d.title);await frame(d.segs,{pitch:52,bearing:-18,duration:2200});if(!t.off)orbit(10,12000)},
+  // Amtliches Gelände unter dem Luftbild. Die Sonne zieht einmal über den Berg.
+  async relief(t){base(0);W3('clear',{sun:24,temp:16,sat:true});vis('lp-dop',true);try{map.moveLayer('lp-sat','lp-dop')}catch{} // Satellit füllt die Fläche jenseits der Landesgrenze
+   const ok=dgm(true);hud(ok?'DGM1':'Luftbild','Wurmberg, Harz · DGM1 und DOP20 © LGLN')
+   sunAt(95,.55);await move({center:[10.6125,51.7566],zoom:wide()?14.9:14.3,pitch:68,bearing:150,duration:4600,curve:1.5});if(t.off)return
+   if(calm()){sunAt(220,.4);return}
+   orbit(26,14000);const t0=performance.now();let last=0
+   await new Promise(r=>{const step=n=>{if(t.off||!map)return r();const f=Math.min(1,(n-t0)/13000);if(n-last>90){last=n;const az=95+f*175;sunAt(az,.62-.34*Math.sin(f*Math.PI));hud(String(Math.floor(6+f*13)).padStart(2,'0')+':'+String(Math.floor(((6+f*13)%1)*4)*15).padStart(2,'0')+' Uhr','Wurmberg, Harz · DGM1 © LGLN · Licht gestaltet')}f<1?requestAnimationFrame(step):r()};requestAnimationFrame(step)})},
   async aerial(t){base(i=>i===6?1:.6,6);vis('lp-dop',true);W3('clear',{sun:42,temp:22});hud('20 cm','Luftbild LGLN · Schlossgarten')
    await move({center:LL(P().garten),zoom:16.9,pitch:42,bearing:20,duration:3000});if(!t.off)orbit(12,12000)},
   async world(t){base(0);vis('lp-trips',false);if(typeof DemoWorld!=='object'||typeof WxFx!=='object')return hud('Weltreise','Bei jedem Wetter');await DemoWorld.scene(map,t,{pad,hud,wait,calm})},
@@ -102,8 +114,23 @@ const Landing=(()=>{
    if(!calm()){const t0=performance.now();await new Promise(r=>{const step=n=>{if(t.off||!map)return r();const f=Math.min(1,(n-t0)/3200);src.setData(fc(f));f<1?requestAnimationFrame(step):r()};requestAnimationFrame(step)})}
    if(!t.off)drift()}
  }
- function scene(name){if(!map||name===cur)return;if(typeof DemoWorld==='object')DemoWorld.stop(SKY);cur=name;tok.off=true;tok={};spinId++;ShowMap.stop(map)
-  $$('[data-lp-dot]').forEach(b=>b.setAttribute('aria-current',String(b.dataset.lpDot===name)))
+ let dayPick=5
+ function weekBars(){const el=$('[data-lp-week]');if(!el||typeof DemoWeek==='undefined')return
+  if(!el.childElementCount){const mx=Math.max(...DemoWeek.WEEK.map(d=>d.metres))
+   el.innerHTML=DemoWeek.WEEK.map((d,i)=>'<button type="button" data-i="'+i+'" style="--h:'+(d.metres/mx).toFixed(3)+';--c:'+LPC[i]+';--i:'+i+'" aria-label="'+d.name+', '+km(d.metres)+', '+d.title+'"><b>'+km(d.metres)+'</b><i></i><span>'+d.name.slice(0,2)+'</span></button>').join('')
+   el.onclick=e=>{const b=e.target.closest('button');if(!b)return;dayPick=+b.dataset.i;weekBars();if(map&&cur==='stats')again();else{const d=DemoWeek.WEEK[dayPick];hud(km(d.metres),d.name+' · '+d.title)}}}
+  for(const b of el.children)b.setAttribute('aria-pressed',String(+b.dataset.i===dayPick))}
+ // Gelände des Pilotgebiets: lokale DGM1-Kacheln, außerhalb das weltweite Modell (gemeinsames Protokoll in demo-world.js).
+ function dgm(on){if(!map||typeof DemoWorld!=='object'||!DemoWorld.relief)return false;return DemoWorld.relief(map,on)}
+ function sunAt(az,shade){try{if(map.getLayer('lp-hill')){map.setPaintProperty('lp-hill','hillshade-illumination-direction',Math.round(az));map.setPaintProperty('lp-hill','hillshade-exaggeration',shade)}}catch{}}
+ const again=()=>{const n=cur;cur='';scene(n)}
+ function pause(on){paused=on;const b=$('[data-lp-ctl="pause"]');b?.setAttribute('aria-pressed',String(on));b?.setAttribute('aria-label',on?'Bewegung fortsetzen':'Bewegung anhalten')
+  if(!map)return;if(on){tok.off=true;spinId++;ShowMap.stop(map);if(typeof DemoWorld==='object')DemoWorld.hold?.(true);map.stop()}else{if(typeof DemoWorld==='object')DemoWorld.hold?.(false);again()}}
+ function controls(){const box=$('.lp-ctl');if(!box)return;box.hidden=false
+  box.onclick=e=>{const k=e.target.closest('[data-lp-ctl]')?.dataset.lpCtl;if(!k)return;if(k==='pause')return pause(!paused)
+   const chs=$$('[data-ch]'),i=chs.findIndex(c=>c.classList.contains('on')),n=chs[Math.max(0,Math.min(chs.length-1,(i<0?0:i)+(k==='next'?1:-1)))];n?.scrollIntoView({behavior:still()?'auto':'smooth',block:'center'})}}
+ function scene(name){if(!map||name===cur)return;dgm(false);if(typeof DemoWorld==='object')DemoWorld.stop(SKY);cur=name;tok.off=true;tok={};spinId++;ShowMap.stop(map)
+  $$('[data-lp-dot]').forEach(b=>{const on=b.dataset.lpDot===name;b.setAttribute('aria-current',String(on));const p=b.parentNode;if(on&&p.scrollWidth>p.clientWidth)p.scrollTo({left:b.offsetLeft-p.clientWidth/2+b.offsetWidth/2,behavior:still()?'auto':'smooth'})})
   SCENES[name]?.(tok).catch(e=>console.warn(e))}
  function chapters(){const chs=$$('[data-ch]');chIO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){chs.forEach(c=>c.classList.toggle('on',c===e.target));scene(e.target.dataset.ch)}}),{rootMargin:'-48% 0px -48% 0px'})
   chs.forEach(c=>chIO.observe(c));chs[0]?.classList.add('on')
@@ -128,7 +155,7 @@ const Landing=(()=>{
     map.addSource('lp-pins',{type:'geojson',data:{type:'FeatureCollection',features:[[P().schloss,'Oldenburg'],...TRIPS.map(x=>[x[1],x[0]])].map(([p,n])=>({type:'Feature',properties:{n},geometry:{type:'Point',coordinates:LL(p)}}))}})
     map.addLayer({id:'lp-pins',type:'circle',source:'lp-pins',maxzoom:9,paint:{'circle-radius':['interpolate',['linear'],['zoom'],1,3,6,6],'circle-color':'#ffd27a','circle-stroke-color':'#ff8a3d','circle-stroke-width':2,'circle-blur':.15}})}catch(e){console.warn(e)}
    map.getContainer().querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show')
-   $('.lp-stage')?.classList.add('lp-ready');chapters()})}
+   $('.lp-stage')?.classList.add('lp-ready');controls();weekBars();chapters()})}
  /* ---------- iPhone-Modell: Tracks der Demo-Woche zeichnen sich ---------- */
  function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.async=false;s.src=src;s.onload=res;s.onerror=rej;document.head.append(s)})}
  function phone(){const svg=$('[data-lp-tracks]');if(!svg)return
@@ -137,7 +164,7 @@ const Landing=(()=>{
    const all=DemoWeek.WEEK.filter((d,i)=>i!==5).flatMap(d=>d.segs).flat(),la=all.map(p=>p[0]),lo=all.map(p=>p[1]),[a,b,c,d]=[Math.min(...la),Math.max(...la),Math.min(...lo),Math.max(...lo)]
    const cos=Math.cos(53.15*Math.PI/180),k=Math.min(260/((d-c)*cos),420/(b-a)),cx=(c+d)/2,cy=(a+b)/2,xy=p=>[150+(p[1]-cx)*cos*k,280-(p[0]-cy)*k]
    let h='';for(let i=0;i<=300;i+=30)h+='<line class="grid" x1="'+i+'" y1="0" x2="'+i+'" y2="560"/>';for(let j=0;j<=560;j+=30)h+='<line class="grid" x1="0" y1="'+j+'" x2="300" y2="'+j+'"/>'
-   DemoWeek.WEEK.forEach((day,i)=>day.segs.forEach(sg=>{h+='<path class="t" style="color:'+ShowMap.COLORS[i]+';stroke:'+ShowMap.COLORS[i]+'" d="M'+sg.map(p=>xy(p).map(v=>v.toFixed(1)).join(' ')).join('L')+'"/>'}))
+   weekBars();DemoWeek.WEEK.forEach((day,i)=>day.segs.forEach(sg=>{h+='<path class="t" style="color:'+ShowMap.COLORS[i]+';stroke:'+ShowMap.COLORS[i]+'" d="M'+sg.map(p=>xy(p).map(v=>v.toFixed(1)).join(' ')).join('L')+'"/>'}))
    svg.innerHTML=h;const paths=[...svg.querySelectorAll('path.t')];if(still())return
    let t0=null;const total=DemoWeek.total
    paths.forEach(p=>{const L=p.getTotalLength();p.style.strokeDasharray=L;p.style.strokeDashoffset=L;p.dataset.l=L})

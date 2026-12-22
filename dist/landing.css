@@ -266,3 +266,15 @@
  .lp-live{bottom:calc(100% + 8px)}
 }
 @media(prefers-reduced-motion:reduce){.lp-stage .lp-map{transition:none}.lp-grad .lp-w{animation:none}}
+
+/* Atlas 2.0 · A08: Tour steuern, Beispielwoche als Balken */
+.lp-ctl{display:flex;gap:4px;padding:6px;border-radius:16px;background:#0b1a28e8;border:1px solid var(--line)}.lp-ctl[hidden]{display:none}
+.lp-ctl button{display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:11px;background:none;color:#eaf4f8;font-size:24px;line-height:1}.lp-ctl button:hover{background:#ffffff1c}
+.lp-ctl [data-lp-ctl=pause] i{width:12px;height:14px;border-inline:4px solid currentColor}.lp-ctl [data-lp-ctl=pause][aria-pressed=true] i{width:0;height:0;border:0;border-left:13px solid currentColor;border-block:8px solid transparent;margin-left:3px}
+.lp-week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;height:150px;margin-top:var(--s4)}
+.lp-week button{display:grid;grid-template-rows:auto 1fr auto;justify-items:center;gap:5px;min-width:0;height:150px;padding:4px 0;border:0;border-radius:10px;background:none;color:#c4d6e0;font-size:13px}
+.lp-week b{font-size:11px;font-weight:600;white-space:nowrap;opacity:0;transition:opacity var(--t-mid)}.lp-week :is([aria-pressed=true],:hover) b{opacity:1}
+.lp-week i{align-self:end;width:min(22px,70%);height:calc(100%*var(--h));min-height:4px;border-radius:4px 4px 0 0;background:var(--c);transform:scaleY(0);transform-origin:bottom;transition:transform .7s var(--ease) calc(var(--i)*60ms)}.lp-ch.on .lp-week i{transform:none}
+.lp-week [aria-pressed=true]{background:#ffffff17;color:#fff}
+@media(max-width:860px){.lp-ch{padding-bottom:122px}/* Messwert und Quellen über der Karte statt hinter der Kapitelkarte */.lp-stage .maplibregl-ctrl-bottom-right{top:76px;bottom:auto;left:12px;right:auto}.lp-live{top:calc(140px - 100svh);bottom:auto}.lp-hud{flex-wrap:nowrap;gap:6px}.lp-hud .lp-dots{flex:1;min-width:0;width:auto}.lp-ctl{flex:none;padding:4px}.lp-ctl [data-lp-ctl=prev],.lp-ctl [data-lp-ctl=next]{display:none}.lp-week,.lp-week button{height:112px}.lp-week{margin-top:var(--s2)}}
+@media(prefers-reduced-motion:reduce){.lp-week i{transform:none;transition:none}}
