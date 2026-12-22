@@ -48,23 +48,36 @@ def triangles(p):
     return out
 
 
-def parse(path):
+def parse(path, strict=True):
+    """Yields every building. With strict=False an unusable one is yielded as None instead of stopping the run."""
     root = ET.parse(path).getroot()
     if "ETRS89_UTM32*DE_DHHN2016_NH" not in root.find(f".//{G}Envelope").get("srsName"):
         raise ValueError("Unexpected reference system")
     for building in root.iter(f"{B}Building"):
-        attrs = {a.get("name"): a.find(f"{GEN}value").text for a in building.iter() if a.get("name") and a.find(f"{GEN}value") is not None}
-        if "CC-BY-4.0" not in attrs.get("Lizenz", ""):
-            raise ValueError("Unexpected licence")
-        kind = building.find(f".//{B}roofType")
-        height = [float(h.text) for h in building.iter(f"{B}measuredHeight")]
-        faces = {name: [polygon(p) for s in building.iter(f"{B}{name}Surface") for p in s.iter(f"{G}Polygon")] for name in ("Roof", "Wall", "Ground")}
-        if not faces["Roof"] or not faces["Ground"]:
+        try:
+            item = describe(building)
+        except (ValueError, AttributeError):
+            if strict:
+                raise
+            yield None
             continue
-        kinds = {k.text for k in building.iter(f"{B}roofType")}
-        cuts = [np.array(p.text.split(), "float64").reshape(-1, 3) for t in building.iter(f"{B}lod2TerrainIntersection") for p in t.iter(f"{G}posList")]
-        yield dict(cut=np.concatenate(cuts) if cuts else None, id=building.get(f"{G}id"), base=float(min(p[:, 2].min() for p in faces["Ground"])), height=max(height),
-                   roof=ROOFS.get(kind.text, "") if kind is not None and len(kinds) == 1 else "Mischform" if len(kinds) > 1 else "", faces=faces)
+        if item:
+            yield item
+
+
+def describe(building):
+    attrs = {a.get("name"): a.find(f"{GEN}value").text for a in building.iter() if a.get("name") and a.find(f"{GEN}value") is not None}
+    if "CC-BY-4.0" not in attrs.get("Lizenz", ""):
+        raise ValueError("Unexpected licence")
+    kind = building.find(f".//{B}roofType")
+    height = [float(h.text) for h in building.iter(f"{B}measuredHeight")]
+    faces = {name: [polygon(p) for s in building.iter(f"{B}{name}Surface") for p in s.iter(f"{G}Polygon")] for name in ("Roof", "Wall", "Ground")}
+    if not faces["Roof"] or not faces["Ground"]:
+        return None
+    kinds = {k.text for k in building.iter(f"{B}roofType")}
+    cuts = [np.array(p.text.split(), "float64").reshape(-1, 3) for t in building.iter(f"{B}lod2TerrainIntersection") for p in t.iter(f"{G}posList")]
+    return dict(cut=np.concatenate(cuts) if cuts else None, id=building.get(f"{G}id"), base=float(min(p[:, 2].min() for p in faces["Ground"])), height=max(height),
+               roof=ROOFS.get(kind.text, "") if kind is not None and len(kinds) == 1 else "Mischform" if len(kinds) > 1 else "", faces=faces)
 
 
 def plane(cut, base, origin, mercator):
@@ -80,6 +93,26 @@ def plane(cut, base, origin, mercator):
     return [round(level * 100), round(gx / steep * 1000), round(gy / steep * 1000)]
 
 
+def row(item, origin, mercator):
+    """[id, ground height, height, roof name, points, roof triangles, wall triangles, ground plane] for lod2.js."""
+    points, parts = {}, []
+    for name in ("Roof", "Wall"):
+        part = []
+        for p in item["faces"][name]:
+            x, y = mercator.transform(p[:, 0], p[:, 1])
+            keys = [(round((a - origin[0]) * 100), round((b - origin[1]) * 100), round((c - item["base"]) * 100)) for a, b, c in zip(x, y, p[:, 2])]
+            if min(k[2] for k in keys) < -1:
+                raise ValueError("Negative height in " + item["id"])
+            ids = [points.setdefault(k, len(points)) for k in keys]
+            part += [ids[i] for t in triangles(p) for i in t]
+        parts.append(part)
+    flat, last = [], (0, 0, 0)
+    for k in points:
+        flat += [k[0] - last[0], k[1] - last[1], k[2] - last[2]]
+        last = k
+    return [item["id"], round(item["base"], 2), round(item["height"], 1), item["roof"], flat, *parts, plane(item["cut"], item["base"], origin, mercator)]
+
+
 def build(files, inner):
     mercator, wgs = (Transformer.from_crs("EPSG:25832", t, always_xy=True) for t in ("EPSG:3857", "EPSG:4326"))
     back = Transformer.from_crs("EPSG:4326", "EPSG:3857", always_xy=True)
@@ -93,25 +126,12 @@ def build(files, inner):
                 skipped += 1
                 continue
             seen.add(item["id"])
-            points, index, parts = {}, [], []
-            for name in ("Roof", "Wall"):
-                part = []
-                for p in item["faces"][name]:
-                    x, y = mercator.transform(p[:, 0], p[:, 1])
-                    keys = [(round((a - origin[0]) * 100), round((b - origin[1]) * 100), round((c - item["base"]) * 100)) for a, b, c in zip(x, y, p[:, 2])]
-                    if min(k[2] for k in keys) < -1:
-                        raise ValueError("Negative height in " + item["id"])
-                    ids = [points.setdefault(k, len(points)) for k in keys]
-                    part += [ids[i] for t in triangles(p) for i in t]
-                parts.append(part)
-                count += len(part) // 3
-            flat, last = [], (0, 0, 0)
-            for k in points:
-                flat += [k[0] - last[0], k[1] - last[1], k[2] - last[2]]
-                last = k
+            entry = row(item, origin, mercator)
+            count += (len(entry[5]) + len(entry[6])) // 3
             if item["roof"] not in kinds:
                 kinds.append(item["roof"])
-            rows.append([item["id"], round(item["base"], 2), round(item["height"], 1), kinds.index(item["roof"]), flat, *parts, plane(item["cut"], item["base"], origin, mercator)])
+            entry[3] = kinds.index(entry[3])
+            rows.append(entry)
     if not 0 < len(rows) <= MAX_BUILDINGS or count > MAX_TRIANGLES:
         raise ValueError(f"Unexpected size: {len(rows)} buildings, {count} triangles")
     rows.sort(key=lambda r: r[0])
