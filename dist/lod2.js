@@ -47,24 +47,34 @@ const Lod2=(()=>{
   return from?{...to,az:turn(from.az,to.az,s),alt:from.alt+(to.alt-from.alt)*s}:to}
  // Näherung: harte Schatten auf der Geländeebene am Haus. Keine Schatten bei Nacht, tiefer Sonne oder dichten Wolken.
  function shadow(){const L=light(),k={off:0,low:.16,mid:.3,high:.45}[look.shadow??'mid']??.3;return L.night||L.dull<.7?0:k*Math.max(0,Math.min(1,(L.alt-1)/8))}
+ // Schattendecke aus shade.js als Textur (halbe Genauigkeit, deshalb relativ zu einer Bezugshöhe).
+ let cast=null,sent=null,tex=null
+ function upload(g){const n=cast.n,d=new Float32Array(n*n*2),ref=cast.ref=data.list[0]?.base||0;for(let i=0;i<n*n;i++){d[i*2]=Math.max(-900,cast.ground[i]-ref);d[i*2+1]=Math.max(-900,cast.all[i]-ref)}
+  tex||=g.createTexture();g.bindTexture(g.TEXTURE_2D,tex);g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL,false);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);g.texImage2D(g.TEXTURE_2D,0,g.RG16F,n,n,0,g.RG,g.FLOAT,d)
+  for(const [k,v] of [[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,k,v);sent=cast}
+ const shade=c=>{cast=c;map?.triggerRepaint()}
+ // Dachdreiecke mit Höhe über NHN; to rechnet Mercator-Meter in Rasterkoordinaten um.
+ function* roofs(to){if(data)for(const b of data.list)for(let i=0;i<b.roofs.length;i+=3)yield [0,1,2].map(j=>{const k=b.roofs[i+j]*3;return [...to(data.origin[0]+b.v[k]/100,data.origin[1]+b.v[k+1]/100),b.base+b.v[k+2]/100]})}
  const layer={id:'lod2',type:'custom',renderingMode:'3d',
   onAdd(m,g){try{this.setup(g)}catch(e){broken=true;prog=null;console.warn(e);setTimeout(()=>ready())}},
   setup(g){
    gl=g;const sh=(t,s)=>{const o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o);if(!g.getShaderParameter(o,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(o));return o}
    const vs=sh(g.VERTEX_SHADER,`#version 300 es
-in vec3 p;in float base;in vec4 n;in vec4 c;in vec3 g;uniform mat4 m;uniform float ex,fall,k;uniform vec3 sun;out vec3 N;out vec3 C;out float z;
-void main(){N=n.xyz;C=c.rgb;z=p.z;float b=base*100.*ex;vec3 q=p;
+in vec3 p;in float base;in vec4 n;in vec4 c;in vec3 g;uniform mat4 m;uniform float ex,fall,k;uniform vec3 sun;out vec3 N;out vec3 C;out float z;out vec3 W;
+void main(){N=n.xyz;C=c.rgb;z=p.z;W=vec3(p.xy,base+p.z*.01);float b=base*100.*ex;vec3 q=p;
 if(fall>.5){// Schatten: Ecke entlang der Sonnenstrahlen auf die Geländeebene am Haus schieben
-float t=max(0.,p.z-ex*g.x)/max(.12,sun.z-ex*k*dot(g.yz,sun.xy));q.xy-=sun.xy*k*t;q.z=ex*(g.x-k*t*dot(g.yz,sun.xy));
+float t=max(0.,p.z-ex*g.x)/max(.12,sun.z-ex*k*dot(g.yz,sun.xy));q.xy-=sun.xy*k*t;q.z=ex*(g.x-k*t*dot(g.yz,sun.xy));W=vec3(q.xy,base+q.z*.01/max(ex,.01));
 gl_Position=m*vec4(q.xy,b+q.z+20.,1.);vec4 up=m*vec4(q.xy,b+q.z+500.,1.);gl_Position.z=up.z/up.w*gl_Position.w;return;}
 gl_Position=m*vec4(q.xy,b+q.z,1.);}`)
    const fs=sh(g.FRAGMENT_SHADER,`#version 300 es
-precision highp float;in vec3 N;in vec3 C;in float z;uniform vec3 sun;uniform vec3 tint;uniform float amb,dir,alpha,on,fall;out vec4 o;
-void main(){if(fall>.5){o=vec4(vec3(.05,.08,.16)*alpha,alpha);return;}vec3 n=normalize(N);float d=max(dot(n,sun),0.),sky=.5+.5*n.z;
-vec3 c=C*(amb*(.72+.28*sky)+dir*d*tint);c*=mix(.8,1.,clamp(z/250.,0.,1.));c=mix(c,vec3(1.,.69,.23),on*.6);o=vec4(min(c,vec3(1.))*alpha,alpha);}`)
+precision highp float;in vec3 N;in vec3 C;in float z;in vec3 W;uniform sampler2D ceil_;uniform vec4 at;uniform vec3 sun;uniform vec3 tint;uniform float amb,dir,alpha,on,fall;out vec4 o;
+// Schattendecke an dieser Stelle (r = Berge und OSM-Häuser, g = zusätzlich amtliche Häuser), 1 = volle Sonne.
+vec2 lit(){vec2 u=(W.xy-at.xy)*vec2(at.z,-at.z);if(at.z<=0.||u.x<0.||u.y<0.||u.x>1.||u.y>1.)return vec2(1.);return 1.-smoothstep(.5,2.,texture(ceil_,u).rg+at.w-W.z);}
+void main(){vec2 L=lit();if(fall>.5){if(L.r<.5)discard;o=vec4(vec3(.05,.08,.16)*alpha,alpha);return;}vec3 n=normalize(N);float d=max(dot(n,sun),0.),sky=.5+.5*n.z;
+vec3 c=C*(amb*(.72+.28*sky)+dir*d*L.g*tint);c*=mix(.8,1.,clamp(z/250.,0.,1.));c=mix(c,vec3(1.,.69,.23),on*.6);o=vec4(min(c,vec3(1.))*alpha,alpha);}`)
    prog=g.createProgram();g.attachShader(prog,vs);g.attachShader(prog,fs);g.linkProgram(prog);g.deleteShader(vs);g.deleteShader(fs)
    if(!g.getProgramParameter(prog,g.LINK_STATUS))throw Error(g.getProgramInfoLog(prog))
-   for(const k of ['fall','k','m','ex','sun','tint','amb','dir','alpha','on'])U[k]=g.getUniformLocation(prog,k)
+   for(const k of ['ceil_','at','fall','k','m','ex','sun','tint','amb','dir','alpha','on'])U[k]=g.getUniformLocation(prog,k)
    vao=g.createVertexArray();buf=[g.createBuffer(),g.createBuffer(),g.createBuffer()];g.bindVertexArray(vao)
    g.bindBuffer(g.ARRAY_BUFFER,buf[0]);g.bufferData(g.ARRAY_BUFFER,vertices(data),g.STATIC_DRAW)
    const at=(name,size,type,norm,stride,off)=>{const l=g.getAttribLocation(prog,name);g.enableVertexAttribArray(l);g.vertexAttribPointer(l,size,type,norm,stride,off)}
@@ -73,7 +83,7 @@ vec3 c=C*(amb*(.72+.28*sky)+dir*d*tint);c*=mix(.8,1.,clamp(z/250.,0.,1.));c=mix(
    g.bindBuffer(g.ARRAY_BUFFER,buf[2]);g.bufferData(g.ARRAY_BUFFER,grounds(data),g.STATIC_DRAW);at('g',3,g.FLOAT,false,12,0)
    g.bindVertexArray(null);g.bindBuffer(g.ARRAY_BUFFER,null);count=data.vertices
   },
-  onRemove(m,g){for(const b of buf||[])g.deleteBuffer(b);g.deleteVertexArray(vao);g.deleteProgram(prog);vao=prog=buf=gl=null},
+  onRemove(m,g){g.deleteTexture(tex);tex=null;for(const b of buf||[])g.deleteBuffer(b);g.deleteVertexArray(vao);g.deleteProgram(prog);vao=prog=buf=gl=null;sent=null},
   render(g,a){
    const M=a.defaultProjectionData?.mainMatrix||a.modelViewProjectionMatrix;if(!M||!prog)return
    // Verschiebung und Maßstab in doppelter Genauigkeit einrechnen, sonst zittern die Ecken beim Heranzoomen.
@@ -86,6 +96,8 @@ vec3 c=C*(amb*(.72+.28*sky)+dir*d*tint);c*=mix(.8,1.,clamp(z/250.,0.,1.));c=mix(
    g.useProgram(prog);g.bindVertexArray(vao);g.uniformMatrix4fv(U.m,false,R);g.uniform1f(U.ex,ex)
    g.uniform3f(U.sun,Math.sin(az)*Math.cos(al),Math.cos(az)*Math.cos(al),Math.sin(al));g.uniform3fv(U.tint,L.night?[.62,.7,1]:L.alt<12?[1,.82,.62]:[1,.98,.94])
    g.uniform1f(U.amb,L.night?(look.bright?.52:.34):.62);g.uniform1f(U.dir,(L.night?.16:.5)*(L.dull??1));const al2=Math.max(.05,Math.min(1,L.opacity??1))
+   if(cast&&cast!==sent)upload(g);if(tex){g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,tex)}
+   g.uniform1i(U.ceil_,0);g.uniform4f(U.at,...(cast&&tex&&shadow()>0?[(cast.x-ox)*100,(cast.y-oy)*100,.01/cast.size,cast.ref]:[0,0,0,0]))
    g.uniform1f(U.k,1/Math.cos(lat));g.uniform1f(U.on,0);g.uniform1f(U.fall,0);g.enable(g.DEPTH_TEST);g.depthFunc(g.LEQUAL);g.depthMask(true);g.disable(g.CULL_FACE);g.disable(g.STENCIL_TEST);g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA)
    if(shade>.01){// Jeder Bildpunkt wird höchstens einmal abgedunkelt (Stencil), auch wenn sich Schatten überlagern.
     g.uniform1f(U.fall,1);g.uniform1f(U.alpha,shade);g.enable(g.STENCIL_TEST);g.stencilMask(255);g.clearStencil(0);g.clear(g.STENCIL_BUFFER_BIT);g.stencilFunc(g.EQUAL,0,255);g.stencilOp(g.KEEP,g.KEEP,g.INCR);g.depthMask(false)
@@ -136,6 +148,6 @@ vec3 c=C*(amb*(.72+.28*sky)+dir*d*tint);c*=mix(.8,1.,clamp(z/250.,0.,1.));c=mix(
  // Hindernisse für den Kameraschutz: [West, Süd, Ost, Nord, Höhe]
  let boxes=null
  const obstacles=()=>!data||!map?.getLayer('lod2')?[]:boxes||=data.list.map(b=>[...lngLat(b.box[0],b.box[1]),...lngLat(b.box[2],b.box[3]),b.height])
- return {sync,area,obstacles,decode,vertices,grounds,at,select,fade(v){look.opacity=v;map?.triggerRepaint()},get data(){return data}}
+ return {sync,shade,roofs,bounds:()=>P()?.bounds,area,obstacles,decode,vertices,grounds,at,select,fade(v){look.opacity=v;map?.triggerRepaint()},get data(){return data}}
 })()
 if(typeof module!=='undefined')module.exports=Lod2

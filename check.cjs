@@ -598,3 +598,17 @@ test('Film: Fotos nach Zeit und Ort zuordnen, Einblendungen ohne Überlappung', 
   l.forEach((x, i) => { assert.ok(x.at >= -1e-9 && x.to <= 30 + 1e-9); if (i) assert.ok(x.at >= l[i - 1].to - 1e-9) })
  }
 })
+
+test('Schlagschatten: Länge passt zu Sonnenhöhe und Himmelsrichtung, ferne Berge wirken über den Rand', () => {
+ const S = require('./dist/shade.js'), n = 101, flat = () => new Float32Array(n * n)
+ for (const [az, dx, dy] of [[180, 0, -1], [90, -1, 0], [270, 1, 0], [0, 0, 1], [135, -Math.SQRT1_2, -Math.SQRT1_2], [215, Math.sin(35 * Math.PI / 180), -Math.cos(35 * Math.PI / 180)]]) {
+  const H = flat(); S.polygon(H, n, [[[47, 47], [53, 47], [53, 53], [47, 53]]], 20)
+  assert.equal(H[50 * n + 50], 20)
+  const C = S.ceiling(H, n, 1, az, 45), at = d => C[Math.round(50 + dy * d) * n + Math.round(50 + dx * d)]
+  assert.ok(at(14) > 0, 'Schatten fehlt bei ' + az); assert.ok(at(29) <= .5, 'Schatten zu lang bei ' + az); assert.ok(C[Math.round(50 - dy * 10) * n + Math.round(50 - dx * 10)] <= 0, 'Schatten auf der Sonnenseite bei ' + az)
+ }
+ const none = S.ceiling(flat(), n, 1, 180, 30); assert.ok(none.every(v => v <= 0))
+ const far = S.ceiling(flat(), n, 10, 180, 10, () => 100); assert.ok(far[(n - 1) * n + 50] > 90 && far[50 * n + 50] > 0 && far[10 * n + 50] < 0)
+ const R = flat(); S.triangle(R, n, [[10, 10, 0], [30, 10, 0], [10, 30, 40]]); assert.ok(Math.abs(R[20 * n + 12] - 20) < 1e-3)
+ const f = S.frame(10.6, 51.75, 15, 844); assert.ok(f.half > 400 && f.half < 25000 * f.scale)
+})

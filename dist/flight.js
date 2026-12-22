@@ -185,7 +185,7 @@ const Flight=(()=>{
    for(let i=0;i<plan.n;i++){
     if(id!==job){await out.cancel?.();out=null;say('Video abgebrochen.');return}
     const s=plan.frame(i),f=way.f(s.u),ride=camOf(cams,s.u),near={...ride,zoom:ride.zoom+closer},c=s.k<1?Cine.blend(far,near,s.k):near
-    cam(view({...c,f:s.u},pad));seek(f);await idle();const now=plan.time(i)-plan.ride,shot=shots.find(x=>now>=x.at&&now<x.to);await grab(()=>{MX.wxAdvance?.(1/v.fps);paint(s,f,shot&&{img:shot.img,k:(now-shot.at)/(shot.to-shot.at)})})
+    cam(view({...c,f:s.u},pad));seek(f);await idle();if(typeof Shade==='object')await Shade.update();const now=plan.time(i)-plan.ride,shot=shots.find(x=>now>=x.at&&now<x.to);await grab(()=>{MX.wxAdvance?.(1/v.fps);paint(s,f,shot&&{img:shot.img,k:(now-shot.at)/(shot.to-shot.at)})})
     await vs.add(plan.time(i),1/v.fps)
     if(i%5===0){bar.value=i/plan.n;const left=(performance.now()-t0)/(i+1)*(plan.n-i-1)/1000;txt.textContent=Math.round(i/plan.n*100)+' %'+(i>=20?' · noch etwa '+(left<90?Math.max(5,Math.round(left/5)*5)+' s':Math.round(left/60)+' min'):'')}
    }
