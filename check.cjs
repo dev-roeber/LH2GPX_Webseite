@@ -622,3 +622,13 @@ test('Anflug vom Globus endet genau auf der Zielkamera und ist jederzeit abbrech
  p.play('globe'); step(50); assert.equal(p.state, 'transition'); assert.ok(seen.at(-1).fall && p.f === 0); step(50); assert.equal(p.state, 'playing'); step(100); assert.ok(Math.abs(p.f - .1) < 1e-9)
  p.stop(); p.seek(0); p.play('globe'); step(20); p.pause('manual'); assert.equal(p.state, 'manual'); p.play(); assert.equal(p.state, 'transition'); step(900); assert.equal(p.state, 'playing')
 })
+
+test('Wege vergleichen: Werte über der Strecke, Lücken bleiben Lücken, Stelle im Player passt', () => {
+ const T = require('./dist/tripcmp.js'), t0 = Date.UTC(2026, 5, 1)
+ const pts = Array.from({ length: 21 }, (_, i) => [50 + i * .001, 10, t0 + i * 6e4, i === 10 ? null : 100 + i * 10]), c = T.curve({ pts, m: 0 })
+ assert.ok(Math.abs(c.total - 2224) < 5)
+ const s = T.samples(c, 'ele', c.total * 2, 40); assert.equal(s[0], 100); assert.ok(Math.abs(s[5] - 150) < .5); assert.equal(s[10], null); assert.ok(s.slice(21).every(v => v === null), 'nach dem Ziel gibt es keine Werte')
+ assert.ok(Math.abs(T.value(c, 't', c.total / 4) - 5) < .01); assert.ok(Math.abs(T.place(c, c.total / 2) - .5) < .001); assert.equal(T.place(c, 0), 0); assert.equal(T.place(c, c.total), 1)
+ const hole = pts.map((p, i) => i > 10 ? [p[0] + 1, p[1], p[2] + 36e5 * 5, p[3]] : p), h = T.curve({ pts: hole, m: 0 }); assert.equal(h.cut.size, 1)
+ const free = T.curve({ pts: pts.map(p => [p[0], p[1], null, null]), m: 0 }); assert.equal(T.value(free, 't', 100), null); assert.equal(T.value(free, 'v', 100), null); assert.equal(T.facts(free).up, null)
+})
