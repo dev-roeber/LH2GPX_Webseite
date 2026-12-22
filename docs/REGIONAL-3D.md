@@ -17,7 +17,7 @@ node scripts/cache-release.cjs
 ## Oldenburg, Wesermarsch und Ammerland
 
 - **Umfang.** 1.822 Kilometerquadrate, Grenzen in `tools/geo_region.geojson` (© OpenStreetMap-Mitwirkende, ODbL). Befliegung 2020 und 2021, Lizenz und Höhenbezug wie im Harz.
-- **Ablage.** Nicht im Repo, sondern auf dem Server unter `/var/www/lh2gpx/geo`, ausgeliefert als `/geo/` (`deploy/enable-geo.sh`, einmalig mit sudo).
+- **Ablage.** Nicht im Repo, sondern auf dem Server unter `/var/www/lh2gpx/geo`, ausgeliefert als `/geo/` (`deploy/enable-geo.sh`, einmalig mit sudo). Freigeschaltet am 22.12.2026: 20.118 Geländekacheln, 2.963 Gebäudekacheln mit 348.575 Gebäuden, 298 MB.
 - **Dateien.** `t/{z}/{x}/{y}.webp` (Gelände, Zoom 14 bis 16), `r/{x}/{y}.gz` (Gebäude, Zoom 15), `index.json` (vorhandene Kacheln). Fehlt etwas davon, zeigt die Karte das weltweite Gelände und die OSM-Gebäude.
 - **Erzeugen.** Jeder Schritt lässt sich abbrechen und fortsetzen, Rohdaten werden nach Gebrauch gelöscht:
 
