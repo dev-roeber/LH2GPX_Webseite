@@ -655,6 +655,21 @@ test('Wege vergleichen: Werte über der Strecke, Lücken bleiben Lücken, Stelle
  const free = T.curve({ pts: pts.map(p => [p[0], p[1], null, null]), m: 0 }); assert.equal(T.value(free, 't', 100), null); assert.equal(T.value(free, 'v', 100), null); assert.equal(T.facts(free).up, null)
 })
 
+test('Reisen vergleichen: Nächte auswärts werden zur Reise, fehlende Tage bleiben leer', () => {
+ const J = require('./dist/journey.js'), D = 864e5, t0 = Date.UTC(2026, 5, 1), iso = i => new Date(t0 + i * D).toISOString().slice(0, 10)
+ const day = (i, lat, x = {}) => ({ day: iso(i), m: 1000 * (i + 1), up: 10, moving: 600, ele: true, modes: { 'm:Zu Fuß': { m: 1000 * (i + 1), n: 1, seconds: 600 } }, items: [{ kind: 'track', id: 't' + i, start: t0 + i * D, end: t0 + i * D + 36e5, pts: [[lat, 8, t0 + i * D, 5], [lat + .01, 8, t0 + i * D + 6e4, 6]] }], ...x })
+ const away = new Set([5, 6, 8, 14]), ds = Array.from({ length: 20 }, (_, i) => i === 7 ? null : day(i, away.has(i) ? 48 : 53)).filter(Boolean).reverse()
+ assert.deepEqual(J.find(ds), [{ from: iso(14), to: iso(15) }, { from: iso(5), to: iso(9) }], 'mit Rückreisetag, über einen Tag ohne Daten hinweg')
+ assert.deepEqual(J.find(ds.filter(d => !away.has((Date.parse(d.day) - t0) / D))), []); assert.deepEqual(J.find([]), [])
+ const t = J.trip(ds, iso(5), iso(9)); assert.equal(t.n, 5); assert.deepEqual(J.series(t, 'm'), [6000, 7000, null, 9000, 10000]); assert.deepEqual(J.total(J.series(t, 'm')), [6000, 13000, 13000, 22000, 32000])
+ const f = J.facts(t); assert.equal(f.days, 5); assert.equal(f.has, 4); assert.equal(f.m, 32000); assert.equal(f.mean, 8000); assert.equal(f.best.day, iso(9)); assert.ok(Math.abs(f.far - 557e3) < 3e3); assert.equal(f.mode, 'Zu Fuß')
+ const flat = J.trip([day(0, 53, { ele: false, up: 0 }), day(1, 53, { ele: false, up: 0 })], iso(0), iso(1)); assert.equal(J.facts(flat).up, null, 'ohne Höhen kein Aufstieg von 0'); assert.deepEqual(J.series(flat, 'up'), [null, null])
+ const s = J.sketch(t); assert.equal(s.lines.length, 4); assert.equal(s.nights.length, 3); assert.ok(s.h > 5e5 && s.w < 1); const v = J.sketch(t, J.homes(ds)(t.from)); assert.equal(v.lines.length, 3); assert.ok(v.h < 2e3, 'der Heimweg am Ziel verkleinert die Karte nicht'); assert.equal(J.sketch(J.trip([], iso(0), iso(3))), null)
+ const l = J.find(ds); assert.equal(J.twin(l, l[0]), l[1])
+ // Zeitumstellung ändert die Zahl der Tage nicht.
+ assert.equal(J.trip([], '2026-10-24', '2026-10-27').n, 4)
+})
+
 test('GPS-Höhe: Geoidraster ist vorhanden und alle Bildschleifen der Karte laufen über Motion.loop', () => {
  const fs = require('node:fs'), png = fs.readFileSync('dist/geoid.png'); assert.equal(png.readUInt32BE(16), 361); assert.equal(png.readUInt32BE(20), 181)
  for (const f of ['mapx.js', 'year3d.js', 'tour.js']) assert.doesNotMatch(fs.readFileSync('dist/' + f, 'utf8').replace(/requestAnimationFrame\(\(\)=>/g, ''), /requestAnimationFrame\(/, f)

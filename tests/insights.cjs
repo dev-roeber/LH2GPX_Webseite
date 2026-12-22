@@ -7,18 +7,19 @@ const root=resolve('dist'),axe=require('node:fs').readFileSync(process.env.LH2GP
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.webp':'image/webp','.woff':'font/woff'}
 /* Erfundene Wege im Harz: fester Verlauf je Nummer, damit jeder Lauf gleich aussieht. */
 const NOW=new Date(),Y=NOW.getUTCFullYear(),rnd=n=>{const s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s)}
-function loop(seed,t,km,speed){const pts=[],n=90,r=km/6.6/111;let at=t,prev=null
- for(let i=0;i<=n;i++){const a=i/n*Math.PI*2,q=r*(1+.35*Math.sin(a*3+seed)+.18*Math.cos(a*5-seed)),lat=51.752+q*Math.sin(a),lon=10.6+rnd(seed)*.03+q*1.6*Math.cos(a)
+const AWAY=[190,197] // Reise: diese Jahrestage, 4° weiter südlich
+function loop(seed,t,km,speed,south=0){const pts=[],n=90,r=km/6.6/111;let at=t,prev=null
+ for(let i=0;i<=n;i++){const a=i/n*Math.PI*2,q=r*(1+.35*Math.sin(a*3+seed)+.18*Math.cos(a*5-seed)),lat=51.752-south+q*Math.sin(a),lon=10.6+rnd(seed)*.03+q*1.6*Math.cos(a)
   const ele=620+240*Math.sin(a+seed)*Math.sin(a+seed)+30*Math.sin(a*7);if(prev)at+=Math.hypot(lat-prev[0],(lon-prev[1])*.62)*111320/(speed*(.7+.6*rnd(seed+i)))*1000
   prev=[lat,lon];pts.push([+lat.toFixed(5),+lon.toFixed(5),Math.round(at),Math.round(ele)])}
  return pts}
 const len=p=>p.reduce((s,q,i)=>i?s+Math.hypot(q[0]-p[i-1][0],(q[1]-p[i-1][1])*.62)*111320:0,0)
 const recs={},years=[]
 for(let y=Y-3;y<=Y;y++){const tracks=[],events=[]
- for(let d=0;d<366;d++){const k=y*400+d,day=Date.UTC(y,0,1+d);if(day>NOW-864e5||new Date(day).getUTCFullYear()!==y||rnd(k)>.34+.28*Math.sin(d/366*Math.PI))continue
-  const a=loop(k,day+(7+rnd(k+1)*3)*36e5,4+rnd(k+2)*(d%7>4?26:9),rnd(k+3)>.5?4.6:1.5);tracks.push(['t'+k,0,0,90,a[0][2],a.at(-1)[2],len(a),180+rnd(k)*300,91,'gpx',a])
+ for(let d=0;d<366;d++){const k=y*400+d,day=Date.UTC(y,0,1+d);if(day>NOW-864e5||new Date(day).getUTCFullYear()!==y||!(d>=AWAY[0]&&d<AWAY[1]-(y%2)*2)&&rnd(k)>.34+.28*Math.sin(d/366*Math.PI))continue
+  const a=loop(k,day+(7+rnd(k+1)*3)*36e5,4+rnd(k+2)*(d%7>4?26:9),rnd(k+3)>.5?4.6:1.5,d>=AWAY[0]&&d<AWAY[1]-(y%2)*2-1?4:0);tracks.push(['t'+k,0,0,90,a[0][2],a.at(-1)[2],len(a),180+rnd(k)*300,91,'gpx',a])
   const from=a.at(-1)[2]+6e5;events.push(['e'+k,0,'visit',from,from+2.5*36e5,a.at(-1)[0],a.at(-1)[1],null,null,'Berghütte','',0,'google'])
-  if(rnd(k+5)>.45){const b=loop(k+.5,from+3.4*36e5,3+rnd(k+6)*5,1.4);tracks.push(['u'+k,0,0,90,b[0][2],b.at(-1)[2],len(b),90,91,'tracker',b])}}
+  if(rnd(k+5)>.45){const b=loop(k+.5,from+3.4*36e5,3+rnd(k+6)*5,1.4,d>=AWAY[0]&&d<AWAY[1]-(y%2)*2-1?4:0);tracks.push(['u'+k,0,0,90,b[0][2],b.at(-1)[2],len(b),90,91,'tracker',b])}}
  recs['records/'+y]={tracks,events};years.push([y,tracks.length,events.length])}
 const api={'auth/me':{plan:'free',role:'user',devices:[1],device_limit:3,quota:4e9,used:1e9,parts:{}},records:years.reverse(),...recs,photos:[]}
 const server=createServer(async(q,r)=>{
@@ -76,6 +77,14 @@ if(require.main===module)(async()=>{
    await p.locator('.st-ring').waitFor();assert.match(await text(p,'.st-goal-row'),/von 9\.000 km/);assert.equal(await p.evaluate(()=>cfg.goalYear),9e6)
    assert.ok(await p.locator('#stBest [data-open]').count()>=8);assert.ok(await p.locator('.st-line').count()>=4)
    await p.locator('.st-curves svg').focus();await p.keyboard.press('End');assert.match(await text(p,'.st-curves .vl-tip'),/31\. Dezember/)
+   // Reisen: je Jahr eine erkannt, Darstellung und eigener Zeitraum
+   const J='#tripDays ';assert.equal(await p.locator(J+'[data-side=a] option').count(),await p.evaluate(()=>Journey.state.found.length));assert.ok(await p.evaluate(()=>Journey.state.found.length)>=3)
+   assert.equal(await p.locator(J+'.jr-way').count(),2);assert.equal(await p.evaluate(()=>{const s=document.querySelector('.jr-maps svg');return Math.abs(s.getBoundingClientRect().width-s.getAttribute('width'))<2}),true,'Karte in echter Größe');assert.match(await text(p,J+'.jr-facts'),/Strecke[\s\S]*km/)
+   await p.locator(J+'.vl-svg').focus();await p.keyboard.press('ArrowRight');assert.match(await text(p,J+'.vl-tip'),/Reisetag 1[\s\S]*km/)
+   await p.locator(J+'[data-jv=up]').click();await p.locator(J+'[data-sum="1"]').click();await p.locator(J+'.tc-line.a').waitFor();assert.match(await p.locator(J+'.vl-svg').getAttribute('aria-label'),/Aufstieg aufsummiert/)
+   await p.locator(J+'[data-side=b] [data-to]').fill(Y-3+'-01-02');await p.locator(J+'.jr-error:not([hidden])').waitFor()
+   await p.locator(J+'[data-side=b] [data-from]').fill(Y-3+'-06-01');await p.locator(J+'[data-side=b] [data-to]').fill(Y-3+'-06-14')
+   await p.waitForFunction(()=>document.querySelector('#tripDays [data-side=b] select').selectedOptions[0].text==='Eigener Zeitraum');assert.match(await text(p,J+'.jr-facts'),/14 Tage/)
    await p.locator('#year').selectOption('all').catch(()=>{});await p.locator('.st-big').waitFor()
    await p.locator('#stBest [data-open]').first().click();await p.locator('.dy-head h2').waitFor();await p.close()
   }

@@ -189,3 +189,15 @@ dialog.rv-full[open]{display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px
 @keyframes insRise{from{transform:translateY(12px)}}
 @keyframes insGrow{from{transform:scaleX(0)}}
 @media print{.pg-nav,.st-stage,.st-tip,.st-goal-form,.st-clock,.st-tower,.rv{display:none!important}.st-hero{color:#000;background:none;min-height:0}}
+
+/* Reisen vergleichen */
+.jr-pick{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3);margin:var(--s3) 0}.jr-side{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2);min-width:0;margin:0;padding:var(--s3);border:1px solid var(--line);border-radius:14px}.jr-side legend{display:flex;align-items:center;gap:8px;padding:0 6px;font-weight:700}
+.jr-side label{display:grid;gap:4px;min-width:0;font-size:var(--fs-s);color:var(--ink-2)}.jr-side label[hidden]{display:none}.jr-trip{grid-column:1/-1}.jr-side :is(select,input){width:100%;min-width:0;text-overflow:ellipsis}
+.jr-error{color:var(--danger,#b3261e);font-weight:600}
+.jr-maps{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:var(--s3) 0}.jr-maps:empty{display:none}.jr-maps figure{min-width:0;margin:0}.jr-maps svg,.jr-none{display:block;width:100%;height:auto;border-radius:14px;background:var(--surface-2)}.jr-none{display:grid;place-items:center;padding:12px;color:var(--ink-2);text-align:center}.jr-maps figcaption{margin-top:6px;font-size:var(--fs-s);color:var(--ink-2)}.jr-maps text{font-size:12px;fill:var(--ink-2)}
+.jr-facts .vl-table{max-height:none}.jr-note{grid-column:1/-1;margin:0;font-size:var(--fs-s)}
+.jr-way{fill:none;stroke:var(--accent);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}.jr-way.b{stroke:var(--heat)}.jr-way.in{stroke-dasharray:1;animation:jr-draw 1.6s var(--ease) both}@keyframes jr-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+:is(.jr-night,.jr-start){fill:var(--accent);stroke:var(--surface);stroke-width:1.5}:is(.jr-night,.jr-start).b{fill:var(--heat)}.jr-bar{fill:none;stroke:var(--ink-2);stroke-width:1.5}
+.jr-col{fill:var(--accent)}.jr-col.b{fill:var(--heat)}.jr-gap{fill:var(--ink-2)}.jr-cur{fill:var(--ink);opacity:.07}.jr-mode{display:flex;justify-content:flex-end;margin-bottom:var(--s2)}
+@media(max-width:700px){.jr-pick{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.jr-way.in{animation:none;stroke-dasharray:none}}

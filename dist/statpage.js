@@ -5,7 +5,7 @@
 const StatPage=(()=>{
  const zone=()=>cfg.timezone==='local'?'local':'UTC',today=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}
  const MON=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'],WEEK=['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'],alt=v=>num(v,0)+' m',round=m=>num(m/(cfg.unit==='mi'?1609.344:1000),m<1e5?1:0)+' '+cfg.unit
- const NAV=[['stTop','Überblick'],['statLab','Verlauf'],['stWeek','Muster'],['stBest','Rekorde'],['stMonths','Monate'],['stYears','Vergleich']]
+ const NAV=[['stTop','Überblick'],['statLab','Verlauf'],['stWeek','Muster'],['stBest','Rekorde'],['tripDays','Reisen'],['stMonths','Monate'],['stYears','Vergleich']]
  let stages=[],watch=null,draft=null // draft: getipptes Jahresziel, übersteht das Nachladen älterer Jahre
  const openDay=k=>{selectedDay=k;filter={s:k,u:k};page=0;location.hash='tage'}
  const pct=(a,b)=>b>0?(a>=b?'+':'−')+num(Math.abs(a/b-1)*100,0)+' %':''
