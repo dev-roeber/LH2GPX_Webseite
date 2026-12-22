@@ -14,6 +14,13 @@
 - Behoben: Bei falschem Passwort stand nur „http_error“ in der Karte. Jetzt sagt sie, was los ist.
 - Behoben: `next=` akzeptierte Adressen mit Backslash oder Tabulator, die auf fremde Seiten führen konnten.
 
+## 22.12.2026 · Admin-Cockpit · Datenverkehr
+
+- Neuer Bereich „Datenverkehr“: aktuelle Rate mit 3D-Ring der letzten 60 Minuten, Heute, Gestern, 7 Tage, 30 Tage, Monate, Gesamt und jeder einzelne Tag über Kalender oder Datumsfeld.
+- 3D-Verlauf je Stunde oder Tag, Aufteilung nach Art, 3D-Landschaft über 26 Wochen, Wertetabelle, CSV-Export und Kachel in der Übersicht.
+- Gemessen wird am öffentlichen Webserver (tatsächlich übertragene Bytes), gespeichert nur als Summe je Stunde und Art (Migration 030). Keine Adressen, Konten oder einzelnen Seitenaufrufe. Zeiten ohne Messung heißen „keine Daten“.
+- Freischaltung auf dem Server einmalig mit `sudo bash deploy/enable-traffic.sh`, nach Migration 030 und Backend-Release.
+
 ## 22.12.2026 · Landingpage zeigt die echte App
 
 - Neues Fenster mit den wirklichen Ansichten der App: Karte, Tage, Statistik und 3D-Relief, gefüllt mit zwei erfundenen Beispieljahren auf echten Wegen mit echter Geländehöhe. Kameraflug, Heatmap, „Höhe & Schnitt“, Verlauf, Wegevergleich und „Jahr in 3D“ laufen direkt darin. Neue Funktionen der App erscheinen dort von selbst.

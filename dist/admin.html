@@ -1,4 +1,4 @@
-<!doctype html><html lang="de" data-theme="system"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#edf2f6" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#080f19" media="(prefers-color-scheme: dark)"><meta name="robots" content="noindex"><title>LH2GPX · Administration</title><link rel="icon" href="icon.png"><link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="components.css"><link rel="stylesheet" href="web.css"><link rel="stylesheet" href="showcase.css"><link rel="stylesheet" href="stage3d.css"><link rel="stylesheet" href="admin.css"><script src="report.js"></script><script src="motion.js"></script><script defer src="kit.js"></script><script defer src="tier.js"></script><script defer src="stage3d.js"></script><script defer src="admin.js"></script></head>
+<!doctype html><html lang="de" data-theme="system"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#edf2f6" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#080f19" media="(prefers-color-scheme: dark)"><meta name="robots" content="noindex"><title>LH2GPX · Administration</title><link rel="icon" href="icon.png"><link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="components.css"><link rel="stylesheet" href="web.css"><link rel="stylesheet" href="showcase.css"><link rel="stylesheet" href="stage3d.css"><link rel="stylesheet" href="admin.css"><script src="report.js"></script><script src="motion.js"></script><script defer src="kit.js"></script><script defer src="tier.js"></script><script defer src="stage3d.js"></script><script defer src="admin-traffic.js"></script><script defer src="admin.js"></script></head>
 <body class="adm-body"><a class="ui-skip ui-btn ui-btn--primary" href="#inhalt">Zum Inhalt springen</a>
 
 <!-- MOBILER HEADER -->
@@ -15,6 +15,7 @@
  </div>
  <nav class="adm-mobile-tabs" role="tablist" aria-label="Admin-Bereiche mobil">
   <button type="button" class="adm-nav-btn" role="tab" aria-selected="true" data-tab="overview">Übersicht</button>
+  <button type="button" class="adm-nav-btn" role="tab" aria-selected="false" data-tab="traffic">Datenverkehr</button>
   <button type="button" class="adm-nav-btn" role="tab" aria-selected="false" data-tab="users">Konten <span class="adm-nav-count" data-badge="users">0</span></button>
   <button type="button" class="adm-nav-btn" role="tab" aria-selected="false" data-tab="security">Sitzungen <span class="adm-nav-count" data-badge="sessions">0</span></button>
   <button type="button" class="adm-nav-btn" role="tab" aria-selected="false" data-tab="errors">Fehler <span class="adm-nav-count" data-badge="errors">0</span></button>
@@ -34,6 +35,10 @@
    <button type="button" class="adm-nav-btn" role="tab" aria-selected="true" data-tab="overview">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
     <span>Übersicht</span>
+   </button>
+   <button type="button" class="adm-nav-btn" role="tab" aria-selected="false" data-tab="traffic">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 20V5M3 9l4-4 4 4M17 4v15M13 15l4 4 4-4"/></svg>
+    <span>Datenverkehr</span>
    </button>
    <button type="button" class="adm-nav-btn" role="tab" aria-selected="false" data-tab="users">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
@@ -62,7 +67,7 @@
     <span class="row gap" style="gap:6px"><i class="adm-dot" aria-hidden="true"></i><span id="sideStatusText">Verbunden</span></span>
     <button type="button" id="autoRefreshBtn" class="adm-pill" aria-pressed="false" title="Alle 30 Sekunden aktualisieren">Live</button>
    </div>
-   <div class="adm-kbd-hint"><span><kbd>/</kbd> Suche</span><span><kbd>R</kbd> Reload</span><span><kbd>1–5</kbd> Tabs</span><span><kbd>Strg K</kbd> Befehle</span></div>
+   <div class="adm-kbd-hint"><span><kbd>/</kbd> Suche</span><span><kbd>R</kbd> Reload</span><span><kbd>1–6</kbd> Tabs</span><span><kbd>Strg K</kbd> Befehle</span></div>
    <div class="row wrap gap">
     <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-theme-toggle style="flex:1">Design</button>
     <a class="ui-btn ui-btn--secondary ui-btn--sm" href="account.html" style="flex:1">Konto</a>
@@ -153,6 +158,76 @@
      <div class="adm-stage adm-stage--wide" id="rhythmStage"></div>
      <p class="adm-rhythm-text" id="rhythmText"></p>
     </section>
+   </section>
+
+   <!-- TAB: DATENVERKEHR -->
+   <section id="panel-traffic" class="adm-panel" role="tabpanel" hidden>
+    <div id="trOff" class="ui-empty" hidden><span class="ui-empty__title">Messung noch nicht freigeschaltet</span><p>Der Server zeichnet den Datenverkehr noch nicht auf. Einmalig nötig: <code>sudo bash deploy/enable-traffic.sh</code></p></div>
+    <div id="trOn" class="adm-sect" hidden>
+     <section class="adm-hero" id="trHero" data-level="ok" aria-labelledby="trRateLabel">
+      <div class="adm-hero-text">
+       <span class="adm-hero-state"><i aria-hidden="true"></i><span id="trState">Live</span></span>
+       <h2 id="trRateLabel" class="adm-rate"><span id="trRate">–</span><small>sendet die Webseite gerade</small></h2>
+       <p id="trLiveText"></p>
+       <ul class="adm-signals" id="trSignals"></ul>
+      </div>
+      <div class="adm-hero-stage" id="trStage"></div>
+     </section>
+
+     <div class="adm-toolbar">
+      <div class="adm-filters" role="group" aria-label="Messwert">
+       <button type="button" class="adm-pill" data-tr-metric="0" aria-pressed="true">Gesendet</button>
+       <button type="button" class="adm-pill" data-tr-metric="1" aria-pressed="false">Empfangen</button>
+       <button type="button" class="adm-pill" data-tr-metric="2" aria-pressed="false">Abrufe</button>
+      </div>
+      <button type="button" id="trCsv" class="ui-btn ui-btn--secondary ui-btn--sm">CSV exportieren</button>
+     </div>
+
+     <div class="adm-kpis adm-periods" id="trPeriods" role="group" aria-label="Zeitraum"></div>
+
+     <div class="adm-traffic">
+      <div class="adm-sect">
+      <section class="adm-card">
+       <div class="adm-card-head">
+        <div><h2 id="trTitle" aria-live="polite"></h2><small class="show-note" id="trSub"></small></div>
+        <div class="adm-filters">
+         <span id="trSteps" class="adm-filters"><button type="button" class="adm-pill" id="trPrev">‹</button><button type="button" class="adm-pill" id="trNext">›</button></span>
+         <input type="date" id="trDate" class="adm-select" aria-label="Tag wählen">
+        </div>
+       </div>
+       <div id="trNone" class="ui-empty" hidden></div>
+       <div id="trBody" class="adm-sect">
+        <div class="adm-stage adm-stage--wide" id="trChart"></div>
+        <div class="adm-flat" id="trFlat" aria-hidden="true" hidden></div>
+        <div class="adm-legend" id="trLegend"></div>
+        <div class="adm-kv" id="trFacts"></div>
+        <details class="adm-details"><summary>Werte als Tabelle</summary><div class="adm-tablewrap" tabindex="0" role="region" aria-label="Werte als Tabelle"><table id="trTable"></table></div></details>
+       </div>
+      </section>
+     <section class="adm-card">
+      <div class="adm-card-head"><h2>Landschaft · 26 Wochen</h2><small class="show-note" id="trYearNote"></small></div>
+      <div class="adm-stage adm-stage--wide" id="trYear"></div>
+     </section>
+      </div>
+
+      <div class="adm-sect">
+      <section class="adm-card">
+       <div class="adm-card-head"><h2 id="trCalTitle" aria-live="polite"></h2><span class="adm-filters"><button type="button" class="adm-pill" id="trCalPrev" aria-label="Kalender: vorheriger Monat">‹</button><button type="button" class="adm-pill" id="trCalNext" aria-label="Kalender: nächster Monat">›</button></span></div>
+       <div class="adm-cal" id="trCal" role="group" aria-label="Kalender, Tag wählen"></div>
+       <small class="show-note" id="trCalSum"></small>
+       <h3 class="adm-sub">Monate</h3>
+       <ul class="adm-sublist" id="trMonths"></ul>
+      </section>
+      <section class="adm-card" id="trKindCard">
+       <div class="adm-card-head"><h2>Was übertragen wurde</h2><small class="show-note" id="trKindSub"></small></div>
+       <div class="adm-stage" id="trKindTower"></div>
+       <div class="adm-dist" id="trKinds"></div>
+      </section>
+      </div>
+     </div>
+
+     <p class="show-note"><span id="trSince"></span> Gezählt werden die tatsächlich übertragenen Inhalte aller Abrufe, auch von Suchmaschinen und Bots, ohne Verbindungs-Overhead. Laufende Downloads zählen, sobald sie fertig sind. Adressen, Konten und einzelne Seitenaufrufe werden nicht gespeichert.</p>
+    </div>
    </section>
 
    <!-- TAB 2: KONTEN -->

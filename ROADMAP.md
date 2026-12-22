@@ -306,6 +306,7 @@ Ziel ist die Entwicklung vom GPS-Tracker zu einer eigenständigen umfassenden Pl
 
 - [ ] API-Latenzen/Fehlerquoten, CPU/RAM/Speicher, Datenbankzustand, Import-/Export-Queues, Live-Verbindungen, Sync-Fehler, Backups, Release-Versionen, Fehlergruppierung und Alarmierung.
 - [x] Admin-Cockpit und „Mehr“ neu gestaltet: 3D-Grafiken, Ampel, Verlauf, Befehle, Filter, Daten-Check (22.12.2026, `dist/stage3d.js`, `dist/settings.js`)
+- [x] Admin-Cockpit: Datenverkehr der Webseite live, je Tag, Monat und im Kalender, nur Summen ohne Personenbezug (22.12.2026, `backend/app/traffic.py`, `dist/admin-traffic.js`)
 - [ ] Bestehendes Admin-Cockpit gezielt erweitern; Netdata/Datadog datensparsam anbinden und sensible Daten/Koordinaten ausschließen.
 - [ ] Älteren SQLite-Sicherungsdienst (`quick_check`-Fehler im Audit) getrennt vom erfolgreichen Web1-Backup/PITR diagnostizieren; Relevanz, Recovery und Alarmierung klären.
 

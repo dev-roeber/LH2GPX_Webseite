@@ -256,6 +256,8 @@ def routes(app):
     app.include_router(share_routes(connect, account, guard, key))
     from .sync import sync_routes
     app.include_router(sync_routes(connect, account, guard))
+    from .traffic import install as install_traffic
+    install_traffic(app, connect)
     from .auth_routes import routes as auth_routes
     auth_router, account_admin_router = auth_routes(
         app, connect, account, guard, ip_limits, lockout, SESSION, cookie, digest, peer, ORIGIN

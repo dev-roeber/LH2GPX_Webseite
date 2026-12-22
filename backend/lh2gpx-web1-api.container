@@ -24,6 +24,8 @@ Environment=DD_SERVICE=lh2gpx-web1
 Environment=DD_ENV=prod
 Environment=DD_VERSION=1.0.0
 PublishPort=127.0.0.1:18761:8000
+Environment=WEB1_TRAFFIC_PORT=8001
+PublishPort=127.0.0.1:18763:8001/udp
 ReadOnly=true
 DropCapability=all
 NoNewPrivileges=true
