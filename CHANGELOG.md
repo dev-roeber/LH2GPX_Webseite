@@ -1,5 +1,14 @@
 # Änderungen
 
+## 22.12.2026 · Statistik, Tage, 3D-Seite und Reliefs
+
+- **3D-Reliefs überall:** Berge werfen Schatten, fünf Oberflächen (Natur, Luftbild, Höhenstufen, Hangneigung, Papier), Spur nach Tempo, Höhe oder Steigung gefärbt, Überhöhung bis „naturgetreu“, Schilder für Start, Ziel, Gipfel und Kilometer, Großansicht und Bild speichern. Jede Option ist erklärt und gilt für alle Reliefs auf dem Gerät. Luftbilder laden erst, wenn sie gewählt sind.
+- **Tage:** Monatskalender mit Spuren, Schnellauswahl, 3D-Ring über 24 Stunden, Tagesband, Einordnung („so weit wie …“), Chronik mit Lücken, Höhe und Tempo gekoppelt mit dem Relief, derselbe Tag in anderen Jahren.
+- **Statistik:** 3D-Jahresring, Kennzahlen mit Verlauf, Jahresziel mit Hochrechnung, Meilensteine, 3D-Wochenuhr, Rekorde, Jahreskurven.
+- **3D-Seite:** eigene Wege und ganze Tage aus dem Webkonto direkt wählen und sortieren, Verlauf für Höhe, Tempo und Steigung, Steigungsklassen, besondere Stellen zum Anspringen, Kinofahrt, Bild speichern.
+- Behoben: Der Abstieg zählte bei Wegen aus dem Webkonto jedes Messrauschen mit. Er passt jetzt zum geglätteten Aufstieg.
+- Behoben: „3D pausiert“ blieb nach dem Wechsel der Tour über dem Gelände stehen. Tage im Aktivitätskalender sind groß genug zum Antippen.
+
 ## 22.12.2026 · Feld „3D-Gelände“ auf der Karte
 
 - Das Feld steht jetzt links über dem Player statt mitten auf der Karte und lässt sich mit einem Tipp auf eine schmale Zeile mit der Höhe verkleinern.

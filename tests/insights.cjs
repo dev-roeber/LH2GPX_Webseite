@@ -1,0 +1,100 @@
+'use strict'
+/* „Tage“, „Statistik“ und „3D“ mit nachgestelltem Webkonto: Inhalte, Bedienung, 3D-Flächen, Barrierefreiheit (axe).
+   LH2GPX_SHOTS=/pfad speichert Bildschirmfotos, LH2GPX_NET=1 lässt Höhen- und Luftbildkacheln zu (nur für Bilder). */
+const {chromium,webkit}=require(process.env.LH2GPX_PLAYWRIGHT||'playwright')
+const {createServer}=require('node:http'),{readFile}=require('node:fs/promises'),{resolve,extname,sep}=require('node:path'),assert=require('node:assert/strict')
+const root=resolve('dist'),axe=require('node:fs').readFileSync(process.env.LH2GPX_AXE||require.resolve('axe-core/axe.min.js'),'utf8'),shots=process.env.LH2GPX_SHOTS,net=!!process.env.LH2GPX_NET
+const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.webp':'image/webp','.woff':'font/woff'}
+/* Erfundene Wege im Harz: fester Verlauf je Nummer, damit jeder Lauf gleich aussieht. */
+const NOW=new Date(),Y=NOW.getUTCFullYear(),rnd=n=>{const s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s)}
+function loop(seed,t,km,speed){const pts=[],n=90,r=km/6.6/111;let at=t,prev=null
+ for(let i=0;i<=n;i++){const a=i/n*Math.PI*2,q=r*(1+.35*Math.sin(a*3+seed)+.18*Math.cos(a*5-seed)),lat=51.752+q*Math.sin(a),lon=10.6+rnd(seed)*.03+q*1.6*Math.cos(a)
+  const ele=620+240*Math.sin(a+seed)*Math.sin(a+seed)+30*Math.sin(a*7);if(prev)at+=Math.hypot(lat-prev[0],(lon-prev[1])*.62)*111320/(speed*(.7+.6*rnd(seed+i)))*1000
+  prev=[lat,lon];pts.push([+lat.toFixed(5),+lon.toFixed(5),Math.round(at),Math.round(ele)])}
+ return pts}
+const len=p=>p.reduce((s,q,i)=>i?s+Math.hypot(q[0]-p[i-1][0],(q[1]-p[i-1][1])*.62)*111320:0,0)
+const recs={},years=[]
+for(let y=Y-3;y<=Y;y++){const tracks=[],events=[]
+ for(let d=0;d<366;d++){const k=y*400+d,day=Date.UTC(y,0,1+d);if(day>NOW-864e5||new Date(day).getUTCFullYear()!==y||rnd(k)>.34+.28*Math.sin(d/366*Math.PI))continue
+  const a=loop(k,day+(7+rnd(k+1)*3)*36e5,4+rnd(k+2)*(d%7>4?26:9),rnd(k+3)>.5?4.6:1.5);tracks.push(['t'+k,0,0,90,a[0][2],a.at(-1)[2],len(a),180+rnd(k)*300,91,'gpx',a])
+  const from=a.at(-1)[2]+6e5;events.push(['e'+k,0,'visit',from,from+2.5*36e5,a.at(-1)[0],a.at(-1)[1],null,null,'Berghütte','',0,'google'])
+  if(rnd(k+5)>.45){const b=loop(k+.5,from+3.4*36e5,3+rnd(k+6)*5,1.4);tracks.push(['u'+k,0,0,90,b[0][2],b.at(-1)[2],len(b),90,91,'tracker',b])}}
+ recs['records/'+y]={tracks,events};years.push([y,tracks.length,events.length])}
+const api={'auth/me':{plan:'free',role:'user',devices:[1],device_limit:3,quota:4e9,used:1e9,parts:{}},records:years.reverse(),...recs,photos:[]}
+const server=createServer(async(q,r)=>{
+ const u=new URL(q.url,'http://localhost'),json=(d,c=200)=>{r.writeHead(c,{'content-type':'application/json'});r.end(JSON.stringify(d))}
+ if(u.pathname==='/auth/providers')return json({signed_in:true})
+ if(u.pathname==='/auth/me')return json({user:'alex',display_name:'Alex Beispiel',role:'user'})
+ if(u.pathname.startsWith('/api/v1/')){const k=u.pathname.slice(8);return k in api?json(api[k]):json({},404)}
+ try{const p=resolve(root,'.'+u.pathname.replace(/\/$/,'/index.html'));if(!p.startsWith(root+sep))throw 0;const b=await readFile(p);r.writeHead(200,{'content-type':mime[extname(p)]||'application/octet-stream'});r.end(b)}catch{r.writeHead(404);r.end()}
+})
+module.exports={server,chromium}
+if(require.main===module)(async()=>{
+ let browser
+ try{
+  await new Promise(ok=>server.listen(0,'127.0.0.1',ok))
+  const url='http://127.0.0.1:'+server.address().port,wk=process.env.LH2GPX_BROWSER==='webkit'
+  browser=await (wk?webkit:chromium).launch({executablePath:(wk?process.env.LH2GPX_WEBKIT:process.env.LH2GPX_CHROMIUM)||undefined,args:wk?[]:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
+  const errors=[],faults=[]
+  const open=async(path,w,scheme,extra={},acct=true)=>{const p=await browser.newPage({viewport:{width:w,height:w<500?844:900},colorScheme:scheme,...extra});p.setDefaultTimeout(20000);p.on('pageerror',e=>errors.push(path+': '+e.message))
+   if(!net)await p.route(u=>u.hostname!=='127.0.0.1',r=>r.abort())
+   await p.addInitScript(a=>{localStorage.setItem('lh2gpx-fx','2');if(a)localStorage.setItem('lh2gpx-acct','1')},acct);await p.goto(url+path);return p}
+  const audited=async(p,name)=>{
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0,name+': kein seitliches Scrollen')
+   await p.addScriptTag({content:axe})
+   const r=await p.evaluate(()=>axe.run({runOnly:['wcag2a','wcag2aa','wcag21aa','wcag22aa']}))
+   const bad=r.violations.map(v=>v.id+' '+v.nodes.slice(0,3).map(n=>n.target.join(' ')+' '+(n.any[0]?.message||'').slice(0,140)).join(' | '));if(bad.length)faults.push(name+': '+bad.join(' ; '))
+   if(shots)await p.screenshot({path:resolve(shots,name+'.png')})
+  }
+  const text=(p,s)=>p.locator(s).first().innerText()
+
+  const days=async()=>{
+   const p=await open('/#tage',1280,'light')
+   await p.locator('#dayDetail .rv-stage').waitFor()
+   const first=await text(p,'.dy-head h2')
+   if(!wk){await p.waitForFunction(()=>[...document.querySelectorAll('.rv-sign:not(.off)')].some(e=>/translate/.test(e.style.transform)),null,{timeout:20000})
+    await p.locator('.rv [data-do=tune]').click();await p.locator('[data-rv=color][value=speed]').check({force:true})
+    assert.match(await text(p,'[data-key]'),/km\/h/);assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('lh2gpx-relief')).color),'speed')
+    await p.locator('.rv [data-do=big]').click();await p.locator('dialog.rv-full canvas').waitFor();await p.keyboard.press('Escape');await p.locator('dialog.rv-full').waitFor({state:'detached'})}
+   await p.locator('.rv .rv-seek').fill('500');assert.match(await text(p,'.rv-now'),/km .*m/)
+   await p.locator('.dy-head button').first().click();await p.waitForFunction(t=>document.querySelector('.dy-head h2').innerText!==t,first)
+   const all=await p.locator('.dy-list h2').first().innerText();await p.locator('.pg-chips button',{hasText:'Wochenende'}).click()
+   await p.waitForFunction(t=>document.querySelector('.dy-list h2').innerText!==t,all);await p.close()
+  }
+  const stats=async()=>{
+   const p=await open('/#statistik',1280,'light')
+   await p.locator('#stTop').waitFor();assert.match(await text(p,'.st-big'),/km/)
+   // Ältere Jahre laden nach und bauen die Seite neu auf: erst danach bedienen.
+   await p.waitForFunction(()=>document.querySelectorAll('.st-line').length>=4)
+   await p.locator('.st-goal-form input').fill('9000');await p.locator('.st-goal-form button').click()
+   await p.locator('.st-ring').waitFor();assert.match(await text(p,'.st-goal-row'),/von 9\.000 km/);assert.equal(await p.evaluate(()=>cfg.goalYear),9e6)
+   assert.ok(await p.locator('#stBest [data-open]').count()>=8);assert.ok(await p.locator('.st-line').count()>=4)
+   await p.locator('.st-curves svg').focus();await p.keyboard.press('End');assert.match(await text(p,'.st-curves .vl-tip'),/31\. Dezember/)
+   await p.locator('#year').selectOption('all').catch(()=>{});await p.locator('.st-big').waitFor()
+   await p.locator('#stBest [data-open]').first().click();await p.locator('.dy-head h2').waitFor();await p.close()
+  }
+  const lab=async()=>{
+   const p=await open('/tour.html',1280,'light')
+   await p.locator('#shelf [aria-pressed=true]').waitFor();assert.match(await text(p,'#kind'),/Webkonto/i)
+   await p.locator('#waysSort').selectOption('km');const km=(await p.locator('#shelf b').allInnerTexts()).slice(0,20).map(t=>parseFloat(t.replace(',','.')));assert.deepEqual(km,km.slice().sort((a,b)=>b-a))
+   await p.locator('[data-kind=day]').click();await p.locator('#shelf button').first().click();await p.locator('#shelf button').first().and(p.locator('[aria-pressed=true]')).waitFor()
+   assert.match(await text(p,'#slopeKey'),/steil bergauf/);await p.locator('[data-series=speed]').click();assert.match(await text(p,'#seriesNote'),/km\/h/)
+   await p.locator('#spots button',{hasText:'Höchster Punkt'}).click();assert.ok(+await p.locator('#position').inputValue()>0)
+   await p.locator('#cine').click();assert.ok(await p.evaluate(()=>document.body.classList.contains('lab-wide')));await p.keyboard.press('Escape');assert.equal(await p.evaluate(()=>document.body.classList.contains('lab-wide')),false)
+   await p.close()
+   // Ohne Konto: Beispieltour und keine Abfrage der Wege
+   const q=await open('/tour.html',390,'light',{},false);await q.locator('#waysNote a').waitFor();assert.match(await text(q,'#kind'),/Beispieltour/i);assert.equal(await q.locator('#shelf').isVisible(),false);await q.close()
+  }
+  const still=async([path,w,s,name,ready])=>{
+   const p=await open(path,w,s,{reducedMotion:'reduce'});await p.locator(ready).first().waitFor();await p.waitForTimeout(900)
+   if(path==='/tour.html')await p.locator('#look').click()
+   await audited(p,name);await p.close()
+  }
+  const D='#dayDetail .rv',S='.st-curves svg',L='#shelf [aria-pressed=true]'
+  await Promise.all([days(),stats(),lab()])
+  await Promise.all([['/#tage',390,'light','tage-handy-hell',D],['/#tage',1280,'dark','tage-desktop-dunkel',D],['/#statistik',390,'dark','statistik-handy-dunkel',S]].map(still))
+  await Promise.all([['/#statistik',1280,'light','statistik-desktop-hell',S],['/tour.html',390,'dark','3d-handy-dunkel',L],['/tour.html',1280,'light','3d-desktop-hell',L]].map(still))
+  assert.deepEqual([errors,faults],[[],[]])
+  console.log('PASS: Tage, Statistik und 3D-Seite')
+ }finally{await browser?.close();server.close()}
+})().catch(e=>{console.error(e);process.exit(1)})
