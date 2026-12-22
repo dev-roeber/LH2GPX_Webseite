@@ -11,6 +11,6 @@
   const cur=document.documentElement.dataset.theme||'system'
   const next=themes[(themes.indexOf(cur)+1)%themes.length]
   try{localStorage.setItem('lh2gpx-theme',next)}catch{}
-  apply(next)
+  const go=()=>apply(next);typeof Motion==='object'?Motion.reveal(b,go):go()
  })
 })()

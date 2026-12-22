@@ -152,5 +152,18 @@ main[tabindex="-1"]:focus{outline:none}
   :is(.show-side,.acc-panel,.adm-panel)>:is(section,article,h2,.card,.show-list,.show-nums){animation:uiRise linear both;animation-timeline:view();animation-range:entry 0% entry 70%}
  }
 }
+/* Gleitende Auswahlfläche (Motion, siehe motion.js) */
+.gliding{position:relative;isolation:isolate;background:transparent!important;box-shadow:none!important;transition:none!important}
+.gliding::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--glide-bg);transform-origin:0 0;pointer-events:none}
+/* Knöpfe geben beim Drücken nach und federn zurück; gelöst wird langsamer als gedrückt. */
+@media(prefers-reduced-motion:no-preference){
+ .ui-btn{transition:background var(--t-fast),color var(--t-fast),border-color var(--t-fast),box-shadow var(--t-fast),transform var(--t-slow) var(--ease-spring)}
+ .ui-btn:active{transform:scale(.96);transition-duration:var(--t-fast)}
+ .ui-prog[data-state="done"] .ui-prog__fill{transition:width var(--t-slow) var(--ease-out)}
+ @media(hover:hover) and (pointer:fine){
+  :is(.lp-card,.show-list li,.ui-card):is(a,li,article):hover{translate:0 -3px}
+  :is(.lp-card,.show-list li,.ui-card){transition:translate var(--t-mid) var(--ease-out),box-shadow var(--t-mid) var(--ease-out),border-color var(--t-fast)}
+ }
+}
 @keyframes uiRise{from{translate:0 26px;scale:.985}}
 html.still *{animation-timeline:auto}
