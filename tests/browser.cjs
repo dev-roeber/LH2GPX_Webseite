@@ -102,6 +102,10 @@ const server=createServer(async(req,res)=>{
   await pair.getByText('Erneut anmelden',{exact:true}).click()
   await pair.locator('#user').fill('test@example.org')
   await pair.locator('#password').fill('synthetic-only')
+  await pair.bringToFront()
+  // Playwright clicks need running frames; name a frozen tab instead of a bare timeout.
+  const frames=await pair.evaluate(()=>new Promise(ok=>{let n=0;const t=()=>{n++;requestAnimationFrame(t)};requestAnimationFrame(t);setTimeout(()=>ok(n),1000)}))
+  console.log('login frames per second:',frames)
   await pair.locator('#submit').click()
   await pair.getByText('Webkonto verknüpfen',{exact:true}).waitFor()
   assert.equal(await pair.evaluate(()=>!!window.linked),false)

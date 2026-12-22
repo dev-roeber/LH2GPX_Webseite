@@ -6,7 +6,7 @@
 const Flight=(()=>{
  const rad=Math.PI/180,FPS=30
  let job=0,busy=false
- const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
+ const calm=()=>Motion.still()
  const tier=()=>typeof Tier==='object'?Tier.level():2
  function hav(a,b){const dLa=(b[0]-a[0])*rad,dLo=(b[1]-a[1])*rad,s=Math.sin(dLa/2)**2+Math.cos(a[0]*rad)*Math.cos(b[0]*rad)*Math.sin(dLo/2)**2;return 12742e3*Math.asin(Math.sqrt(s))}
  function brg(a,b){const y=Math.sin((b[1]-a[1])*rad)*Math.cos(b[0]*rad),x=Math.cos(a[0]*rad)*Math.sin(b[0]*rad)-Math.sin(a[0]*rad)*Math.cos(b[0]*rad)*Math.cos((b[1]-a[1])*rad);return (Math.atan2(y,x)/rad+360)%360}

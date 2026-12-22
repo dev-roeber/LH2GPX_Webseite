@@ -27,9 +27,15 @@
  addEventListener('scroll',()=>root.classList.toggle('scrolled',scrollY>4),{passive:true})
 
  /* ---------- Seitenwechsel mit View Transition ---------- */
+ /* Richtung folgt der Reihenfolge in der Navigation. Seiten mit laufender WebGL-Karte werden nicht abfotografiert:
+    das kostet auf iPhones spürbar Zeit und kann die Navigation blockieren; dort bewegt sich nur die neue Seite. */
+ const order=['karte','tage','statistik','mehr'],at=()=>Math.max(0,order.indexOf(location.hash.slice(1)))
+ let place=at()
  window.onhashchange=()=>{
+  const next=at(),was=place,live=was===0||next===0;place=next
+  root.style.setProperty('--dir',String(Math.sign(next-was)))
   const go=()=>{scrollTo(0,0);render()}
-  if(document.startViewTransition&&!calm())document.startViewTransition(go);else go()
+  if(document.startViewTransition&&!calm()&&!live)document.startViewTransition(go);else go()
  }
 
  /* ---------- Player-Höhe für Kartensteuerung ---------- */
@@ -72,8 +78,6 @@
  }
  const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){io.unobserve(e.target);countUp(e.target)}},{threshold:.4})
 
- /* ---------- Licht auf Karten ---------- */
- addEventListener('pointermove',e=>{const c=e.target.closest?.('.card');if(!c)return;const b=c.getBoundingClientRect();c.style.setProperty('--mx',e.clientX-b.left+'px');c.style.setProperty('--my',e.clientY-b.top+'px')},{passive:true})
 
  /* ---------- Nach jedem Rendern ---------- */
  let queued=false

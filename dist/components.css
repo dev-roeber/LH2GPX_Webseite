@@ -132,3 +132,25 @@ main[tabindex="-1"]:focus{outline:none}
 .ui-consent a{color:var(--accent);text-underline-offset:2px}
 .ui-consent-act{display:flex;flex-wrap:wrap;gap:var(--s2);justify-content:flex-end}
 .ui-consent-link{background:none;border:0;padding:0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}
+
+/* Atlas 2.0 · A05: Aufklappen und Schließen mit Richtung. Nur CSS; ohne Unterstützung schaltet es sofort um. */
+@media(prefers-reduced-motion:no-preference){
+ @supports(interpolate-size:allow-keywords){
+  details{interpolate-size:allow-keywords}
+  details::details-content{block-size:0;overflow:clip;opacity:0;transition:block-size var(--t-mid) var(--ease-move),opacity var(--t-mid) var(--ease-out),content-visibility var(--t-mid) allow-discrete}
+  details[open]::details-content{block-size:auto;opacity:1}
+ }
+ @supports(transition-behavior:allow-discrete){
+  dialog{transition:opacity var(--t-fast) var(--ease-exit),translate var(--t-fast) var(--ease-exit),display var(--t-fast) allow-discrete,overlay var(--t-fast) allow-discrete}
+  dialog:not([open]){opacity:0;translate:0 12px}
+ } /* Lichtkegel unter dem Mauszeiger */
+ @media(hover:hover) and (pointer:fine){
+  :is(.ui-card,.card,.numbers>div,.item,.show-list li,.lp-card):hover{background-image:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--accent) 13%,transparent),transparent 70%)}
+ }
+ /* Inhalte steigen beim Scrollen leicht auf. Bewusst ohne Transparenz: Text ist immer sofort lesbar. */
+ @supports(animation-timeline:view()){
+  :is(.show-side,.acc-panel,.adm-panel)>:is(section,article,h2,.card,.show-list,.show-nums){animation:uiRise linear both;animation-timeline:view();animation-range:entry 0% entry 70%}
+ }
+}
+@keyframes uiRise{from{translate:0 26px;scale:.985}}
+html.still *{animation-timeline:auto}

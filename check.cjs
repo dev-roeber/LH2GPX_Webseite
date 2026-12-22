@@ -397,3 +397,19 @@ test('Track-Sichtbarkeit: Kontrast-Rahmen, Fokus-Modus, Hover/Hitbox und valide 
  }
  assert.ok(mx.includes("allColorMode:'vivid'") && mx.includes('trackCasing:true') && mx.includes("trackFocus:'low'"))
 })
+
+test('Atlas A10: Qualitätsregler senkt nur bei anhaltender Last, pendelt nicht und fällt nie auf Flach', () => {
+ const vm = require('node:vm'), fs = require('node:fs')
+ const tier = vm.runInNewContext(fs.readFileSync('dist/tier.js', 'utf8') + '\nTier', {
+  navigator: { webdriver: true }, localStorage: { getItem: () => 'auto', setItem() {} }, sessionStorage: { getItem: () => null, setItem() {} },
+  document: { visibilityState: 'visible' }, devicePixelRatio: 2, requestAnimationFrame: () => 0, dispatchEvent() {}, CustomEvent: class {}
+ })
+ const run = (g, dt, ms) => { const out = []; for (let t = 0; t < ms; t += dt) { const v = g.feed(dt); if (v != null) out.push(v) } return out }
+ const g = tier.governor(2)
+ assert.deepEqual(run(g, 16, 60000), [])
+ assert.deepEqual(run(g, 50, 1500), [])
+ assert.deepEqual(run(g, 50, 60000), [1])
+ assert.deepEqual(run(g, 16, 55000), [])
+ assert.deepEqual(run(g, 16, 12000), [2])
+ assert.equal(g.feed(5000), null)
+})

@@ -34,9 +34,36 @@ const Tier=(()=>{
    ok(auto)}
   requestAnimationFrame(step)
  })
- const level=()=>{const p=pref();return p==='auto'?auto:Math.max(0,Math.min(2,+p||0))}
- function set(v){try{localStorage.setItem(KEY,String(v))}catch{};dispatchEvent(new CustomEvent('lh2gpx-tier',{detail:level()}))}
+ /* Laufende Anpassung (nur „Automatisch“): Bildzeiten während die Karte wirklich zeichnet.
+    Runter nach ~3 s zäher Bilder, rauf erst nach 30 s flüssiger Bilder und nie über die erkannte Gerätestufe.
+    Jeder Rückfall verdoppelt die Wartezeit, damit nichts pendelt. Nie automatisch auf „Flach“: das würde Gelände und Kamera umwerfen. */
+ function governor(max,start=max){
+  let lv=start,n=0,slow=0,sum=0,good=0,need=30000
+  return {level:()=>lv,feed(dt){
+   if(!(dt>0)||dt>250)return null
+   n++;sum+=dt;if(dt>33.4)slow++
+   if(sum<3000)return null
+   const bad=slow/n>.4,fine=slow/n<.05&&sum/n<20,span=sum;n=slow=sum=0
+   if(bad){good=0;if(lv>1){lv--;need=Math.min(need*2,480000);return lv}}
+   else if(fine){good+=span;if(good>=need&&lv<max){lv++;good=0;return lv}}
+   else good=0
+   return null}}
+ }
+ let gov=null,why=''
+ const reason=()=>pref()==='auto'?why||'Gerät erkannt':'fest gewählt'
+ function watch(map){
+  if(nav.webdriver)return
+  let last=0
+  map.on('render',()=>{const now=performance.now(),dt=now-last;last=now
+   if(pref()!=='auto'||document.hidden||auto<2)return
+   gov||=governor(auto)
+   const v=gov.feed(dt);if(v==null)return
+   why=v<auto?'Bildrate zu niedrig':'Bildrate stabil'
+   dispatchEvent(new CustomEvent('lh2gpx-tier',{detail:v}))})
+ }
+ const level=()=>{const p=pref();if(p==='auto'&&gov)return Math.min(auto,gov.level());return p==='auto'?auto:Math.max(0,Math.min(2,+p||0))}
+ function set(v){gov=null;why='';try{localStorage.setItem(KEY,String(v))}catch{};dispatchEvent(new CustomEvent('lh2gpx-tier',{detail:level()}))}
  // Pixeldichte deckeln: spart auf Stufe 0/1 viel GPU, sieht auf Handys kaum anders aus.
  const pixelRatio=()=>Math.min(devicePixelRatio||1,[1,1.5,2][level()])
- return {level,ready,set,pref,auto:()=>auto,pixelRatio,LABELS:{auto:'Automatisch',2:'Alle Effekte',1:'Reduziert',0:'Flach (2D)'}}
+ return {level,ready,watch,governor,reason,set,pref,auto:()=>auto,pixelRatio,LABELS:{auto:'Automatisch',2:'Alle Effekte',1:'Reduziert',0:'Flach (2D)'}}
 })()

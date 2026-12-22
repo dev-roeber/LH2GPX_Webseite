@@ -9,7 +9,7 @@
    Rückgabe: {setProgress,setOrbit,setLight,setContours,setFollow,zoom,reset,geo,kind,dispose,redraw} */
 const Scene3D=(()=>{
  const live=new Set(),cache=new Map(),MAX_LIVE=5
- const reduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.classList.contains('still')
+ const reduce=()=>Motion.still()
  function hash(x,y){const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s)}
  function noise(x,y){const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g)
   const a=hash(i,j),b=hash(i+1,j),c=hash(i,j+1),d=hash(i+1,j+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
@@ -151,9 +151,9 @@ const Scene3D=(()=>{
 
  function program(gl,vs,fs){const p=gl.createProgram();for(const [t,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));gl.attachShader(p,s)}gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p}
  // Ein Vertex-Array je Objekt: keine fremden, aktivierten Attribute zwischen Zeichenaufrufen.
- function vao(gl,attrs,index){const v=gl.createVertexArray();gl.bindVertexArray(v)
-  for(const [loc,data,size] of attrs){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,0,0)}
-  if(index){const b=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,b);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,index,gl.STATIC_DRAW)}
+ function vao(gl,attrs,index){const v=gl.createVertexArray(),bufs=v.bufs=[];gl.bindVertexArray(v)
+  for(const [loc,data,size] of attrs){const b=gl.createBuffer();bufs.push(b);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,0,0)}
+  if(index){const b=gl.createBuffer();bufs.push(b);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,b);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,index,gl.STATIC_DRAW)}
   gl.bindVertexArray(null);return v}
  const mul=(a,b)=>{const o=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+j]*b[i*4+k];o[i*4+j]=s}return o}
  function persp(f,a,n,z){const t=1/Math.tan(f/2);return new Float32Array([t/a,0,0,0,0,t,0,0,0,0,(z+n)/(n-z),-1,0,0,2*z*n/(n-z),0])}
@@ -194,7 +194,7 @@ const Scene3D=(()=>{
  function gc(){for(const c of [...live])if(!c.canvas.isConnected)c.dispose()}
  function budget(){if(live.size<MAX_LIVE)return;const off=[...live].filter(c=>!c.visible());for(const c of off){if(live.size<MAX_LIVE)break;c.dispose()}}
 
- function mount(canvas,pts,opts={}){
+ function mount(canvas,pts,opts={},self={}){
   gc()
   const info=opts.path?{path:opts.path,hasEle:opts.path.some(p=>p[2]!=null),relief:opts.relief??.6,geo:opts.geo}:prepare(pts);if(!info)return null
   info.key=opts.key||pts||opts.path
@@ -206,7 +206,7 @@ const Scene3D=(()=>{
   let G,N,H,vT,nT,P,len,total,core,halo,profileBand,y0,y1,vE,at,vStops,bS,bE,reliefU=opts.heights?(opts.relief??.75):info.relief
   const breaks=opts.breaks||new Set(),stops=(opts.stops||[]).slice(1,-1),groundAt=(x,z)=>sample(H,N,x,z)
   function build(o){
-   for(const v of [vT,core?.vao,halo?.vao,profileBand?.vao,vE,vStops,bS,bE])if(v)gl.deleteVertexArray(v)
+   for(const v of [vT,core?.vao,halo?.vao,profileBand?.vao,vE,vStops,bS,bE])if(v){for(const b of v.bufs)gl.deleteBuffer(b);gl.deleteVertexArray(v)}
   G=geometry(info,o);N=G.N;H=G.H
   vT=vao(gl,[[0,G.pos,3],[1,G.nor,3],[2,G.wv,1]],G.idx),nT=G.idx.length
   P=info.path;len=[0];for(let i=1;i<P.length;i++)len.push(len[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]))
@@ -251,7 +251,7 @@ const Scene3D=(()=>{
   const U={};for(const [k,p] of Object.entries({tp,rp,pp,qp,dp,wp}))U[k]=n=>gl.getUniformLocation(p,n)
   const head=new Float32Array(3)
   // Zustand
-  let raf=0,visible=true,start=performance.now(),px=0,py=0,tx=0,ty=0,yaw=0,pitch=0,zoomF=1,zoomS=1,disposed=false,lost=false
+  let raf=0,visible=true,start=performance.now(),px=0,py=0,tx=0,ty=0,yaw=0,pitch=0,zoomF=1,zoomS=1,disposed=false,lost=false,res=Math.min(2,typeof Tier==='object'?[1,1.5,2][Tier.level()]:2),gap=31
   let orbit=opts.orbit!==false,orbitT=0,lastNow=start,light=opts.light|0,iso=0,follow=false,ext=null,introDone=false
   const tgt=[0,-.02,0],ptr=new Map()
   let wx=null
@@ -272,9 +272,12 @@ const Scene3D=(()=>{
   evTarget.addEventListener('pointermove',move,{passive:true});evTarget.addEventListener('pointerdown',down,{passive:true});addEventListener('pointerup',up,{passive:true});addEventListener('pointercancel',up,{passive:true})
   if(opts.interactive){canvas.addEventListener('wheel',wheel,{passive:false});canvas.addEventListener('keydown',key);canvas.style.touchAction='none'}
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;cancelAnimationFrame(raf);raf=0;host.classList.add('relief-lost')})
-  canvas.addEventListener('webglcontextrestored',()=>{if(disposed)return;ctl.dispose();const c=canvas.cloneNode();canvas.replaceWith(c);host.classList.remove('relief-lost');mount(c,pts,opts)})
+  canvas.addEventListener('webglcontextrestored',()=>{if(disposed)return
+   // Gleiche Steuerung weiterverwenden, sonst zeigen Player und Regler nach dem Kontextverlust ins Leere.
+   const s={ext,orbit,light,iso,follow,wx};ctl.dispose();host.classList.remove('relief-lost');if(!mount(canvas,pts,opts,ctl))return
+   if(s.ext!=null)ctl.setProgress(s.ext);ctl.setOrbit(s.orbit);ctl.setLight(s.light);ctl.setContours(s.iso);ctl.setFollow(s.follow);if(s.wx)ctl.setWeather(s.wx)})
   function frame(now){
-   const b=canvas.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1),w=Math.max(1,Math.round(b.width*d)),h=Math.max(1,Math.round(b.height*d))
+   const b=canvas.getBoundingClientRect(),d=Math.min(res,devicePixelRatio||1),w=Math.max(1,Math.round(b.width*d)),h=Math.max(1,Math.round(b.height*d))
    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
    gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
    const still=reduce(),t=still?0:(now-start)/1000,dt=Math.min(.1,(now-lastNow)/1000);lastNow=now
@@ -325,22 +328,24 @@ const Scene3D=(()=>{
   }
   function headAt(f){const p=at(f);head[0]=p[0];head[1]=p[1]+.005;head[2]=p[2]}
   // Pause behind open dialogs (imports need the CPU) and cap preview scenes at ~30 fps.
-  let lastDraw=0,parked=0
+  let lastDraw=0,parked=0,late=0,prev=0
+  // Schwache Geräte: erst Auflösung halbieren, dann Vorschau-Szenen seltener zeichnen, statt die Seite auszubremsen.
+  const pace=now=>{const dt=now-prev;prev=now;if(dt>400||dt<=0)return;late=dt>70?late+1:Math.max(0,late-.5);if(late<8)return;late=0;if(res>1)res=1;else if(!opts.interactive)gap=Math.min(250,gap*2)}
   const covered=()=>{const d=document.querySelector('dialog[open]');return !!d&&!d.contains(canvas)}
   function loop(){raf=0;if(disposed||lost)return;if(!canvas.isConnected)return ctl.dispose();if(!visible||document.hidden)return
    if(covered()){if(!parked)parked=setTimeout(()=>{parked=0;kick()},400);return}
-   const now=performance.now();if(!opts.interactive&&!ptr.size&&now-lastDraw<31){raf=requestAnimationFrame(loop);return}
-   lastDraw=now;const still=frame(now);if(!still)raf=requestAnimationFrame(loop)}
+   const now=performance.now();if(!opts.interactive&&!ptr.size&&now-lastDraw<gap){raf=requestAnimationFrame(loop);return}
+   lastDraw=now;if(gap<60)pace(now);const still=frame(now);if(!still)raf=requestAnimationFrame(loop)}
   const vis=()=>{if(!document.hidden&&!raf)loop()};document.addEventListener('visibilitychange',vis)
   const kick=()=>{if(!raf)loop()}
-  const ctl={canvas,kind:'webgl',geo:info.geo,visible:()=>visible&&canvas.isConnected,
+  const ctl=Object.assign(self,{canvas,kind:'webgl',geo:info.geo,visible:()=>visible&&canvas.isConnected,
    setProgress(f){ext=Math.min(1,Math.max(0,f));kick()},
    setOrbit(on){orbit=!!on;kick()},setWeather(w){wx=w||null;host.dataset.weather=wx?.kind||'';kick()},setLight(i){light=((i|0)%3+3)%3;kick()},setContours(on){iso=on?1:0;kick()},setFollow(on){follow=!!on;kick()},
    zoom(f){zoomF=Math.min(3.5,Math.max(.55,zoomF*f));kick()},reset(){zoomF=1;yaw=0;pitch=0;orbitT=0;follow=false;kick()},
    dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(raf);io.disconnect();document.removeEventListener('visibilitychange',vis);evTarget.removeEventListener('pointermove',move);evTarget.removeEventListener('pointerdown',down);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);canvas.removeEventListener('wheel',wheel);canvas.removeEventListener('keydown',key);live.delete(ctl);if(!lost)gl.getExtension('WEBGL_lose_context')?.loseContext()},
    // Echtes Gelände im selben WebGL-Kontext einsetzen (kein zweiter Kontext, wichtig für Safari-Limits)
-   setTerrain(d){if(disposed)return;const o={...opts,heights:d.heights,hn:d.hn,relief:d.relief,water:d.water};build(o);reliefU=d.relief??.75;water=d.water!=null?d.water:-1;kick()},
-   redraw:kick}
+   setTerrain(d){if(disposed)return;const o={...opts,heights:d.heights,hn:d.hn,relief:d.relief,water:d.water};build(o);opts=o;reliefU=d.relief??.75;water=d.water!=null?d.water:-1;kick()},
+   redraw:kick})
   live.add(ctl);host.classList.add('relief-on');loop()
   return ctl
  }
