@@ -8,11 +8,12 @@ const server=createServer(async(req,res)=>{
  }catch{res.statusCode=404;res.end('Not found')}
 })
 ;(async()=>{
- let browser
+ let browser,side
  try{
   await new Promise(ok=>server.listen(0,'127.0.0.1',ok))
   const isWebKit=process.env.LH2GPX_BROWSER==='webkit'
-  browser=await (isWebKit?webkit:chromium).launch({headless:true,executablePath:(isWebKit?process.env.LH2GPX_WEBKIT:process.env.LH2GPX_CHROMIUM)||undefined,...(!isWebKit?{args:['--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}: {})})
+  const launch=()=>(isWebKit?webkit:chromium).launch({headless:true,executablePath:(isWebKit?process.env.LH2GPX_WEBKIT:process.env.LH2GPX_CHROMIUM)||undefined,...(!isWebKit?{args:['--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}: {})})
+  browser=await launch()
   const ctx=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true})
   const page=await ctx.newPage(),errors=[]
   page.on('pageerror',e=>errors.push(e.message))
@@ -75,7 +76,11 @@ const server=createServer(async(req,res)=>{
   await page.evaluate(()=>window.restoreFetch())
   await page.locator('#close').click()
   // Real navigation with synthetic verifier and Web-1 responses, no account writes.
-  const pair=await ctx.newPage()
+  // Own browser process: WebKit's content process crashed here while the first page still held its WebGL maps.
+  const second=await launch();side=second
+  const pair=await second.newPage({viewport:{width:390,height:844}})
+  pair.on('crash',()=>console.error('Browser content process crashed at',pair.url()))
+  pair.on('pageerror',e=>errors.push('pairing: '+e.message))
   await pair.addInitScript(()=>{
    const real=window.fetch
    window.fetch=async(path,opts={})=>{
@@ -123,7 +128,7 @@ const server=createServer(async(req,res)=>{
   await pair.getByText('App-Abgleich aus · Keine Übertragung von Kontodaten').waitFor()
   await pair.getByText('Gerät entfernen').click()
   await pair.getByText('0 von 3 Geräten gekoppelt').waitFor()
-  await pair.close()
+  await second.close()
   await page.locator('[data-config="theme"]').selectOption('dark')
   assert.equal(await page.locator('html').getAttribute('data-theme'),'dark')
   // Browser-only imports are retired (Webkonto only). Import flows: tests/webkonto.cjs and backend tests.
@@ -139,5 +144,5 @@ const server=createServer(async(req,res)=>{
   assert.deepEqual(heights,[[[1,2,123,17,'GLO-30'],[1,3,456,0],[1,4,678,-1]],[[[1,2]]]])
   assert.deepEqual(errors,[])
   console.log('PASS: mobile layout, globe (Chromium only), calendar, PNG, dark theme, pairing, heights')
- }finally{await browser?.close();server.close()}
+ }finally{await side?.close();await browser?.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
