@@ -305,6 +305,7 @@ Ziel ist die Entwicklung vom GPS-Tracker zu einer eigenständigen umfassenden Pl
 **Erneuter Abgleich 21.12.2026 gegen `main` `f3c60ca`:** Teilumgesetzt. Admin-Cockpit zeigt Konten, Sitzungen, Fehler, DB-Migration, Im-/Exporte, Speicher und Laufzeit; PR #116 ergänzt Zero-PII-APM mit Datadog-Transport, PR #118 Analytics mit Einwilligung. PR #135 ergänzt direkte DB-Antwortzeit, Verbindungszahl und 1-Minuten-Serverlast. Offen bleiben Alarmierung und Fehler-/Latenz-Trends im Cockpit, Backup-/Release-Zustand sowie die getrennte Diagnose des älteren SQLite-Sicherungsdienstes. DB-Antwortzeit ist ein punktueller Stichprobenwert, keine Latenzverteilung.
 
 - [ ] API-Latenzen/Fehlerquoten, CPU/RAM/Speicher, Datenbankzustand, Import-/Export-Queues, Live-Verbindungen, Sync-Fehler, Backups, Release-Versionen, Fehlergruppierung und Alarmierung.
+- [x] Admin-Cockpit und „Mehr“ neu gestaltet: 3D-Grafiken, Ampel, Verlauf, Befehle, Filter, Daten-Check (22.12.2026, `dist/stage3d.js`, `dist/settings.js`)
 - [ ] Bestehendes Admin-Cockpit gezielt erweitern; Netdata/Datadog datensparsam anbinden und sensible Daten/Koordinaten ausschließen.
 - [ ] Älteren SQLite-Sicherungsdienst (`quick_check`-Fehler im Audit) getrennt vom erfolgreichen Web1-Backup/PITR diagnostizieren; Relevanz, Recovery und Alarmierung klären.
 

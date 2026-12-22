@@ -32,6 +32,28 @@ const MyData=(()=>{
    '<g class="md-l3"><path d="M205 164 Q262 133 340 118V164Z" fill="#0b392f"/>'+
    [0,1,2,3,4,5,6].map(i=>'<path transform="translate('+(256+14*i)+' '+(141-i*3)+') scale('+(0.6+i%3*.38)+')" fill="#0b392f" d="M0 0h-10l6-11h-4l6-12h-3l5-12 5 12H2l6 12H4L10 0Z"/>').join('')+'</g></svg>'
  }
+ const MON=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember']
+ const monthName=k=>MON[+k.slice(5,7)-1]+' '+k.slice(0,4)
+ // Aktive Tage je Monat: [['2024-06',21],…]
+ function months(){
+  const m=new Map()
+  if(records.length)for(const d of days)if(/^\d{4}-\d\d/.test(d.day))m.set(d.day.slice(0,7),(m.get(d.day.slice(0,7))||0)+1)
+  return [...m]
+ }
+ const sourceName=k=>({google:'Google-Zeitachse',gpx:'GPX',tracker:'Tracker',mixed:'Gemischt'}[k]||k)
+ function origins(sources){
+  const top=[...sources].sort((a,b)=>b[1]-a[1]),max=top[0]?.[1]||1
+  return '<h3 class="md-sub">Quellen</h3><div class="md-origins">'+top.slice(0,6).map(([k,n],i)=>'<div class="md-origin"><span>'+esc(sourceName(k))+'</span><b>'+num(n)+'</b><i style="--w:'+(n/max).toFixed(3)+';--i:'+i+'"></i></div>').join('')+(top.length>6?'<small>und '+num(top.length-6)+' weitere</small>':'')+'</div>'
+ }
+ /* 3D-Landschaft: Monate nach rechts, Jahre in die Tiefe, Höhe = aktive Tage */
+ function stage(){
+  const el=$('#mdStage');if(!el||typeof Stage3D==='undefined')return
+  const m=new Map(months()),all=[...m.keys()].map(k=>+k.slice(0,4)),last=Math.max(...all),first=Math.max(Math.min(...all),last-19),rows=[]
+  for(let y=first;y<=last;y++)rows.push(String(y))
+  const v=rows.map(y=>MON.map((_,i)=>m.get(y+'-'+String(i+1).padStart(2,'0'))||0))
+  Stage3D.mount(el,{scene:'bars',label:'3D-Säulen: aktive Tage je Monat von '+first+' bis '+last,yaw:-.42,pitch:.6,dist:3.55,y:.16,fit:1.55,onPick:k=>{year=rows[k.row];location.hash='statistik'}})
+   ?.update({rows,cols:MON.map(x=>x[0]),v,high:.75,deep:Math.min(1.7,.5+rows.length*.16),tip:(i,j,n)=>MON[j]+' '+rows[i]+' · '+num(n)+(n===1?' aktiver Tag':' aktive Tage')})
+ }
  function view(){
   let points=0,first='',last=''
   const totals={track:0,visit:0,activity:0},sources=new Map()
@@ -44,30 +66,28 @@ const MyData=(()=>{
    if(!first||d.day<first)first=d.day
    if(d.day>last)last=d.day
   }
-  const perYear=new Map()
-  for(const d of days)if(/^\d{4}-/.test(d.day))perYear.set(d.day.slice(0,4),(perYear.get(d.day.slice(0,4))||0)+1)
-  const years=[...perYear].sort(),peak=Math.max(1,...perYear.values())
-  const spark=years.length>1?'<div class="md-years" role="img" aria-label="Aktive Tage pro Jahr">'+years.map(([y,n],i)=>'<i style="--h:'+(n/peak).toFixed(3)+';--i:'+i+'" title="'+y+': '+num(n)+' aktive Tage"><b>'+(i===0||i===years.length-1?y:'')+'</b></i>').join('')+'</div>':''
+  const best=months().sort((a,b)=>b[1]-a[1])[0]
   const empty=!records.length,range=first?date(first)+(last===first?'':' – '+date(last)):empty?'Importiere deine erste Strecke':'Ohne Zeitangaben'
   const guest=typeof Cloud!=='undefined'&&Cloud.state()==='guest'&&!(typeof LH2GPX!=='undefined'&&LH2GPX.user)
   const quick=(id,k,title)=>'<button '+(id?'id="'+id+'"':'data-action="import"')+' '+(id==='mdExport'&&empty?'disabled':'')+'>'+glyph(k)+title+'</button>'
   const breakdown=Object.entries(kind).map(([key,title],i)=>'<button data-md-kind="'+key+'" class="md-type md-t'+i+'" '+(!totals[key]?'disabled':'')+'><i></i>'+title+'<b>'+num(totals[key])+'</b>'+glyph('next')+'</button>').join('')
   return '<section class="md" aria-labelledby="mdHeading"><div class="md-title"><h1 id="mdHeading">Meine Daten</h1><button id="guide" aria-label="Kurzanleitung">'+glyph('help')+'</button></div>'+
    (guest?'<div class="ui-card md-guest" role="region" aria-labelledby="mdGuest"><h2 id="mdGuest">Du bist als Gast hier</h2><p>Karte, Tage und Statistik zeigen eine Beispieltour. Melde dich an, um deine Google-Zeitachse oder GPX-Dateien in dein Webkonto zu laden.</p><div class="md-guest-actions"><a class="ui-btn ui-btn--primary" href="login.html?next=%2F%23mehr">Anmelden</a><a class="ui-btn ui-btn--secondary" href="demo.html">Demo ansehen</a></div></div>':'')+
-   '<div class="md-grid"><div class="md-main"><div class="md-cover" '+(guest?'hidden':'')+'>'+landscape()+'<div class="md-caption"><span id="mdWhere">'+glyph('disk')+(guest?' Gastansicht':' Im Webkonto')+'</span><strong id="mdCount" data-count="'+records.length+'">'+num(records.length)+'</strong><span>Einträge</span><small>'+range+'</small>'+spark+'</div>'+
+   '<div class="md-cover'+(best?' md-cover--3d':'')+'" '+(guest?'hidden':'')+'>'+(best?'<div class="md-stage" id="mdStage"></div>':landscape())+'<div class="md-caption"><span id="mdWhere">'+glyph('disk')+(guest?' Gastansicht':' Im Webkonto')+'</span><strong id="mdCount" data-count="'+records.length+'">'+num(records.length)+'</strong><span>Einträge</span><small>'+range+'</small>'+(best?'<p class="md-best"><b>'+monthName(best[0])+'</b>Dein stärkster Monat · '+num(best[1])+(best[1]===1?' aktiver Tag':' aktive Tage')+'</p><small class="md-tipline">Säule = aktive Tage im Monat. Ziehen dreht, Antippen öffnet die Statistik.</small>':'')+'</div>'+
    '<div class="md-facts">'+[[points,'GPS-Punkte'],[empty?0:days.filter(d=>/^\d{4}-/.test(d.day)).length,'Aktive Tage'],[sources.size,'Quellen']].map(([n,t])=>'<span><b data-count="'+n+'">'+num(n)+'</b>'+t+'</span>').join('')+'</div></div>'+
+   (guest?'':Settings.nav())+'<div class="md-grid" id="mdData" data-sec><div class="md-main" '+(guest?'hidden':'')+'>'+
    (guest?'':'<div class="md-quick">'+quick('','import','Importieren')+quick('mdExport','export','Exportieren')+quick('backup','shield','Sicherung')+'</div>'+
-   row('mdTracker','qr','Geräte verwalten','Tracker koppeln und App-Abgleich erlauben')+
+   '<div class="card md-box">'+row('mdTracker','qr','Geräte verwalten','Tracker koppeln und App-Abgleich erlauben')+
    row('mdShares','export','Freigaben','Links erstellen oder zurückziehen')+
-   row('mdSync','cloud','Jetzt abgleichen','Webdaten und Einstellungen neu laden'))+
-   '<div class="card md-box" '+(guest?'hidden':'')+'><div class="md-head"><h2>Sammlung</h2><button id="mdSearch" class="ui-btn ui-btn--secondary ui-btn--sm" '+(empty?'disabled':'')+'>'+glyph('search')+'Suchen</button></div>'+
-   (empty?'<p>Google-Zeitachse, ZIP oder GPX importieren. Du prüfst die Vorschau, bevor du Daten übernimmst.</p>':'<div class="md-bar" aria-hidden="true">'+Object.keys(kind).map((k,i)=>'<i class="md-t'+i+'" style="flex:'+totals[k]+'"></i>').join('')+'</div>'+breakdown)+
-   '</div></div><div class="md-tools"><div class="card md-box">'+
+   row('mdSync','cloud','Jetzt abgleichen','Webdaten und Einstellungen neu laden')+'</div>')+
+   '<div class="card md-box"><div class="md-head"><h2>Sammlung</h2><button id="mdSearch" class="ui-btn ui-btn--secondary ui-btn--sm" '+(empty?'disabled':'')+'>'+glyph('search')+'Suchen</button></div>'+
+   (empty?'<p>Google-Zeitachse, ZIP oder GPX importieren. Du prüfst die Vorschau, bevor du Daten übernimmst.</p>':'<div class="md-bar" aria-hidden="true">'+Object.keys(kind).map((k,i)=>'<i class="md-t'+i+'" style="flex:'+totals[k]+'"></i>').join('')+'</div>'+breakdown+origins(sources))+
+   '</div></div><div class="md-tools">'+(guest||empty?'':Settings.check())+'<div class="card md-box">'+
    '<h2>Werkzeuge</h2>'+
    row('heightLookup','peaks','Geländehöhen ergänzen','Fehlende Höhen mit deiner Zustimmung',empty)+
    row('mdHistory','time','Importverlauf',log.length?num(log.length)+' gespeicherte Vorgänge':'Noch keine Importe')+
    row('openAtlas','pin','3D-Globus','Deine Wege weltweit ansehen')+'</div>'+
-   '</div></div><div class="md-head md-space-title"><h2>Speicher &amp; Konto</h2><button class="ui-btn ui-btn--secondary ui-btn--sm" id="mdRefreshSpace">Aktualisieren</button></div>'+
+   '</div></div><div class="md-head md-space-title" id="mdStore" data-sec><h2>Speicher &amp; Konto</h2><button class="ui-btn ui-btn--secondary ui-btn--sm" id="mdRefreshSpace">Aktualisieren</button></div>'+
    '<div class="md-space"><section class="card md-box md-space-card"><div class="md-space-head"><div><h3>Im Webkonto</h3><p class="md-explain">Online gespeichert. Bleibt erhalten, auch wenn du den Browser wechselst oder leerst.</p></div><span class="md-live-badge" id="mdCloudBadge"><i></i>Online</span></div><div id="mdRemote" role="status"></div><div class="md-action-grid"><button class="md-tile md-tile--primary" id="mdCloud"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span>Import speichern</span><small>Dateien ins Konto</small></button><button class="md-tile" id="mdManage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Importe &amp; Export</span><small>Herunterladen / löschen</small></button><button class="md-tile" id="mdDevices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg><span>Geräte verwalten</span><small>iPhone &amp; Tracker</small></button><a class="md-tile" href="datenschutz.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg><span>Datenschutz</span><small>Speicherung &amp; Rechte</small></a></div></section></div>'+
    '</section>'
  }
@@ -313,13 +333,15 @@ const MyData=(()=>{
     :'<i class="md-seg-0" style="width:'+(ratio*100).toFixed(2)+'%"></i>'
    const segLegend=activeSegs.map(([k,t,cls])=>'<div class="md-seg-chip"><span><i class="'+cls+'"></i>'+t+'</span><b>'+capacity(parts[k])+'</b></div>').join('')
    el.innerHTML=
-    '<div class="md-space-hero">'+
+    '<div class="md-space-cols"><div class="md-tower" id="mdTower"'+(activeSegs.length?'':' hidden')+'></div><div><div class="md-space-hero">'+
      '<div class="md-donut"><svg viewBox="0 0 84 84" aria-hidden="true"><circle class="track" cx="42" cy="42" r="36"/><circle class="fill'+(ratio>=.85?' fill--warn':'')+'" cx="42" cy="42" r="36" stroke-dasharray="'+circ.toFixed(1)+'" stroke-dashoffset="'+off.toFixed(1)+'"/></svg><div><b>'+Math.round(ratio*100)+'%</b><small>belegt</small></div></div>'+
      '<div class="md-space-nums"><div class="md-volume"><strong>'+capacity(used)+'</strong><span>'+esc(pctStr)+'</span></div><progress class="md-space-prog" aria-label="Belegter Serverspeicher" max="'+quota+'" value="'+used+'"></progress><small>'+capacity(Math.max(0,quota-used))+' frei von '+capacity(quota)+'</small>'+(ratio>=.9?'<p class="md-warn" role="status">Fast voll. Prüfe vor dem nächsten Import den freien Speicher.</p>':'')+'</div>'+
     '</div>'+
     (activeSegs.length?'<div class="md-segbar" role="img" aria-label="Speicheraufteilung: '+esc(pctStr)+' belegt">'+segBar+'</div><div class="md-seg-legend">'+segLegend+'</div>':'')+
     '<div class="md-mini-kpis"><div><small>Tarif</small><strong>'+(plan==='free'?'Kostenlos':'Webkonto')+'</strong></div><div><small>Gekoppelte Geräte</small><strong>'+devices.length+' von '+device_limit+'</strong></div></div>'+
-    '<div class="md-account-links"><a class="md-acc-link" href="account.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2"/></svg><span>Profil &amp; Passkeys</span></a>'+(role==='admin'?'<a class="md-acc-link md-acc-link--admin" href="admin.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg><span>Admin-Cockpit</span></a>':'')+'</div>'
+    '<div class="md-account-links"><a class="md-acc-link" href="account.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2"/></svg><span>Profil &amp; Passkeys</span></a>'+(role==='admin'?'<a class="md-acc-link md-acc-link--admin" href="admin.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg><span>Admin-Cockpit</span></a>':'')+'</div></div></div>'
+   if(activeSegs.length&&typeof Stage3D!=='undefined')Stage3D.mount($('#mdTower'),{scene:'tower',label:'3D-Turm: Aufteilung des belegten Speichers nach Quelle',yaw:.4,pitch:.34,dist:4.5,y:.58,fit:1,reach:60})
+    ?.update({items:activeSegs.map(([k,t,cls])=>({v:parts[k],c:+cls.slice(-1),tip:t+' · '+capacity(parts[k])}))})
   }catch{el.textContent='Wir können deinen Speicher im Konto gerade nicht prüfen. Tippe später auf „Aktualisieren“.'}
  }
  async function refreshSpace(){
@@ -565,8 +587,7 @@ const MyData=(()=>{
   addEventListener('deviceorientation',orient)
  }
  function bind(){
-  cover()
-
+  cover();stage()
   $('#mdSearch').onclick=()=>archive()
   all('[data-md-kind]').forEach(b=>b.onclick=()=>archive(b.dataset.mdKind))
   if($('#mdShares'))$('#mdShares').onclick=()=>location.assign('freigaben.html')

@@ -54,6 +54,9 @@
   auditFilter:'',
   usersList:[],
   auditEntries:[],
+  auditDone:true,
+  sessions:[],
+  errors:[],
   activeUid:null,
   activeUser:null,
   autoTimer:null,
@@ -63,7 +66,7 @@
  const notify=(msg,isErr)=>{
   const box=$('#adminState')
   if(!msg){box.innerHTML='';return}
-  if(window.LH2GPXKit&&LH2GPXKit.toast)LH2GPXKit.toast(msg,{error:Boolean(isErr)})
+  if(window.LH2GPXKit&&LH2GPXKit.toast)LH2GPXKit.toast(msg,{kind:isErr?'error':'info'})
   box.innerHTML=isErr?`<div class="ui-error"><span class="ui-error__title">Hinweis</span><p>${esc(msg)}</p></div>`:''
  }
 
@@ -83,16 +86,22 @@
   if(!tabMeta[tab])return
   state.tab=tab
   for(const btn of $$('[data-tab]'))btn.setAttribute('aria-selected',String(btn.dataset.tab===tab))
+  const tabBtn=$('.adm-mobile-tabs [data-tab="'+tab+'"]'),bar=tabBtn.parentElement
+  bar.scrollTo({left:tabBtn.offsetLeft-bar.clientWidth/2+tabBtn.offsetWidth/2,behavior:Motion.still()?'auto':'smooth'})
   for(const p of $$('.adm-panel'))p.hidden=p.id!=='panel-'+tab
   const m=tabMeta[tab]
   $('#sectionTag').textContent=m.tag
   $('#sectionTitle').textContent=m.title
   $('#sectionSub').textContent=m.sub
+  if(location.hash.slice(1)!==tab)history.replaceState(null,'',tab==='overview'?location.pathname:'#'+tab)
  }
  for(const btn of $$('[data-tab]'))btn.onclick=()=>switchTab(btn.dataset.tab)
+ addEventListener('hashchange',()=>switchTab(location.hash.slice(1)||'overview'))
 
  // Keyboard shortcuts: / search, r reload, 1-5 tabs
  addEventListener('keydown',e=>{
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openCmd();return}
+  if(document.querySelector('dialog[open]'))return
   if(e.metaKey||e.ctrlKey||e.altKey)return
   const tag=(document.activeElement?.tagName||'').toLowerCase()
   if(tag==='input'||tag==='textarea'||tag==='select')return
@@ -107,8 +116,8 @@
   const on=btn.getAttribute('aria-pressed')!=='true'
   btn.setAttribute('aria-pressed',String(on))
   clearInterval(state.autoTimer)
-  state.autoTimer=on?setInterval(()=>loadAll(true),30000):null
-  $('#sideStatusText').textContent=on?'Live (30s)':'Verbunden'
+  state.autoTimer=on?setInterval(()=>{if(!document.hidden)loadAll(true)},30000):null
+  $('#sideStatusText').textContent=on?'Live · alle 30 s':'Verbunden'
  }
 
  function initials(u){return ((u.display_name||u.email||u.user_id||'?').trim().slice(0,2)).toUpperCase()}
@@ -118,80 +127,121 @@
   const d=Math.floor(s/86400),h=Math.floor((s%86400)/3600),m=Math.floor((s%3600)/60)
   return d?d+'d '+h+'h':h?h+'h '+m+'m':m+'m'
  }
+ /* ---------- 3D-Bühnen: einmal aufbauen, danach nur neue Werte ---------- */
+ const stages={}
+ function stage(id,opts,data,label){
+  if(typeof Stage3D==='undefined')return false
+  if(!(id in stages))stages[id]=Stage3D.mount($('#'+id),{...opts,label})
+  stages[id]?.update(data,label)
+  return Boolean(stages[id])
+ }
+ const worst=list=>list.includes('bad')?'bad':list.includes('warn')?'warn':'ok'
+ const lvl=(v,warn,bad)=>!Number.isFinite(v)?'ok':v>=bad?'bad':v>=warn?'warn':'ok'
+
+ // Verlauf der Messwerte, nur in diesem Tab (sessionStorage)
+ const TREND='lh2gpx-adm-trend'
+ let trend=[];try{trend=JSON.parse(sessionStorage.getItem(TREND)||'[]')}catch{}
+ function sparkline(key){
+  const v=trend.map(t=>t[key]).filter(Number.isFinite);if(v.length<2)return ''
+  const lo=Math.min(...v),hi=Math.max(...v),pt=v.map((x,i)=>(i/(v.length-1)*100).toFixed(1)+' '+(hi===lo?13:23-(x-lo)/(hi-lo)*20).toFixed(1))
+  return `<svg class="adm-trend" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"><path class="f" d="M0 26L${pt.join('L')}L100 26Z"/><path d="M${pt.join('L')}" vector-effect="non-scaling-stroke"/></svg>`
+ }
+ function gauge(name,val,sub,p,level,key){
+  return `<div class="adm-gauge" data-level="${level}"><svg viewBox="0 0 120 70" aria-hidden="true"><path pathLength="100" d="M12 62A48 48 0 0 1 108 62"/><path class="on" pathLength="100" style="stroke-dasharray:${(Math.max(0,Math.min(1,p||0))*100).toFixed(1)} 200" d="M12 62A48 48 0 0 1 108 62"/></svg><strong>${esc(val)}</strong><span>${esc(name)}</span><small>${esc(sub)}</small>${key?sparkline(key):''}</div>`
+ }
+ const kpiWas={}
+ function kpi(key,label,val,fmt,sub,tab,warn){
+  return `<button type="button" class="adm-kpi${warn?' adm-kpi--warn':''}" data-jump="${tab}"><span class="adm-kpi-label">${label}</span><span class="adm-kpi-val" data-kpi="${key}" data-v="${val}">${esc(fmt(val))}</span><span class="adm-kpi-sub">${sub}</span></button>`
+ }
+
  function renderOverview(ov){
   const a=ov.accounts,st=ov.storage,sy=ov.system||{},rt=ov.runtime||{}
   const pct=st.quota_bytes>0?Math.min(100,(st.used_bytes/st.quota_bytes)*100):0
-  const queues=(rt.imports_active||0)+(rt.exports_active||0)
-  const diskPct=rt.disk_total_bytes>0?Math.round(((rt.disk_total_bytes-rt.disk_free_bytes)/rt.disk_total_bytes)*100):0
-  $('#kpiGrid').innerHTML=`
-   <article class="adm-kpi"><span class="adm-kpi-label">Konten</span><span class="adm-kpi-val">${a.total}</span><span class="adm-kpi-sub">${a.active} aktiv · ${a.admins} Admin · ${a.disabled} gesperrt</span></article>
-   <article class="adm-kpi"><span class="adm-kpi-label">Aktivität (7 T.)</span><span class="adm-kpi-val">${a.logins_7d}</span><span class="adm-kpi-sub">${a.logins_24h} Logins (24h) · +${a.new_7d} neu</span></article>
-   <article class="adm-kpi${pct>85?' adm-kpi--warn':''}"><span class="adm-kpi-label">Speicher</span><span class="adm-kpi-val">${fmtBytes(st.used_bytes)}</span><span class="adm-kpi-sub">von ${fmtBytes(st.quota_bytes)} (${pct.toFixed(1)} %)</span></article>
-   <article class="adm-kpi"><span class="adm-kpi-label">Sitzungen &amp; Geräte</span><span class="adm-kpi-val">${ov.sessions_active}</span><span class="adm-kpi-sub">${sy.devices_total??0} Geräte · ${sy.devices_sync_enabled??0} Sync</span></article>
-   <article class="adm-kpi${(sy.errors_24h||0)>0?' adm-kpi--warn':''}"><span class="adm-kpi-label">Fehler (24h)</span><span class="adm-kpi-val">${sy.errors_24h??0}</span><span class="adm-kpi-sub">${sy.errors_unique??0} eindeutige Einträge</span></article>
-   <article class="adm-kpi${diskPct>85?' adm-kpi--warn':''}"><span class="adm-kpi-label">System &amp; Queues</span><span class="adm-kpi-val">${fmtBytes(rt.db_size_bytes||0)}</span><span class="adm-kpi-sub">${queues} aktive Jobs · Uptime ${fmtUptime(rt.uptime_s)} · Disk ${diskPct}%</span></article>
-  `
-  // Storage Donut
-  const circ=251.33
-  const arc=$('#storageDonutArc')
-  arc.style.strokeDashoffset=String(circ-(circ*pct)/100)
-  arc.classList.toggle('fill--danger',pct>85)
-  $('#donutPct').textContent=pct.toFixed(1)+' %'
-  $('#storagePctBadge').textContent=pct.toFixed(1)+' % belegt'
-  const free=Math.max(0,st.quota_bytes-st.used_bytes)
-  $('#storageSummary').innerHTML=`
-   <div><strong>${fmtBytes(st.used_bytes)}</strong> <small class="show-note">belegt</small></div>
-   <div><strong>${fmtBytes(free)}</strong> <small class="show-note">verfügbar</small></div>
-   <div class="adm-bar${pct>85?' adm-bar--danger':''}"><i style="width:${pct.toFixed(1)}%"></i></div>
-  `
-  $('#topStorageList').innerHTML=(ov.top_storage||[]).map(u=>`
-   <li class="adm-top-item" data-open-user="${esc(u.user_id)}">
-    <span><strong>${esc(u.display_name||u.email||u.user_id)}</strong></span>
-    <span>${fmtBytes(u.used_bytes)} / ${fmtBytes(u.quota_bytes)}</span>
-   </li>`).join('')||'<li>Keine Konten</li>'
+  const queues=(rt.imports_active||0)+(rt.exports_active||0),errs=sy.errors_24h||0
+  const disk=rt.disk_total_bytes>0?(rt.disk_total_bytes-rt.disk_free_bytes)/rt.disk_total_bytes:NaN
+  const conns=rt.db_max_connections>0?rt.db_connections/rt.db_max_connections:NaN
+  trend.push({t:Date.now(),ping:rt.db_ping_ms,conns:rt.db_connections,load:rt.load_1m,mem:rt.mem_rss_bytes})
+  trend=trend.slice(-60);try{sessionStorage.setItem(TREND,JSON.stringify(trend))}catch{}
 
-  // 7-day sparkline
-  const act=ov.activity_7d||[]
+  // Zustand aus festen Schwellen, jede Abweichung wird benannt
+  const L={err:lvl(errs,1,25),disk:lvl(disk,.85,.94),ping:lvl(rt.db_ping_ms,50,250),conns:lvl(conns,.7,.9),store:lvl(pct,85,95)}
+  const all=worst(Object.values(L)),signals=[
+   errs?[L.err,errs+(errs===1?' Fehler':' Fehler')+' in 24 Stunden','errors']:null,
+   L.disk!=='ok'?[L.disk,'Festplatte zu '+Math.round(disk*100)+' % belegt','overview']:null,
+   L.ping!=='ok'?[L.ping,'Datenbank antwortet langsam ('+rt.db_ping_ms+' ms)','overview']:null,
+   L.conns!=='ok'?[L.conns,'Viele Datenbank-Verbindungen ('+rt.db_connections+')','overview']:null,
+   L.store!=='ok'?[L.store,'Konten-Speicher zu '+Math.round(pct)+' % vergeben belegt','users']:null,
+   a.disabled?['info',a.disabled+(a.disabled===1?' Konto gesperrt':' Konten gesperrt'),'users']:null,
+   queues?['info',queues+(queues===1?' Auftrag läuft':' Aufträge laufen'),'overview']:null,
+  ].filter(Boolean)
+  $('#admHero').dataset.level=all
+  $('#heroState').textContent=all==='ok'?'Alles in Ordnung':all==='warn'?'Bitte ansehen':'Handlungsbedarf'
+  $('#heroTitle').textContent=all==='ok'?'Alle Systeme laufen.':all==='warn'?'Läuft, mit Hinweisen.':'Hier stimmt etwas nicht.'
+  $('#heroText').textContent='Server seit '+fmtUptime(rt.uptime_s)+' in Betrieb, '+ov.sessions_active+' aktive Sitzungen, '+a.logins_24h+' Logins in den letzten 24 Stunden.'
+  $('#heroSignals').innerHTML=signals.map(([l,t,tab])=>`<li>${tab==='overview'?`<span class="adm-signal" data-level="${l}">${esc(t)}</span>`:`<button type="button" class="adm-signal" data-level="${l}" data-jump="${tab}">${esc(t)}</button>`}</li>`).join('')
+  stage('coreStage',{scene:'core',yaw:.35,pitch:.36,dist:4.1,y:.42,fit:1.5,sway:.5,reach:34,onPick:n=>n.tab==='overview'?$('#gauges').scrollIntoView({behavior:Motion.still()?'auto':'smooth',block:'center'}):switchTab(n.tab)},{level:all,nodes:[
+   {name:'Konten',value:String(a.total),level:'ok',f:Math.min(1,a.total/20),tab:'users',tip:a.active+' aktiv, '+a.admins+' Admin'},
+   {name:'Datenbank',value:(rt.db_ping_ms??'–')+' ms',level:worst([L.ping,L.conns]),f:.7,flow:4,tab:'overview',tip:(rt.db_connections??'–')+' Verbindungen'},
+   {name:'Fehler 24 h',value:String(errs),level:L.err,f:Math.min(1,errs/10),flow:errs?3:0,tab:'errors',tip:(sy.errors_unique??0)+' verschiedene Einträge'},
+   {name:'Speicher',value:Math.round(pct)+' %',level:L.store,f:pct/100,flow:2,tab:'users',tip:fmtBytes(st.used_bytes)+' von '+fmtBytes(st.quota_bytes)},
+   {name:'Aufträge',value:String(queues),level:'ok',f:Math.min(1,queues/5),flow:Math.min(6,queues*2),tab:'overview',tip:'Importe und Exporte'},
+   {name:'Sitzungen',value:String(ov.sessions_active),level:'ok',f:Math.min(1,ov.sessions_active/20),flow:Math.min(6,1+a.logins_24h),tab:'security',tip:a.logins_24h+' Logins in 24 Stunden'},
+  ]},'3D-Systemkern: '+$('#heroState').textContent)
+
+  $('#kpiGrid').innerHTML=kpi('total','Konten',a.total,String,`${a.active} aktiv · ${a.admins} Admin · +${a.new_7d} neu`,'users')+
+   kpi('logins','Logins (7 T.)',a.logins_7d,String,`${a.logins_24h} in 24 Stunden`,'audit')+
+   kpi('used','Speicher',st.used_bytes,fmtBytes,`von ${fmtBytes(st.quota_bytes)} (${pct.toFixed(1)} %)`,'users',pct>85)+
+   kpi('sess','Sitzungen',ov.sessions_active,String,`${sy.devices_total??0} Geräte · ${sy.devices_sync_enabled??0} mit Sync`,'security')+
+   kpi('err','Fehler (24 h)',errs,String,`${sy.errors_unique??0} verschiedene Einträge`,'errors',errs>0)
+  for(const el of $$('[data-kpi]')){const k=el.dataset.kpi,v=+el.dataset.v;Motion.count(el,kpiWas[k]??0,v,k==='used'?fmtBytes:n=>String(Math.round(n)));kpiWas[k]=v}
+
+  // Aktivität: 3D-Säulen, ohne WebGL die flachen Balken
+  const act=ov.activity_7d||[],wd=d=>new Date(d.day+'T12:00:00Z').toLocaleDateString('de-DE',{weekday:'short'})
+  const has3d=act.length&&stage('activityStage',{scene:'bars',yaw:-.42,pitch:.42,dist:3.7,y:.3,fit:1.5},{rows:['Alle','Logins'],cols:act.map(wd),v:[act.map(d=>d.events),act.map(d=>d.logins)],tone:'rows',deep:.9,high:.9,tip:(i,j,n)=>wd(act[j])+' · '+n+(i?' Logins':' Ereignisse')},'3D-Säulen: '+act.map(d=>wd(d)+' '+d.logins+' Logins, '+d.events+' Ereignisse').join('; '))
+  const spark=$('#activitySpark');spark.hidden=Boolean(has3d)
   const maxVal=Math.max(1,...act.map(d=>Math.max(d.logins,d.events)))
-  $('#activitySpark').innerHTML=act.map(d=>{
-   const hEv=Math.max(6,Math.round((d.events/maxVal)*100))
-   const hLo=Math.max(d.logins?8:4,Math.round((d.logins/maxVal)*100))
-   const wd=new Date(d.day+'T12:00:00Z').toLocaleDateString('de-DE',{weekday:'short'})
-   return `<div class="adm-spark-col" title="${esc(d.day)}: ${d.logins} Logins, ${d.events} Events">
-    <div class="adm-spark-bars">
-     <i class="adm-spark-b" style="height:${hLo}%"></i>
-     <i class="adm-spark-b adm-spark-b--all" style="height:${hEv}%"></i>
-    </div>
-    <small>${esc(wd)}</small>
-   </div>`
-  }).join('')
+  if(!has3d)spark.innerHTML=act.map(d=>`<div class="adm-spark-col" title="${esc(d.day)}: ${d.logins} Logins, ${d.events} Ereignisse"><div class="adm-spark-bars"><i class="adm-spark-b" style="height:${Math.max(4,d.logins/maxVal*100)}%"></i><i class="adm-spark-b adm-spark-b--all" style="height:${Math.max(4,d.events/maxVal*100)}%"></i></div><small>${esc(wd(d))}</small></div>`).join('')
 
-  // Provider distribution
-  const idMap=ov.identities_by_provider||{}
-  const totalId=Object.values(idMap).reduce((s,v)=>s+v,0)
-  $('#providerDist').innerHTML=['password','google','apple','passkey'].map(k=>{
-   const cnt=idMap[k]||0
-   const p=totalId>0?(cnt/totalId)*100:0
-   return `<div class="adm-dist-row"><div class="adm-dist-meta"><b>${esc(provNames[k])}</b><span>${cnt} (${p.toFixed(0)} %)</span></div><div class="adm-bar"><i style="width:${p.toFixed(1)}%"></i></div></div>`
-  }).join('')
+  const avg=act.reduce((s,d)=>s+d.logins,0)/(act.length||1),peak=act.reduce((x,d)=>!x||d.events>x.events?d:x,null)
+  $('#activityFacts').innerHTML=act.length?`<span><b>${avg.toFixed(1).replace('.',',')}</b> Logins pro Tag</span><span>Stärkster Tag: <b>${esc(wd(peak))}</b> mit ${peak.events} Ereignissen</span>`:''
+  // Füllstände
+  const top=ov.top_storage||[],who=u=>u.display_name||u.email||u.user_id
+  $('#storagePctBadge').textContent=pct.toFixed(1)+' % insgesamt'
+  if(top.length)stage('storageStage',{scene:'pillars',yaw:.3,pitch:.24,dist:3.6,y:.5,reach:40,onPick:u=>openUserSheet(u.id)},{items:top.map(u=>({id:u.user_id,f:u.quota_bytes>0?u.used_bytes/u.quota_bytes:0,tip:who(u)+' · '+fmtBytes(u.used_bytes)}))},'3D-Säulen: Füllstand der größten Konten')
+  $('#storageSummary').innerHTML=`<span><b>${fmtBytes(st.used_bytes)}</b> belegt</span><span><b>${fmtBytes(Math.max(0,st.quota_bytes-st.used_bytes))}</b> verfügbar</span>`
+  $('#topStorageList').innerHTML=top.map(u=>`<li><button type="button" class="adm-top-item" data-open-user="${esc(u.user_id)}"><strong>${esc(who(u))}</strong><span>${fmtBytes(u.used_bytes)} / ${fmtBytes(u.quota_bytes)}</span></button></li>`).join('')||'<li>Keine Konten</li>'
 
-  // System status
-  $('#dbMigrationBadge').textContent='DB Migration '+(sy.db_migration??'–')
+  // Systemwerte
+  $('#dbMigrationBadge').textContent='DB-Stand '+(sy.db_migration??'–')
+  $('#trendNote').textContent=trend.length>1?'Verlauf: '+trend.length+' Messungen in diesem Tab':'Mit „Live“ entsteht hier ein Verlauf'
+  const ok=Number.isFinite
+  $('#gauges').innerHTML=gauge('DB-Antwortzeit',ok(rt.db_ping_ms)?rt.db_ping_ms+' ms':'–','gut unter 50 ms',rt.db_ping_ms/100,L.ping,'ping')+
+   gauge('DB-Verbindungen',ok(rt.db_connections)?String(rt.db_connections):'–','von '+(rt.db_max_connections??'–'),conns,L.conns,'conns')+
+   gauge('Festplatte',ok(disk)?Math.round(disk*100)+' %':'–',fmtBytes(rt.disk_free_bytes||0)+' frei',disk,L.disk)+
+   gauge('Serverlast',ok(rt.load_1m)?String(rt.load_1m).replace('.',','):'–','Mittel über 1 Minute',rt.load_1m/4,'ok','load')+
+   gauge('API-Speicher',rt.mem_rss_bytes?fmtBytes(rt.mem_rss_bytes):'–','Arbeitsspeicher, Skala bis 1 GB',rt.mem_rss_bytes/1073741824,'ok','mem')
   const imp=sy.imports_by_state||{},exp=sy.exports_by_state||{}
-  $('#systemKv').innerHTML=`
-   <div class="adm-kv-item"><small>Importe fertig</small><strong>${imp.done||0}</strong></div>
-   <div class="adm-kv-item"><small>Importe aktiv</small><strong>${(imp.running||0)+(imp.queued||0)}</strong></div>
-   <div class="adm-kv-item"><small>Exporte aktiv</small><strong>${(exp.running||0)+(exp.queued||0)}</strong></div>
-   <div class="adm-kv-item"><small>Aktive Freigaben</small><strong>${sy.shares_active||0}</strong></div>
-   <div class="adm-kv-item"><small>Datenbank · Antwortzeit</small><strong>${Number.isFinite(rt.db_ping_ms)?rt.db_ping_ms+' ms':'–'}</strong></div>
-   <div class="adm-kv-item"><small>DB-Verbindungen</small><strong>${Number.isFinite(rt.db_connections)?rt.db_connections+' / '+rt.db_max_connections:'–'}</strong></div>
-   <div class="adm-kv-item"><small>Serverlast · 1 Min.</small><strong>${Number.isFinite(rt.load_1m)?rt.load_1m:'Nicht verfügbar'}</strong></div>
-  `
+  $('#systemKv').innerHTML=[['Datenbankgröße',fmtBytes(rt.db_size_bytes||0)],['Importe fertig',imp.done||0],['Importe aktiv',(imp.running||0)+(imp.queued||0)],['Exporte aktiv',(exp.running||0)+(exp.queued||0)],['Aktive Freigaben',sy.shares_active||0],['Laufzeit',fmtUptime(rt.uptime_s)]]
+   .map(([k,v])=>`<div class="adm-kv-item"><small>${k}</small><strong>${esc(v)}</strong></div>`).join('')
+
+  // Anmeldewege
+  const idMap=ov.identities_by_provider||{},totalId=Object.values(idMap).reduce((s,v)=>s+v,0)
+  $('#providerDist').innerHTML=['password','google','apple','passkey'].map(k=>dist(provNames[k],idMap[k]||0,totalId)).join('')
   const ac=ov.auth_config||{}
-  const provHtml=[['Passwort',ac.password],['Passkeys',ac.passkey],['Google OIDC',ac.google],['Apple OIDC',ac.apple],['Offene Registrierung',ac.registration]]
+  const provHtml=[['Passwort',ac.password],['Passkeys',ac.passkey],['Google',ac.google],['Apple',ac.apple],['Offene Registrierung',ac.registration]]
    .map(([n,on])=>`<span class="adm-badge ${on?'':'adm-badge--neutral'}">${esc(n)}: ${on?'Aktiv':'Aus'}</span>`).join('')
   $('#authProviderBadges').innerHTML=provHtml
   $('#secProviderBadges').innerHTML=provHtml
+ }
+ function dist(name,cnt,total){const p=total>0?cnt/total*100:0;return `<div class="adm-dist-row"><div class="adm-dist-meta"><b>${esc(name)}</b><span>${cnt} (${p.toFixed(0)} %)</span></div><div class="adm-bar"><i style="width:${p.toFixed(1)}%"></i></div></div>`}
+
+ // Wochentag × Stunde aus den geladenen Audit-Einträgen (Ortszeit dieses Browsers)
+ function renderRhythm(list){
+  const days=['Mo','Di','Mi','Do','Fr','Sa','So'],v=days.map(()=>Array(24).fill(0));let best=[0,0,0]
+  for(const e of list){const d=new Date(e.created_at);if(isNaN(d))continue;const i=(d.getDay()+6)%7,j=d.getHours();if(++v[i][j]>best[2])best=[i,j,v[i][j]]}
+  $('#rhythmNote').textContent='Letzte '+list.length+' Ereignisse'
+  $('#rhythmText').textContent=best[2]?'Am meisten los: '+days[best[0]]+', '+best[1]+' bis '+(best[1]+1)+' Uhr ('+best[2]+' Ereignisse).':'Noch keine Ereignisse.'
+  if(list.length)stage('rhythmStage',{scene:'bars',yaw:-.3,pitch:.62,dist:2.9,y:.08,fit:2},{rows:days,cols:Array.from({length:24},(_,i)=>String(i)),v,step:3,deep:.95,high:.5,tip:(i,j,n)=>days[i]+' '+j+' Uhr · '+n+(n===1?' Ereignis':' Ereignisse')},'3D-Säulen: Ereignisse nach Wochentag und Stunde')
  }
 
  function renderUsers(data){
@@ -227,10 +277,14 @@
   }).join('')||'<div class="ui-empty"><span class="ui-empty__title">Keine Konten gefunden</span><p>Passe Suche oder Filter an.</p></div>'
  }
 
+ const has=(q,...f)=>!q||f.join(' ').toLowerCase().includes(q.toLowerCase())
  function renderGlobalSessions(data){
-  const list=data.sessions||[]
-  setBadge('sessions',list.length)
-  $('#sessionsCountNote').textContent=list.length+' aktive Sitzung(en)'
+  if(data)state.sessions=data.sessions||[]
+  const all=state.sessions,q=$('#sessionSearch').value.trim(),list=all.filter(s=>has(q,s.email,s.display_name,parseUA(s.user_agent),s.ip_hint))
+  setBadge('sessions',all.length)
+  $('#sessionsCountNote').textContent=q?list.length+' von '+all.length:all.length+(all.length===1?' aktive Sitzung':' aktive Sitzungen')
+  const mix=new Map();for(const s of all){const k=parseUA(s.user_agent);mix.set(k,(mix.get(k)||0)+1)}
+  $('#sessionMix').innerHTML=[...mix].sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,n])=>dist(k,n,all.length)).join('')
   $('#globalSessionsList').innerHTML=list.map(s=>`
    <article class="adm-row-card">
     <div class="stack" style="gap:3px">
@@ -242,47 +296,48 @@
      <small class="show-note">${esc(parseUA(s.user_agent))} · Netz: ${esc(s.ip_hint||'–')} · Aktiv: ${esc(relTime(s.last_seen_at))} · Läuft ab: ${esc(fmtDate(s.expires))}</small>
     </div>
     ${s.current?'':`<button type="button" class="ui-btn ui-btn--danger ui-btn--sm" data-revoke-sess="${esc(s.id)}">Beenden</button>`}
-   </article>`).join('')||'<div class="ui-empty"><span class="ui-empty__title">Keine aktiven Sitzungen</span></div>'
+   </article>`).join('')||'<div class="ui-empty"><span class="ui-empty__title">Keine passenden Sitzungen</span></div>'
  }
 
  function renderErrors(data){
-  const list=data.errors||[]
+  if(data)state.errors=data.errors||[]
+  const by=$('#errSort').value,list=[...state.errors].sort((a,b)=>by==='count'?b.count-a.count:new Date(b.last)-new Date(a.last))
+  const sum=list.reduce((s,e)=>s+e.count,0),client=list.filter(e=>e.kind!=='api').reduce((s,e)=>s+e.count,0),max=Math.max(1,...list.map(e=>e.count))
   setBadge('errors',list.length)
+  $('#errorsSum').hidden=!list.length
+  $('#errorsSum').innerHTML=`<div><small>Vorkommen</small><strong>${sum}</strong></div><div><small>Verschiedene</small><strong>${list.length}</strong></div><div class="adm-split"><small>Browser ${client} · Server ${sum-client}</small><span class="adm-bar" aria-hidden="true"><i style="width:${sum?(client/sum*100).toFixed(1):0}%"></i></span></div>`
   $('#errorsList').innerHTML=list.map(e=>`
-   <article class="adm-row-card">
+   <article class="adm-row-card adm-err" style="--w:${(e.count/max).toFixed(3)}">
     <div class="stack" style="gap:4px">
      <div class="row wrap gap">
-      <span class="adm-badge ${e.kind==='api'?'adm-badge--danger':'adm-badge--sync'}">${esc(e.kind.toUpperCase())}</span>
+      <span class="adm-badge ${e.kind==='api'?'adm-badge--danger':'adm-badge--sync'}">${e.kind==='api'?'Server':'Browser'}</span>
       <strong>${esc(e.message)}</strong>
       <span class="adm-chip">${e.count}×</span>
       ${e.release?`<span class="adm-chip">${esc(e.release)}</span>`:''}
      </div>
      <span class="adm-mono">${esc(e.place||'–')}</span>
-     <small class="show-note">Zuletzt: ${esc(fmtDate(e.last))} · Zuerst: ${esc(fmtDate(e.first))}</small>
+     <small class="show-note">Zuletzt: ${esc(relTime(e.last))} (${esc(fmtDate(e.last))}) · Zuerst: ${esc(fmtDate(e.first))}</small>
     </div>
-    <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-resolve-err="${esc(e.fingerprint)}">Erledigt</button>
+    <div class="row gap"><button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-copy-err="${esc(e.fingerprint)}">Kopieren</button><button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-resolve-err="${esc(e.fingerprint)}">Erledigt</button></div>
    </article>`).join('')||'<div class="ui-empty"><span class="ui-empty__title">Keine Fehler im Zeitraum</span><p>Alle Systeme laufen unauffällig.</p></div>'
  }
 
- function renderAudit(data){
-  const list=data.entries||[]
-  state.auditEntries=list
-  setBadge('audit',list.length)
-  $('#auditList').innerHTML=list.map(e=>{
-   const cls=e.action.startsWith('admin.')?'adm-badge--sync':e.action.includes('delete')||e.action.includes('remove')||e.action.includes('revoke')?'adm-badge--danger':'adm-badge--neutral'
+ // Klartext für bekannte Aktionen; unbekannte bleiben technisch
+ const actNames={'account.password.change':'Passwort geändert','account.profile.update':'Profil geändert','account.register':'Konto registriert','account.export':'Kontodaten exportiert','admin.error.clear_all':'Fehlerliste geleert','admin.error.resolve':'Fehler erledigt','admin.session.revoke':'Sitzung beendet (Admin)','admin.user.create':'Konto angelegt','admin.user.delete':'Konto gelöscht','admin.user.revoke_sessions':'Alle Sitzungen beendet (Admin)','admin.user.update':'Konto bearbeitet','identity.link.google':'Google verknüpft','identity.link.apple':'Apple verknüpft','login.google':'Anmeldung mit Google','login.apple':'Anmeldung mit Apple','login.passkey':'Anmeldung mit Passkey','login.password':'Anmeldung mit Passwort','passkey.add':'Passkey hinzugefügt','sessions.revoke_others':'Andere Sitzungen beendet'}
+ const actName=a=>actNames[a]||a
+ function renderAudit(){
+  const all=state.auditEntries,q=$('#auditSearch').value.trim(),list=all.filter(e=>has(q,e.action,actName(e.action),e.actor_email,e.target_email))
+  setBadge('audit',all.length+(state.auditDone===false?'+':''))
+  $('#auditMore').hidden=state.auditDone!==false
+  let day='',html=''
+  for(const e of list){
+   const d=new Date(e.created_at),name=isNaN(d)?'Ohne Datum':d.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'})
+   if(name!==day){day=name;html+=`<h3>${esc(name)}</h3>`}
+   const kind=/delete|remove|revoke|fail/.test(e.action)?'bad':e.action.startsWith('admin.')?'admin':'ok'
    const detail=e.detail&&Object.keys(e.detail).length?JSON.stringify(e.detail):''
-   return `<article class="adm-row-card">
-    <div class="stack" style="gap:4px">
-     <div class="row wrap gap">
-      <span class="adm-badge ${cls}">${esc(e.action)}</span>
-      <small>Akteur: <strong>${esc(e.actor_email||e.actor_user_id||'System')}</strong></small>
-      ${e.target_email||e.target_user_id?`<small>→ Ziel: <strong>${esc(e.target_email||e.target_user_id)}</strong></small>`:''}
-     </div>
-     ${detail?`<span class="adm-mono">${esc(detail)}</span>`:''}
-    </div>
-    <small class="show-note">${esc(fmtDate(e.created_at))}</small>
-   </article>`
-  }).join('')||'<div class="ui-empty"><span class="ui-empty__title">Keine Audit-Einträge</span></div>'
+   html+=`<article class="adm-event" data-kind="${kind}"><time>${isNaN(d)?'':d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}</time><div><strong>${esc(actName(e.action))}</strong><small>${esc(e.actor_email||e.actor_user_id||'System')}${e.target_email||e.target_user_id?' → '+esc(e.target_email||e.target_user_id):''}</small>${detail?`<span class="adm-mono">${esc(detail)}</span>`:''}</div>${actNames[e.action]?`<span class="adm-chip">${esc(e.action)}</span>`:''}</article>`
+  }
+  $('#auditList').innerHTML=html||'<div class="ui-empty"><span class="ui-empty__title">Keine passenden Einträge</span></div>'
  }
 
  async function loadUsers(){
@@ -296,10 +351,16 @@
   const p=new URLSearchParams({kind:state.errKind,days:String(state.errDays)})
   renderErrors(await api('/api/v1/admin/errors?'+p.toString()))
  }
- async function loadAudit(){
-  const p=new URLSearchParams({limit:'100'})
-  if(state.auditFilter)p.set('action',state.auditFilter)
-  renderAudit(await api('/api/v1/admin/audit?'+p.toString()))
+ async function loadAudit(more=false){
+  const p=new URLSearchParams({limit:'100',offset:String(more?state.auditEntries.length:0)}),want=state.auditFilter
+  if(want)p.set('action',want)
+  const data=await api('/api/v1/admin/audit?'+p.toString())
+  if(want!==state.auditFilter)return
+  const got=data.entries||[],seen=new Set(more?state.auditEntries.map(e=>e.id):[])
+  state.auditEntries=[...(more?state.auditEntries:[]),...got.filter(e=>!seen.has(e.id))]
+  state.auditDone=got.length<100
+  if(!want)renderRhythm(state.auditEntries)
+  renderAudit()
  }
 
  async function loadAll(silent=false){
@@ -309,7 +370,8 @@
    loadUsers(),
    loadSessions(),
    loadErrors(),
-   loadAudit(),
+   // Nachgeladene ältere Einträge nicht durch die stille Aktualisierung verwerfen
+   silent&&state.auditEntries.length>100?null:loadAudit(),
   ])
   $('#adminLoading').hidden=true
   const authErr=results.find(r=>r.status==='rejected'&&(r.reason?.status===401||r.reason?.status===403))
@@ -339,6 +401,8 @@
    $('#sheetAvatar').className='adm-avatar '+(u.disabled?'adm-avatar--disabled':u.role==='admin'?'adm-avatar--admin':'')
    $('#sheetTitle').textContent=u.email||u.display_name||'Konto'
    $('#sheetUid').textContent=u.user_id
+   const up=u.quota_bytes>0?Math.min(100,u.used_bytes/u.quota_bytes*100):0
+   $('#sheetUsage').innerHTML=`<div class="row spread"><b>${fmtBytes(u.used_bytes)}</b><span>${up.toFixed(1)} % von ${fmtBytes(u.quota_bytes)}</span></div><div class="adm-bar${up>90?' adm-bar--danger':''}"><i style="width:${up.toFixed(1)}%"></i></div>`
    $('#sheetName').value=u.display_name||''
    $('#sheetRole').value=u.role
    $('#sheetVerified').checked=Boolean(u.email_verified)
@@ -447,6 +511,10 @@
  $('#sortSelect').onchange=()=>{state.userSort=$('#sortSelect').value;loadUsers().catch(err=>notify(err.message,true))}
 
  document.addEventListener('click',async e=>{
+  const jump=e.target.closest('[data-jump]')
+  if(jump){switchTab(jump.dataset.jump);scrollTo({top:0});return}
+  const copy=e.target.closest('[data-copy-err]')
+  if(copy){const x=state.errors.find(q=>q.fingerprint===copy.dataset.copyErr);if(x)navigator.clipboard?.writeText(`[${x.kind}] ${x.message}\n${x.place||'–'}\n${x.count}×, zuletzt ${fmtDate(x.last)}${x.release?', Version '+x.release:''}`).then(()=>notify('Fehler kopiert.',false)).catch(()=>{});return}
   const openEl=e.target.closest('[data-open-user]')
   if(openEl){openUserSheet(openEl.dataset.openUser);return}
   const revSess=e.target.closest('[data-revoke-sess]')
@@ -502,5 +570,35 @@
   setTimeout(()=>URL.revokeObjectURL(a.href),1000)
  }
 
+ $('#sessionSearch').oninput=()=>renderGlobalSessions()
+ $('#errSort').onchange=()=>renderErrors()
+ $('#auditSearch').oninput=()=>renderAudit()
+ $('#auditMore').onclick=async e=>{const b=e.currentTarget;b.disabled=true;try{await loadAudit(true)}catch(err){notify(err.message,true)}finally{b.disabled=false}}
+
+ // Befehle: Bereiche, Aktionen und geladene Konten
+ const cmd=$('#cmdSheet'),cmdIn=$('#cmdInput'),cmdList=$('#cmdList')
+ let hits=[],at=0
+ function commands(){
+  const go=(t,l)=>[l,'Bereich',()=>switchTab(t)]
+  return [go('overview','Übersicht'),go('users','Konten'),go('security','Sicherheit und Sitzungen'),go('errors','Fehler-Monitor'),go('audit','Audit-Log'),
+   ['Daten aktualisieren','Aktion',()=>loadAll()],['Live-Ansicht ein- oder ausschalten','Aktion',()=>$('#autoRefreshBtn').click()],
+   ['Neues Konto anlegen','Aktion',()=>$('#openCreateBtn').click()],['Konten als CSV exportieren','Aktion',()=>$('#exportUsersCsvBtn').click()],['Audit als JSON exportieren','Aktion',()=>$('#exportAuditBtn').click()],
+   ['Design wechseln','Aktion',()=>$('.adm-side [data-theme-toggle]').click()],['Zurück zur App','Aktion',()=>location.assign('./#mehr')],
+   ...state.usersList.map(u=>[(u.display_name||u.email||u.user_id)+(u.display_name&&u.email?' · '+u.email:''),'Konto',()=>openUserSheet(u.user_id)])]
+ }
+ function paintCmd(){
+  hits=commands().filter(c=>has(cmdIn.value.trim(),c[0],c[1])).slice(0,9);at=Math.max(0,Math.min(at,hits.length-1))
+  cmdList.innerHTML=hits.map((c,i)=>`<button type="button" role="option" tabindex="-1" id="cmd-${i}" aria-selected="${i===at}" data-cmd="${i}"><span>${esc(c[0])}</span><small>${esc(c[1])}</small></button>`).join('')||'<p>Nichts gefunden.</p>'
+  hits.length?cmdIn.setAttribute('aria-activedescendant','cmd-'+at):cmdIn.removeAttribute('aria-activedescendant')
+ }
+ function openCmd(){if($('#adminApp').hidden||document.querySelector('dialog[open]'))return;cmdIn.value='';at=0;paintCmd();cmd.showModal();cmdIn.focus()}
+ const runCmd=i=>{const c=hits[i];cmd.close();c?.[2]()}
+ $('#cmdBtn').onclick=openCmd
+ cmdIn.oninput=()=>{at=0;paintCmd()}
+ cmdIn.onkeydown=e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();at=(at+(e.key==='ArrowDown'?1:-1)+hits.length)%Math.max(1,hits.length);paintCmd()}else if(e.key==='Enter'){e.preventDefault();runCmd(at)}}
+ cmdList.onclick=e=>{const b=e.target.closest('[data-cmd]');if(b)runCmd(+b.dataset.cmd)}
+ cmd.onclick=e=>{if(e.target===cmd)cmd.close()}
+
+ switchTab(location.hash.slice(1)||'overview')
  loadAll()
 })()

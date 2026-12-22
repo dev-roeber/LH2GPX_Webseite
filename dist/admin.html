@@ -1,4 +1,4 @@
-<!doctype html><html lang="de" data-theme="system"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f6f1e6" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0f1611" media="(prefers-color-scheme: dark)"><meta name="robots" content="noindex"><title>LH2GPX · Administration</title><link rel="icon" href="icon.png"><link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="components.css"><link rel="stylesheet" href="web.css"><link rel="stylesheet" href="showcase.css"><link rel="stylesheet" href="admin.css"><script src="report.js"></script><script src="motion.js"></script><script defer src="kit.js"></script><script defer src="admin.js"></script></head>
+<!doctype html><html lang="de" data-theme="system"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#edf2f6" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#080f19" media="(prefers-color-scheme: dark)"><meta name="robots" content="noindex"><title>LH2GPX · Administration</title><link rel="icon" href="icon.png"><link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="components.css"><link rel="stylesheet" href="web.css"><link rel="stylesheet" href="showcase.css"><link rel="stylesheet" href="stage3d.css"><link rel="stylesheet" href="admin.css"><script src="report.js"></script><script src="motion.js"></script><script defer src="kit.js"></script><script defer src="tier.js"></script><script defer src="stage3d.js"></script><script defer src="admin.js"></script></head>
 <body class="adm-body"><a class="ui-skip ui-btn ui-btn--primary" href="#inhalt">Zum Inhalt springen</a>
 
 <!-- MOBILER HEADER -->
@@ -60,9 +60,9 @@
   <div class="adm-side-foot">
    <div class="adm-live-pill">
     <span class="row gap" style="gap:6px"><i class="adm-dot" aria-hidden="true"></i><span id="sideStatusText">Verbunden</span></span>
-    <button type="button" id="autoRefreshBtn" class="adm-pill" aria-pressed="false" style="min-height:26px;padding:0 8px">30s</button>
+    <button type="button" id="autoRefreshBtn" class="adm-pill" aria-pressed="false" title="Alle 30 Sekunden aktualisieren">Live</button>
    </div>
-   <div class="adm-kbd-hint"><span><kbd>/</kbd> Suche</span><span><kbd>R</kbd> Reload</span><span><kbd>1–5</kbd> Tabs</span><span>v1.0.0</span></div>
+   <div class="adm-kbd-hint"><span><kbd>/</kbd> Suche</span><span><kbd>R</kbd> Reload</span><span><kbd>1–5</kbd> Tabs</span><span><kbd>Strg K</kbd> Befehle</span></div>
    <div class="row wrap gap">
     <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-theme-toggle style="flex:1">Design</button>
     <a class="ui-btn ui-btn--secondary ui-btn--sm" href="account.html" style="flex:1">Konto</a>
@@ -81,6 +81,7 @@
    </div>
    <div class="adm-top-actions">
     <small id="lastUpdated" class="show-note"></small>
+    <button type="button" id="cmdBtn" class="ui-btn ui-btn--secondary ui-btn--sm" aria-haspopup="dialog">Befehle</button>
     <button type="button" id="refreshBtn" class="ui-btn ui-btn--secondary ui-btn--sm">Aktualisieren</button>
     <button type="button" id="openCreateBtn" class="ui-btn ui-btn--primary ui-btn--sm" hidden>+ Neues Konto</button>
    </div>
@@ -110,47 +111,47 @@
   <div id="adminApp" class="stack" hidden>
    <!-- TAB 1: ÜBERSICHT -->
    <section id="panel-overview" class="adm-panel" role="tabpanel">
+    <section class="adm-hero" id="admHero" data-level="ok" aria-labelledby="heroTitle">
+     <div class="adm-hero-text">
+      <span class="adm-hero-state"><i aria-hidden="true"></i><span id="heroState">Wird geprüft</span></span>
+      <h2 id="heroTitle">System wird geprüft …</h2>
+      <p id="heroText"></p>
+      <ul class="adm-signals" id="heroSignals"></ul>
+     </div>
+     <div class="adm-hero-stage" id="coreStage"></div>
+    </section>
+
     <div class="adm-kpis" id="kpiGrid"></div>
 
     <div class="adm-bento">
      <section class="adm-card">
-      <div class="adm-card-head">
-       <h2>Speicher &amp; Kontingent</h2>
-       <span class="adm-badge" id="storagePctBadge">0 %</span>
-      </div>
-      <div class="adm-donut-wrap">
-       <div class="adm-donut">
-        <svg viewBox="0 0 100 100" aria-hidden="true">
-         <circle class="track" cx="50" cy="50" r="40"/>
-         <circle id="storageDonutArc" class="fill" cx="50" cy="50" r="40" stroke-dasharray="251.33" stroke-dashoffset="251.33"/>
-        </svg>
-        <div class="adm-donut-center"><b id="donutPct">0 %</b><small>belegt</small></div>
-       </div>
-       <div class="stack" style="flex:1;min-width:160px;gap:6px" id="storageSummary"></div>
-      </div>
-      <div>
-       <small class="show-note" style="display:block;margin-bottom:6px">Größte Konten (Klick zum Verwalten)</small>
-       <ul id="topStorageList" class="adm-sublist"></ul>
-      </div>
+      <div class="adm-card-head"><h2>Aktivität · 7 Tage</h2><span class="adm-legend"><span><i></i>Logins</span><span><i class="b"></i>Alle Ereignisse</span></span></div>
+      <div class="adm-stage" id="activityStage"></div>
+      <div class="adm-spark" id="activitySpark" role="img" aria-label="Aktivität der letzten 7 Tage"></div>
+      <div class="adm-storage-sum" id="activityFacts"></div>
+      <h3 class="adm-sub">Anmeldewege</h3>
+      <div class="adm-dist" id="providerDist"></div>
+      <div class="adm-chips" id="authProviderBadges"></div>
      </section>
 
      <section class="adm-card">
-      <div class="adm-card-head">
-       <h2>Aktivität (7 Tage)</h2>
-       <small class="show-note">Logins (grün) vs. alle Events</small>
-      </div>
-      <div class="adm-spark" id="activitySpark"></div>
-      <div class="adm-dist" id="providerDist"></div>
+      <div class="adm-card-head"><h2>Füllstand der größten Konten</h2><span class="adm-badge" id="storagePctBadge">0 %</span></div>
+      <div class="adm-stage" id="storageStage"></div>
+      <div class="adm-storage-sum" id="storageSummary"></div>
+      <ul id="topStorageList" class="adm-sublist"></ul>
      </section>
     </div>
 
     <section class="adm-card">
-     <div class="adm-card-head">
-      <h2>Systemstatus &amp; Dienste</h2>
-      <span class="adm-badge" id="dbMigrationBadge">DB –</span>
-     </div>
+     <div class="adm-card-head"><h2>Systemwerte</h2><span class="row gap wrap"><small class="show-note" id="trendNote"></small><span class="adm-badge" id="dbMigrationBadge">DB –</span></span></div>
+     <div class="adm-gauges" id="gauges"></div>
      <div class="adm-kv" id="systemKv"></div>
-     <div class="adm-chips" id="authProviderBadges"></div>
+    </section>
+
+    <section class="adm-card">
+     <div class="adm-card-head"><h2>Rhythmus</h2><small class="show-note" id="rhythmNote"></small></div>
+     <div class="adm-stage adm-stage--wide" id="rhythmStage"></div>
+     <p class="adm-rhythm-text" id="rhythmText"></p>
     </section>
    </section>
 
@@ -168,7 +169,7 @@
       <button type="button" class="adm-pill" data-filter="admin" aria-pressed="false">Admins</button>
       <select id="sortSelect" class="adm-select" aria-label="Sortierung">
        <option value="newest">Neueste zuerst</option>
-       <option value="storage">Meister Speicher</option>
+       <option value="storage">Meiste Daten</option>
        <option value="login">Letzter Login</option>
        <option value="email">E-Mail A–Z</option>
       </select>
@@ -209,6 +210,8 @@
       <h2>Alle aktiven Sitzungen</h2>
       <small class="show-note" id="sessionsCountNote"></small>
      </div>
+     <div class="adm-mix" id="sessionMix"></div>
+     <div class="adm-search"><input id="sessionSearch" type="search" placeholder="Sitzungen filtern: Konto, Gerät, Netz …" aria-label="Sitzungen filtern"></div>
      <div id="globalSessionsList" class="stack"></div>
     </section>
    </section>
@@ -222,6 +225,7 @@
       <button type="button" class="adm-pill" data-err-kind="api" aria-pressed="false">API (Server)</button>
      </div>
      <div class="row wrap gap">
+      <select id="errSort" class="adm-select" aria-label="Sortierung"><option value="last">Neueste zuerst</option><option value="count">Häufigste zuerst</option></select>
       <select id="errDaysSelect" class="adm-select" aria-label="Zeitraum">
        <option value="7">Letzte 7 Tage</option>
        <option value="14" selected>Letzte 14 Tage</option>
@@ -230,6 +234,7 @@
       <button type="button" id="clearErrorsBtn" class="ui-btn ui-btn--danger ui-btn--sm">Alle erledigen</button>
      </div>
     </div>
+    <div class="adm-strip" id="errorsSum"></div>
     <div id="errorsList" class="stack"></div>
    </section>
 
@@ -245,7 +250,9 @@
      </div>
      <button type="button" id="exportAuditBtn" class="ui-btn ui-btn--secondary ui-btn--sm">JSON exportieren</button>
     </div>
-    <div id="auditList" class="stack"></div>
+    <div class="adm-search"><input id="auditSearch" type="search" placeholder="Geladene Einträge filtern: Konto oder Aktion …" aria-label="Audit-Einträge filtern"></div>
+    <div id="auditList" class="adm-timeline"></div>
+    <button type="button" id="auditMore" class="ui-btn ui-btn--secondary" hidden>Ältere Einträge laden</button>
    </section>
   </div>
  </main>
@@ -267,6 +274,8 @@
    </div>
    <button type="button" id="sheetClose" class="ui-btn ui-btn--secondary ui-btn--sm">Schließen</button>
   </div>
+
+  <div class="adm-usage" id="sheetUsage"></div>
 
   <form id="sheetForm" class="show-form card">
    <label>Anzeigename<input id="sheetName" type="text" maxlength="120"></label>
@@ -321,6 +330,12 @@
    <div><button type="button" id="sheetDeleteBtn" class="ui-btn ui-btn--danger ui-btn--sm">Konto dauerhaft löschen</button></div>
   </section>
  </div>
+</dialog>
+
+<!-- BEFEHLE (Strg/Cmd + K) -->
+<dialog id="cmdSheet" class="ui-sheet adm-cmd" aria-label="Befehle">
+ <input id="cmdInput" type="search" placeholder="Bereich, Aktion oder Konto …" aria-label="Befehl suchen" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="cmdList">
+ <div id="cmdList" role="listbox" aria-label="Treffer"></div>
 </dialog>
 
 <!-- NEUES KONTO ANLEGEN -->
