@@ -1,14 +1,18 @@
 # LH2GPX Web · Roadmap
 
-## Statusabgleich 22.12.2026
+## Statusabgleich 23.12.2026
 
-Geprüft am 22.12.2026, 21:25 MEZ gegen `main` und die Live-Seite, beide `a93d08d`, Schema 30 ([Nachweis](deploy/WEB1.md)). Seit dem 21.12. live:
+Geprüft am 23.12.2026, 00:25 MEZ gegen `main` und die Live-Seite, beide `7988379`, Schema 32 ([Nachweis](deploy/WEB1.md)). Seit dem 21.12. live:
 
 - **Atlas 2.0 A01–A10**, erste Ausbaustufe und Restpunkte (PRs #147–#159, #161–#164, #166, #167, #170). Alle zehn Pakete bleiben „teilweise“, offene Punkte im [Umsetzungsstand](docs/ATLAS-2-STATUS.md).
 - **„Mehr“ und Admin-Cockpit in 3D** (#160), **Datenverkehr** im Cockpit (#171, Migration 030).
 - **Statistik, Tage, 3D-Seite und Reliefs** (#168, #173), **Landingpage mit echter App** (#169), **Anmeldeseite in 3D** mit vorbereitetem Passwort-Reset (#172).
+- **Reisen:** eigene Seite je Reise (#177) und Vergleich zweier mehrtägiger Reisen (#176, A06).
+- **Karte:** „Wann war ich hier?“ (#179, #180).
+- **Backend:** Zwischenspeicher für Jahre und Statistik (#177, Migration 031), gespeicherte Privatzonen-Markierung und Importe in Blöcken mit Wiederaufnahme (#179, Migration 032), reparierte Anmeldesperre und begrenzte Downloads (#178), Sicherungsstatus und Hinweis auf neue Fehler im Cockpit (#177, #179).
+- **Fehlerkorrekturen** aus der Website-Prüfung (#175).
 
-Als Nächstes geplant: Vergleich mehrtägiger Reisen (Atlas A06, noch nicht gebaut). Größte offene Punkte: Abnahme auf echten Geräten, Mail-Zugang für den Passwort-Reset, Auswertung der Fehlermeldungen, vollständiges Staging.
+Als Nächstes geplant: neue Gesamtanalyse. Größte offene Punkte: Abnahme auf echten Geräten und mit echtem Konto, Mail-Zugang für den Passwort-Reset, Freischaltung der eigenen Fehlerseite (`sudo bash deploy/enable-404.sh`), Benachrichtigung bei Fehlern außerhalb des Cockpits, vollständiges Staging.
 
 Ein offenes Kästchen unten heißt nicht, dass nichts davon existiert. Die O- und R-Pakete sind Sammelpunkte und werden erst abgehakt, wenn alle Teile gebaut und abgenommen sind.
 
@@ -146,7 +150,7 @@ Teilstand 22.12.2026 (live, ohne Geräteabnahme):
 - [x] Kamerafahrt mit vier Kameras, eigenen Kamerapunkten und Anflug vom Globus (#153, #161, #164)
 - [x] Räumliches Wetter mit einzelnen Schaltern (#154), Film mit Fotos und Messwerten (#156, #158)
 - [x] Verlauf, 3D-Kalender und Vergleich zweier Wege (#155, #162)
-- [ ] Vergleich mehrtägiger Reisen (A06)
+- [x] Vergleich mehrtägiger Reisen (A06, #176)
 
 ### O08 – Heatmap-Engine 3.0
 
@@ -364,11 +368,11 @@ Diese Punkte beschreiben den Branch vor Merge und Freigabe. Der oben genannte Be
 - [x] Migration 024 für die räumliche Prüfung von Privatzonen, mit Regressionstests am Äquator und Datumswechselmeridian.
 - [x] Live-Abfrage auf letzte Sequenz je Strecke umgestellt. Punkte gebündelt einfügen, NDJSON bei passendem Accept-Encoding komprimieren.
 - [x] Einstellungen je Schlüssel in Reihenfolge speichern, vorübergehende Fehler einmal wiederholen und Misserfolg anzeigen.
-- [x] Migration 024 produktiv (live ist Schema 30, 22.12.2026)
+- [x] Migration 024 produktiv (live ist Schema 32, 23.12.2026)
 - [ ] Auf Geräten ältere Caches nach Zonenänderungen kontrollieren.
 - [ ] Datenvolumen, Laufzeit und Speicher großer Konten nach dem Update erneut messen.
 - [ ] Reale Timeline-Dateien von Android und iOS sowie die Gerätekopplung mit Live-Versand, Widerruf, Offline-Abgleich und Privatzonen abnehmen.
-- [ ] Fehlerberichte auswerten und Alarmierung festlegen. Die Erfassung ist vorhanden.
+- [ ] Fehlerberichte auswerten und Alarmierung festlegen. Erfassung und Hinweis im Cockpit (#177) sind vorhanden, eine Benachrichtigung nach außen fehlt.
 
 Die Detailplanung unten enthält Überschneidungen bei Kamera und Dächern. Die vorhandene statische Vorschau deckt die geplante Vorabprüfung vor `main` nur teilweise ab. Bestehende Geräteverwaltung, Einstellungen, Export und Kontolimits sind Teilfunktionen der geplanten Kontoverwaltung. Die öffentliche Anbieterabfrage meldete damals Passwortanmeldung und keine externen Anbieter, Branch-Schutz war deaktiviert. Beides ist überholt: Google und Apple sind aktiv, `main` ist geschützt.
 

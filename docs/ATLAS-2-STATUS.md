@@ -2,7 +2,7 @@
 
 Plan: [ATLAS-2-ROADMAP.md](ATLAS-2-ROADMAP.md) (PR 147). Hier steht nur, was wirklich gebaut und wie es geprüft ist.
 
-Stand 22.12.2026, 21:25 MEZ: Alles in dieser Tabelle ist live (`a93d08d`, PRs #147–#159, #161–#164, #166, #167, #170). „Teilweise“ bleibt stehen, bis die offenen Punkte erledigt und auf echten Geräten abgenommen sind. Als Nächstes geplant: Vergleich mehrtägiger Reisen (A06).
+Stand 23.12.2026, 00:25 MEZ: Alles in dieser Tabelle ist live (`7988379`, PRs #147–#159, #161–#164, #166, #167, #170, #176). „Teilweise“ bleibt stehen, bis die offenen Punkte erledigt und auf echten Geräten abgenommen sind.
 
 | Paket | Stand | Umgesetzt | Offen |
 |---|---|---|---|

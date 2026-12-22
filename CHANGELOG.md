@@ -1,5 +1,9 @@
 # Änderungen
 
+## 23.12.2026 · Dokumentation nach PR 175 bis 180
+
+- README, Roadmap, Betriebsnachweis und Atlas-Status beschreiben den Live-Stand `7988379` mit Schema 32. Offen vermerkt: Freischaltung der Fehlerseite, Prüfung mit echtem Konto und echten Geräten. Keine Änderung an der App.
+
 ## 22.12.2026 · „Wann war ich hier?“, schnellere Privatzonen, robuste Importe
 
 - Karte: neues Werkzeug „Wann war ich hier?“. Eine Stelle antippen zeigt alle Tage, an denen du dort warst, neueste zuerst, mit Uhrzeit und Dauer. Gesucht wird über alle Jahre und Originalpunkte. Ein Eintrag öffnet den Tag. Orte in Privatzonen bleiben ausgenommen.

@@ -17,7 +17,7 @@ Der Server ist die Quelle der Wahrheit. Die App hält eine lokale Kopie und eine
 - QR-Pairing wie beim Tracker (`/api/v1/devices/claim`), danach erlaubt der Besitzer auf der Website „App-Abgleich“ für das Gerät (`POST /api/v1/devices/{slot}/sync?enabled=true`).
 - Jede Anfrage: `Authorization: Bearer <Geräte-Token>`, `Origin: https://lh2gpx.devroeber.de`, `X-Web1: 1`.
 - `401` = Gerät entfernt oder Abgleich aus: lokale Kontodaten behalten, Sync pausieren, Hinweis zeigen.
-- Limits: 600 Anfragen/min, 300/min für schwere Abrufe (Punkte, Fotos, Statistik). `429` mit `Retry-After`.
+- Limits: je 1.200 Anfragen/min für normale und für schwere Abrufe (Punkte, Fotos, Statistik). Gesamtabgleich und Kontoexport: höchstens 2 gleichzeitig je Konto und 4 insgesamt, Abbruch nach 60 Sekunden ohne Abnahme. Sonst `429` mit `Retry-After`.
 - Eine spätere Umstellung der Anmeldung ist geplant. Der Geräte-Token wird aktuell benötigt.
 
 ## Ablauf eines Abgleichs
