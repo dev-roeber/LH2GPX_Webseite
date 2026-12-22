@@ -1,5 +1,11 @@
 # Änderungen
 
+## 22.12.2026 · Reisen vergleichen
+
+- Statistik: neuer Bereich „Reisen vergleichen“. Zwei mehrtägige Reisen stehen Tag für Tag nebeneinander, mit Strecke, Aufstieg und Zeit in Bewegung, je Tag oder aufsummiert.
+- Reisen mit Übernachtung werden erkannt und vorgeschlagen. Jeder andere Zeitraum bis 120 Tage geht auch.
+- Beide Wege erscheinen im selben Maßstab. Tage ohne Aufzeichnung bleiben „keine Daten“. Alles wird im Browser gerechnet.
+
 ## 22.12.2026 · Dokumentation auf dem geprüften Stand
 
 - README, Roadmap, Betriebsnachweis und die Atlas-Dokumente beschreiben jetzt den Live-Stand `a93d08d` mit Schema 30. Überholte Angaben (Browser-Import, lokale Sicherung, fehlender Branch-Schutz, „DGM1 nicht aktiv“) sind korrigiert oder als historisch gekennzeichnet. Keine Änderung an der App.

@@ -22,7 +22,7 @@ account.js admin-traffic.js admin.js analytics.js atlas.js boot.js camera.js cam
 demo-week-routes.js demo-week.js demo-world.js demo-year.js demo.js engine.js extras.js flight.js freigaben.js gate.js geo.js gps.js import-worker.js
 insights.js kit.js landing-app.js landing.js live.js lod2.js login.js login3d.js maplibre-gl-worker.js maplibre-gl.js maplibre.js mapx.js
 mediabunny.js motion.js my-data.js perf.js playback.js redirect.js region.js relief.js reliefview.js report.js rhythm.js scene3d.js settings.js
-shade.js share.js showmap.js stage3d.js statlab.js statpage.js storage.js terrain.js theme-sync.js tier.js tour.js tripcmp.js ui.js weather3d.js
+shade.js share.js showmap.js stage3d.js statlab.js statpage.js storage.js terrain.js theme-sync.js tier.js tour.js tripcmp.js journey.js ui.js weather3d.js
 web.js wxfx.js wxsky.js year3d.js
 """.split())
 PLACE = re.compile(r"([a-z0-9_.-]+\.js):(\d{1,5})(?::(\d{1,5}))?", re.I)
