@@ -3,7 +3,7 @@
    Alle Bühnen teilen sich EINEN unsichtbaren WebGL-Kontext und kopieren ihr Bild in ein eigenes 2D-Canvas:
    so bleibt das Kontext-Limit von Safari für Karte und Reliefs frei.
    Stage3D.mount(host,{scene,label,yaw,pitch,dist,y,onPick}) → {update(data),refresh(),destroy()} oder null ohne WebGL.
-   Szenen: bars (Zeilen × Spalten), pillars (Füllstände), tower (Aufteilung), core (Systemkern), zone (Endpunktschutz).
+   Szenen: pulse (60 Minuten als Ring mit Datenstrom), bars (Zeilen × Spalten), pillars (Füllstände), tower (Aufteilung), core (Systemkern), zone (Endpunktschutz).
    Farben kommen aus den Tokens des Hosts. Ohne Bewegung (Motion.still) oder auf schwachen Geräten nur Standbilder;
    außerhalb des Bildes und im Hintergrund-Tab wird nicht gezeichnet. Werte stehen immer auch als Text auf der Seite. */
 const Stage3D=(()=>{
@@ -166,6 +166,29 @@ const Stage3D=(()=>{
      pts.forEach((p,i)=>{r.text(d.nodes[i].value,p[0],p[1]+.27,p[2],'center',1);r.text(d.nodes[i].name,p[0],p[1]-.2,p[2])})
     },
     tip:k=>d.nodes[k].tip,key:k=>d.nodes[k],
+   }
+  },
+  pulse(){
+   let d=null,was=[],since=0
+   const R=1.24,shown=(i,now)=>was[i]+(d.items[i].v-was[i])*ease((now-since-(59-i)*9)/800)
+   return {
+    update(n,now){was=d?d.items.map((x,i)=>shown(i,now)):n.items.map(()=>0);d=n;d.max=Math.max(1,...n.items.map(x=>x.v));since=now},
+    draw(r,now){
+     if(!d)return
+     const c=r.c,t=now/1000,N=60
+     r.floor(2,c.accent,.5);r.mesh('ring',[0,0,0],[R-.2,.5,R-.2],c.sync,{i:.2,a:.5})
+     r.mesh('ball',[0,.5,0],[.25,.25,.25],c.accent,{i:.3+d.out*.2});r.glow([0,.5,0],.6+d.out*.5,c.accent,.3+d.out*.25)
+     d.items.forEach((q,i)=>{
+      const a=-(i-59)/N*TAU+Math.PI/2,x=Math.cos(a)*R,z=Math.sin(a)*R,f=Math.sqrt(Math.max(0,shown(i,now))/d.max),on=r.hover===i,h=q.off?.008:.02+f*.72
+      r.mesh('box',[x,0,z],[.082,h,.082],on?mix(c.gold,[1,1,1],.4):q.off?c.line:i===59?c.gold:mix(c.accent,c.accent2,f),{g:q.off?0:1,i:on?.3:.06+f*.12,rot:-a})
+      r.pick(i,x,h,z)})
+     // Datenstrom: hinaus in Akzent, herein in Sync-Farbe; die Dichte folgt der Rate
+     for(const [amt,col,dir,lift] of [[d.out,c.accent2,1,.34],[d.in,c.sync,-1,.16]]){const n=Math.round(amt*34);for(let k=0;k<n;k++){const a=k*2.399+dir,f0=(t*(.3+amt*.35)+k*.618)%1,f=dir>0?f0:1-f0;r.glow([Math.cos(a)*f*R,.5*(1-f)+Math.sin(f*Math.PI)*lift+.04,Math.sin(a)*f*R],.055,col,.95*Math.sin(f0*Math.PI))}}
+     r.mesh('ring',[0,.5,0],[.42,.42,.42],c.accent,{i:.5,rot:t*.5,tilt:.5,a:.9});r.mesh('ring',[0,.5,0],[.5,.5,.5],c.sync,{i:.4,rot:-t*.35,tilt:-.8,a:.75})
+     r.mesh('ball',[0,.5,0],[.33,.33,.33],c.accent,{k:3,a:.06})
+     for(const [i,l,o,y] of [[59,'jetzt',.24,0],[44,'−15 Min.',.4,0],[29,'−30 Min.',0,.92],[14,'−45 Min.',.4,0]]){const a=-(i-59)/N*TAU+Math.PI/2;r.text(l,Math.cos(a)*(R+o),y,Math.sin(a)*(R+o))}
+    },
+    tip:k=>d.items[k].tip,key:k=>k,
    }
   },
   zone(){

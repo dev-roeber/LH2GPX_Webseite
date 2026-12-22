@@ -233,3 +233,37 @@ html.still .adm-hero-state i{animation:none}
 .adm-sub{margin:8px 0 0;font-size:15px}
 .adm-topbar>div:first-child{flex:1 1 380px}
 .adm-storage-sum{flex-wrap:wrap}
+
+/* Datenverkehr */
+.adm-rate{display:grid;gap:8px}.adm-rate>span{font-size:clamp(44px,5.4vw,72px);line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}.adm-rate>small{font-size:16px;font-weight:400;letter-spacing:0;color:var(--ink-2)}
+.adm-periods{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.adm-periods .adm-kpi[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft)}
+.adm-traffic{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);gap:var(--s4);align-items:start}
+.adm-traffic .adm-card{min-width:0}
+.adm-traffic .adm-pill:disabled{opacity:.4;cursor:default}
+#trPrev,#trNext,#trCalPrev,#trCalNext{min-width:40px;min-height:40px;font-size:18px}
+#trDate{min-height:40px;font-size:15px;color-scheme:light dark}
+:root[data-theme=light] #trDate{color-scheme:light}:root[data-theme=dark] #trDate{color-scheme:dark}
+.adm-flat{display:flex;align-items:flex-end;gap:3px;height:180px}.adm-flat[hidden]{display:none}.adm-flat i{flex:1;border-radius:4px 4px 0 0;background:linear-gradient(0deg,var(--accent),var(--accent-2))}
+.adm-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;perspective:900px}
+.adm-cal-w{text-align:center;font-size:12.5px;color:var(--ink-2)}
+.adm-cal .adm-cal-d{display:grid;align-content:center;justify-items:center;gap:3px;min-width:0;min-height:52px;padding:4px 0;border:1px solid transparent;border-radius:11px;color:var(--ink);font:inherit;cursor:pointer;
+ background:color-mix(in srgb,var(--accent) calc(var(--f)*34%),var(--surface-2));box-shadow:0 calc(var(--f)*5px) 0 -1px color-mix(in srgb,var(--accent) 62%,var(--surface));transform:translateY(calc(var(--f)*-3px));transition:transform var(--t-mid) var(--ease),border-color var(--t-fast) var(--ease);animation:admCal .45s calc(var(--i)*12ms) backwards var(--ease)}
+@keyframes admCal{from{opacity:.01;transform:rotateX(-70deg)}}
+.adm-cal-d b{font-size:14.5px;line-height:1}.adm-cal-d small{font-size:10.5px;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.adm-cal .adm-cal-d:not(:disabled):hover{transform:translateY(calc(var(--f)*-3px - 3px))}
+.adm-cal .adm-cal-d:disabled{background:none;border-color:var(--line);box-shadow:none;color:var(--ink-2);cursor:default}
+.adm-cal .adm-cal-d[aria-current]{border-color:var(--ink-2)}.adm-cal .adm-cal-d[aria-pressed=true]{border-color:var(--accent);outline:2px solid var(--accent)}
+.adm-month{position:relative;overflow:hidden;cursor:pointer}.adm-month::before{content:"";position:absolute;inset:auto 0 0;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent-2));transform:scaleX(var(--w));transform-origin:left;transition:transform var(--t-slow) var(--ease)}
+.adm-month[aria-pressed=true]{background:var(--accent-soft)}
+.adm-details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;font-size:14px;color:var(--accent)}
+.adm-tablewrap{max-height:320px;overflow:auto;border-radius:12px;border:1px solid var(--line)}
+.adm-tablewrap table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.adm-tablewrap th,.adm-tablewrap td{padding:8px 14px;text-align:left;font-weight:400;border-top:1px solid var(--line)}.adm-tablewrap thead th{border:0;font-weight:700}.adm-tablewrap td{text-align:right}.adm-tablewrap thead th:last-child{text-align:right}
+@media(max-width:1180px){.adm-traffic{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.adm-periods>:first-child{grid-column:auto}.adm-cal{gap:4px}}
+@media(prefers-reduced-motion:reduce){.adm-cal-d{animation:none;transition:none}}
+html.still .adm-cal-d{animation:none}
+.adm-sect{display:grid;align-content:start;gap:var(--s4);min-width:0}.adm-sect[hidden]{display:none}.adm-sect>*{min-width:0}
+.adm-cal-d:not(:disabled) small{color:var(--ink)}
+.adm-periods .adm-kpi[aria-pressed=true],.adm-periods .adm-kpi[aria-pressed=true]:hover,.adm-sublist .adm-month[aria-pressed=true],.adm-sublist .adm-month[aria-pressed=true]:hover{background:var(--accent-soft);color:var(--ink)}

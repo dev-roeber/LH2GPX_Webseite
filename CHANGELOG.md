@@ -1,5 +1,12 @@
 # Änderungen
 
+## 22.12.2026 · Admin-Cockpit · Datenverkehr
+
+- Neuer Bereich „Datenverkehr“: aktuelle Rate mit 3D-Ring der letzten 60 Minuten, Heute, Gestern, 7 Tage, 30 Tage, Monate, Gesamt und jeder einzelne Tag über Kalender oder Datumsfeld.
+- 3D-Verlauf je Stunde oder Tag, Aufteilung nach Art, 3D-Landschaft über 26 Wochen, Wertetabelle, CSV-Export und Kachel in der Übersicht.
+- Gemessen wird am öffentlichen Webserver (tatsächlich übertragene Bytes), gespeichert nur als Summe je Stunde und Art (Migration 030). Keine Adressen, Konten oder einzelnen Seitenaufrufe. Zeiten ohne Messung heißen „keine Daten“.
+- Freischaltung auf dem Server einmalig mit `sudo bash deploy/enable-traffic.sh`, nach Migration 030 und Backend-Release.
+
 ## 22.12.2026 · Atlas 2.0 · Ladereihenfolge der 3D-Karte
 
 - Bei langsamer Verbindung konnte die 3D-Ansicht starten, bevor der Baustein für die Schatten geladen war. Die Karte blieb dann flach. Behoben.

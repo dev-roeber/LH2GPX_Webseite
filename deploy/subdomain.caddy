@@ -177,7 +177,24 @@ https://lh2gpx.devroeber.de {
             header_down Cache-Control "no-store"
         }
     }
-    log_skip /api/v1/*
+    log lh2gpx_traffic {
+        output net udp/127.0.0.1:18763 {
+            soft_start
+        }
+        format filter {
+            wrap json
+            fields {
+                request>uri regexp ^/(api/v1|auth|geo|[^/?]*).*$ /$1
+                request>remote_ip delete
+                request>remote_port delete
+                request>client_ip delete
+                request>headers delete
+                request>tls delete
+                resp_headers delete
+                user_id delete
+            }
+        }
+    }
     @imp_options {
         path_regexp imp_options ^/api/v1/uploads(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})?$
         method OPTIONS
@@ -356,7 +373,7 @@ https://lh2gpx.devroeber.de {
         }
     }
     @account_mgmt {
-        path_regexp account_mgmt ^/api/v1/(account/(profile|password|identities/[0-9a-f-]+|sessions/(revoke-others|[0-9a-f-]+))|admin/(overview|users(/[0-9a-f-]+(/revoke-sessions)?)?|sessions(/[0-9a-f-]+)?|errors(/[0-9a-f]{64})?|audit))$
+        path_regexp account_mgmt ^/api/v1/(account/(profile|password|identities/[0-9a-f-]+|sessions/(revoke-others|[0-9a-f-]+))|admin/(overview|users(/[0-9a-f-]+(/revoke-sessions)?)?|sessions(/[0-9a-f-]+)?|errors(/[0-9a-f]{64})?|audit|traffic))$
         method GET POST PATCH DELETE
         header X-Web1 1
     }

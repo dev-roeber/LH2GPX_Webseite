@@ -23,6 +23,7 @@
  const provNames={password:'Passwort',google:'Google',apple:'Apple',passkey:'Passkey'}
  const tabMeta={
   overview:{tag:'System & Kennzahlen',title:'Übersicht',sub:'Echtzeit-Kennzahlen, Speicherverteilung, 7-Tage-Aktivität und Systemstatus – strikt ohne GPS-Daten.'},
+  traffic:{tag:'Übertragene Daten',title:'Datenverkehr',sub:'Wie viel die Webseite gerade, heute, gestern und an jedem gemessenen Tag überträgt. Nur Summen, ohne Personenbezug.'},
   users:{tag:'Nutzerverwaltung',title:'Konten & Kontingente',sub:'Konten suchen, anlegen, Rollen und Speicherlimits anpassen oder Zugriffe sofort sperren.'},
   security:{tag:'Zugriffsschutz',title:'Sicherheit & Sitzungen',sub:'Alle aktiven Sitzungen systemweit im Blick behalten, fremde Sitzungen sofort widerrufen.'},
   errors:{tag:'Stabilität',title:'Fehler-Monitor',sub:'Aggregierte Client- und API-Fehler aus web1.errors ohne personenbezogene Nutzdaten.'},
@@ -93,12 +94,13 @@
   $('#sectionTag').textContent=m.tag
   $('#sectionTitle').textContent=m.title
   $('#sectionSub').textContent=m.sub
+  Traffic.live(tab==='traffic')
   if(location.hash.slice(1)!==tab)history.replaceState(null,'',tab==='overview'?location.pathname:'#'+tab)
  }
  for(const btn of $$('[data-tab]'))btn.onclick=()=>switchTab(btn.dataset.tab)
  addEventListener('hashchange',()=>switchTab(location.hash.slice(1)||'overview'))
 
- // Keyboard shortcuts: / search, r reload, 1-5 tabs
+ // Keyboard shortcuts: / search, r reload, 1-6 tabs
  addEventListener('keydown',e=>{
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openCmd();return}
   if(document.querySelector('dialog[open]'))return
@@ -107,7 +109,7 @@
   if(tag==='input'||tag==='textarea'||tag==='select')return
   if(e.key==='/'){e.preventDefault();switchTab('users');$('#searchInput').focus()}
   else if(e.key==='r'||e.key==='R'){e.preventDefault();loadAll()}
-  else if(e.key>='1'&&e.key<='5'){switchTab(['overview','users','security','errors','audit'][Number(e.key)-1])}
+  else if(e.key>='1'&&e.key<='6'){switchTab(['overview','traffic','users','security','errors','audit'][Number(e.key)-1])}
  })
 
  // Auto-refresh 30s toggle
@@ -135,6 +137,7 @@
   stages[id]?.update(data,label)
   return Boolean(stages[id])
  }
+ const Traffic=AdminTraffic({api,stage,notify,visible:()=>state.tab==='traffic'&&!$('#adminApp').hidden});let trafficReady=false
  const worst=list=>list.includes('bad')?'bad':list.includes('warn')?'warn':'ok'
  const lvl=(v,warn,bad)=>!Number.isFinite(v)?'ok':v>=bad?'bad':v>=warn?'warn':'ok'
 
@@ -191,8 +194,10 @@
   $('#kpiGrid').innerHTML=kpi('total','Konten',a.total,String,`${a.active} aktiv · ${a.admins} Admin · +${a.new_7d} neu`,'users')+
    kpi('logins','Logins (7 T.)',a.logins_7d,String,`${a.logins_24h} in 24 Stunden`,'audit')+
    kpi('used','Speicher',st.used_bytes,fmtBytes,`von ${fmtBytes(st.quota_bytes)} (${pct.toFixed(1)} %)`,'users',pct>85)+
+   `<button type="button" class="adm-kpi" id="kpiTraffic" data-jump="traffic"><span class="adm-kpi-label">Daten heute</span><span class="adm-kpi-val">–</span><span class="adm-kpi-sub">wird geladen</span></button>`+
    kpi('sess','Sitzungen',ov.sessions_active,String,`${sy.devices_total??0} Geräte · ${sy.devices_sync_enabled??0} mit Sync`,'security')+
    kpi('err','Fehler (24 h)',errs,String,`${sy.errors_unique??0} verschiedene Einträge`,'errors',errs>0)
+  if(trafficReady)Traffic.tile()
   for(const el of $$('[data-kpi]')){const k=el.dataset.kpi,v=+el.dataset.v;Motion.count(el,kpiWas[k]??0,v,k==='used'?fmtBytes:n=>String(Math.round(n)));kpiWas[k]=v}
 
   // Aktivität: 3D-Säulen, ohne WebGL die flachen Balken
@@ -370,6 +375,7 @@
    loadUsers(),
    loadSessions(),
    loadErrors(),
+   Traffic.load().then(()=>{trafficReady=true}),
    // Nachgeladene ältere Einträge nicht durch die stille Aktualisierung verwerfen
    silent&&state.auditEntries.length>100?null:loadAudit(),
   ])
@@ -580,8 +586,9 @@
  let hits=[],at=0
  function commands(){
   const go=(t,l)=>[l,'Bereich',()=>switchTab(t)]
-  return [go('overview','Übersicht'),go('users','Konten'),go('security','Sicherheit und Sitzungen'),go('errors','Fehler-Monitor'),go('audit','Audit-Log'),
+  return [go('overview','Übersicht'),go('traffic','Datenverkehr'),go('users','Konten'),go('security','Sicherheit und Sitzungen'),go('errors','Fehler-Monitor'),go('audit','Audit-Log'),
    ['Daten aktualisieren','Aktion',()=>loadAll()],['Live-Ansicht ein- oder ausschalten','Aktion',()=>$('#autoRefreshBtn').click()],
+   ...[['today','Heute'],['yesterday','Gestern'],['d7','7 Tage'],['d30','30 Tage']].map(([t,l])=>['Datenverkehr: '+l,'Zeitraum',()=>{switchTab('traffic');Traffic.choose({type:t})}]),['Datenverkehr als CSV exportieren','Aktion',()=>Traffic.csv()],
    ['Neues Konto anlegen','Aktion',()=>$('#openCreateBtn').click()],['Konten als CSV exportieren','Aktion',()=>$('#exportUsersCsvBtn').click()],['Audit als JSON exportieren','Aktion',()=>$('#exportAuditBtn').click()],
    ['Design wechseln','Aktion',()=>$('.adm-side [data-theme-toggle]').click()],['Zurück zur App','Aktion',()=>location.assign('./#mehr')],
    ...state.usersList.map(u=>[(u.display_name||u.email||u.user_id)+(u.display_name&&u.email?' · '+u.email:''),'Konto',()=>openUserSheet(u.user_id)])]

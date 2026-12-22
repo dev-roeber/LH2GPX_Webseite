@@ -1279,4 +1279,6 @@ def routes(app, connect, account, guard, ip_limits, lockout, session_cookie_name
             ]
         }
 
+    from .traffic import traffic_routes
+    v1.include_router(traffic_routes(app, connect, require_admin))
     return auth, v1
