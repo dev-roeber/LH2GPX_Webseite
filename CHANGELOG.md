@@ -1,5 +1,13 @@
 # Änderungen
 
+## 22.12.2026 · Atlas 2.0 · Restpunkte A01, A02, A05, A07, A10
+
+- „Höhe & Schnitt“ erklärt, warum GPS-Höhen im Ganzen zu hoch oder zu tief liegen können.
+- Gebäude zeigen ihre Farbe aus OpenStreetMap, wo eine eingetragen ist.
+- Berge verdecken Regen und Schnee.
+- Bei 200 % und 400 % Zoom überdeckt die Höhenanzeige den Player nicht mehr, die Statistik passt in die Breite.
+- Animationen der Karte, des Jahresrückblicks und der Tour ruhen in Hintergrund-Tabs und setzen danach ohne Sprung fort.
+
 ## 22.12.2026 · Atlas 2.0 · A06 Wege vergleichen
 
 - Statistik: zwei Wege nebeneinander, mit Höhe, Tempo oder Zeit über der Strecke und einer Tabelle der Unterschiede.

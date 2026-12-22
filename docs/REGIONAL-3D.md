@@ -45,3 +45,4 @@ Das Ziel muss neu sein. Beide Quelldateien sind einzeln nutzbar. Vor einer Verö
 - **Höhenband.** Das interaktive 3D-Streckenlabor stellt relative Höhen als farbiges Band dar. Ohne Höhenwerte bleibt die Bodenspur. Das Band verwendet die normalisierten Höhen der jeweiligen Szene.
 
 Der Stand enthält keine Änderung der produktiven Serverkonfiguration.
+- **Geoid.** `dist/geoid.png`: EGM96 (NGA, gemeinfrei) aus `us_nga_egm96_15.tif` von cdn.proj.org, auf 1° ausgedünnt, Grauwert = (Undulation + 110) × 1,25. Nur zur Erklärung von GPS-Höhen, nicht zur Korrektur.

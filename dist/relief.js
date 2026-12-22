@@ -8,6 +8,12 @@ const ReliefTool=(()=>{
  const metres=(a,b)=>{const r=Math.PI/180,h=Math.sin((b[0]-a[0])*r/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin((b[1]-a[1])*r/2)**2;return 12742000*Math.asin(Math.sqrt(Math.min(1,h)))}
  const say2=t=>{box.querySelector('[data-rt-text]').textContent=t}
  const source=r=>(r.regional?'Amtliches DGM1, LGLN':'Weltweites Modell, mit Bewuchs')+' · Raster ca. '+num(r.res,r.res<10?1:0)+' m'
+ /* Abstand Ellipsoid–Meereshöhe (EGM96, 1°-Raster, gemeinfrei, NGA). Erklärt GPS-Höhen, die im Ganzen daneben liegen.
+    Es wird nur erklärt, nie korrigiert. */
+ let geoid=null
+ const undulation=async(lat,lon)=>{geoid||=new Promise((ok,no)=>{const im=new Image();im.onerror=()=>no(Error('Geoid fehlt'));im.onload=()=>{const c=document.createElement('canvas');c.width=361;c.height=181;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);ok(g.getImageData(0,0,361,181).data)};im.src='geoid.png'}).catch(e=>{geoid=null;throw e})
+  const d=await geoid,x=((lon+540)%360),y=Math.max(0,Math.min(180,90-lat)),i=Math.min(359,x|0),j=Math.min(179,y|0),u=x-i,v=y-j,at=(a,b)=>d[(b*361+a)*4]/1.25-110;return (at(i,j)*(1-u)+at(i+1,j)*u)*(1-v)+(at(i,j+1)*(1-u)+at(i+1,j+1)*u)*v}
+ const explain=(med,n)=>Math.abs(n)>18&&Math.abs(med-n)<=12?' Das passt zum Abstand zwischen GPS-Ellipsoid und Meereshöhe hier (etwa '+num(n,0)+' m). Dein Gerät hat vermutlich Ellipsoidhöhen aufgezeichnet.':Math.abs(med)<=12?' Dein Gerät rechnet offenbar mit Meereshöhe.':''
  const pin=(p,cls)=>{const e=document.createElement('i');e.className='rt-pin '+(cls||'');e.setAttribute('aria-hidden','true');return new maplibregl.Marker({element:e}).setLngLat([p[1],p[0]]).addTo(map)}
  function line(list){
   const d={type:'Feature',properties:{},geometry:{type:'LineString',coordinates:list.map(p=>[p[1],p[0]])}}
@@ -53,9 +59,10 @@ const ReliefTool=(()=>{
   const c=box.querySelector('[data-rt-chart]');c.hidden=false
   c.querySelector('svg').innerHTML='<path class="rt-area" d="'+area+'"/><path class="rt-ground" d="'+g+'"/>'+(d.gps?'<path class="rt-gps" d="'+path(d.gps,X,Y,d.breaks)+'"/>':'')+'<line class="rt-cur" y1="0" y2="'+H+'"/>'
   let up=0;for(let i=1;i<d.ground.length;i++)if(!d.breaks.has(i))up+=Math.max(0,d.ground[i]-d.ground[i-1])
-  let cmp='';if(d.gps){const e=d.gps.map((v,i)=>v==null?null:v-d.ground[i]).filter(v=>v!=null&&Number.isFinite(v)).sort((a,b)=>a-b);cmp=e.length?' GPS liegt im Mittel '+$m(Math.abs(e[e.length>>1]))+(e[e.length>>1]<0?' unter':' über')+' dem Gelände.':' Dieser Weg enthält keine gemessenen GPS-Höhen.'}
+  let cmp='',mid=null;if(d.gps){const e=d.gps.map((v,i)=>v==null?null:v-d.ground[i]).filter(v=>v!=null&&Number.isFinite(v)).sort((a,b)=>a-b);mid=e.length?e[e.length>>1]:null;cmp=e.length?' GPS liegt im Mittel '+$m(Math.abs(e[e.length>>1]))+(e[e.length>>1]<0?' unter':' über')+' dem Gelände.':' Dieser Weg enthält keine gemessenen GPS-Höhen.'}
   say2(d.title+' · '+dist(d.total)+' · '+$m(Math.min(...d.ground))+' bis '+$m(Math.max(...d.ground))+' · '+source(d.r)+'.'+cmp)
   c.querySelector('.rt-key').hidden=!d.gps
+  if(mid!=null){const p=d.list[d.list.length>>1];undulation(p[0],p[1]).then(n=>{if(data===d&&box)box.querySelector('[data-rt-text]').textContent+=explain(mid,n)}).catch(e=>console.warn(e))}
   const s=c.querySelector('input');s.max=d.list.length-1;s.value=0;cursor(0)
  }
  function cursor(i,fromPlayer){
@@ -89,5 +96,5 @@ const ReliefTool=(()=>{
  }
  function close(){if(!box)return;clear();host().removeEventListener('pointerdown',onDown,true);host().removeEventListener('click',onClick,true);removeEventListener('keydown',onKey);host().classList.remove('rt-on');box.remove();box=null;document.querySelector('#reliefOpen')?.focus({preventScroll:true})}
  addEventListener('hashchange',close)
- return {open,close,add,track,active:()=>!!box,get data(){return data}}
+ return {open,close,add,track,undulation,explain,active:()=>!!box,get data(){return data}}
 })()
