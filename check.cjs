@@ -528,3 +528,8 @@ test('Atlas A07: räumliches Wetter bleibt am Ort und blendet Größenstufen ohn
  const a = S.levels(1023.99), b = S.levels(1024.01)
  assert.equal(a[1].n, b[0].n); assert.ok(a[1].w > .99 && b[0].w > .99)
 })
+
+test('Verlaufstext wird ohne Weichzeichner und 3D-Drehung eingeblendet (stürzt sonst in WebKit ab)', () => {
+ const css = require('node:fs').readFileSync('dist/web.css', 'utf8'), k = css.match(/@keyframes storyIn\{.*\}/)[0]
+ assert.doesNotMatch(k, /filter|rotate/)
+})
