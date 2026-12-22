@@ -266,29 +266,31 @@ html[data-theme=dark] .mx-hero{background:linear-gradient(180deg,#0c1a24,#24413a
 .mt-split__tag--a{left:16px}.mt-split__tag--b{right:16px}
 .mt-split__close{position:absolute;top:72px;right:16px;pointer-events:auto;z-index:710}
 
-/* Immersive 3D terrain readout: quiet cartographic metadata with one direct camera action. */
-.mx-scenehud{position:absolute;z-index:610;top:164px;right:16px;width:184px;padding:13px 14px 11px;border:1px solid color-mix(in srgb,var(--chrome-ink) 12%,transparent);border-radius:20px;background:color-mix(in srgb,var(--chrome) 82%,transparent);backdrop-filter:blur(20px) saturate(1.45);-webkit-backdrop-filter:blur(20px) saturate(1.45);box-shadow:0 12px 34px #0003,0 1px 0 #fff2 inset;color:var(--chrome-ink);animation:mx-scene-in .42s cubic-bezier(.2,.8,.2,1) both}
+/* 3D-Gelände: Zeile links über dem Player, aufklappbar. Lässt Weg, Kartenknöpfe und Quellenangabe frei. */
+.mx-scenehud{position:absolute;z-index:610;left:16px;bottom:calc(var(--player-h,0px) + var(--legend-h,0px) + 24px);width:max-content;max-width:min(300px,calc(100% - 66px));border-radius:22px;background:color-mix(in srgb,var(--chrome) 86%,transparent);backdrop-filter:blur(20px) saturate(1.45);-webkit-backdrop-filter:blur(20px) saturate(1.45);color:var(--chrome-ink);animation:mx-scene-in .42s cubic-bezier(.2,.8,.2,1) both}
 .mx-scenehud[hidden]{display:none}
-.mx-scenehud-kicker{display:flex;align-items:center;gap:7px;color:var(--chrome-muted);font-size:9px;font-weight:800;letter-spacing:.13em}
-.mx-scenehud-kicker i{width:7px;height:7px;border-radius:50%;background:#71e6aa;box-shadow:0 0 11px #71e6aa;animation:mx-scene-pulse 2s ease-in-out infinite}
-.mx-scenehud-height{display:block;margin:7px 0 0;font-size:30px;line-height:1;font-weight:800;letter-spacing:-.055em;font-variant-numeric:tabular-nums}
+.mx-scenehud-toggle{display:flex;align-items:center;gap:9px;width:100%;min-height:44px;padding:0 12px 0 14px;border:0;border-radius:inherit;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.mx-scenehud-toggle i{flex:0 0 7px;height:7px;border-radius:50%;background:#71e6aa;box-shadow:0 0 11px #71e6aa;animation:mx-scene-pulse 2s ease-in-out infinite}
+.mx-scenehud-toggle svg{width:18px;height:18px;margin-left:auto;color:var(--chrome-muted);transition:transform var(--t-mid) var(--ease)}
+.mx-scenehud.compact .mx-scenehud-toggle svg{transform:rotate(180deg)}
+.mx-scenehud-kicker{color:var(--chrome-muted);font-size:12px;font-weight:600}
+.mx-scenehud.compact .mx-scenehud-kicker{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.mx-scenehud-height{font-size:22px;line-height:1;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mx-scenehud.compact .mx-scenehud-height{font-size:17px}
 .mx-scenehud-height small{font-size:12px;letter-spacing:0;color:var(--chrome-muted)}
-.mx-scenehud-source{display:block;margin-top:5px;color:var(--chrome-muted);font-size:10px}
-.mx-scenehud-view{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:11px;padding:8px 10px;border:1px solid color-mix(in srgb,var(--chrome-ink) 9%,transparent);border-radius:12px;background:color-mix(in srgb,var(--chrome-ink) 6%,transparent);color:inherit;font:inherit;font-size:11px;font-weight:700;text-align:left;cursor:pointer;transition:background .2s ease,border-color .2s ease}
+.mx-scenehud-body{display:flex;flex-wrap:wrap;gap:8px;padding:0 12px 12px;animation:mx-rise .3s var(--ease) both}
+.mx-scenehud.compact .mx-scenehud-body{display:none}
+.mx-scenehud-source{flex:1 0 100%;padding:0 2px;color:var(--chrome-muted);font-size:12px;line-height:1.3}
+.mx-scenehud-view{flex:1 1 auto;display:flex;justify-content:center;align-items:center;gap:7px;min-height:44px;padding:0 12px;border:1px solid color-mix(in srgb,var(--chrome-ink) 9%,transparent);border-radius:14px;background:color-mix(in srgb,var(--chrome-ink) 6%,transparent);color:inherit;font:inherit;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer;transition:background .2s ease,border-color .2s ease}
 .mx-scenehud-view:hover{background:color-mix(in srgb,var(--accent) 12%,var(--chrome));border-color:color-mix(in srgb,var(--accent) 35%,transparent)}
 .mx-scenehud-view b{font-variant-numeric:tabular-nums;color:var(--accent)}
-@keyframes mx-scene-in{from{opacity:0;transform:translateY(-7px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes mx-scene-in{from{opacity:0;transform:translateY(7px) scale(.98)}to{opacity:1;transform:none}}
 @keyframes mx-scene-pulse{50%{box-shadow:0 0 3px #71e6aa;opacity:.72}}
-@media(max-width:560px){
- /* Keep the weather chip and terrain HUD in separate lanes on narrow phones. */
- .mx-wx3{max-width:calc(56% - 18px)}
- .mx-scenehud{top:222px;right:10px;width:calc(42% - 8px);min-width:132px;padding:10px 11px;border-radius:16px}
- .mx-scenehud-height{font-size:25px}
- .mx-scenehud-source{font-size:10px;line-height:1.25;overflow-wrap:anywhere}
- .mx-scenehud-view{margin-top:8px;padding:7px 8px}
-}
-@media(max-width:360px){.mx-wx3{max-width:calc(50% - 20px)}.mx-scenehud{width:calc(42% - 10px);min-width:120px}}
-@media(prefers-reduced-motion:reduce){.mx-scenehud,.mx-scenehud-kicker i{animation:none}}
+@media(max-width:840px){.mx-scenehud{left:10px;bottom:calc(var(--player-h,0px) + var(--legend-h,0px) + var(--nav-h,0px) + 24px)}}
+@media(max-width:840px) and (max-height:560px){.mx-scenehud{bottom:calc(var(--player-h,0px) + var(--nav-h,0px) + 40px)}#geo:has(.mx-legend:not([hidden])) .mx-scenehud{left:262px}}
+@media(max-width:400px){.mx-scenehud-view{padding:0 9px;font-size:12px}}
+@media(max-width:340px){.mx-scenehud-body{gap:6px;padding:0 8px 8px}.mx-scenehud-view{padding:0 5px;gap:4px}}
+@media(prefers-reduced-motion:reduce){.mx-scenehud,.mx-scenehud-toggle i,.mx-scenehud-body{animation:none}}
 
 /* Atlas instrument styling. Positions of existing HUDs and mobile regression guards are untouched. */
 #geo{--glass-bg:color-mix(in srgb,var(--chrome) 91%,transparent);--glass-line:color-mix(in srgb,var(--chrome-ink) 18%,transparent);--glow:0 0 0 1px var(--glass-line),0 8px 28px #06111b45}
@@ -308,7 +310,6 @@ html[data-theme=dark] .mx-hero{background:linear-gradient(180deg,#0c1a24,#24413a
 @media(min-width:1051px){#geo #player{width:min(720px,calc(100% - 32px))}}
 
 /* Atlas 2.0 · A01: Höhe & Schnitt */
-.mx-scenehud-view+.mx-scenehud-view{margin-top:6px;justify-content:center;font-weight:700}
 .rt-box{position:absolute;z-index:640;left:16px;bottom:calc(16px + var(--player-h,0px));width:min(520px,calc(100% - 32px));padding:14px 16px;border-radius:20px;background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:var(--shadow-3);animation:rtIn var(--t-mid) var(--ease-out) both}
 @keyframes rtIn{from{translate:0 18px;opacity:.01}}
 .rt-head{display:flex;justify-content:space-between;align-items:center}
@@ -327,7 +328,7 @@ html[data-theme=dark] .mx-hero{background:linear-gradient(180deg,#0c1a24,#24413a
 .rt-pin{width:16px;height:16px;border-radius:50%;background:#ffb03a;border:3px solid #fff;box-shadow:0 1px 6px #0008}
 .rt-dot{width:14px;height:14px;background:var(--accent)}
 .rt-on .maplibregl-canvas{cursor:crosshair}
-@media(max-width:840px){.rt-box{left:10px;right:10px;width:auto;bottom:calc(var(--nav-h,64px) + 24px);padding:12px}.rt-box .ui-btn--sm{padding-inline:10px}#geo:has(.rt-box) .mx-scenehud{visibility:hidden}.rt-plot{height:92px}}
+@media(max-width:840px){.rt-box{left:10px;right:10px;width:auto;bottom:calc(var(--nav-h,64px) + 24px);padding:12px}.rt-box .ui-btn--sm{padding-inline:10px}.rt-plot{height:92px}}
 
 /* Atlas 2.0 · A02: Auskunft zum Gebäude */
 .lod2-pop{display:grid;gap:3px;padding:2px 20px 2px 0;font-size:var(--fs-s);color:var(--ink)}.lod2-pop small{color:var(--ink-2)}
@@ -357,5 +358,4 @@ html[data-theme=dark] .mx-hero{background:linear-gradient(180deg,#0c1a24,#24413a
 .mx-radar-bar{display:block;height:6px;width:132px;max-width:100%;border-radius:3px}
 .mx-radar small{display:flex;justify-content:space-between;font-size:10px;opacity:.8}
 @media(max-width:840px){#geo:has(.lod2-pop) .mx-radar,#geo.cine-on .mx-radar{visibility:hidden}}
-/* Niedrige Fenster (200 % Zoom, Handy quer): nur das Werkzeug, damit Karte und Player frei bleiben. */
-@media(max-height:560px),(max-width:340px){.mx-scenehud{top:auto;bottom:calc(var(--player-h,0px) + var(--nav-h,0px) + 40px);width:auto;min-width:0;padding:4px}.mx-scenehud>:not(#reliefOpen){display:none}.mx-scenehud #reliefOpen{margin:0}}
+#geo:has(.rt-box) .mx-scenehud{visibility:hidden}

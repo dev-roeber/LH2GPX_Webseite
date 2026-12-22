@@ -48,7 +48,6 @@
  function routeFor(c){
   const kind=c.dataset.scene
   if(kind==='side')return (selected?.kind==='track'&&selected.pts?.length>1?selected:null)||longest(active)||demo[0]
-  if(kind==='day'){const d=days.find(x=>x.day===c.dataset.day);return d&&longest(d.items)}
   if(kind==='recap'){const ds=days.filter(d=>d.day.startsWith(c.dataset.year||''));const best=ds.reduce((a,b)=>!a||b.m>a.m?b:a,null);return (best&&longest(best.items))||demo[0]}
  }
  function mountScenes(){
@@ -57,7 +56,7 @@
    const r=routeFor(c);mounted.set(c,true)
    const name=c.closest('.relief-card')?.querySelector('[data-scene-name]');if(name&&r)name.textContent=label(r)+(r.m?' · '+dist(r.m):'')
    if(!r){c.closest('.relief-card')?.remove();continue}
-   try{const sc=Scene3D.mount(c,r.pts,{dem:()=>cfg.realTerrain!==false&&navigator.onLine});if(sc){sc.onReal=()=>{const t=c.closest('.relief-card')?.querySelector('.caption span');if(t&&!t.dataset.wx)t.innerHTML=icon('mountain')+'Echtes Gelände'}
+   try{const sc=Scene3D.mount(c,r.pts,{dem:()=>cfg.realTerrain!==false&&navigator.onLine});if(sc){const dress=()=>ReliefView.dress(sc,()=>{},512);dress();ReliefView.listeners.add(()=>{if(c.isConnected)dress()});const big=c.closest('.relief-card,.recap')?.querySelector('[data-relief-big]');if(big){big.hidden=sc.kind!=='webgl';big.onclick=()=>ReliefView.open({...ReliefView.join([r]),title:label(r)+' · '+date(r.day)})}sc.onReal=()=>{dress();const t=c.closest('.relief-card')?.querySelector('.caption span');if(t&&!t.dataset.wx)t.innerHTML=icon('mountain')+'Echtes Gelände'}
     const mid=r.pts[Math.floor(r.pts.length/2)]
     if(typeof Wx!=='undefined'&&cfg.weather3d!==false&&Wx.allowed()&&mid?.[2]!=null)Wx.at(mid[0],mid[1],mid[2]).then(w=>{if(!c.isConnected&&!sc.canvas.isConnected)return;sc.setWeather(w);const t=c.closest('.relief-card,.recap')?.querySelector('.caption span');if(t){t.dataset.wx=1;t.innerHTML=icon(w.kind==='clear'?'sun':'cloud')+Wx.chip(w)}}).catch(()=>{})}}catch(e){console.warn(e)}
   }

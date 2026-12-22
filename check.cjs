@@ -616,6 +616,11 @@ test('Film: Fotos nach Zeit und Ort zuordnen, Einblendungen ohne Überlappung', 
  }
 })
 
+test('Ladereihenfolge: Bausteine der 3D-Karte stehen vor mapx.js', () => {
+ const h = require('fs').readFileSync('dist/index.html', 'utf8'), at = f => h.indexOf(`src="${f}.js"`)
+ for (const f of ['region', 'terrain', 'lod2', 'shade', 'playback']) assert.ok(at(f) > 0 && at(f) < at('mapx'), f)
+})
+
 test('Schlagschatten: Länge passt zu Sonnenhöhe und Himmelsrichtung, ferne Berge wirken über den Rand', () => {
  const S = require('./dist/shade.js'), n = 101, flat = () => new Float32Array(n * n)
  for (const [az, dx, dy] of [[180, 0, -1], [90, -1, 0], [270, 1, 0], [0, 0, 1], [135, -Math.SQRT1_2, -Math.SQRT1_2], [215, Math.sin(35 * Math.PI / 180), -Math.cos(35 * Math.PI / 180)]]) {
@@ -653,4 +658,16 @@ test('Wege vergleichen: Werte über der Strecke, Lücken bleiben Lücken, Stelle
 test('GPS-Höhe: Geoidraster ist vorhanden und alle Bildschleifen der Karte laufen über Motion.loop', () => {
  const fs = require('node:fs'), png = fs.readFileSync('dist/geoid.png'); assert.equal(png.readUInt32BE(16), 361); assert.equal(png.readUInt32BE(20), 181)
  for (const f of ['mapx.js', 'year3d.js', 'tour.js']) assert.doesNotMatch(fs.readFileSync('dist/' + f, 'utf8').replace(/requestAnimationFrame\(\(\)=>/g, ''), /requestAnimationFrame\(/, f)
+})
+
+test('Rhythm: Serien, Jahreskurve, Jahresziel, Rekorde und Wochenuhr',()=>{
+ const R=require('./dist/rhythm.js'),E=require('./dist/engine.js'),C=require('./dist/core.js')
+ const at=(d,h)=>Date.parse(d+'T00:00Z')+h*36e5,day=(d,h,m)=>{const pts=[[52,8,at(d,h),10],[52+m/111320,8,at(d,h+.0667),40]];const r=E.metrics(C.record('track',pts,'Track','GPX',pts[0][2],pts[1][2]));return {day:d,items:[r],m:r.m,up:r.up,down:0,moving:r.moving,visits:0,ele:true}}
+ const ds=[day('2026-01-01',8,1000),day('2026-01-02',8,1000),day('2026-01-05',22,1000)]
+ const s=R.streaks(ds,'2026-01-06');assert.equal(s.best.n,2);assert.deepEqual([s.pause.n,s.pause.from,s.current],[2,'2026-01-03',1])
+ const c=R.curve(ds,'2026','2026-01-10');assert.equal(c.length,10);assert.ok(Math.abs(c.at(-1)-3000)<20)
+ const g=R.goal(ds,'2026',6000,'2026-01-10');assert.ok(Math.abs(g.part-.5)<.01);assert.equal(g.left,355);assert.ok(g.forecast>1e5);assert.equal(g.hit,-1)
+ const w=R.week(ds,'UTC');assert.deepEqual([w.rows.length,w.rows[0].length],[7,24]);assert.ok(w.rows[3][8]>900&&w.rows[0][22]>900);assert.ok(w.share>.99)
+ const r=R.records(ds,'UTC','2026-01-10');assert.equal(Math.round(r.early.v),480);assert.equal(r.late.day,'2026-01-05');assert.equal(r.streak.v,2)
+ assert.equal(R.streaks([], '2026-01-10').best,null);assert.equal(R.rank(ds[0],ds),null)
 })

@@ -8,6 +8,26 @@
 - Kartenkapitel sind bedienbar: Tag der Wiedergabe, Wetter der Altstadt, Luftbild gegen Karte, Sonne über dem Wurmberg. Außerhalb des Bildes ruht die Kartenbühne.
 - Entfernt: gezeichnete Attrappen und erfundene Zahlen. Behoben: „Cookie-Einstellungen“ auf der Landingpage zeigte nichts an.
 
+## 22.12.2026 · Statistik, Tage, 3D-Seite und Reliefs
+
+- **3D-Reliefs überall:** Berge werfen Schatten, fünf Oberflächen (Natur, Luftbild, Höhenstufen, Hangneigung, Papier), Spur nach Tempo, Höhe oder Steigung gefärbt, Überhöhung bis „naturgetreu“, Schilder für Start, Ziel, Gipfel und Kilometer, Großansicht und Bild speichern. Jede Option ist erklärt und gilt für alle Reliefs auf dem Gerät. Luftbilder laden erst, wenn sie gewählt sind.
+- **Tage:** Monatskalender mit Spuren, Schnellauswahl, 3D-Ring über 24 Stunden, Tagesband, Einordnung („so weit wie …“), Chronik mit Lücken, Höhe und Tempo gekoppelt mit dem Relief, derselbe Tag in anderen Jahren.
+- **Statistik:** 3D-Jahresring, Kennzahlen mit Verlauf, Jahresziel mit Hochrechnung, Meilensteine, 3D-Wochenuhr, Rekorde, Jahreskurven.
+- **3D-Seite:** eigene Wege und ganze Tage aus dem Webkonto direkt wählen und sortieren, Verlauf für Höhe, Tempo und Steigung, Steigungsklassen, besondere Stellen zum Anspringen, Kinofahrt, Bild speichern.
+- Behoben: Der Abstieg zählte bei Wegen aus dem Webkonto jedes Messrauschen mit. Er passt jetzt zum geglätteten Aufstieg.
+- Behoben: „3D pausiert“ blieb nach dem Wechsel der Tour über dem Gelände stehen. Tage im Aktivitätskalender sind groß genug zum Antippen.
+
+## 22.12.2026 · Feld „3D-Gelände“ auf der Karte
+
+- Das Feld steht jetzt links über dem Player statt mitten auf der Karte und lässt sich mit einem Tipp auf eine schmale Zeile mit der Höhe verkleinern.
+- Auf dem Handy startet es verkleinert, am Computer aufgeklappt. Die Wahl bleibt auf dem Gerät gespeichert.
+
+## 22.12.2026 · Atlas 2.0 · Ladereihenfolge der 3D-Karte
+
+- Bei langsamer Verbindung konnte die 3D-Ansicht starten, bevor der Baustein für die Schatten geladen war. Die Karte blieb dann flach. Behoben.
+- „Kartenstil“ öffnete seit dem letzten Stand nicht mehr. Behoben, der Schalter „Amtliches Gelände“ gilt jetzt für alle Gebiete.
+- Amtliches Gelände und Dächer für Oldenburg, Wesermarsch und Ammerland sind freigeschaltet.
+
 ## 22.12.2026 · Atlas 2.0 · A01/A02 Oldenburg, Wesermarsch und Ammerland
 
 - Die 3D-Karte kann amtliches Gelände (1 m) und echte Dachformen stückweise vom eigenen Server laden, nur für den gezeigten Ausschnitt.
