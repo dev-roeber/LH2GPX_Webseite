@@ -27,7 +27,7 @@ const Landing=(()=>{
   const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -10% 0px'});els.forEach(e=>io.observe(e))}
  function counters(){const fmt=new Intl.NumberFormat('de-DE')
   const run=el=>{const to=+el.dataset.lpCount,suf=el.dataset.lpSuffix||'';if(still()||!to){el.textContent=fmt.format(to)+suf;return}
-   const t0=performance.now(),d=1600,step=t=>{const p=Math.min(1,(t-t0)/d),e=1-Math.pow(1-p,4);el.textContent=fmt.format(Math.round(to*e))+suf;if(p<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
+   Motion.count(el,0,to,v=>fmt.format(Math.round(v))+suf,1600)}
   const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){run(e.target);io.unobserve(e.target)}}),{threshold:.6});$$('[data-lp-count]').forEach(e=>io.observe(e))}
  // Lichtkegel folgt dem Zeiger auf Karten (Bento, Datenschutz)
  function spotlight(){if(still()||!matchMedia('(hover:hover)').matches)return
@@ -52,6 +52,9 @@ const Landing=(()=>{
  function move(o,hero){if(!map)return Promise.resolve();o={...o,padding:pad(hero)}
   // Erst die laufende Bewegung beenden: Ihr moveend würde sonst als Ankunft der neuen Fahrt zählen.
   map.stop();return new Promise(r=>{map.once('moveend',()=>r());calm()?map.jumpTo(o):map.flyTo({duration:3000,essential:true,...o})})}
+ // Anflug aus dem All, derselbe Kameramotor wie beim Flug in der App.
+ function dive(o,t,ms=6200){map.stop();const pd=pad(true),to={lat:o.center[1],lng:o.center[0],zoom:o.zoom,pitch:o.pitch,bearing:o.bearing};let q=0
+  return new Promise(r=>Motion.loop(dt=>{if(t.off||!map){r();return false}q=Math.min(1,q+dt/ms);const c=Cine.descent(to,q,{zoom:wide()?1.7:.55,turn:36});map.jumpTo({center:[c.lng,c.lat],zoom:c.zoom,pitch:c.pitch,bearing:c.bearing,padding:pd});if(q>=1){r();return false}}))}
  // Eigener Ausschnitt statt fitBounds (fitBounds bewegt sich im Globus-Modus mit Neigung nicht zuverlässig)
  function frame(segs,o={},hero){if(!map)return Promise.resolve();const pts=segs.flat(),X=p=>(p[1]+180)/360,Y=p=>{const s=Math.sin(p[0]*Math.PI/180);return .5-Math.log((1+s)/(1-s))/(4*Math.PI)}
   const xs=pts.map(X),ys=pts.map(Y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),pd=pad(hero),el=map.getContainer()
@@ -70,19 +73,19 @@ const Landing=(()=>{
  const WX={'☀️':'clear','⛅':'rays','🌤️':'rays','🌦️':'showers','☁️':'overcast'}
  const W3=(key,L,pts,c)=>typeof DemoWorld==='object'&&typeof WxFx==='object'?DemoWorld.weather(map,key,L,pts,calm(),c):null
  // Strecke filmisch abfahren (Verfolgerkamera wie im Wetterkapitel), danach kurz innehalten und wiederholen
- async function chaseLoop(t,d,seg,{ms,zoom}){const pts=d.segs[seg]
+ async function chaseLoop(t,d,seg,{ms,zoom,hero=false}){const pts=d.segs[seg]
   while(!t.off&&map){if(typeof DemoWorld!=='object'){await playLoop(t,d,{ms,follow:true});return}
-   await DemoWorld.chase(map,pts,{ms:calm()?1:ms,zoom,padding:pad(false),alive:()=>!t.off&&!!map});if(calm()||!(await wait(1600,t)))return}}
+   await DemoWorld.chase(map,pts,{ms:calm()?1:ms,zoom,padding:pad(hero),alive:()=>!t.off&&!!map});if(calm()||!(await wait(1600,t)))return}}
  async function playLoop(t,d,o){while(!t.off&&map){await ShowMap.play(map,[d.segs[0]],{ms:o.ms,follow:o.follow,onTick:f=>{if(!t.off)hud(km(d.metres/d.segs.length*f),d.title)}});if(calm()||!(await wait(1400,t)))return}}
  const SCENES={
   async hero(t){const d=DemoWeek.WEEK[5],s=d.segs[0][0]
    base(i=>i===5?.35:.08,5)
    if(!introDone){introDone=true;hud('Weltall','Gleich landest du in Oldenburg')
-    map.jumpTo({center:[-25,28],zoom:wide()?1.7:.55,pitch:0,bearing:0,padding:pad(true)})
-    if(!calm()){map.easeTo({center:[4,42],duration:1200,easing:x=>x*(2-x)});if(!(await wait(1200,t)))return}}
-   await move({center:LL(s),zoom:wide()?15.2:14.8,pitch:66,bearing:-38,duration:4600,curve:1.7},true);if(t.off)return
+    if(calm())map.jumpTo({center:[-25,28],zoom:wide()?1.7:.55,pitch:0,bearing:0,padding:pad(true)})
+    else{await dive({center:LL(s),zoom:wide()?15.2:14.8,pitch:66,bearing:-38},t);if(t.off)return}}
+   if(calm()||map.getZoom()<14)await move({center:LL(s),zoom:wide()?15.2:14.8,pitch:66,bearing:-38,duration:4600,curve:1.7},true);if(t.off)return
    W3('clear',{sun:34,temp:d.wx[1]},d.segs[0]);hud(km(d.metres/2),d.title+' · '+d.wx[0]+' '+d.wx[1]+' °C')
-   await chaseLoop(t,d,0,{ms:32000,zoom:wide()?15.2:14.8})},
+   await chaseLoop(t,d,0,{ms:32000,zoom:wide()?15.2:14.8,hero:true})},
   async week(t){const W=DemoWeek;base(0);W3(null,{sun:30});const fr=frame(W.WEEK.filter((d,i)=>i!==5).flatMap(d=>d.segs),{pitch:55,bearing:-12})
    for(let i=0;i<7;i++){base(j=>j<=i?1:0);hud(km(W.WEEK.slice(0,i+1).reduce((a,x)=>a+x.metres,0)),W.WEEK[i].name+' importiert');if(!(await wait(520,t)))return}
    base(1,-1,true);hud(km(W.total),'7 Tage · jeder Tag eine Farbe');await fr;if(!t.off)orbit(18,10000)},
@@ -102,8 +105,8 @@ const Landing=(()=>{
    const ok=dgm(true);hud(ok?'DGM1':'Luftbild','Wurmberg, Harz · DGM1 und DOP20 © LGLN')
    sunAt(95,.55);await move({center:[10.6125,51.7566],zoom:wide()?14.9:14.3,pitch:68,bearing:150,duration:4600,curve:1.5});if(t.off)return
    if(calm()){sunAt(220,.4);return}
-   orbit(26,14000);const t0=performance.now();let last=0
-   await new Promise(r=>{const step=n=>{if(t.off||!map)return r();const f=Math.min(1,(n-t0)/13000);if(n-last>90){last=n;const az=95+f*175;sunAt(az,.62-.34*Math.sin(f*Math.PI));hud(String(Math.floor(6+f*13)).padStart(2,'0')+':'+String(Math.floor(((6+f*13)%1)*4)*15).padStart(2,'0')+' Uhr','Wurmberg, Harz · DGM1 © LGLN · Licht gestaltet')}f<1?requestAnimationFrame(step):r()};requestAnimationFrame(step)})},
+   orbit(26,14000);let last=0,q=0
+   await new Promise(r=>Motion.loop((dt,n)=>{if(t.off||!map){r();return false}q+=dt;const f=Math.min(1,q/13000);if(n-last>90){last=n;const az=95+f*175;sunAt(az,.62-.34*Math.sin(f*Math.PI));hud(String(Math.floor(6+f*13)).padStart(2,'0')+':'+String(Math.floor(((6+f*13)%1)*4)*15).padStart(2,'0')+' Uhr','Wurmberg, Harz · DGM1 © LGLN · Licht gestaltet')}if(f>=1){r();return false}}))},
   async aerial(t){base(i=>i===6?1:.6,6);vis('lp-dop',true);W3('clear',{sun:42,temp:22});hud('20 cm','Luftbild LGLN · Schlossgarten')
    await move({center:LL(P().garten),zoom:16.9,pitch:42,bearing:20,duration:3000});if(!t.off)orbit(12,12000)},
   async world(t){base(0);vis('lp-trips',false);if(typeof DemoWorld!=='object'||typeof WxFx!=='object')return hud('Weltreise','Bei jedem Wetter');await DemoWorld.scene(map,t,{pad,hud,wait,calm})},
@@ -111,7 +114,7 @@ const Landing=(()=>{
    const home=P().schloss,arcs=TRIPS.map(x=>arc(home,x[1])),src=map.getSource('lp-trips'),fc=f=>({type:'FeatureCollection',features:arcs.map((a,i)=>{const n=Math.max(2,Math.round(a.length*Math.min(1,Math.max(0,f*1.6-i*.15))));return{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:a.slice(0,n)}}})})
    src.setData(fc(calm()?1:0))
    await move({center:[8,47],zoom:wide()?3:2.4,pitch:25,bearing:0,duration:4200});if(t.off)return
-   if(!calm()){const t0=performance.now();await new Promise(r=>{const step=n=>{if(t.off||!map)return r();const f=Math.min(1,(n-t0)/3200);src.setData(fc(f));f<1?requestAnimationFrame(step):r()};requestAnimationFrame(step)})}
+   if(!calm()){let q=0;await new Promise(r=>Motion.loop(dt=>{if(t.off||!map){r();return false}q+=dt;const f=Math.min(1,q/3200);src.setData(fc(f));if(f>=1){r();return false}}))}
    if(!t.off)drift()}
  }
  let dayPick=5
@@ -129,7 +132,7 @@ const Landing=(()=>{
  function controls(){const box=$('.lp-ctl');if(!box)return;box.hidden=false
   box.onclick=e=>{const k=e.target.closest('[data-lp-ctl]')?.dataset.lpCtl;if(!k)return;if(k==='pause')return pause(!paused)
    const chs=$$('[data-ch]'),i=chs.findIndex(c=>c.classList.contains('on')),n=chs[Math.max(0,Math.min(chs.length-1,(i<0?0:i)+(k==='next'?1:-1)))];n?.scrollIntoView({behavior:still()?'auto':'smooth',block:'center'})}}
- function scene(name){if(!map||name===cur)return;dgm(false);if(typeof DemoWorld==='object')DemoWorld.stop(SKY);cur=name;tok.off=true;tok={};spinId++;ShowMap.stop(map)
+ function scene(name){if(!map||name===cur)return;dgm(false);if(typeof DemoWorld==='object')DemoWorld.stop(SKY);cur=name;const st=$('.lp-stage');if(st)st.dataset.scene=name;tok.off=true;tok={};spinId++;ShowMap.stop(map)
   $$('[data-lp-dot]').forEach(b=>{const on=b.dataset.lpDot===name;b.setAttribute('aria-current',String(on));const p=b.parentNode;if(on&&p.scrollWidth>p.clientWidth)p.scrollTo({left:b.offsetLeft-p.clientWidth/2+b.offsetWidth/2,behavior:still()?'auto':'smooth'})})
   SCENES[name]?.(tok).catch(e=>console.warn(e))}
  function chapters(){const chs=$$('[data-ch]');chIO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){chs.forEach(c=>c.classList.toggle('on',c===e.target));scene(e.target.dataset.ch)}}),{rootMargin:'-48% 0px -48% 0px'})
@@ -166,11 +169,11 @@ const Landing=(()=>{
    let h='';for(let i=0;i<=300;i+=30)h+='<line class="grid" x1="'+i+'" y1="0" x2="'+i+'" y2="560"/>';for(let j=0;j<=560;j+=30)h+='<line class="grid" x1="0" y1="'+j+'" x2="300" y2="'+j+'"/>'
    weekBars();DemoWeek.WEEK.forEach((day,i)=>day.segs.forEach(sg=>{h+='<path class="t" style="color:'+ShowMap.COLORS[i]+';stroke:'+ShowMap.COLORS[i]+'" d="M'+sg.map(p=>xy(p).map(v=>v.toFixed(1)).join(' ')).join('L')+'"/>'}))
    svg.innerHTML=h;const paths=[...svg.querySelectorAll('path.t')];if(still())return
-   let t0=null;const total=DemoWeek.total
+   let ran=0;const total=DemoWeek.total
    paths.forEach(p=>{const L=p.getTotalLength();p.style.strokeDasharray=L;p.style.strokeDashoffset=L;p.dataset.l=L})
-   const step=t=>{t0??=t;const f=((t-t0)/9000)%1.15,n=paths.length;paths.forEach((p,i)=>{const g=Math.min(1,Math.max(0,f*n-i));p.style.strokeDashoffset=p.dataset.l*(1-g)})
+   Motion.loop(dt=>{ran+=dt;const f=(ran/9000)%1.15,n=paths.length;paths.forEach((p,i)=>{const g=Math.min(1,Math.max(0,f*n-i));p.style.strokeDashoffset=p.dataset.l*(1-g)})
     const e=$('[data-lp-pkm]');if(e)e.textContent='Woche · '+(Math.min(1,f)*total/1000).toLocaleString('de-DE',{maximumFractionDigits:1})+' km'
-    if(root.classList.contains('landing-mode'))requestAnimationFrame(step)};requestAnimationFrame(step)
+    if(!root.classList.contains('landing-mode'))return false})
   }
   const ensureAndBuild=async()=>{
    if(typeof DemoWeek!=='undefined'&&typeof ShowMap!=='undefined')return build()

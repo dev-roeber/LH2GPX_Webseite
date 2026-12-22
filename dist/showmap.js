@@ -69,19 +69,18 @@ function routes(map,list){
   const total=along.at(-1)||1,src=map.getSource('run')
   return new Promise(done=>{
    if(calm()){src.setData(empty());onTick?.(1);return done()}
-   const t0=performance.now()
-   const step=now=>{
-    if(id!==job)return done()
-    const f=Math.min(1,(now-t0)/ms),d=f*total
+   let t=0
+   Motion.loop(dt=>{
+    if(id!==job){done();return false}
+    t+=dt;const f=Math.min(1,t/ms),d=f*total
     let k=along.findIndex(a=>a>=d);if(k<1)k=1
     const shown=pts.slice(0,k).map(p=>[p[1],p[0]]),head=shown.at(-1);map.__run=shown
     src.setData({type:'FeatureCollection',features:[{type:'Feature',geometry:{type:'LineString',coordinates:shown.length>1?shown:[head,head]}},{type:'Feature',geometry:{type:'Point',coordinates:head}}]})
     const tl=shown.slice(-Math.max(6,Math.round(pts.length*.12)));map.getSource('trail')?.setData(tl.length>1?{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:tl}}:empty())
     if(follow&&head)map.easeTo({center:head,duration:0})
     onTick?.(f)
-    if(f<1)requestAnimationFrame(step);else{src.setData(empty());map.getSource('trail')?.setData(empty());done()}
-   }
-   requestAnimationFrame(step)
+    if(f>=1){src.setData(empty());map.getSource('trail')?.setData(empty());done();return false}
+   })
   })
  }
  // „Tinte“ über dem Wetter: Bei Regen, Schnee oder Nebel liegt der Wetter-Canvas über der Karte und verschluckt die Strecke.
