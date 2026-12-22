@@ -18,9 +18,12 @@ CATEGORIES = frozenset(("Error", "TypeError", "ReferenceError", "RangeError", "S
                         "AssertionError", "TimeoutError", "ArithmeticError", "ZeroDivisionError",
                         "OSError", "OperationalError", "IntegrityError"))
 CLIENT_FILES = frozenset("""
-web.js motion.js tier.js relief.js lod2.js shade.js camera.js playback.js wxsky.js flight.js region.js geo.js storage.js statlab.js tripcmp.js insights.js engine.js terrain.js my-data.js gps.js extras.js
-atlas.js kit.js core.js cloud.js import-worker.js maplibre-gl-csp.js maplibre-gl-csp-worker.js
-tour.js scene3d.js ui.js live.js weather3d.js login.js login3d.js mapx.js report.js redirect.js
+account.js admin-traffic.js admin.js analytics.js atlas.js boot.js camera.js camguard.js cloud.js compare.js core.js daybar.js dayspage.js
+demo-week-routes.js demo-week.js demo-world.js demo-year.js demo.js engine.js extras.js flight.js freigaben.js gate.js geo.js gps.js import-worker.js
+insights.js kit.js landing-app.js landing.js live.js lod2.js login.js login3d.js maplibre-gl-worker.js maplibre-gl.js maplibre.js mapx.js
+mediabunny.js motion.js my-data.js perf.js playback.js redirect.js region.js relief.js reliefview.js report.js rhythm.js scene3d.js settings.js
+shade.js share.js showmap.js stage3d.js statlab.js statpage.js storage.js terrain.js theme-sync.js tier.js tour.js tripcmp.js ui.js weather3d.js
+web.js wxfx.js wxsky.js year3d.js
 """.split())
 PLACE = re.compile(r"([a-z0-9_.-]+\.js):(\d{1,5})(?::(\d{1,5}))?", re.I)
 
@@ -40,7 +43,8 @@ def client_place(text):
 
 
 def release_id(text):
-    return text if re.fullmatch(r"(?:ui|webkonto)-\d{1,4}", text or "") else "unknown"
+    # scripts/cache-release.cjs stamps report.js with the first 8 digits of the release hash.
+    return text if re.fullmatch(r"ui-[0-9a-f]{8}|(?:ui|webkonto)-\d{1,4}", text or "") else "unknown"
 
 
 async def record(connect, kind, message, place="", release=""):

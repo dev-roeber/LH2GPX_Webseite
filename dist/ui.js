@@ -33,7 +33,7 @@
   const next=at(),was=place,live=was===0||next===0;place=next
   root.style.setProperty('--dir',String(Math.sign(next-was)))
   const go=()=>{scrollTo(0,0);render()}
-  if(document.startViewTransition&&!calm()&&!live)document.startViewTransition(go);else go()
+  if(live)go();else Motion.swap(go)
  }
 
  /* ---------- Player-Höhe für Kartensteuerung ---------- */

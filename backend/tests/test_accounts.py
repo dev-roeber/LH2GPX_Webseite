@@ -566,6 +566,9 @@ def test_error_metadata():
     assert client_place("https://example.test/secret?token=abc") == "unknown"
     assert client_place("private_file.js:42:2") == "unknown"
     assert release_id("ui-32") == "ui-32"
+    assert release_id("ui-aa176d0e") == "ui-aa176d0e"
+    assert release_id("ui-aa176d0e0f") == "unknown"
+    assert client_place("statpage.js:3:1") == "statpage.js:3:1"
     assert release_id("user@example.test") == "unknown"
 
 

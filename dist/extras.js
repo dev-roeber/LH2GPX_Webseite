@@ -1,82 +1,6 @@
 'use strict'
-// Local-only visualization, portable collection backup and export.
-const extraBytes=bytes=>{let s='';for(let i=0;i<bytes.length;i+=16384)s+=String.fromCharCode(...bytes.subarray(i,i+16384));return btoa(s)}
-const extraDecode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))
+// Visualisierung und Export.
 const extraJSON=(obj,name)=>download(new Blob([JSON.stringify(obj)],{type:'application/json'}),name)
-async function backupKey(password,salt){
- const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey'])
- return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},key,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
-}
-async function packBackup(password){
- if(records.some(r=>r.cloud))throw Error('Deine Daten liegen im Webkonto. Nutze dort „Daten herunterladen oder löschen“ für eine vollständige Kopie.')
- const routes=[]
- for(const row of records){const r=await loadRoute(row);routes.push({kind:r.kind,pts:r.pts,name:r.name,source:r.source,start:r.start,end:r.end,m:r.m,mode:r.mode})}
- const photos=[]
- for(const store of ['photos','gallery']){
-  const keys=await tx(store,false,o=>o(store).getAllKeys())
-  for(const k of keys){const a=await get(k,store),f=store==='photos'?a:a?.file
-   const type=f instanceof Blob?f.type:a?.type,bytes=f instanceof Blob?new Uint8Array(await f.arrayBuffer()):a?.data?new Uint8Array(a.data):null
-   if(bytes&&/^image\/(jpeg|png|webp)$/.test(type||''))photos.push({day:String(k).split('/')[0],name:a?.name||f?.name||'Foto',type,match:store==='gallery'&&a?.match?a.match:null,data:extraBytes(bytes)})
-  }
- }
- const data={format:'lh2gpx-collection',version:1,routes,photos}
- if(!password)return data
- const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12))
- const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},await backupKey(password,salt),new TextEncoder().encode(JSON.stringify(data)))
- return {format:'lh2gpx-encrypted',version:1,salt:extraBytes(salt),iv:extraBytes(iv),data:extraBytes(new Uint8Array(cipher))}
-}
-async function decodeBackup(file,password){
- if(file.size>268435456)throw Error('Sicherung überschreitet das 256-MiB-Limit.')
- let obj=JSON.parse(await file.text())
- if(obj.format==='lh2gpx-encrypted'){
-  if(obj.version!==1||!password)throw Error('Passwort und unterstützte Sicherung erforderlich.')
-  const salt=extraDecode(obj.salt),iv=extraDecode(obj.iv)
-  if(salt.length!==16||iv.length!==12)throw Error('Ungültiger Sicherungskopf.')
-  try{const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv},await backupKey(password,salt),extraDecode(obj.data));obj=JSON.parse(new TextDecoder().decode(plain))}
-  catch{throw Error('Passwort falsch oder Sicherung beschädigt.')}
- }
- if(obj.format!=='lh2gpx-collection'||obj.version!==1||!Array.isArray(obj.routes)||!Array.isArray(obj.photos))throw Error('Unbekanntes Sicherungsformat.')
- const routes=[],photos=[]
- for(const r of obj.routes){
-  if(!['track','visit','activity'].includes(r.kind)||!Array.isArray(r.pts)||!r.pts.length||!r.pts.every(p=>Array.isArray(p)&&p.length===4&&C.valid(p[0],p[1])&&(p[2]===null||C.time(p[2])===p[2])&&(p[3]===null||Number.isFinite(p[3]))))throw Error('Ungültige Trackdaten.')
-  if(!['Google','GPX','GPS','Demo'].includes(r.source)||r.start!=null&&C.time(r.start)!==r.start||r.end!=null&&C.time(r.end)!==r.end||!Number.isFinite(r.m)||r.m<0)throw Error('Ungültige Metadaten.')
-  const row=Engine.metrics(C.record(r.kind,r.pts,r.name,r.source,r.start,r.end,r.m,r.mode))
-  row.id=await C.hash(row);routes.push(row)
- }
- for(const p of obj.photos){
-  if(!/^(?:\d{4}-\d{2}-\d{2}|Undatiert)$/.test(p.day)||!['image/jpeg','image/png','image/webp'].includes(p.type)||typeof p.data!=='string'||p.data.length>27000000)throw Error('Ungültige Fotodaten.')
-  const raw=extraDecode(p.data)
-  const id=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),b=>b.toString(16).padStart(2,'0')).join('').slice(0,32)
-  const match=p.match&&typeof p.match==='object'&&typeof p.match.id==='string'&&Number.isFinite(p.match.dist)?{day:String(p.match.day||p.day).slice(0,16),id:p.match.id.slice(0,128),dist:Math.max(0,Math.round(p.match.dist))}:null
-  photos.push({key:p.day+'/'+id,match,data:raw.buffer,type:p.type,name:String(p.name).slice(0,200)})
- }
- return {routes,photos}
-}
-async function restoreBackup(file,password){
- throw Error('Alte Browser-Sicherungen lassen sich nicht mehr einspielen. Bitte importiere die Originaldateien ins Webkonto.')
- if(!navigator.locks)throw Error('Sichere Wiederherstellung benötigt Web Locks.')
- return navigator.locks.request('lh2gpx-import',{ifAvailable:true},async lock=>{
-  if(!lock||working||await get('job','journal'))throw Error('Bitte laufenden Import zuerst abschließen.')
-  const {routes,photos}=await decodeBackup(file,password)
-  if(!confirm(routes.length+' Einträge und '+photos.length+' Fotos hinzufügen? Deine Wege bleiben erhalten.'))return
-  await tx(['routes','geometry','gallery'],true,o=>{
-   for(const r of routes){const req=o('routes').getKey(r.id);req.onsuccess=()=>{if(req.result==null){const row=summaryRow(r);o('routes').put(row,r.id);if(row.packed)o('geometry').put(r.pts,r.id)}}}
-   for(const p of photos){const req=o('gallery').getKey(p.key);req.onsuccess=()=>{if(req.result==null)o('gallery').put({data:p.data,type:p.type,name:p.name,match:p.match},p.key)}}
-  })
-  await reload();say('Sicherung wiederhergestellt.')
- })
-}
-function backupDialog(){
- show('Lokale Sicherung','<p>Gesicherte Tracks und Tagesfotos exportieren oder wiederherstellen. Keine laufenden Entwürfe, Importdateien, PIN oder Einstellungen. Die Sicherung enthält genaue Standorte. Mit Passwort wird die Datei per AES-GCM verschlüsselt.</p><label>Passwort (optional, mindestens 12 Zeichen)<input id="backupPass" type="password" autocomplete="new-password"></label><div class="stack"><button class="ui-btn ui-btn--primary" id="backupSave">Sicherung erstellen</button><label>Sicherung laden<input type="file" id="backupFile" accept=".json"></label><button class="ui-btn ui-btn--secondary" id="backupRestore">Zusammenführen</button></div>')
- const saveButton=$('#backupSave'),restoreButton=$('#backupRestore'),pass=$('#backupPass'),file=$('#backupFile')
- async function run(fn){saveButton.disabled=restoreButton.disabled=true;try{await fn()}finally{saveButton.disabled=restoreButton.disabled=false}}
- saveButton.onclick=()=>run(async()=>{
-  if(pass.value&&pass.value.length<12)throw Error('Passwort mindestens 12 Zeichen.')
-  if(!pass.value&&!confirm('Unverschlüsselte Sicherung mit exakten Standorten speichern?'))return
-  const obj=await packBackup(pass.value);extraJSON(obj,'LH2GPX-Sicherung.json');say('Sicherung erstellt.')
- })
- restoreButton.onclick=()=>run(async()=>{if(!file.files[0])throw Error('Sicherung auswählen.');await restoreBackup(file.files[0],pass.value);close()})
-}
 function csvCell(s){s=String(s??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'}
 function statsCSV(ds){
  const rows=[['Tag','Distanz_m','Aufstieg_m','Abstieg_m','Zeit_s','Aufenthalte','Lücken'],...ds.map(d=>[d.day,d.m,d.up,d.down,d.seconds,d.visits,d.gaps])]
@@ -107,13 +31,13 @@ function extraSettings(){
   $('#geoExport').onclick=()=>geoExport('geojson')
   $('#kmlExport').onclick=()=>geoExport('kml')
  }
- $('#guide').onclick=()=>show('Hilfe · einfach erklärt','<div class="stack"><p><b>1. Importieren:</b> Datei auswählen, kurz prüfen, übernehmen. Fertig.</p><p><b>2. Entdecken:</b> Deine Wege auf der Karte, als Höhenprofil, auf dem 3D-Globus und in der Statistik ansehen.</p><p><b>3. Sichern:</b> Privatzonen festlegen und eine Sicherung erstellen.</p>'+
+ $('#guide').onclick=()=>show('Hilfe · einfach erklärt','<div class="stack"><p><b>1. Importieren:</b> Datei auswählen, kurz prüfen, übernehmen. Fertig.</p><p><b>2. Entdecken:</b> Deine Wege auf der Karte, als Höhenprofil, auf dem 3D-Globus und in der Statistik ansehen.</p><p><b>3. Sichern:</b> Privatzonen festlegen und deine Daten bei Bedarf als Datei herunterladen.</p>'+
    '<h3>Kurz erklärt</h3><dl class="glossary">'+[
     ['Google-Zeitachse','Der Standortverlauf, den Google auf deinem Handy aufzeichnet. Du exportierst ihn in der Google-Maps-App oder über Google Takeout.'],
     ['GPX','Ein übliches Dateiformat für Wege. Fast jede Wander-, Rad- oder Sportuhr-App kann es lesen und schreiben.'],
     ['Im Webkonto','Importe liegen in deinem Webkonto auf dem LH2GPX-Server. Nur du siehst sie, auf jedem Gerät, nachdem du dich angemeldet hast.'],
     ['Webkonto','Dein Online-Speicher bei LH2GPX. Nur was du ausdrücklich hochlädst, liegt dort. Dafür ist es auf allen Geräten da.'],
-    ['Sicherung','Eine verschlüsselte Datei mit deiner ganzen Sammlung. Bewahre sie gut auf, damit du alles wiederherstellen kannst.'],
+    ['Sicherung','Eine Kopie deiner Daten als Datei. Du findest sie unter „Sicherung“ oder als GPX, CSV, GeoJSON und KML unter „Exportieren“.'],
     ['Privatzone','Ein Kreis um einen privaten Ort. Wege darin werden beim Teilen und Exportieren ausgeblendet.'],
     ['Tracker','Die LH2GPX-App auf deinem iPhone. Einmal gekoppelt, schickt sie deine Position live in dein Webkonto.']
    ].map(([t,d])=>'<dt>'+t+'</dt><dd>'+d+'</dd>').join('')+'</dl></div>')

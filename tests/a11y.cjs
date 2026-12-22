@@ -1,7 +1,7 @@
 'use strict'
 /* Barrierefreiheit: axe-core gegen WCAG 2.0/2.1/2.2 A+AA auf allen Seiten, hell und dunkel. */
 let bad=0
-const {chromium}=require('playwright');const http=require('http'),fs=require('fs'),path=require('path')
+const {chromium}=require(process.env.LH2GPX_PLAYWRIGHT||'playwright');const http=require('http'),fs=require('fs'),path=require('path')
 const dir='dist',axe=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')
 const srv=http.createServer((q,r)=>{let f=path.join(dir,decodeURIComponent(q.url.split('?')[0]));if(f.endsWith('/'))f+='index.html';fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':{'.css':'text/css','.js':'text/javascript','.html':'text/html'}[path.extname(f)]||'application/octet-stream'});r.end(d)})}).listen(0,'127.0.0.1',async()=>{
  const b=await chromium.launch()

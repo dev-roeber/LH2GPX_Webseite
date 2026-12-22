@@ -1,7 +1,7 @@
 'use strict'
 /* Anmeldeseite mit nachgestellter API: Anmelden, Registrieren mit Passkey-Angebot, Fehler, Dienst aus, Weiterleitung, 320 px, axe.
    LH2GPX_SHOTS=/pfad schreibt Bildschirmfotos (mit laufender Bewegung und voller Auflösung, auch wenn der Rechner langsam zeichnet). */
-const assert=require('node:assert/strict'),http=require('http'),fs=require('fs'),path=require('path'),pw=require('playwright')
+const assert=require('node:assert/strict'),http=require('http'),fs=require('fs'),path=require('path'),pw=require(process.env.LH2GPX_PLAYWRIGHT||'playwright')
 const engine=process.env.LH2GPX_BROWSER||'chromium',shots=process.env.LH2GPX_SHOTS,dir=path.join(__dirname,'../dist')
 const type={'.css':'text/css','.js':'text/javascript','.html':'text/html','.json':'application/json'}
 let axe='';try{axe=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')}catch{console.log('axe-core fehlt, Prüfung übersprungen')}
