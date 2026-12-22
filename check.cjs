@@ -671,3 +671,8 @@ test('Rhythm: Serien, Jahreskurve, Jahresziel, Rekorde und Wochenuhr',()=>{
  const r=R.records(ds,'UTC','2026-01-10');assert.equal(Math.round(r.early.v),480);assert.equal(r.late.day,'2026-01-05');assert.equal(r.streak.v,2)
  assert.equal(R.streaks([], '2026-01-10').best,null);assert.equal(R.rank(ds[0],ds),null)
 })
+test('Jede Skriptdatei ist im Fehlerprotokoll und offline bekannt',()=>{
+ const fs=require('node:fs'),js=fs.readdirSync('dist').filter(f=>f.endsWith('.js')&&f!=='sw.js'),page=fs.readFileSync('dist/index.html','utf8'),sw=fs.readFileSync('dist/sw.js','utf8')
+ for(const file of ['dist/report.js','backend/app/errors.py']){const known=new Set(fs.readFileSync(file,'utf8').match(/[\w.-]+\.js\b/g));assert.deepEqual(js.filter(f=>!known.has(f)),[],file)}
+ const used=[...page.matchAll(/(?:src|href)="([\w.-]+\.(?:js|css))"/g)].map(m=>m[1]);assert.deepEqual(used.filter(f=>!sw.includes("'"+f+"'")),[],'sw.js')
+})

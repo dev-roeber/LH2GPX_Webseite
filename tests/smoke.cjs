@@ -83,15 +83,16 @@ const server=createServer(async(req,res)=>{
    assert.deepEqual(lerr,[],name+': landing page errors')
    await lc.close()
   }
-  // 320px Login-Überlauf-Check (R10)
-  const mc=await browser.newContext({viewport:{width:320,height:568}}),mp=await mc.newPage(),merr=[]
-  mp.on('pageerror',e=>merr.push(e.message))
-  await mp.goto('http://127.0.0.1:'+server.address().port+'/login.html')
-  await mp.locator('#loginCard').waitFor({timeout:15000})
-  const loginOver=await mp.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)
-  assert.deepEqual(merr,[],'login320: page errors')
-  assert.ok(loginOver<=2,'login320: overflows by '+loginOver+' px')
+  // 320 px: keine Seite darf seitlich überlaufen
+  const mc=await browser.newContext({viewport:{width:320,height:568}})
+  await Promise.all(['login.html','en.html','gps-heatmap-3d.html','json-zu-gpx.html','google-zeitachse-exportieren.html','datenschutz.html','impressum.html','demo.html','share.html','#karte'].map(async path=>{
+   const mp=await mc.newPage(),merr=[];mp.on('pageerror',e=>merr.push(e.message))
+   await mp.goto('http://127.0.0.1:'+server.address().port+'/'+path);await mp.evaluate(()=>document.fonts.ready)
+   const over=await mp.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)
+   assert.deepEqual(merr,[],path+' 320px: page errors');assert.ok(over<=0,path+' 320px: overflows by '+over+' px')
+   await mp.close()
+  }))
   await mc.close()
-  console.log('PASS: smoke (no page errors, late mapx.js, header fits, landing, login320)')
+  console.log('PASS: smoke (no page errors, late mapx.js, header fits, landing, 320px)')
  }catch(e){console.error(e);process.exitCode=1}finally{await browser?.close();server.close()}
 })()
