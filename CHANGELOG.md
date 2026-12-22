@@ -9,6 +9,11 @@
 - Behoben: Der Abstieg zählte bei Wegen aus dem Webkonto jedes Messrauschen mit. Er passt jetzt zum geglätteten Aufstieg.
 - Behoben: „3D pausiert“ blieb nach dem Wechsel der Tour über dem Gelände stehen. Tage im Aktivitätskalender sind groß genug zum Antippen.
 
+## 22.12.2026 · Feld „3D-Gelände“ auf der Karte
+
+- Das Feld steht jetzt links über dem Player statt mitten auf der Karte und lässt sich mit einem Tipp auf eine schmale Zeile mit der Höhe verkleinern.
+- Auf dem Handy startet es verkleinert, am Computer aufgeklappt. Die Wahl bleibt auf dem Gerät gespeichert.
+
 ## 22.12.2026 · Atlas 2.0 · Ladereihenfolge der 3D-Karte
 
 - Bei langsamer Verbindung konnte die 3D-Ansicht starten, bevor der Baustein für die Schatten geladen war. Die Karte blieb dann flach. Behoben.
