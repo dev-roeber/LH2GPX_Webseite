@@ -123,7 +123,11 @@
    heading()
    if(q.get('mode')==='register'&&p.password&&p.registration&&!reauth)setMode('register',true);else layout()
    if(config.canPasskey)suggest()
-  }catch{hidden('#offline',false);for(const s of ['#loginForm','#modeTabs','#alt'])hidden(s,true);heading()}
+  }catch{ // Der Hinweis übernimmt genau den Platz des Formulars, sonst springt alles darunter nach oben
+   const pane=$('#authPane'),note=$('#offline'),was=pane.offsetHeight
+   hidden('#offline',false);for(const s of ['#loginForm','#modeTabs','#alt'])hidden(s,true);heading()
+   note.style.minHeight=note.offsetHeight+was-pane.offsetHeight+'px'
+  }
  }
  $('#retry').onclick=()=>location.reload()
 
