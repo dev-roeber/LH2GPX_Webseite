@@ -239,6 +239,39 @@ test('DGM-Pilot: Kachelindex, Dateien und ortsgenaue Abdeckung',()=>{
 test('Karte: keine Kartenquelle mit undefinierter Quellenangabe (MapLibre verwirft sie still)',()=>{
  assert.doesNotMatch(require('node:fs').readFileSync('dist/mapx.js','utf8'),/attribution:undefined/)
 })
+test('Kameramotor: Datumsgrenze, GPS-Lücke, Stillstand, Winkelweg, Kamerapunkte ohne Überschwingen',()=>{
+ const K=require('./dist/camera.js')
+ // Datumsgrenze: stetig, keine Weltumrundung
+ let c=K.track(Array.from({length:301},(_,i)=>[10,((179.9+i*.001+540)%360)-180]),{fps:30});assert.equal(c.length,301)
+ for(let i=1;i<c.length;i++){assert.ok(Math.abs(c[i].lng-c[i-1].lng)<.01);assert.ok(Math.abs(c[i].bearing-90)<1)}
+ // Lücke: Kamera wartet und schneidet, sie fliegt nicht hinüber
+ const f=Array.from({length:300},(_,i)=>i<100?[50+i*1e-4,8]:i<150?null:[51+i*1e-4,9]);c=K.track(f)
+ assert.ok(c[120].gap&&!c[99].gap);assert.equal(c.filter(x=>x.cut).length,1);assert.ok(c[150].cut)
+ for(const x of c)assert.ok(x.lat<50.02||x.lat>51,'keine erfundene Lage '+x.lat)
+ assert.ok(K.at(c,149.5/299).lat<50.02)
+ // Stillstand und ein einzelner Punkt
+ c=K.track(Array.from({length:60},()=>[50,8]),{start:33});assert.ok(c.every(x=>x.bearing===33&&Number.isFinite(x.zoom)));assert.equal(K.track([null,null]).length,0)
+ // Rechtwinklige Kurve: Blick dreht weich
+ c=K.track(Array.from({length:400},(_,i)=>i<200?[50+i*2e-5,8]:[50.004,8+(i-200)*3e-5]));for(let i=1;i<c.length;i++)assert.ok(Math.abs(c[i].bearing-c[i-1].bearing)<3)
+ // Kamerapunkte
+ const k=(f,zoom,bearing)=>({f,dx:0,dy:0,zoom,pitch:50,bearing}),keys=[k(.8,14,10),k(0,14,350),k(.4,17,5)]
+ for(let i=0;i<=100;i++){const s=K.spline(keys,i/100);assert.ok(s.zoom>=14-1e-9&&s.zoom<=17+1e-9);assert.ok(Math.abs(K.wrap(s.bearing))<=10+1e-9)}
+ assert.equal(K.spline(keys,.4).zoom,17);assert.equal(K.spline([],0),null)
+ const at={lat:51,lng:179.999},p=K.offset(at,{lat:51.001,lng:-179.999,zoom:15,pitch:40,bearing:9});assert.ok(Math.abs(p.dx-140)<2);assert.ok(Math.abs(K.wrap(K.place(at,p).lng+179.999))<1e-9)
+})
+test('Kameraspieler: Zustände, Abbruch durch die Person, kein verspätetes Bild, Fehlerfall, reduzierte Bewegung',()=>{
+ const K=require('./dist/camera.js');let tick=null,dead=false,seen=[],states=[],quiet=false,boom=false
+ const loop=fn=>{const me=dt=>{if(me.off)return;if(fn(dt)===false)me.off=true};tick=me;return ()=>{me.off=true}}
+ const cam=f=>({lat:50+f,lng:8,zoom:15,pitch:60,bearing:0}),p=K.player({ms:1000,loop,camera:cam,read:()=>({lat:40,lng:8,zoom:5,pitch:0,bearing:350}),still:()=>quiet,apply:c=>{if(boom)throw Error('x');seen.push(c)},onState:s=>states.push(s)})
+ const warn=console.warn;console.warn=()=>{}
+ try{
+  p.play();assert.equal(p.state,'transition');const old=tick;old(450);assert.ok(seen.at(-1).lat>40&&seen.at(-1).lat<50);old(450);assert.equal(p.state,'playing');old(100);assert.ok(Math.abs(p.f-.1)<1e-9)
+  p.pause('manual');assert.equal(p.state,'manual');const n=seen.length;old(100);assert.equal(seen.length,n)
+  p.seek(.5);assert.equal(p.state,'paused');assert.equal(seen.at(-1).lat,50.5);p.rate=4;p.play();tick(900);tick(100);assert.ok(Math.abs(p.f-.9)<1e-9);tick(100);assert.equal(p.state,'idle');assert.equal(p.f,1)
+  p.play();assert.equal(p.f,0);boom=true;tick(900);assert.equal(p.state,'error');boom=false
+  quiet=true;p.stop();p.seek(0);p.play();const m=seen.length;for(let i=0;i<14;i++)tick(100);assert.equal(seen.length,m+1);assert.equal(p.f,.125);p.stop();assert.equal(p.state,'idle')
+ }finally{console.warn=warn}
+})
 test('LoD2-Pilot: Dächer zeigen nach oben, keine negativen Höhen, Boden passt zum Gelände, eindeutige IDs',()=>{
  const L=require('./dist/lod2.js'),reg=require('./dist/region.js'),raw=JSON.parse(require('node:fs').readFileSync('dist/'+reg.lod2.file)),d=L.decode(raw),f=L.vertices(d),n=new Int8Array(f.buffer)
  assert.ok(d.list.length>500);assert.equal(new Set(d.list.map(b=>b.id)).size,d.list.length)

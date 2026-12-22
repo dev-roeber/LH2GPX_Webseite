@@ -91,6 +91,9 @@ const CamGuard=(()=>{
     }
     const terrain=map.getTerrain()
         const padDeg=35/111320
+    // Lädt das Gelände noch, steht die Mitte auf genau 0 m, während Nachbarkacheln schon Berge zeigen. Dann nicht kippen.
+    const c=view.center,yaw=view.bearing*rad,off=view.cameraToCenterDistance/view.pixelsPerMeter*Math.sin(view.pitch*rad)/111320
+    if(terrain&&map.queryTerrainElevation(c)===0&&RAYS.some(f=>map.queryTerrainElevation([c.lng-Math.sin(yaw)*off*f/Math.max(.02,Math.cos(c.lat*rad)),c.lat-Math.cos(yaw)*off*f])>300))return {}
     const roofFn=boxes.length
      ?([x,y])=>Math.max(fallbackRoof,localRoof(boxes,x,y,padDeg))
      :fallbackRoof
