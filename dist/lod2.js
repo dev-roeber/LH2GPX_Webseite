@@ -1,11 +1,12 @@
 'use strict'
-/* LH2GPX · Amtliche Gebäude (Atlas 2.0, A02): echte Dachformen aus LoD2 (LGLN, CC BY 4.0) im Pilotgebiet.
+/* LH2GPX · Amtliche Gebäude (Atlas 2.0, A02): echte Dachformen aus LoD2 (LGLN, CC BY 4.0). Welche Dateien
+   zu einem Ort gehören, sagt Region3D.roofSet(): im Harz eine, sonst Kacheln rund um die Kartenmitte.
    Geometrie und Höhen stammen unverändert aus der Quelle. Farben sind illustrativ, denn LoD2 enthält keine.
    Boden = amtliche Höhe × Überhöhung der Karte, der Baukörper selbst wird nie überhöht. */
 const Lod2=(()=>{
  const W=20037508.342789244,ROOF=[[150,82,62],[126,70,56],[84,88,94],[104,92,84]],WALL=[[233,224,210],[221,208,189],[239,233,223],[205,196,182]]
- const P=()=>typeof Region3D==='object'?Region3D.lod2:null
- let data=null,loading=null,map=null,want=false,look={},gl=null,prog=null,vao=null,buf=null,U={},count=0,sel=-1,matrix=null,popup=null,tried=0,ready=()=>{}
+ const R=()=>typeof Region3D==='object'?Region3D:null,RANGE=13.5
+ let data=null,set=null,loading='',map=null,want=false,look={},gl=null,prog=null,vao=null,buf=null,U={},count=0,sel=-1,matrix=null,popup=null,ready=()=>{}
  const lngLat=(x,y)=>[(data.origin[0]+x/100)/W*180,Math.atan(Math.sinh((data.origin[1]+y/100)/W*Math.PI))*180/Math.PI]
  const hash=s=>{let h=0;for(let i=0;i<s.length;i++)h=h*31+s.charCodeAt(i)|0;return h>>>0}
  // Liest das kompakte JSON: Punkte als Differenzen in cm, Dach- und Wanddreiecke als Indizes.
@@ -16,6 +17,16 @@ const Lod2=(()=>{
    for(let i=0;i<flat.length;i+=3){v[i]=x+=flat[i];v[i+1]=y+=flat[i+1];v[i+2]=z+=flat[i+2];if(x<a)a=x;if(x>c)c=x;if(y<b)b=y;if(y>d)d=y}
    const o={id,base,height,roof:raw.roofs[roof]||'',v,roofs,walls,ground:ground||[0,0,0],box:[a,b,c,d],first,n:roofs.length+walls.length};first+=o.n;return o})
   return {origin:raw.origin,list,vertices:first}
+ }
+ // Kacheln zu einem Datensatz mit gemeinsamem Ursprung. Verschoben wird in cm, die Form bleibt gleich.
+ function merge(parts){
+  if(parts.length===1)return parts[0]
+  const origin=parts[parts.length>>1].origin,list=[],seen=new Set();let first=0
+  for(const p of parts){const dx=(p.origin[0]-origin[0])*100,dy=(p.origin[1]-origin[1])*100
+   for(const b of p.list){if(seen.has(b.id))continue;seen.add(b.id)
+    const v=dx||dy?b.v.slice():b.v;if(v!==b.v)for(let i=0;i<v.length;i+=3){v[i]+=dx;v[i+1]+=dy}
+    list.push({...b,v,box:[b.box[0]+dx,b.box[1]+dy,b.box[2]+dx,b.box[3]+dy],first});first+=b.n}}
+  return {origin,list,vertices:first}
  }
  // Je Ecke 20 Byte: Lage (3×f32), Boden (f32), Normale (3×i8, 1 = Dach). Wände reichen 3 m in den Boden, damit am Hang kein Spalt bleibt.
  function vertices(d){
@@ -90,8 +101,8 @@ vec3 c=C*(amb*(.72+.28*sky)+dir*d*L.g*tint);c*=mix(.8,1.,clamp(z/250.,0.,1.));c=
    const [ox,oy]=data.origin,X=(ox+W)/(2*W),Y=(W-oy)/(2*W),s=.01/(2*W),lat=Math.atan(Math.sinh(oy/W*Math.PI)),zs=s/Math.cos(lat),R=new Float32Array(16)
    for(let i=0;i<4;i++){R[i]=M[i]*s;R[4+i]=-M[4+i]*s;R[8+i]=M[8+i]*zs;R[12+i]=M[i]*X+M[4+i]*Y+M[12+i]}
    matrix=R;const T=map.getTerrain?.(),ex=T?+T.exaggeration||0:0;layer.ex=ex
-   // Solange das Gelände noch lädt, liegt die Karte auf 0 m. Dann würden die Häuser hoch in der Luft stehen.
-   if(ex>0&&Math.abs(map.queryTerrainElevation(map.getCenter())||0)<1){matrix=null;return}
+   // Solange das Gelände noch lädt, liegt die Karte auf 0 m. Dann würden die Häuser hoch in der Luft stehen. Im Flachland fällt das nicht auf.
+   if(ex>0&&data.list[0].base>25&&Math.abs(map.queryTerrainElevation(map.getCenter())||0)<1){matrix=null;return}
    const L=light(),az=L.az*Math.PI/180,al=Math.max(9,L.alt)*Math.PI/180,shade=ex>0?shadow():0
    g.useProgram(prog);g.bindVertexArray(vao);g.uniformMatrix4fv(U.m,false,R);g.uniform1f(U.ex,ex)
    g.uniform3f(U.sun,Math.sin(az)*Math.cos(al),Math.cos(az)*Math.cos(al),Math.sin(al));g.uniform3fv(U.tint,L.night?[.62,.7,1]:L.alt<12?[1,.82,.62]:[1,.98,.94])
@@ -124,30 +135,56 @@ vec3 c=C*(amb*(.72+.28*sky)+dir*d*L.g*tint);c*=mix(.8,1.,clamp(z/250.,0.,1.));c=
   t.textContent=b.roof?'Gebäude mit '+b.roof:'Gebäude';s.textContent=num(b.height,1)+' m hoch · Boden '+num(b.base,0)+' m ü. NHN';q.textContent='Amtliches LoD2-Modell, LGLN. Farbe frei gewählt.';el.append(t,s,q)
   const [x0,y0,x1,y1]=b.box,p=popup=new maplibregl.Popup({closeButton:true,maxWidth:'260px',offset:14}).setLngLat(lngLat((x0+x1)/2,(y0+y1)/2)).setDOMContent(el).addTo(map)
   p.on('close',()=>{if(popup===p){popup=null;sel=-1;map.triggerRepaint()}})}
- const near=()=>{const p=P();if(!p)return false;const c=map.getCenter(),b=p.bounds,m=.02;return map.getZoom()>=13.5&&c.lng>b[0]-m&&c.lng<b[2]+m&&c.lat>b[1]-m&&c.lat<b[3]+m}
+ // Entpackte Kacheln bleiben im Speicher, damit Zurückschieben der Karte nichts neu lädt.
+ const bank=new Map()
+ function file(name){
+  let job=bank.get(name);bank.delete(name)
+  job||=fetch(name).then(async r=>{if(!r.ok)throw Error('LoD2 '+r.status)
+   return decode(name.endsWith('.gz')?await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json():await r.json())}).catch(e=>{bank.delete(name);throw e})
+  bank.set(name,job);while(bank.size>27)bank.delete(bank.keys().next().value)
+  return job
+ }
+ /* Passende Gebäude zur Kartenmitte holen. Bis sie da sind, bleiben die alten stehen. Fehlt eine Kachel, gilt dort weiter OSM. */
+ const failed=new Map()
  async function load(){
-  if(data||loading||tried>2)return loading
-  tried++;return loading=fetch(P().file).then(r=>{if(!r.ok)throw Error('LoD2 '+r.status);return r.json()}).then(j=>{data=decode(j);if(want)ready()}).catch(e=>console.warn(e)).finally(()=>{loading=null})
+  if(!want||broken||map.getZoom()<RANGE||!R()?.roofSet||typeof DecompressionStream!=='function')return
+  const c=map.getCenter().wrap();await R().load(c.lng,c.lat)
+  const next=R().roofSet(c.lng,c.lat),key=next?.key||'';if(!want||key===loading||key===(set?.key||'')&&!loading)return
+  if((failed.get(key)||0)>2)return
+  loading=key
+  if(!next)return swap(null,null)
+  const got=await Promise.allSettled(next.files.map(file));if(loading!==key)return
+  const ok=got.flatMap((g,i)=>g.status==='fulfilled'?[i]:[])
+  if(ok.length<got.length){failed.set(key,(failed.get(key)||0)+1);console.warn(got.find(g=>g.reason)?.reason)}
+  if(!ok.length){loading='';return}
+  swap(merge(ok.map(i=>got[i].value)),{...next,boxes:ok.map(i=>next.boxes[i])})
+ }
+ // Neue Gebäude ersetzen die alten in einem Zug: Ebene neu anlegen, Schatten und Auswahl verwerfen.
+ function swap(d,s){
+  loading='';if(map.getLayer('lod2')){select(-1);map.removeLayer('lod2')}credit(false)
+  data=d?.list.length?d:null;set=data?s:s&&{...s,boxes:[]};boxes=null;cast=null;if(want)ready()
  }
  // Eigene 3D-Ebenen haben keine Quellenangabe. Eine unsichtbare Umrisslinie bringt sie in die Karte.
- function credit(on){const id='lod2-credit';if(on){if(!map.getSource(id))map.addSource(id,{type:'geojson',data:area(),attribution:P().attribution});if(!map.getLayer(id))map.addLayer({id,type:'line',source:id,paint:{'line-opacity':0}})}
+ function credit(on){const id='lod2-credit';if(on){if(!map.getSource(id))map.addSource(id,{type:'geojson',data:area(),attribution:set.attribution});if(!map.getLayer(id))map.addLayer({id,type:'line',source:id,paint:{'line-opacity':0}})}
   else{if(map.getLayer(id))map.removeLayer(id);if(map.getSource(id))map.removeSource(id)}}
  // Einzige Schaltstelle für die Karte. Rückgabe: true, wenn die amtlichen Gebäude sichtbar sind.
  function sync(m,on,opts,before,done){
-  if(!map){map=m;map.on('moveend',()=>{if(want&&!data&&near())load()})
+  if(!map){map=m;map.on('moveend',load)
    map.on('click',e=>{if(!map.getLayer('lod2'))return;const ids=['trk','trk-dash','trk-hit','selseg'].filter(i=>map.getLayer(i));if(ids.length&&map.queryRenderedFeatures(e.point,{layers:ids}).length)return select(-1);select(at(e.point.x,e.point.y))})}
   const old=JSON.stringify([look.style,look.snow]);{const was=gl&&data?light():null;look={...opts};if(was&&!opts.fast&&!Motion.still()&&(Math.abs(turn(0,(look.az??200)-was.az,1))>1||Math.abs((look.alt??45)-was.alt)>1)){from=was;t0=performance.now()}else if(opts.fast||!was)from=null}
-  want=!!on&&!!P();ready=done
-  if(!want||!data||broken){if(map.getLayer('lod2')){select(-1);map.removeLayer('lod2')}credit(false);if(want&&!broken&&near())load();return false}
+  want=!!on;ready=done;load()
+  if(!want||!data||broken){if(map.getLayer('lod2')){select(-1);map.removeLayer('lod2')}credit(false);return false}
   credit(true)
   if(!map.getLayer('lod2')){try{map.addLayer(layer,before)}catch(e){console.warn(e);return false}}
   else{map.moveLayer('lod2',before);if(old!==JSON.stringify([look.style,look.snow])&&gl){gl.bindBuffer(gl.ARRAY_BUFFER,buf[1]);gl.bufferData(gl.ARRAY_BUFFER,colours(),gl.STATIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,null)}}
   map.triggerRepaint();return true
  }
- const area=()=>{const [a,b,c,d]=P().bounds;return {type:'Polygon',coordinates:[[[a,b],[c,b],[c,d],[a,d],[a,b]]]}}
+ // Fläche, in der amtliche Gebäude die OSM-Blöcke ersetzen
+ const area=()=>({type:'MultiPolygon',coordinates:(set?.boxes||[]).map(([a,b,c,d])=>[[[a,b],[c,b],[c,d],[a,d],[a,b]]])})
+ const covers=(lng,lat)=>!!set&&set.boxes.some(b=>lng>b[0]&&lng<b[2]&&lat>b[1]&&lat<b[3])
  // Hindernisse für den Kameraschutz: [West, Süd, Ost, Nord, Höhe]
  let boxes=null
  const obstacles=()=>!data||!map?.getLayer('lod2')?[]:boxes||=data.list.map(b=>[...lngLat(b.box[0],b.box[1]),...lngLat(b.box[2],b.box[3]),b.height])
- return {sync,shade,roofs,bounds:()=>P()?.bounds,area,obstacles,decode,vertices,grounds,at,select,fade(v){look.opacity=v;map?.triggerRepaint()},get data(){return data}}
+ return {sync,shade,roofs,covers,area,merge,obstacles,decode,vertices,grounds,at,select,fade(v){look.opacity=v;map?.triggerRepaint()},get data(){return data},get key(){return set?.key||''}}
 })()
 if(typeof module!=='undefined')module.exports=Lod2

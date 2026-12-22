@@ -42,7 +42,7 @@ const DemoWorld=(()=>{
      },'image/png')
     }
     im.onerror=()=>{if(dead||sig?.aborted)return;dead=true;clean();no(Error('Höhendaten nicht verfügbar'))}
-    const [z,x,y]=p.url.slice(8).split('/').map(Number);im.src=typeof Region3D==='object'&&Region3D.has?.(z,x,y)?'dgm-'+z+'-'+x+'-'+y+'.webp':'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/'+z+'/'+x+'/'+y+'.png'
+    const [z,x,y]=p.url.slice(8).split('/').map(Number);im.src=typeof Region3D==='object'&&Region3D.has?.(z,x,y)?Region3D.url(z,x,y):'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/'+z+'/'+x+'/'+y+'.png'
    }))}
    if(tier()>0&&!map.getSource('lp-dem'))map.addSource('lp-dem',{type:'raster-dem',tiles:['lpdem://{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:13,attribution:'<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen Terrain</a>'})
    if(!map.getSource('lp-sat')){map.addSource('lp-sat',{type:'raster',tiles:[EOX],tileSize:256,maxzoom:13,attribution:'© <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> (modified Copernicus Sentinel data 2016) · CC BY 4.0'})

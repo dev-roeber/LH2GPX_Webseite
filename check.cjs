@@ -285,6 +285,23 @@ test('LoD2-Pilot: Dächer zeigen nach oben, keine negativen Höhen, Boden passt 
  const c=reg.coverage((reg.pilot.bounds[0]+reg.pilot.bounds[2])/2,(reg.pilot.bounds[1]+reg.pilot.bounds[3])/2);assert.equal(c.buildings.id,'ni-lod2')
  assert.match(reg.lod2.attribution,/LGLN.*CC BY 4\.0/)
 })
+test('Amtliche Kacheln vom Server: Verzeichnis, Gebiet, Gebäude rund um die Mitte, gemeinsamer Ursprung',()=>{
+ const vm=require('node:vm'),fs=require('node:fs'),L=require('./dist/lod2.js'),R=vm.runInNewContext(fs.readFileSync('dist/region.js','utf8')+';Region3D',{URL})
+ const at=[8.2163,53.1395],P=R.pilot
+ assert.equal(R.fine(...at),'');assert.equal(R.covers(...at),false);assert.equal(R.roofSet(...at),null);assert.equal(R.coverage(...at).terrain.id,'global-dem')
+ assert.equal(R.use({version:2}),null);assert.ok(R.near(...at));assert.ok(!R.near(11.57,48.13))
+ R.use({version:1,maxzoom:16,terrain:{5326:[8565,8565]},roofZoom:15,roofs:{10652:[17130,17131],10653:[17131,17131,17140,17140]}})
+ assert.equal(R.fine(...at),'nw');assert.equal(R.url(16,34262,21305),'geo/t/16/34262/21305.webp');assert.ok(R.has(16,34262,21305));assert.ok(!R.has(16,34264,21305));assert.ok(!R.has(13,4282,2663))
+ const c=R.coverage(...at);assert.equal(c.terrain.id,'ni-dgm1');assert.equal(c.buildings.id,'ni-lod2');assert.match(R.groundCredit('nw'),/LGLN.*CC BY 4\.0/)
+ const s=R.roofSet(...at);assert.deepEqual([...s.files],['geo/r/17130/10652.gz','geo/r/17131/10652.gz','geo/r/17131/10653.gz']);assert.equal(s.boxes.length,3);for(const b of s.boxes)assert.ok(b[0]<b[2]&&b[1]<b[3]);assert.match(s.attribution,/LGLN.*CC BY 4\.0/)
+ // Harz bleibt wie bisher
+ const h=[(P.bounds[0]+P.bounds[2])/2,(P.bounds[1]+P.bounds[3])/2];assert.equal(R.fine(...h),'harz');assert.equal(R.roofSet(...h).key,'harz');assert.equal(R.url(14,8674,5430),'dgm-14-8674-5430.webp')
+ // Zwei Kacheln, dasselbe Haus doppelt am Rand: einmal übernehmen, Lage bleibt gleich
+ const raw=(ox,rows)=>L.decode({origin:[ox,0],roofs:['Satteldach'],buildings:rows}),hut=(id,x)=>[id,3,5,0,[x,0,0,1000,0,0,0,1000,500],[0,1,2],[]]
+ const m=L.merge([raw(0,[hut('a',0),hut('b',90000)]),raw(1000,[hut('b',-10000),hut('c',500)])])
+ assert.deepEqual(m.list.map(b=>b.id),['a','b','c']);assert.equal(m.vertices,9);assert.deepEqual(m.list.map(b=>b.first),[0,3,6])
+ const west=i=>m.origin[0]*100+m.list[i].v[0];assert.deepEqual([west(0),west(1),west(2)],[0,90000,100500]);assert.equal(m.list[2].box[0]+m.origin[0]*100,100500)
+})
 test('DEM: Kodierung, Vorrang, Übergang ohne Stufe, Ausfall ist nie 0 m, Netzdichte',async()=>{
  const vm=require('node:vm'),fs=require('node:fs'),reg=require('./dist/region.js'),P=reg.pilot
  // Höhe = 500 + 1000·(x-Anteil in der Kachelwelt), überall stetig; regional zusätzlich +20 m.

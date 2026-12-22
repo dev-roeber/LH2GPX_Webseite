@@ -434,7 +434,7 @@ const MX=(()=>{
   // Gezeigt wird immer die Höhe aus den Daten. MapLibre liefert hier die verstärkte Höhe der Darstellung.
   const show=h=>{sceneHud.querySelector('.mx-scenehud-height').innerHTML=Number.isFinite(h)?num(Math.round(h))+' <small>m</small>':'– <small>m</small>'}
   if(cfg.online&&opt('realTerrain')!==false){const p=map.getCenter(),key=p.lat.toFixed(5)+','+p.lng.toFixed(5)+demFine
-   if(key!==hudKey){hudKey=key;clearTimeout(hudWait);hudWait=setTimeout(()=>DEM.sample([[p.lat,p.wrap().lng]],{regional:demFine}).then(r=>{if(hudKey===key)show(r.heights[0])},()=>{if(hudKey===key){hudKey='';show(NaN)}}),180)}
+   if(key!==hudKey){hudKey=key;clearTimeout(hudWait);hudWait=setTimeout(()=>DEM.sample([[p.lat,p.wrap().lng]],{regional:!!demFine}).then(r=>{if(hudKey===key)show(r.heights[0])},()=>{if(hudKey===key){hudKey='';show(NaN)}}),180)}
   }else{hudKey='';show(NaN)}
   const c=map.getCenter(),coverage=typeof Region3D==='object'&&Region3D.coverage?Region3D.coverage(c.lng,c.lat):null
   const tier=typeof Tier==='object'?Tier.level():2
@@ -447,14 +447,16 @@ const MX=(()=>{
   applyPreset(next)
  }
  map.on('moveend',updateSceneHud);map.on('idle',updateSceneHud)
- /* Zwei Betriebsarten: weltweit (Zoom 14) oder amtliches DGM im Pilotgebiet (Zoom 16). Umschalten mit Abstand
+ /* Zwei Betriebsarten: weltweit (Zoom 14, '') oder amtliches DGM (Zoom 16, Name des Gebiets). Umschalten mit Abstand
     (rein bei 0,02°, raus bei 0,06°), damit an der Grenze nichts pendelt. */
- let demFine=false
+ let demFine=''
  const exagNow=()=>{const v=+opt('exag');return Number.isFinite(v)?Math.max(0,Math.min(3,v)):1.4}
- const pilot=()=>typeof Region3D==='object'?Region3D.pilot:null
- function demWanted(){const P=pilot();if(!P||opt('fineTerrain')===false)return false
-  const c=map.getCenter(),b=P.bounds,m=demFine?.06:.02;return map.getZoom()>=(demFine?10:11)&&c.lng>b[0]-m&&c.lng<b[2]+m&&c.lat>b[1]-m&&c.lat<b[3]+m}
- map.on('moveend',()=>{if(tilted&&cfg.online&&demWanted()!==demFine)apply3D()})
+ function demWanted(){if(typeof Region3D!=='object'||opt('fineTerrain')===false||map.getZoom()<(demFine?10:11))return ''
+  const c=map.getCenter().wrap();return Region3D.fine(c.lng,c.lat,demFine?.06:.02)}
+ async function demCheck(){if(!tilted||!cfg.online)return
+  const c=map.getCenter().wrap();if(typeof Region3D==='object'&&map.getZoom()>=11)await Region3D.load(c.lng,c.lat)
+  if(tilted&&cfg.online&&demWanted()!==demFine)apply3D()}
+ map.on('moveend',demCheck)
  function demProtocol(){
   if(demReady)return;demReady=true
   maplibregl.addProtocol('demterrain',async(params,ac)=>{
@@ -468,7 +470,7 @@ const MX=(()=>{
    return {data:await b.arrayBuffer()}
   })
  }
- const demSource=()=>({type:'raster-dem',tiles:['demterrain://'+(demFine?'fine':'world')+'/{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:demFine?pilot().maxzoom:14,attribution:(demFine?pilot().attribution+' · ':'')+'<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen Terrain</a>'})
+ const demSource=()=>({type:'raster-dem',tiles:['demterrain://'+(demFine?'fine':'world')+'/{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:demFine?Region3D.maxzoom:14,attribution:(demFine?Region3D.groundCredit(demFine)+' · ':'')+'<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen Terrain</a>'})
  function enableRotate(on){
   if(on){map.dragRotate.enable();map.touchZoomRotate.enableRotation();map.touchPitch?.enable?.();map.keyboard.enable()
    if(!compass){compass=new maplibregl.NavigationControl({showZoom:false,visualizePitch:true});map.addControl(compass,'top-right')}}
@@ -563,6 +565,7 @@ const MX=(()=>{
     demProtocol()
     const fine=demWanted()
     if(fine!==demFine){demFine=fine;try{map.setTerrain(null)}catch{};if(map.getLayer('hill3d'))map.removeLayer('hill3d');for(const id of ['dem3d','dem3dh'])if(map.getSource(id))map.removeSource(id)}
+    demCheck()
     if(!map.getSource('dem3d'))map.addSource('dem3d',demSource())
     if(!map.getSource('dem3dh'))map.addSource('dem3dh',(({attribution,...d})=>d)(demSource()))
    }else{
@@ -583,12 +586,12 @@ const MX=(()=>{
     const ramp=['interpolate',['linear'],h,0,c[0],25,c[1],120,c[2]],real=bs==='natur'&&s.alt>=-4&&!snowy()
     // Wo OSM eine Gebäudefarbe oder ein Material kennt, gilt sie. Sonst eine freie Farbe nach Höhe.
     map.setPaintProperty('b3d','fill-extrusion-color',real?['case',['has','colour'],['to-color',['get','colour'],c[1]],ramp]:ramp);map.setPaintProperty('b3d','fill-extrusion-opacity',+opt('bOpacity')||.93)
-    // Im Pilotgebiet ersetzen amtliche Dachformen die OSM-Blöcke, nie beide zugleich.
+    // Wo es sie gibt, ersetzen amtliche Dachformen die OSM-Blöcke, nie beide zugleich.
     const roofs=typeof Lod2==='object'&&Lod2.sync(map,true,{style:bs,snow:snowy(),night:s.alt<-4,bright:!darkBase(),alt:s.alt,az:s.az,dull:!wx3?.kind||wx3.kind==='clear'?1:.55,opacity:+opt('bOpacity')||1,shadow:T>1?opt('shadow'):'off',fast:!!lapse},before(),()=>apply3D())
     map.setFilter('b3d',roofs?['all',['!=',['get','hide_3d'],true],['>',['distance',Lod2.area()],0]]:['!=',['get','hide_3d'],true])
    }else{if(map.getLayer('b3d'))map.removeLayer('b3d');noRoofs()}
    forest(opt('forest')&&T>1)
-   const official=!!map.getLayer('lod2')
+   const official=map.getLayer('lod2')?Lod2.key:''
    Shade.sync(map,terrainOn&&T>1,{az:s.az,alt:s.alt,night:s.alt<-4,dull:!wx3?.kind||wx3.kind==='clear'?1:.55,shadow:opt('shadow'),houses:opt('buildings'),official,fine:demFine,fast:!!lapse,before:labelAt()})
    water3d(opt('water')&&T>0);lights3d(opt('lights')&&T>0&&(s.alt<-4||!!wx3?.night))
   }else{noRoofs();Shade.sync(map,false);try{map.setTerrain(null)}catch{};for(const id of ['hill3d','b3d','wood3d','water3d','glow3d','glowres3d'])if(map.getLayer(id))map.removeLayer(id);for(const id of ['dem3d','dem3dh'])if(map.getSource(id))map.removeSource(id);waves(false);dop20(false)}

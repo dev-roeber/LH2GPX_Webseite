@@ -50,10 +50,10 @@ const Shade=(()=>{
  const stale=f=>!ground||ground.f.fine!==f.fine||ground.reach<reach(look.alt)||f.half/ground.f.half>1.3||ground.f.half/f.half>1.5||Math.hypot(f.x-ground.f.x,f.y-ground.f.y)>ground.f.half*.3
  function houses(f,n,cell){
   if(cell>4||!look.houses||!map.getSource('ofm'))return []
-  const area=look.official&&Lod2.bounds?.(),out=[],px=x=>(x-f.x+f.half)/(2*f.half)*(n-1),py=y=>(f.y+f.half-y)/(2*f.half)*(n-1)
+  const own=look.official,out=[],px=x=>(x-f.x+f.half)/(2*f.half)*(n-1),py=y=>(f.y+f.half-y)/(2*f.half)*(n-1)
   for(const b of map.querySourceFeatures('ofm',{sourceLayer:'building'})){if(b.properties.hide_3d||out.length>15000)continue
    const g=b.geometry,polys=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[]
-   for(const poly of polys){const p=poly[0][0];if(area&&p[0]>area[0]&&p[0]<area[2]&&p[1]>area[1]&&p[1]<area[3])continue
+   for(const poly of polys){const p=poly[0][0];if(own&&Lod2.covers(p[0],p[1]))continue
     const x=px(mx(p[0])),y=py(my(p[1]));if(x<-60||y<-60||x>n+60||y>n+60)continue
     out.push({x,y,h:+b.properties.render_height||8,rings:poly.map(r=>r.map(q=>[px(mx(q[0])),py(my(q[1]))]))})}}
   return out
