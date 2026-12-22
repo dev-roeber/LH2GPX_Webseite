@@ -1,6 +1,6 @@
 # Web 1.0 · Stand 17.12.2026
 
-**Aktualisierung 22.12.2026:** Aktueller Produktivstand `a93d08d`, Schema 30, siehe [Betriebsnachweis](../deploy/WEB1.md) und [Teilumsetzung O01–O04](O01-O04.md). Die nachfolgenden historischen Abschnitte bleiben erhalten.
+**Aktualisierung 23.12.2026:** Aktueller Produktivstand `7988379`, Schema 32, siehe [Betriebsnachweis](../deploy/WEB1.md) und [Teilumsetzung O01–O04](O01-O04.md). Die nachfolgenden historischen Abschnitte bleiben erhalten.
 
 **Einordnung am 20.12.2026.** Die folgenden Abschnitte dokumentieren den damaligen Plan oder Verlauf. Für den aktuellen Betrieb gelten der [Betriebsnachweis](../deploy/WEB1.md), die [offenen Arbeiten](../ROADMAP.md) und die [Sync-API](SYNC-API.md). Der Tracker nutzt bereits Gerätekopplung, Live-Versand und Abgleich. Eine vollständige Geräteabnahme steht aus.
 

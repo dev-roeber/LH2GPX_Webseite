@@ -1,6 +1,21 @@
 # Web1 auf devroeber
 
-## Produktiver Release-Nachweis · 22.12.2026, 21:25 MEZ (`a93d08d`)
+## Produktiver Release-Nachweis · 23.12.2026, 00:25 MEZ (`7988379`)
+
+Nur lesend geprüft, nichts verändert.
+
+- **Website.** `/var/www/lh2gpx/current` zeigt auf `releases/798837972bc6ee47b4081b29692d353bc4b4b117` (Merge von PR #180), live seit 00:20 MEZ. Alle 108 HTML-, CSS-, JS- und JSON-Dateien aus `dist/` waren öffentlich bytegleich mit `main`.
+- **Backend.** Alle fünf Dienste laufen seit 00:04 MEZ auf demselben Commit, `GET /api/v1/ready` intern 200. Von außen antwortet der Pfad absichtlich mit 404.
+- **Datenbank.** Migrationsstand 32 per SQL gelesen. 031: Versionen je Jahr für den Zwischenspeicher, doppelter Index `points_time` entfernt. 032: Privatzonen-Markierung `points.hidden`, Importe in Blöcken, `web1.backups`.
+- **Sicherungen.** `web1.backups` meldet Dump und WAL vom 22.12.2026, 23:46 MEZ, letzte Basissicherung 20.12.2026, 03:10 MEZ. Kein neuer Wiederherstellungstest.
+- **Fehler-Monitoring.** Letzte Meldung 22.12.2026, 21:37 MEZ, also keine seit den Releases von PR #175 bis #180. Der Zeitraum ist zu kurz für eine Aussage.
+- **Fehlerseite nicht aktiv.** `/404.html` ist veröffentlicht, unbekannte Adressen liefern aber weiter eine leere 404-Antwort. Der Caddy-Schritt `sudo bash deploy/enable-404.sh` steht aus (Caddyfile unverändert, SHA-256 `d8556214…`).
+- **CI.** Die fünf Pflichtprüfungen sind auf `7988379` grün.
+- **Nicht geprüft.** Alles hinter der Anmeldung mit echtem Konto, echte Geräte.
+
+Datenverkehrsmessung, `/geo/` und Anmeldeanbieter sind seit dem folgenden Nachweis unverändert.
+
+## Produktiver Release-Nachweis · 22.12.2026, 21:25 MEZ (`a93d08d`, historisch)
 
 Nur lesend geprüft, nichts verändert.
 
@@ -52,7 +67,7 @@ Vor der Vereinheitlichung lief die Website mit 3b325be (PR #32 und #35, Cache ma
 
 ## Release auf dem bestehenden Host
 
-Vorausgesetzt sind rootless Podman mit Quadlet, die OIDC-Konfiguration unter `~/.config/lh2gpx-auth`, die vorhandenen Podman-Secrets, Storage Box, private Socket- und Datenvolumes, web1-hba.conf und eine initialisierte Web1-Datenbank mit allen Migrationen bis zur neuesten nummerierten SQL-Datei dieses Releases (`a93d08d`: 030). Die Datenbank- und Staging-Basisimages sind in den Quadlets per Digest festgelegt. Sie müssen ebenso wie das Python-Basisimage vor dem Build lokal vorliegen. Kontodaten, Rasterdateien, Schlüssel und Backups gehören nicht ins Repository.
+Vorausgesetzt sind rootless Podman mit Quadlet, die OIDC-Konfiguration unter `~/.config/lh2gpx-auth`, die vorhandenen Podman-Secrets, Storage Box, private Socket- und Datenvolumes, web1-hba.conf und eine initialisierte Web1-Datenbank mit allen Migrationen bis zur neuesten nummerierten SQL-Datei dieses Releases (`7988379`: 032). Die Datenbank- und Staging-Basisimages sind in den Quadlets per Digest festgelegt. Sie müssen ebenso wie das Python-Basisimage vor dem Build lokal vorliegen. Kontodaten, Rasterdateien, Schlüssel und Backups gehören nicht ins Repository.
 
 Nach grüner CI den vollständigen SHA von main prüfen. In einem sauberen Archiv dieses Commits als Dienstbenutzer ausführen. Die Befehle setzen ein Wartungsfenster für den kurzen API-Ausfall voraus. Der statische Webserver läuft weiter.
 
