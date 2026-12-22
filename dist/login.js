@@ -84,10 +84,12 @@
   err(text);scene?.fail();fill()
   if(!calm()&&card.animate)card.animate([0,-8,7,-5,3,0].map(x=>({transform:'translateX('+x+'px)'})),{duration:380})
  }
- const why=(x,fallback)=>x instanceof TypeError?'Keine Verbindung zum Anmeldedienst. Bitte prüfe dein Netz und versuche es erneut.':x.message||fallback
+ const why=(x,fallback)=>x instanceof TypeError?'Keine Verbindung zum Anmeldedienst. Bitte prüfe dein Netz und versuche es erneut.':LH2GPXKit.errText(x.message,fallback)
+ // Der Dienst antwortet bewusst nur mit einem Statuscode (http_error), den Text wählt die Seite
+ const SAY={400:'bad_request',403:'account_disabled',422:'bad_request',429:'rate_limited'},AT={'auth/login':{401:'invalid_credentials'},'auth/register':{403:'registration_closed',409:'email_exists'},'auth/passkey/login/verify':{401:'Diesen Passkey kennt LH2GPX nicht oder die Anfrage ist abgelaufen. Bitte versuche es erneut.'}}
  async function post(url,body,extra){
   const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',...extra},body:JSON.stringify(body||{}),credentials:'same-origin'}),d=await r.json().catch(()=>({}))
-  if(!r.ok)throw Error((typeof d.detail==='string'&&d.detail)||d.error||(r.status===429?'rate_limited':r.status>=500?'database_unavailable':''));return d
+  if(!r.ok)throw Error(AT[url]?.[r.status]||SAY[r.status]||(r.status>=500?'database_unavailable':''));return d
  }
 
  // Geschafft: Licht erreicht die Passhöhe, die Sonne geht auf, dann weiter
@@ -159,7 +161,7 @@
     const cred=await navigator.credentials.create({publicKey:pub});if(!cred)throw Error('Passkey-Erstellung abgebrochen.')
     await post('auth/passkey/register/verify',{challenge_id:d.challenge_id,label:'Passkey',credential:{id:cred.id,rawId:bufToB64u(cred.rawId),type:cred.type,response:{clientDataJSON:bufToB64u(cred.response.clientDataJSON),attestationObject:bufToB64u(cred.response.attestationObject),transports:cred.response.getTransports?.()||[]}}},h)
     remember('passkey');await finishLogin(target)
-   }catch(x){e.textContent=x.name==='NotAllowedError'?'Abgebrochen. Du kannst es noch einmal versuchen oder später im Konto nachholen.':LH2GPXKit.errText(why(x),'Das hat nicht geklappt. Du kannst den Passkey später im Konto einrichten.');e.hidden=false;b.disabled=false}
+   }catch(x){e.textContent=x.name==='NotAllowedError'?'Abgebrochen. Du kannst es noch einmal versuchen oder später im Konto nachholen.':why(x,'Das hat nicht geklappt. Du kannst den Passkey später im Konto einrichten.');e.hidden=false;b.disabled=false}
   }
  }
 

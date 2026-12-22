@@ -12,7 +12,7 @@ const server=http.createServer((q,r)=>{
  fs.readFile(path.join(dir,u==='/'?'index.html':u),(e,d)=>{r.writeHead(e?404:200,{'content-type':type[path.extname(u)||'.html']||'application/octet-stream'});r.end(d)})})
 const base=()=>'http://localhost:'+server.address().port
 const full={'/auth/providers':()=>[200,{providers:['google','apple'],password:true,passkey:true,registration:true}],'/auth/me':()=>[401,{}],
- '/auth/login':b=>b.password==='richtig-und-lang'?[200,{ok:true,next:b.next}]:[401,{detail:'E-Mail oder Passwort falsch.'}],
+ '/auth/login':b=>b.password==='richtig-und-lang'?[200,{ok:true,next:b.next}]:[401,{error:'http_error'}],
  '/auth/register':b=>[201,{ok:true,next:b.next}],
  '/auth/passkey/login/options':()=>[200,{challenge_id:'c',options:{challenge:'AAAA',rpId:'localhost',timeout:60000,allowCredentials:[]}}],
  '/auth/passkey/register/options':()=>[200,{challenge_id:'r',options:{challenge:'AAAA',rp:{name:'LH2GPX',id:'localhost'},user:{id:'AAAA',name:'a@example.org',displayName:'A'},pubKeyCredParams:[{type:'public-key',alg:-7}],excludeCredentials:[]}}],
@@ -29,7 +29,7 @@ const full={'/auth/providers':()=>[200,{providers:['google','apple'],password:tr
   await check(p,'Anmelden')
   await p.locator('#user').fill('kein-text');await p.locator('#password').fill('falsch');assert.ok(await p.locator('#userHint').isVisible(),'Hinweis zur E-Mail')
   await p.locator('#submit').click();assert.ok(!calls.some(c=>c[0]==='/auth/login'),'ungültige E-Mail wird nicht gesendet')
-  await p.locator('#user').fill('a@example.org');await p.locator('#submit').click();await p.getByText('E-Mail oder Passwort falsch.').waitFor()
+  await p.locator('#user').fill('a@example.org');await p.locator('#submit').click();await p.getByText('E-Mail oder Passwort stimmt nicht.').waitFor()
   assert.equal(await p.locator('#submit').innerText(),'Anmelden');await check(p,'Fehler')
   await p.locator('#reveal').click();assert.equal(await p.locator('#password').getAttribute('type'),'text')
   await p.locator('#forgot').click();await p.locator('dialog[open]').getByText('Verstanden').click()

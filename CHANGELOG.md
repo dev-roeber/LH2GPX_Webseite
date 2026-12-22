@@ -7,6 +7,7 @@
 - Der Browser schlägt vorhandene Passkeys direkt im E-Mail-Feld vor. Nach dem Registrieren kann man sofort einen Passkey einrichten.
 - Prüfung der E-Mail beim Tippen, Stärkeanzeige fürs Passwort, Hinweis bei Feststelltaste, zuletzt genutzter Anmeldeweg, verständliche Meldungen ohne Netz.
 - „Passwort vergessen?“ zeigt die Wege, die heute funktionieren. `login.html?mode=register` öffnet direkt die Registrierung.
+- Behoben: Bei falschem Passwort stand nur „http_error“ in der Karte. Jetzt sagt sie, was los ist.
 - Behoben: `next=` akzeptierte Adressen mit Backslash oder Tabulator, die auf fremde Seiten führen konnten.
 
 ## 22.12.2026 · Atlas 2.0 · Ladereihenfolge der 3D-Karte
