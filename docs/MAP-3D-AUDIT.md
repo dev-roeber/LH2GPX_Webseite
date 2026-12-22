@@ -1,5 +1,11 @@
 # Karten- und 3D-Audit
 
+**Nachtrag 22.12.2026.** Der Audit unten beschreibt den Stand vor Atlas 2.0 und ist in diesen Punkten überholt ([Umsetzungsstand](ATLAS-2-STATUS.md)):
+
+- DGM1 und LoD2 sind für ein Harz-Gebiet, Oldenburg, Wesermarsch und Ammerland aktiv, nicht mehr nur Metadaten.
+- Höhe und Quelle, Querschnitt, Schatten, Kamerafahrt, räumliches Wetter und Kontextverlust der Reliefs sind umgesetzt.
+- Offen bleiben Abnahme auf echten Geräten, Screenreader, große Konten und die Backend-Punkte unter „4. Karten-Backend“.
+
 **Funktionaler Kartenstand 21.12.2026 · Web-Commit `a58c679022a566c9e46d922a0e6df24b2199fa23` (PR #142, live)**
 
 ## Geprüfter Ist-Stand

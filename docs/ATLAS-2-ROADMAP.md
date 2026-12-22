@@ -1,6 +1,8 @@
 # Atlas 2.0 – Cinematic 3D Experience
 
-Stand: 21.12.2026 · Status: **geplant, nicht implementiert** · Nutzerauftrag: zehn Pakete detailliert dokumentieren; alle existierenden Funktionen erhalten, hochwertige und flüssige Animationen auf der gesamten LH2GPX-Weboberfläche. Unterprogramm von O07; bestehende O-/R-Prioritäten und andere Roadmap-Pakete nicht ersetzen. Keine Freigabe zur Implementierung, Beschaffung kostenpflichtiger Daten oder Änderung der Produktion durch dieses Dokument.
+**Aktueller Stand 22.12.2026:** Die erste Ausbaustufe von A01–A10 ist gebaut und live. Was umgesetzt und was offen ist, steht nur im [Umsetzungsstand](ATLAS-2-STATUS.md). Dieses Dokument bleibt als Plan und Abnahmeliste erhalten, Aussagen über den damaligen Code sind überholt.
+
+Planungsstand 21.12.2026 (damals nicht implementiert) · Nutzerauftrag: zehn Pakete detailliert dokumentieren; alle existierenden Funktionen erhalten, hochwertige und flüssige Animationen auf der gesamten LH2GPX-Weboberfläche. Unterprogramm von O07; bestehende O-/R-Prioritäten und andere Roadmap-Pakete nicht ersetzen. Keine Freigabe zur Implementierung, Beschaffung kostenpflichtiger Daten oder Änderung der Produktion durch dieses Dokument.
 
 ## 0. Ausgangspunkt, Architektur und gemeinsame Regeln
 

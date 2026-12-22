@@ -1,6 +1,6 @@
 # Regionale 3D-Daten und Kameraschutz
 
-Außerhalb der amtlichen Gebiete gilt weltweit das Terrarium-Modell (ca. 30 m, Oberfläche mit Bewuchs). Im Pilotgebiet Harz liegen amtliche 1-m-Daten bei.
+Außerhalb der amtlichen Gebiete gilt weltweit das Terrarium-Modell (ca. 30 m, Oberfläche mit Bewuchs). Für ein Gebiet im Harz sowie Oldenburg, Wesermarsch und Ammerland sind amtliche 1-m-Daten live.
 
 ## DGM1-Pilot Harz
 
@@ -57,5 +57,4 @@ Das Ziel muss neu sein. Beide Quelldateien sind einzeln nutzbar. Vor einer Verö
 - **Kamera.** Die App und die Landeseite verwenden die Kamerametriken von MapLibre. Die Korrektur nutzt vier Geländeproben und die maximale Höhe geladener Gebäudedaten. Ungeladene Hindernisse und Gelände zwischen den Proben bleiben Grenzen des Verfahrens. Kamerafahrten mit steilen Hängen und hohen Gebäuden auf realer Hardware prüfen.
 - **Höhenband.** Das interaktive 3D-Streckenlabor stellt relative Höhen als farbiges Band dar. Ohne Höhenwerte bleibt die Bodenspur. Das Band verwendet die normalisierten Höhen der jeweiligen Szene.
 
-Der Stand enthält keine Änderung der produktiven Serverkonfiguration.
 - **Geoid.** `dist/geoid.png`: EGM96 (NGA, gemeinfrei) aus `us_nga_egm96_15.tif` von cdn.proj.org, auf 1° ausgedünnt, Grauwert = (Undulation + 110) × 1,25. Nur zur Erklärung von GPS-Höhen, nicht zur Korrektur.
