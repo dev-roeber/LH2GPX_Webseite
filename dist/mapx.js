@@ -573,7 +573,7 @@ const MX=(()=>{
    if(!terrainOn||T<2||opt('hill')==='off'){if(map.getLayer('hill3d'))map.removeLayer('hill3d')}else{
    if(!map.getLayer('hill3d'))map.addLayer({id:'hill3d',type:'hillshade',source:'dem3dh',paint:{}},before())
    const exVal=exagNow(),exScale=0.85+Math.max(0,exVal-1)*0.22
-   map.setPaintProperty('hill3d','hillshade-exaggeration',Math.min(1,(dk?.75:.5)*({low:.6,mid:1,high:1.5}[opt('hill')]||1)*exScale));map.setPaintProperty('hill3d','hillshade-shadow-color',dk?'#000':'#0b2014');map.setPaintProperty('hill3d','hillshade-highlight-color',snowy()?'#ffffff':s.alt<12?'#ffd9a8':'#fff8e8');map.setPaintProperty('hill3d','hillshade-illumination-direction',s.az);map.setPaintProperty('hill3d','hillshade-illumination-anchor','map');try{map.setPaintProperty('hill3d','hillshade-method','multidirectional')}catch{}}
+   map.setPaintProperty('hill3d','hillshade-exaggeration',Math.min(1,(dk?.75:.5)*({low:.6,mid:1,high:1.5}[opt('hill')]||1)*exScale));map.setPaintProperty('hill3d','hillshade-shadow-color',dk?'#000':'rgba(11,32,20,.62)');map.setPaintProperty('hill3d','hillshade-highlight-color',snowy()?'#ffffff':s.alt<12?'#ffd9a8':'#fff8e8');map.setPaintProperty('hill3d','hillshade-illumination-direction',s.az);map.setPaintProperty('hill3d','hillshade-illumination-anchor','map');try{map.setPaintProperty('hill3d','hillshade-method','multidirectional')}catch{}}
    if(terrainOn){try{map.setTerrain({source:'dem3d',exaggeration:exagNow()});if(map.getPitch?.()>1)map.jumpTo({pitch:map.getPitch()})}catch(e){console.warn(e)}}
    dop20(opt('dop'))
    if(opt('buildings')){

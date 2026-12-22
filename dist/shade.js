@@ -66,7 +66,7 @@ const Shade=(()=>{
   g.putImageData(im,0,0)
   const c=[[f.x-f.half,f.y+f.half],[f.x+f.half,f.y+f.half],[f.x+f.half,f.y-f.half],[f.x-f.half,f.y-f.half]].map(p=>lngLat(...p)),s=map.getSource(ID)
   if(s){s.setCoordinates(c);s.play();s.pause()}else map.addSource(ID,{type:'canvas',canvas:cv,animate:false,coordinates:c})
-  if(!map.getLayer(ID))map.addLayer({id:ID,type:'raster',source:ID,paint:{'raster-fade-duration':0,'raster-resampling':'linear'}},look.before)
+  if(!map.getLayer(ID))map.addLayer({id:ID,type:'raster',source:ID,minzoom:9.5,paint:{'raster-opacity':['interpolate',['linear'],['zoom'],9.5,0,10.5,1],'raster-fade-duration':0,'raster-resampling':'linear'}},look.before)
   map.triggerRepaint()
  }
  async function run(){
