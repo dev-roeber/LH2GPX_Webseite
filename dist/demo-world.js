@@ -42,7 +42,7 @@ const DemoWorld=(()=>{
      },'image/png')
     }
     im.onerror=()=>{if(dead||sig?.aborted)return;dead=true;clean();no(Error('Höhendaten nicht verfügbar'))}
-    im.src='https://s3.amazonaws.com/elevation-tiles-prod/terrarium/'+p.url.slice(8)+'.png'
+    const [z,x,y]=p.url.slice(8).split('/').map(Number);im.src=typeof Region3D==='object'&&Region3D.has?.(z,x,y)?'dgm-'+z+'-'+x+'-'+y+'.webp':'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/'+z+'/'+x+'/'+y+'.png'
    }))}
    if(tier()>0&&!map.getSource('lp-dem'))map.addSource('lp-dem',{type:'raster-dem',tiles:['lpdem://{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:13,attribution:'<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen Terrain</a>'})
    if(!map.getSource('lp-sat')){map.addSource('lp-sat',{type:'raster',tiles:[EOX],tileSize:256,maxzoom:13,attribution:'© <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> (modified Copernicus Sentinel data 2016) · CC BY 4.0'})
@@ -59,12 +59,23 @@ const DemoWorld=(()=>{
   const k=sun<-4?'night':key==='heat'?'hot':key==='clear'||L.sat&&!['storm','blizzard','fog'].includes(key)?'day':key?'grey':'night'
   try{map.setSky(SKY[k])}catch{}
   try{map.setLight({anchor:'map',position:[1.4,210,Math.max(20,90-Math.max(sun,8))],color:sun<-4?'#9fb4ff':sun<15?'#ffd2a0':'#fff',intensity:sun<-4?.25:k==='grey'?.3:.45})}catch{}
-  if(tier()>0&&typeof WxFx==='object'){fx||=WxFx.create(map,{tier,still:()=>calm});fx.set(w,{amount:'mid',flashes:!calm,dark:true,sunAlt:sun})}
+  if(tier()>0&&typeof WxFx==='object'){fx||=WxFx.create(map,{tier,still:()=>calm||held,deep:tier()>1});fx.set(w,{amount:'mid',flashes:!calm,dark:true,sunAlt:sun})}
   // Wie stark verdeckt das Wetter die Karte? Danach richtet sich die Tinte über dem Wetter.
   const veil=!w||tier()<1?0:w.fog?.95:w.kind==='snow'?.85:w.kind==='storm'||w.precip>5||w.gale?.8:w.kind==='rain'?.65:w.drizzle||w.shower?.45:0
   ShowMap.ink(map,veil,pts,color)
   return w
  }
+ // Feines Gelände: eigene Quelle bis Zoom 15, damit die amtlichen Kacheln und das weltweite Modell zusammenpassen.
+ function relief(m,on){
+  if(!on){if(!m.getLayer?.('lp-hill'))return false;try{m.setTerrain(null);m.removeLayer('lp-hill')}catch{};return false}
+  if(tier()<1)return false
+  try{setup(m);if(!m.getSource('lp-dgm'))m.addSource('lp-dgm',{type:'raster-dem',tiles:['lpdem://{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:15,attribution:(Region3D.pilot?.attribution||'')+' · Mapzen Terrain'})
+   m.setTerrain({source:'lp-dgm',exaggeration:1.6})
+   if(!m.getLayer('lp-hill'))m.addLayer({id:'lp-hill',type:'hillshade',source:'lp-dgm',paint:{'hillshade-exaggeration':.5,'hillshade-shadow-color':'#0a1626','hillshade-highlight-color':'#ffe2b0','hillshade-illumination-anchor':'map'}},m.getStyle().layers.find(l=>l.type==='symbol')?.id)
+   return true}catch(e){console.warn(e);return false}
+ }
+ let held=false
+ function hold(on){held=on}
  const look=(st,calm)=>weather(map,st.wx,{...LOOK[st.id],temp:st.temp},st.pts,calm)
  function chips(list,i){if(!el)return
   if(!el.childElementCount)el.innerHTML=list.map((s,k)=>'<button type="button" class="lp-wxb" data-st="'+k+'"><span aria-hidden="true">'+ICON[s.wx]+'</span>'+s.name.split(',')[0]+'</button>').join('')
@@ -122,5 +133,5 @@ const DemoWorld=(()=>{
  function destroy(){stop();fx?.destroy();fx=null;map=null}
  // Für die anderen Kapitel: Strecke (Punkte [lat,lon,…]) mit Verfolgerkamera abfahren
  function chase(m,pts,{ms,zoom,padding,alive}){setup(m);return drive(pts,ms,zoom,padding,alive)}
- return {scene,stop,destroy,load,weather,chase}
+ return {relief,hold,scene,stop,destroy,load,weather,chase}
 })()

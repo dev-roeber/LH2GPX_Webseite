@@ -51,7 +51,7 @@ const server=createServer(async(req,res)=>{
    assert.ok(await lp.locator('#landing [data-lp-map]').isVisible(),name+': hero stage')
    assert.ok(await lp.locator('#landing .lp-cue').isVisible(),name+': scroll cue visible')
    const chapters=lp.locator('[data-lp-dot]')
-   assert.equal(await chapters.count(),8,'all eight chapter actions are retained')
+   assert.equal(await chapters.count(),10,'all chapter actions are retained')
    for(const button of await chapters.all()){
     assert.ok((await button.innerText()).trim(),'chapter has visible text')
     const b=await button.boundingBox();assert.ok(b&&b.height>=44,'chapter touch target')
