@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "test": "node --test check.cjs tests/consent.cjs",
-    "test:browser": "node tests/browser.cjs && node tests/webkonto.cjs && node tests/smoke.cjs && node tests/a11y.cjs",
+    "test:browser": "node tests/browser.cjs && node tests/webkonto.cjs && node tests/smoke.cjs && node tests/cockpit.cjs && node tests/a11y.cjs",
     "check": "node scripts/check-syntax.cjs",
     "benchmark": "POINTS=2000000 node --test check.cjs tests/consent.cjs"
   },
