@@ -202,7 +202,7 @@ function wire(el){el.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>det
 function numbers(ds){return '<div class="numbers">'+[[dist(sum(ds,'m')),'Strecke'],[ds.some(d=>d.ele!==false)?num(sum(ds,'up'),0)+' m':'–','Aufstieg'],[ds.length,ds.length===1?'Tag':'Tage'],[sum(ds,'visits'),'Aufenthalte']].map(([n,k])=>'<div><strong>'+n+'</strong><small>'+k+'</small></div>').join('')+'</div>'}
 function side(){
  const ds=scope?days.filter(d=>d.day===scope):period(),shownItems=active.filter(r=>!tiny(r)),hidden=active.length-shownItems.length
- $('#side').innerHTML=(!records.length?'<div class="hero"><div class="relief"><canvas data-scene="side" aria-hidden="true"></canvas></div><span class="tag">Beispieldaten</span><h2>Deine Wege.<br>In 3D.</h2><p>Melde dich an und lade deine Google-Zeitachse, GPX-, FIT- oder KML-Datei in dein Webkonto.</p><button class="ui-btn ui-btn--primary" data-action="import">Daten importieren</button></div>':'<div class="tag">Webkonto</div><h2>'+(scope?date(scope):'Meine Wege')+'</h2>'+(scope?'':periodBar())+'<p>'+(scope?'Ausgewählter Tag':periodNote(ds))+'</p><div class="relief-card"><div class="relief"><canvas data-scene="side" aria-hidden="true"></canvas></div><div class="caption"><b data-scene-name></b><span>'+icon('cube')+'3D · ziehen</span></div></div>')+
+ $('#side').innerHTML=(!records.length?'<div class="hero"><div class="relief"><canvas data-scene="side" aria-hidden="true"></canvas></div><span class="tag">Beispieldaten</span><h2>Deine Wege.<br>In 3D.</h2><p>Melde dich an und lade deine Google-Zeitachse, GPX-, FIT- oder KML-Datei in dein Webkonto.</p><button class="ui-btn ui-btn--primary" data-action="import">Daten importieren</button></div>':'<div class="tag">Webkonto</div><h2>'+(scope?date(scope):'Meine Wege')+'</h2>'+(scope?'':periodBar())+'<p>'+(scope?'Ausgewählter Tag':periodNote(ds))+'</p><div class="relief-card"><div class="relief"><canvas data-scene="side" aria-hidden="true"></canvas></div><button type="button" class="rv-open" data-relief-big hidden aria-label="Relief in der Großansicht öffnen" title="Großansicht">'+icon('fit')+'</button><div class="caption"><b data-scene-name></b><span>'+icon('cube')+'3D · ziehen</span></div></div>')+
  (scope?'<button id="unscope" class="ui-btn ui-btn--secondary ui-btn--block">Alle Tage auf der Karte</button>':'')+numbers(ds)+
  (records.length&&!cfg.online?'<button class="ui-btn ui-btn--secondary ui-btn--block" id="tiles">Hintergrundkarte wählen</button>':'')+
  '<div class="row spread"><h3>Wege & Orte</h3><button class="ui-btn ui-btn--secondary ui-btn--sm" id="mapFilters">Filter</button><button class="ui-btn ui-btn--secondary ui-btn--sm" id="exportMap">GPX</button><button class="ui-btn ui-btn--secondary ui-btn--sm" data-share>Teilen</button></div><div class="list">'+(shownItems.length?list(shownItems.slice(0,visibleCount)):'<div class="ui-empty"><strong class="ui-empty__title">Keine Einträge</strong><p>In diesem Zeitraum gibt es nichts. Wähle oben einen anderen Zeitraum.</p></div>')+'</div>'+(shownItems.length>visibleCount?'<button id="loadMore" class="ui-btn ui-btn--secondary ui-btn--block">Weitere '+Math.min(50,shownItems.length-visibleCount)+' anzeigen'+(shownItems.length-visibleCount>50?' · noch '+(shownItems.length-visibleCount):'')+'</button>':'')+(hidden?'<small class="hint">'+hidden+' Zeitachsenpfade unter 20 m ausgeblendet (auf der Karte sichtbar).</small>':'')+
@@ -331,34 +331,6 @@ function exportDialog(items){
  $('#saveFile').onclick=()=>download(file,file.name)
  $('#share').onclick=()=>navigator.share({files:[file]}).catch(e=>{if(e.name!=='AbortError')fail(e)})
  $('#protection').onclick=()=>{close();location.hash='mehr'}
-}
-function dayView(){
- $('#tage').innerHTML='<div class="row spread"><h1>Deine Tage</h1><button id="rangeExport" class="ui-btn ui-btn--primary">Export</button></div><div class="filters"><label>Ort, Aktivität oder Titel<input type="search" id="query" placeholder="Suchen" value="'+esc(filter.q)+'"></label><label>Von<input id="since" type="date" value="'+esc(filter.s)+'"></label><label>Bis<input type="date" id="until" value="'+esc(filter.u)+'"></label><button class="ui-btn ui-btn--secondary" id="reset">Zurücksetzen</button></div><div class="grid"><section><div id="results"></div></section><section id="dayDetail" class="card"></section></div>'
- function search(){
-  filter={q:$('#query').value,s:$('#since').value,u:$('#until').value}
-  const list=days.filter(d=>(!filter.s||d.day>='0'&&d.day!=='Undatiert'&&d.day>=filter.s)&&(!filter.u||d.day<=filter.u)&&(!filter.q||d.items.some(r=>[d.day,r.name,r.mode,r.source].join(' ').toLowerCase().includes(filter.q.toLowerCase()))))
-  page=Math.max(0,Math.min(page,Math.ceil(list.length/20)-1))
-  const subset=list.slice(page*20,page*20+20)
-  if(!subset.some(d=>d.day===selectedDay))selectedDay=subset[0]?.day
-  $('#results').innerHTML='<small>'+list.length+(list.length===1?' Tag':' Tage')+' · '+dist(sum(list,'m'))+'</small><div class="list">'+subset.map(d=>'<button class="item '+(selectedDay===d.day?'selected':'')+'" data-day="'+d.day+'">'+dayGlyph(d)+'<span><b>'+date(d.day)+'</b><small>'+d.items.length+' Einträge</small></span><b class="end">'+dist(d.m)+'</b></button>').join('')+'</div><div class="row"><button class="ui-btn ui-btn--secondary" id="back" '+(!page?'disabled':'')+'>Zurück</button><button class="ui-btn ui-btn--secondary" id="next" '+(page*20+20>=list.length?'disabled':'')+'>Weiter</button></div>'
-  $('#next').onclick=()=>{page++;search();scrollTo(0,0)};$('#back').onclick=()=>{page--;search();scrollTo(0,0)}
-  all('[data-day]').forEach(b=>b.onclick=()=>{selectedDay=b.dataset.day;search();if(innerWidth<841)$('#dayDetail').scrollIntoView({block:'start'})})
-  $('#rangeExport').disabled=!list.length;$('#rangeExport').onclick=()=>exportDialog(list.flatMap(d=>d.items))
-  displayDay(subset.find(d=>d.day===selectedDay))
- }
- for(let id of ['query','since','until'])$('#'+id).oninput=()=>{page=0;search()}
- $('#reset').onclick=()=>{filter={};page=0;dayView()};search()
-}
-let photoURL
-async function displayDay(d){
- releaseImages()
- const el=$('#dayDetail')
- if(!d){el.textContent='Kein passender Tag.';return}
- el.innerHTML='<span class="tag">'+(records.length?'Tagesübersicht · '+(cfg.timezone==='local'?'Gerätezeit':'UTC'):'Beispieldaten')+'</span><h2>'+date(d.day)+'</h2>'+(d.items.some(r=>r.kind==='track')?'<div class="relief-card"><div class="relief"><canvas data-scene="day" data-day="'+esc(d.day)+'" aria-hidden="true"></canvas></div><div class="caption"><b data-scene-name></b><span>'+icon('cube')+'3D · ziehen</span></div></div>':'')+numbers([d])+'<div class="row wrap"><button class="ui-btn ui-btn--primary" id="dayMap">Auf Karte</button><button class="ui-btn ui-btn--secondary" id="dayFile">GPX</button><button class="ui-btn ui-btn--secondary" data-share>Teilen</button><button class="ui-btn ui-btn--secondary" id="weather">Wetter</button></div><div class="list">'+d.items.slice().sort((a,b)=>a.start-b.start).map(item).join('')+'</div><div id="photo"></div>'
- const ids=new Set(d.items.filter(r=>r.kind==='track'&&r.cloud?.track).map(r=>r.cloud.track))
- if(ids.size===1)el.querySelector('[data-share]').dataset.share=[...ids][0]
- wire(el);$('#dayMap').onclick=()=>pick(d.items.find(r=>r.kind==='track')||d.items[0]);$('#dayFile').onclick=()=>exportDialog(d.items);$('#weather').onclick=()=>weather(d)
- await dayExtras(d,el)
 }
 function areaForm(){let b=map.getBounds();show('Offline-Gebiet','<div class="stack"><label>Name<input id="areaName" value="Gebiet '+(cfg.areas.length+1)+'"></label><label>Optionales Kartenbild für den sichtbaren Bereich<input id="areaImg" type="file" accept="image/png,image/jpeg,image/webp"></label><button id="addArea" class="ui-btn ui-btn--primary">Ausschnitt sichern</button></div>')
  $('#addArea').onclick=async()=>{let file=$('#areaImg').files[0],img=''
