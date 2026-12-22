@@ -1,5 +1,13 @@
 # Änderungen
 
+## 22.12.2026 · Landingpage zeigt die echte App
+
+- Neues Fenster mit den wirklichen Ansichten der App: Karte, Tage, Statistik und 3D-Relief, gefüllt mit zwei erfundenen Beispieljahren auf echten Wegen mit echter Geländehöhe. Kameraflug, Heatmap, „Höhe & Schnitt“, Verlauf, Wegevergleich und „Jahr in 3D“ laufen direkt darin. Neue Funktionen der App erscheinen dort von selbst.
+- Eigene Datei testen (JSON, ZIP, GPX) mit dem Leser des echten Imports, ohne Hochladen. Beispielwoche als GPX, KML oder GeoJSON herunterladen.
+- Endpunktschutz mit Regler und 3D-Vorschau.
+- Kartenkapitel sind bedienbar: Tag der Wiedergabe, Wetter der Altstadt, Luftbild gegen Karte, Sonne über dem Wurmberg. Außerhalb des Bildes ruht die Kartenbühne.
+- Entfernt: gezeichnete Attrappen und erfundene Zahlen. Behoben: „Cookie-Einstellungen“ auf der Landingpage zeigte nichts an.
+
 ## 22.12.2026 · Atlas 2.0 · A01/A02 Oldenburg, Wesermarsch und Ammerland
 
 - Die 3D-Karte kann amtliches Gelände (1 m) und echte Dachformen stückweise vom eigenen Server laden, nur für den gezeigten Ausschnitt.

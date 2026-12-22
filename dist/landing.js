@@ -10,7 +10,8 @@ const Landing=(()=>{
  const wide=()=>innerWidth>860
  let map=null,tok={},spinId=0,cur='',introDone=false,chIO=null
  function leave(){if(!root.classList.contains('landing-mode'))return
-  if(window.lightLanding){
+  // Mit offenem App-Fenster stecken Beispieljahre in der App: sauber neu laden.
+  if(window.lightLanding||typeof LandingApp==='object'&&LandingApp.active()){
    if(!location.hash)location.hash='karte'
    location.reload()
    return
@@ -18,7 +19,7 @@ const Landing=(()=>{
   root.classList.remove('landing-mode');tok.off=true;spinId++;chIO?.disconnect();try{typeof DemoWorld==='object'&&DemoWorld.destroy();map?.remove()}catch{};map=null;scrollTo(0,0);dispatchEvent(new Event('resize'))}
  // A full-page view-transition snapshot of a live WebGL canvas can block navigation.
  // Keep chapter camera/visual animations; release the map synchronously when opening the app.
- addEventListener('hashchange',()=>{if(location.hash)leave()})
+ addEventListener('hashchange',e=>{if(!location.hash)return;if(typeof LandingApp==='object'&&LandingApp.hash(location.hash)){e.stopImmediatePropagation();history.replaceState(null,'',location.pathname+location.search);return}leave()})
  document.addEventListener('lh2gpx:account',e=>{if(e.detail?.user)leave()})
  document.addEventListener('lh2gpx:cloud',e=>{if(e.detail?.state==='account'){try{localStorage.setItem('lh2gpx-acct','1')}catch{};leave()}})
 
@@ -89,12 +90,12 @@ const Landing=(()=>{
   async week(t){const W=DemoWeek;base(0);W3(null,{sun:30});const fr=frame(W.WEEK.filter((d,i)=>i!==5).flatMap(d=>d.segs),{pitch:55,bearing:-12})
    for(let i=0;i<7;i++){base(j=>j<=i?1:0);hud(km(W.WEEK.slice(0,i+1).reduce((a,x)=>a+x.metres,0)),W.WEEK[i].name+' importiert');if(!(await wait(520,t)))return}
    base(1,-1,true);hud(km(W.total),'7 Tage · jeder Tag eine Farbe');await fr;if(!t.off)orbit(18,10000)},
-  async play(t){const d=DemoWeek.WEEK[0];base(i=>i===0?.4:.06,0,true);W3(WX[d.wx[0]]||'clear',{sun:16,temp:d.wx[1]},d.segs[0])
+  async play(t){const d=DemoWeek.WEEK[playPick];base(i=>i===playPick?.4:.06,playPick,true);W3(WX[d.wx[0]]||'clear',{sun:16,temp:d.wx[1]},d.segs[0])
    hud(km(d.metres/2),d.name+' · '+d.title);await move({center:LL(d.segs[0][0]),zoom:16.3,pitch:66,bearing:-50,duration:2600});if(t.off)return
    await chaseLoop(t,d,0,{ms:24000,zoom:16.3})},
   async heat(t){const W=DemoWeek;base(.12);W3('night',{sun:-20});ShowMap.heat(map,W.allSegs,true);hud('Heatmap','Je heller, desto öfter warst du da')
    await frame(W.WEEK.filter((d,i)=>i!==5).flatMap(d=>d.segs),{pitch:45,bearing:10});if(!t.off)orbit(-14,11000)},
-  async city(t){const d=DemoWeek.WEEK[6];base(i=>i===6?.45:.25,6,true);W3('showers',{sun:12,temp:13},d.segs[0],LPC[6]);hud('3D','Altstadt Oldenburg · Schauer mit Regenbogen')
+  async city(t){const d=DemoWeek.WEEK[6],w=CITY.find(x=>x[0]===cityPick);base(i=>i===6?.45:.25,6,true);W3(w[0],{sun:w[2],temp:w[3]},d.segs[0],LPC[6]);hud('3D','Altstadt Oldenburg · '+w[4])
    await move({center:LL(d.segs[0][0]),zoom:17,pitch:66,bearing:-30,duration:3200});if(t.off)return
    await chaseLoop(t,d,0,{ms:26000,zoom:17.2})},
   // Beispielwoche als Balken in der Karte des Kapitels: Ein Tipp hebt den Tag auf der Karte hervor.
@@ -103,11 +104,11 @@ const Landing=(()=>{
   // Amtliches Gelände unter dem Luftbild. Die Sonne zieht einmal über den Berg.
   async relief(t){base(0);W3('clear',{sun:24,temp:16,sat:true});vis('lp-dop',true);try{map.moveLayer('lp-sat','lp-dop')}catch{} // Satellit füllt die Fläche jenseits der Landesgrenze
    const ok=dgm(true);hud(ok?'DGM1':'Luftbild','Wurmberg, Harz · DGM1 und DOP20 © LGLN')
-   sunAt(95,.55);await move({center:[10.6125,51.7566],zoom:wide()?14.9:14.3,pitch:68,bearing:150,duration:4600,curve:1.5});if(t.off)return
-   if(calm()){sunAt(220,.4);return}
+   sunHand=false;sunClock(6);await move({center:[10.6125,51.7566],zoom:wide()?14.9:14.3,pitch:68,bearing:150,duration:4600,curve:1.5});if(t.off)return
+   if(sunHand)return;if(calm()){sunClock(15);return}
    orbit(26,14000);let last=0,q=0
-   await new Promise(r=>Motion.loop((dt,n)=>{if(t.off||!map){r();return false}q+=dt;const f=Math.min(1,q/13000);if(n-last>90){last=n;const az=95+f*175;sunAt(az,.62-.34*Math.sin(f*Math.PI));hud(String(Math.floor(6+f*13)).padStart(2,'0')+':'+String(Math.floor(((6+f*13)%1)*4)*15).padStart(2,'0')+' Uhr','Wurmberg, Harz · DGM1 © LGLN · Licht gestaltet')}if(f>=1){r();return false}}))},
-  async aerial(t){base(i=>i===6?1:.6,6);vis('lp-dop',true);W3('clear',{sun:42,temp:22});hud('20 cm','Luftbild LGLN · Schlossgarten')
+   await new Promise(r=>Motion.loop((dt,n)=>{if(t.off||!map||sunHand){r();return false}q+=dt;const f=Math.min(1,q/13000);if(n-last>90){last=n;sunClock(6+f*13)}if(f>=1){r();return false}}))},
+  async aerial(t){base(i=>i===6?1:.6,6);vis('lp-dop',true);dopMix(mix);W3('clear',{sun:42,temp:22});hud('20 cm','Luftbild LGLN · Schlossgarten')
    await move({center:LL(P().garten),zoom:16.9,pitch:42,bearing:20,duration:3000});if(!t.off)orbit(12,12000)},
   async world(t){base(0);vis('lp-trips',false);if(typeof DemoWorld!=='object'||typeof WxFx!=='object')return hud('Weltreise','Bei jedem Wetter');await DemoWorld.scene(map,t,{pad,hud,wait,calm})},
   async trips(t){base(1);vis('lp-trips',true);vis('lp-trips-glow',true);hud(TRIPS.length+' Reisen','Dein Jahr auf dem Globus')
@@ -117,8 +118,22 @@ const Landing=(()=>{
    if(!calm()){let q=0;await new Promise(r=>Motion.loop(dt=>{if(t.off||!map){r();return false}q+=dt;const f=Math.min(1,q/3200);src.setData(fc(f));if(f>=1){r();return false}}))}
    if(!t.off)drift()}
  }
- let dayPick=5
- function weekBars(){const el=$('[data-lp-week]');if(!el||typeof DemoWeek==='undefined')return
+ let dayPick=5,playPick=0,cityPick='showers',mix=1,sunHand=false
+ // Wetter-Vorschau der Altstadt: Kennung, Schalter, Sonnenhöhe, Temperatur, Text
+ const CITY=[['showers','Schauer',12,13,'Schauer mit Regenbogen'],['clear','Sonne',38,22,'klarer Himmel'],['thunder','Gewitter',14,19,'Gewitter'],['blizzard','Schnee',10,-4,'Schneesturm'],['fog','Nebel',9,6,'dichter Nebel'],['night','Nacht',-20,8,'nach Sonnenuntergang']]
+ function dopMix(v){mix=v;try{map.setPaintProperty('lp-dop','raster-opacity',['interpolate',['linear'],['zoom'],12,0,13.2,v])}catch{}}
+ function sunClock(h){const f=(h-6)/13;sunAt(95+f*175,.62-.34*Math.sin(f*Math.PI));const i=$('[data-lp-sun]');if(i&&document.activeElement!==i)i.value=h
+  hud(String(Math.floor(h)).padStart(2,'0')+':'+String(Math.floor((h%1)*4)*15).padStart(2,'0')+' Uhr','Wurmberg, Harz · DGM1 © LGLN · Licht gestaltet')}
+ // Bedienung in den Kapitelkarten: Tag der Wiedergabe, Wetter der Altstadt, Luftbild gegen Karte, Sonne über dem Berg
+ function picks(){const group=(sel,list,get,set,name)=>{const el=$(sel);if(!el)return;const paint=()=>{for(const b of el.children)b.setAttribute('aria-pressed',String(b.dataset.k===String(get())))}
+   el.innerHTML=list.map(([k,n])=>'<button type="button" class="lp-wxb" data-k="'+k+'">'+n+'</button>').join('');el.onclick=e=>{const b=e.target.closest('button');if(!b)return;set(b.dataset.k);paint();if(cur!==name)return;if(paused)pause(false);else again()};paint()}
+  group('[data-lp-play]',DemoWeek.WEEK.map((d,i)=>[i,d.name.slice(0,2)]),()=>playPick,k=>{playPick=+k},'play')
+  group('[data-lp-city]',CITY.map(x=>[x[0],x[1]]),()=>cityPick,k=>{cityPick=k},'city')
+  const a=$('[data-lp-mix]');if(a)a.oninput=()=>dopMix(a.value/100)
+  const s=$('[data-lp-sun]');if(s)s.oninput=()=>{sunHand=true;sunClock(+s.value)}
+  for(const el of $$('.lp-pick'))el.hidden=false}
+ function weekBars(){const pc=$('[data-lp-points]');if(pc&&typeof DemoWeek!=='undefined')pc.textContent='7 Tage · '+DemoWeek.allSegs.reduce((a,s)=>a+s.length,0).toLocaleString('de-DE')+' Punkte'
+  const el=$('[data-lp-week]');if(!el||typeof DemoWeek==='undefined')return
   if(!el.childElementCount){const mx=Math.max(...DemoWeek.WEEK.map(d=>d.metres))
    el.innerHTML=DemoWeek.WEEK.map((d,i)=>'<button type="button" data-i="'+i+'" style="--h:'+(d.metres/mx).toFixed(3)+';--c:'+LPC[i]+';--i:'+i+'" aria-label="'+d.name+', '+km(d.metres)+', '+d.title+'"><b>'+km(d.metres)+'</b><i></i><span>'+d.name.slice(0,2)+'</span></button>').join('')
    el.onclick=e=>{const b=e.target.closest('button');if(!b)return;dayPick=+b.dataset.i;weekBars();if(map&&cur==='stats')again();else{const d=DemoWeek.WEEK[dayPick];hud(km(d.metres),d.name+' · '+d.title)}}}
@@ -128,7 +143,7 @@ const Landing=(()=>{
  function sunAt(az,shade){try{if(map.getLayer('lp-hill')){map.setPaintProperty('lp-hill','hillshade-illumination-direction',Math.round(az));map.setPaintProperty('lp-hill','hillshade-exaggeration',shade)}}catch{}}
  const again=()=>{const n=cur;cur='';scene(n)}
  function pause(on){paused=on;const b=$('[data-lp-ctl="pause"]');b?.setAttribute('aria-pressed',String(on));b?.setAttribute('aria-label',on?'Bewegung fortsetzen':'Bewegung anhalten')
-  if(!map)return;if(on){tok.off=true;spinId++;ShowMap.stop(map);if(typeof DemoWorld==='object')DemoWorld.hold?.(true);map.stop()}else{if(typeof DemoWorld==='object')DemoWorld.hold?.(false);again()}}
+  if(!map)return;if(on)freeze();else thaw()}
  function controls(){const box=$('.lp-ctl');if(!box)return;box.hidden=false
   box.onclick=e=>{const k=e.target.closest('[data-lp-ctl]')?.dataset.lpCtl;if(!k)return;if(k==='pause')return pause(!paused)
    const chs=$$('[data-ch]'),i=chs.findIndex(c=>c.classList.contains('on')),n=chs[Math.max(0,Math.min(chs.length-1,(i<0?0:i)+(k==='next'?1:-1)))];n?.scrollIntoView({behavior:still()?'auto':'smooth',block:'center'})}}
@@ -158,7 +173,13 @@ const Landing=(()=>{
     map.addSource('lp-pins',{type:'geojson',data:{type:'FeatureCollection',features:[[P().schloss,'Oldenburg'],...TRIPS.map(x=>[x[1],x[0]])].map(([p,n])=>({type:'Feature',properties:{n},geometry:{type:'Point',coordinates:LL(p)}}))}})
     map.addLayer({id:'lp-pins',type:'circle',source:'lp-pins',maxzoom:9,paint:{'circle-radius':['interpolate',['linear'],['zoom'],1,3,6,6],'circle-color':'#ffd27a','circle-stroke-color':'#ff8a3d','circle-stroke-width':2,'circle-blur':.15}})}catch(e){console.warn(e)}
    map.getContainer().querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show')
-   $('.lp-stage')?.classList.add('lp-ready');controls();weekBars();chapters()})}
+   $('.lp-stage')?.classList.add('lp-ready');controls();weekBars();picks();chapters()
+   // Außerhalb des Bildes ruht die Bühne: Rechenzeit und Akku gehören dann dem App-Fenster.
+   new IntersectionObserver(es=>rest(!es.at(-1).isIntersecting)).observe($('.lp-story'))})}
+ let resting=false
+ function rest(on){if(on===resting||!map)return;resting=on;if(paused)return;if(on)freeze();else thaw()}
+ function freeze(){tok.off=true;spinId++;ShowMap.stop(map);if(typeof DemoWorld==='object')DemoWorld.hold?.(true);map.stop()}
+ function thaw(){if(typeof DemoWorld==='object')DemoWorld.hold?.(false);if(cur)again()}
  /* ---------- iPhone-Modell: Tracks der Demo-Woche zeichnen sich ---------- */
  function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.async=false;s.src=src;s.onload=res;s.onerror=rej;document.head.append(s)})}
  function phone(){const svg=$('[data-lp-tracks]');if(!svg)return
@@ -197,10 +218,16 @@ const Landing=(()=>{
    const html=list.map(k=>'<a class="lp-oidc-btn" href="auth/oidc/'+encodeURIComponent(k)+'/start?next=%2F%23karte">'+logos[k]+'<span>'+(names[k]||k)+'</span></a>').join('')
    for(const box of boxes){box.innerHTML=html;box.hidden=false}
   }).catch(()=>{})}
+ /* ---------- Echte App im Fenster, Datei-Test, Endpunktschutz: erst laden, wenn der Abschnitt näher kommt ---------- */
+ function real(){const win=$('[data-lp-win]'),test=$('[data-lp-test]'),safe=$('[data-lp-safe]');if(!win)return
+  if(window.lightLanding){win.classList.add('off');return}
+  let lib=null;const load=()=>lib??=Promise.resolve(window.appReady).then(()=>typeof LandingApp==='object'?0:loadScript('landing-app.js'))
+  const near=(el,fn)=>{if(!el)return;const io=new IntersectionObserver(es=>{if(!es.some(e=>e.isIntersecting))return;io.disconnect();load().then(()=>root.classList.contains('landing-mode')&&fn()).catch(e=>{console.warn(e);if(el===win)win.classList.add('off')})},{rootMargin:'500px 0px'});io.observe(el)}
+  near(win,()=>LandingApp.mount(win));near(test,()=>LandingApp.files(test));near(safe,()=>LandingApp.privacy(safe))}
  addEventListener('DOMContentLoaded',()=>{
   if(!root.classList.contains('landing-mode'))return
   if(typeof Cloud!=='undefined'&&Cloud.state()==='account'){try{localStorage.setItem('lh2gpx-acct','1')}catch{};leave();return}
-  reveal();counters();spotlight();jumps();head();phone();oidc()
+  reveal();counters();spotlight();jumps();head();phone();oidc();real()
   if(window.lightLanding){
    flat()
    fetch('/auth/me',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(me=>{
