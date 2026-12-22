@@ -50,7 +50,12 @@ function stats(){
   ['Am weitesten unterwegs',winner?.[0].slice(2)||'Nur Aufenthalte',dist(winner?.[1].m||0)+' · '+hours(sum(ds,'moving'))+' in Bewegung'],
   ['Höhenmeter',ds.some(d=>d.ele!==false)?num(sum(ds,'up'),0)+' m ↑':'Keine Höhendaten',num(sum(ds,'down'),0)+' m bergab · '+sum(ds,'visits')+' Aufenthalte']
  ]
- $('#statistik').innerHTML='<div class="row spread"><h1>Statistik</h1><select aria-label="Jahr" id="year">'+options(year,['Alle Daten',...years])+'</select></div><section class="recap"><div class="relief"><canvas data-scene="recap" data-year="'+(whole?'':year)+'" aria-hidden="true"></canvas></div><span class="tag">LH2GPX Wrapped · '+(records.length?(whole?'Alle Jahre':'Dein Jahr'):'Beispieldaten')+'</span><div id="story" aria-live="polite"></div><div class="row wrap"><button class="ui-btn ui-btn--secondary" id="prevSlide">←</button><button class="ui-btn ui-btn--secondary" id="slide">Weiter →</button><button class="ui-btn ui-btn--secondary" id="shareStory">Rückblick teilen</button><button class="ui-btn ui-btn--secondary" id="storyImage">PNG</button><button class="ui-btn ui-btn--secondary" id="storyVideo">Video</button><button class="ui-btn ui-btn--primary" id="year3d">Jahr in 3D</button></div></section>'+numbers(ds)+'<section class="card" id="statLab"></section><section class="card" id="tripCmp"></section><section class="card"><h2>'+(whole?'Jahre':'Monate')+'</h2><div class="bars">'+groups.map((a,i)=>'<button data-month="'+i+'" '+(!a.length?'disabled':'')+' aria-pressed="'+(month===months[i])+'">'+(a.length?num(sum(a,'m')/(cfg.unit==='mi'?1609.344:1000),0):'–')+'<i style="height:'+Math.round(sum(a,'m')/(max||1)*106)+'px"></i>'+labels[i]+'</button>').join('')+'</div><div id="month"></div></section><div class="grid gap"><section class="card"><h2>'+(whole?'Gesamtprofil':'Jahresprofil '+year)+'</h2>'+details(ds)+'</section><section class="card"><h2>Jahresvergleich</h2>'+(prev.length?'<select id="compare" aria-label="Vergleichsjahr">'+options(compare)+'</select><h3>'+(delta>0?'+':'')+dist(delta)+' gegenüber '+compare+'</h3>'+numbers(prev)+labels.map((l,i)=>'<div class="line spread">'+l+'<b>'+dist(sum(groups[i],'m'))+'</b>'+dist(sum(prev.filter(d=>d.day.slice(5,7)===months[i].slice(5)),'m'))+'</div>').join(''):(whole?'Wähle ein Jahr, um Jahre zu vergleichen.':'Du kannst Jahre vergleichen, sobald du Daten aus zwei Jahren hast.'))+'</section></div>'
+ const ctx={ds,whole,year,years,groups,open:(y,m)=>{year=y;month=m;stats();$('#stMonths')?.scrollIntoView()}}
+ $('#statistik').innerHTML='<div class="row spread"><h1>Statistik</h1><select aria-label="Jahr" id="year">'+options(year,['Alle Daten',...years])+'</select></div>'+StatPage.nav()+StatPage.head(ctx)+StatPage.kpis(ctx)+
+  '<section class="recap"><button type="button" class="rv-open" data-relief-big hidden aria-label="Relief in der Großansicht öffnen" title="Großansicht">'+icon('fit')+'</button><div class="relief"><canvas data-scene="recap" data-year="'+(whole?'':year)+'" aria-hidden="true"></canvas></div><span class="tag">LH2GPX Wrapped · '+(records.length?(whole?'Alle Jahre':'Dein Jahr'):'Beispieldaten')+'</span><div id="story" aria-live="polite"></div><div class="row wrap"><button class="ui-btn ui-btn--secondary" id="prevSlide">←</button><button class="ui-btn ui-btn--secondary" id="slide">Weiter →</button><button class="ui-btn ui-btn--secondary" id="shareStory">Rückblick teilen</button><button class="ui-btn ui-btn--secondary" id="storyImage">PNG</button><button class="ui-btn ui-btn--secondary" id="storyVideo">Video</button><button class="ui-btn ui-btn--primary" id="year3d">Jahr in 3D</button></div></section>'+
+  '<div class="st-two"><section class="card" id="stGoal">'+StatPage.goalHTML(ctx)+'</section><section class="card">'+StatPage.miles(ctx)+'</section></div><section class="card" id="statLab"></section>'+
+  '<div class="st-two st-two--wide">'+StatPage.weekHTML(ctx)+'</div>'+StatPage.bestHTML(ctx)+
+  '<section class="card" id="stMonths"><h2>'+(whole?'Jahre':'Monate')+'</h2><div class="bars">'+groups.map((a,i)=>'<button data-month="'+i+'" '+(!a.length?'disabled':'')+' aria-pressed="'+(month===months[i])+'">'+(a.length?num(sum(a,'m')/(cfg.unit==='mi'?1609.344:1000),0):'–')+'<i style="height:'+Math.round(sum(a,'m')/(max||1)*106)+'px"></i>'+labels[i]+'</button>').join('')+'</div><div id="month"></div></section><div id="stCal"></div><section class="card" id="stYears"><div id="stCurves"></div></section><div class="st-two"><section class="card"><h2>Zwei Jahre genau</h2>'+(prev.length?'<select id="compare" aria-label="Vergleichsjahr">'+options(compare)+'</select><h3>'+(delta>0?'+':'')+dist(delta)+' gegenüber '+compare+'</h3>'+numbers(prev)+labels.map((l,i)=>'<div class="line spread">'+l+'<b>'+dist(sum(groups[i],'m'))+'</b>'+dist(sum(prev.filter(d=>d.day.slice(5,7)===months[i].slice(5)),'m'))+'</div>').join(''):(whole?'Wähle ein Jahr, um Jahre zu vergleichen.':'Du kannst Jahre vergleichen, sobald du Daten aus zwei Jahren hast.'))+'</section><section class="card"><h2>'+(whole?'Alle Messwerte':'Alle Messwerte '+year)+'</h2>'+details(ds)+'</section></div><section class="card" id="tripCmp"></section>'
  let n=0
  function slide(){let [a,b,c]=cards[n];$('#story').innerHTML='<p>'+(n+1)+' / '+cards.length+' · '+esc(a)+'</p><h2>'+esc(b)+'</h2><p>'+esc(c)+'</p>'}
  slide();$('#slide').onclick=()=>{n=(n+1)%cards.length;slide()};$('#prevSlide').onclick=()=>{n=(n+cards.length-1)%cards.length;slide()}
@@ -117,9 +122,9 @@ function stats(){
   month=months[i];const sub=groups[i]
   all('[data-month]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.month===i))
   $('#month').innerHTML='<h3>'+(whole?labels[i]:labels[i]+' '+year)+'</h3>'+numbers(sub)+details(sub)+sub.map(d=>'<button class="item" data-jump="'+d.day+'">'+date(d.day)+'<b class="end">'+dist(d.m)+'</b></button>').join('')
-  all('[data-jump]').forEach(b=>b.onclick=()=>{selectedDay=b.dataset.jump;filter={s:selectedDay,u:selectedDay};page=0;location.hash='tage'})
+  all('[data-jump]').forEach(b=>b.onclick=()=>StatPage.openDay(b.dataset.jump))
  }
- all('[data-month]').forEach(b=>b.onclick=()=>monthView(+b.dataset.month));monthView(months.indexOf(month));visualStats(ds)
+ all('[data-month]').forEach(b=>b.onclick=()=>monthView(+b.dataset.month));monthView(months.indexOf(month));visualStats(ds);StatPage.mount(ctx)
  if(typeof StatLab==='object')StatLab.mount($('#statLab'),days,ds,year);else $('#statLab').remove()
  if(typeof TripCmp==='object')TripCmp.mount($('#tripCmp'),days);else $('#tripCmp').remove()
 }
@@ -194,7 +199,7 @@ async function gallery(d,root,epoch){
   $('#delPhoto').onclick=async()=>{if(!confirm('Dieses Foto aus LH2GPX entfernen?'))return
    let store=ids[i]===null?'photos':'gallery';await tx(store,true,o=>o(store).delete(ids[i]??d.day));close();displayDay(d)}
  }
- root.innerHTML='<h3>Fotos · '+ids.length+'</h3><div class="gallery"></div><button class="ui-btn ui-btn--secondary" id="nextPhotos">Weitere Fotos</button><label class="row"><input id="assign" type="checkbox" checked>JPEG per GPS und Aufnahmezeit zuordnen</label><small>Wir suchen einen passenden Ort im Umkreis von 250 m. Sonst bleibt das Foto beim Tag. Fehlt die Zeitzone, gilt die Weltzeit (UTC). Das Bild bleibt auf diesem Gerät.</small><input type="file" id="pictures" multiple accept="image/jpeg,image/webp,image/png">'
+ root.innerHTML='<h3>Fotos · '+ids.length+'</h3><div class="gallery"></div><button class="ui-btn ui-btn--secondary" id="nextPhotos">Weitere Fotos</button><label class="row"><input id="assign" type="checkbox" checked>JPEG per GPS und Aufnahmezeit zuordnen</label><small>Wir suchen einen passenden Ort im Umkreis von 250 m. Sonst bleibt das Foto beim Tag. Fehlt die Zeitzone, gilt die Weltzeit (UTC). Das Bild bleibt auf diesem Gerät.</small><input type="file" id="pictures" aria-label="Fotos auswählen" multiple accept="image/jpeg,image/webp,image/png">'
  const next=$('#nextPhotos'),grid=root.querySelector('.gallery')
  let start=0
  next.onclick=async()=>{
@@ -254,7 +259,7 @@ async function cloudGallery(d,root,epoch){
   $('#delPhoto').onclick=async()=>{if(!confirm('Dieses Foto aus dem Webkonto entfernen?'))return
    const res=await fetch('/api/v1/photos/'+p.id,{method:'DELETE',headers:H});if(!res.ok)return say('Entfernen fehlgeschlagen.');document.dispatchEvent(new CustomEvent('lh2gpx:photos-changed'));close();displayDay(d)}
  }
- root.innerHTML='<h3>Fotos · '+list.length+'</h3><div class="gallery"></div><button class="ui-btn ui-btn--secondary" id="nextPhotos">Weitere Fotos</button>'+(local.length?'<button id="movePhotos">'+local.length+' Fotos von diesem Gerät ins Webkonto übertragen</button>':'')+'<label class="row"><input id="assign" type="checkbox" checked>JPEG per GPS und Aufnahmezeit zuordnen</label><small>Wir suchen einen passenden Ort im Umkreis von 250 m. Sonst bleibt das Foto beim Tag. Das Bild wird verkleinert (max. 1600 px), ohne Metadaten im Webkonto gespeichert und zählt zum Speicher.</small><input type="file" id="pictures" multiple accept="image/jpeg,image/webp,image/png">'
+ root.innerHTML='<h3>Fotos · '+list.length+'</h3><div class="gallery"></div><button class="ui-btn ui-btn--secondary" id="nextPhotos">Weitere Fotos</button>'+(local.length?'<button id="movePhotos">'+local.length+' Fotos von diesem Gerät ins Webkonto übertragen</button>':'')+'<label class="row"><input id="assign" type="checkbox" checked>JPEG per GPS und Aufnahmezeit zuordnen</label><small>Wir suchen einen passenden Ort im Umkreis von 250 m. Sonst bleibt das Foto beim Tag. Das Bild wird verkleinert (max. 1600 px), ohne Metadaten im Webkonto gespeichert und zählt zum Speicher.</small><input type="file" id="pictures" aria-label="Fotos auswählen" multiple accept="image/jpeg,image/webp,image/png">'
  const next=$('#nextPhotos'),grid=root.querySelector('.gallery')
  let start=0
  next.onclick=async()=>{
@@ -332,27 +337,5 @@ async function cloudGallery(d,root,epoch){
   if(epoch===dayEpoch)displayDay(d)
  }
  await next.onclick()
-}
-async function dayExtras(d,el){
- releaseImages();const epoch=dayEpoch
- const panel=$('#photo')
- panel.insertAdjacentHTML('beforebegin','<section>'+details([d])+'</section>')
- const rows=d.items.filter(r=>r.kind==='track'&&r.pts.length>1)
- if(rows.length){
-  panel.insertAdjacentHTML('beforebegin','<h3>Höhenprofil & Wiedergabe</h3><select id="pathChoice" aria-label="Strecke">'+rows.map((r,i)=>'<option value="'+i+'">'+esc(r.name)+' · '+clock(r.start)+'</option>').join('')+'</select><canvas id="dayProfile"></canvas><h3>Geschwindigkeitsprofil</h3><canvas id="speedChart" role="img" aria-label="Geschwindigkeit nach Punktfolge"></canvas><input id="daySeek" type="range" min="0" max="1000" value="0" aria-label="Zeitpunkt"><p id="sample"></p><button class="ui-btn ui-btn--secondary" id="replayDay">Auf Karte wiedergeben</button>')
-  const select=$('#pathChoice')
-  select.onchange=async()=>{
-   let row=rows[select.value],r=await loadRoute(row)
-   if(epoch!==dayEpoch||row!==rows[select.value])return
-   let line=Engine.timeline(r.pts);profile($('#dayProfile'),r.pts,line);speedChart($('#speedChart'),r.pts)
-   const slider=$('#daySeek');slider.value=0
-   slider.oninput=()=>{let {p,m}=line.at(slider.value/1000);$('#sample').textContent=dist(m)+' · '+(p?clock(p[2])+' · '+(p[3]!=null?num(p[3])+' m':'Ohne Höhe'):'GPS-Lücke')}
-   slider.oninput()
-   $('#replayDay').onclick=()=>{playFrom=slider.value/1000;pick(row)}
-  }
-  select.onchange()
- }
- if(typeof Cloud!=='undefined'&&Cloud.state()==='account')await cloudGallery(d,panel,epoch)
- else await gallery(d,panel,epoch)
 }
 let playFrom=null
