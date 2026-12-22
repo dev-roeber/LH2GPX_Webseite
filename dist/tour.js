@@ -9,7 +9,7 @@ const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="c
 all('[data-icon]').forEach(b=>b.insertAdjacentHTML('afterbegin',icon(b.dataset.icon)))
 const {sin,cos,hypot,floor,max,min,abs,round,PI}=Math,clamp=(n,a,b)=>max(a,min(n,b))
 const fmt=(n,d=1)=>n.toLocaleString('de-DE',{maximumFractionDigits:d,minimumFractionDigits:d?1:0})
-const root=document.documentElement,still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
+const root=document.documentElement,still=()=>Motion.still()
 
 /* ---------- Design wie die Hauptseite ---------- */
 const themes=['system','light','dark'],tIcons={system:'auto',light:'sun',dark:'moon'}

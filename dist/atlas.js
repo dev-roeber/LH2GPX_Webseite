@@ -7,7 +7,7 @@ function atlasDialog(){
  const el=$('#atlasCanvas'),info=$('#atlasInfo')
  if(typeof maplibregl!=='object'||!document.createElement('canvas').getContext('webgl2')){info.textContent='WebGL 2 ist nicht verfügbar. Die normale Karte bleibt nutzbar.';return}
  const root=document.documentElement,dk=root.dataset.theme==='dark'||(root.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)
- const calm=matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.webdriver
+ const calm=Motion.still()||navigator.webdriver
  // Wege vereinfachen: höchstens ~40 000 Punkte für den Globus.
  const data=current(),budget=40000,per=Math.max(2,Math.floor(budget/Math.max(1,data.length))),lines=[],dots=[]
  let points=0

@@ -948,7 +948,12 @@ const MX=(()=>{
  const sw=(k,t,d,on,dis)=>'<label class="switch"><span><b>'+t+'</b><small>'+d+'</small></span><input type="checkbox" role="switch" data-mx="'+k+'" '+(on?'checked':'')+(dis?' disabled':'')+'></label>'
  const seg=(k,t,list,d)=>'<div class="setting"><span><b>'+t+'</b>'+(d?'<small>'+d+'</small>':'')+'</span><div class="seg-group" role="radiogroup" aria-label="'+t+'">'+list.map(([v,l])=>'<button class="seg" role="radio" data-seg="'+k+'" data-v="'+v+'" aria-checked="'+(String(opt(k))===String(v))+'">'+l+'</button>').join('')+'</div></div>'
  const rng=(k,t,min,max,step,fmt,d)=>'<label class="mx-range"><span><b>'+t+'</b><output data-out="'+k+'">'+fmt(+opt(k))+'</output></span>'+(d?'<small class="mx-range-d">'+d+'</small>':'')+'<input type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+opt(k)+'" data-rng="'+k+'"></label>'
- const fxNote=()=>typeof Tier!=='object'?'':(Tier.pref()==='auto'?'Adaptiv aktiv · automatisch erkannt: '+Tier.LABELS[Tier.level()]+' (passt sich Gerät & Bildrate an).':'Feste Stufe aktiv: '+Tier.LABELS[Tier.level()]+' (Standard: Alle Effekte). Adaptive Anpassung ist ausgeschaltet.')
+ // Automatische Stufenwechsel erst anwenden, wenn die Karte ruht: kein Sprung während einer Geste oder Fahrt.
+ if(typeof Tier==='object'){Tier.watch(map);let due=false
+  addEventListener('lh2gpx-tier',()=>{if(Tier.pref()!=='auto'||due)return;due=true
+   const go=()=>{due=false;try{map.setPixelRatio(Tier.pixelRatio())}catch{};if(tilted)apply3D();const n=$('#fxNote');if(n)n.textContent=fxNote()}
+   map.isMoving()?map.once('moveend',()=>setTimeout(go,0)):setTimeout(go,0)})}
+ const fxNote=()=>typeof Tier!=='object'?'':(Tier.pref()==='auto'?'Adaptiv aktiv · automatisch erkannt: '+Tier.LABELS[Tier.level()]+' ('+Tier.reason()+').':'Feste Stufe aktiv: '+Tier.LABELS[Tier.level()]+' (Standard: Alle Effekte). Adaptive Anpassung ist ausgeschaltet.')
  function applyPreset(key){
   const p=CAM_PRESETS[key]||CAM_PRESETS.oblique
   cfg.camPreset=key

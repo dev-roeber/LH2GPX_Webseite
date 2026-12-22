@@ -2,7 +2,7 @@
 /* LH2GPX · gemeinsame Karte für Demo-Tour und geteilte Links.
    OpenFreeMap-Vektorstil, 3D-Gebäude, Strecken, animierte Wiedergabe und Heatmap. */
 const ShowMap=(()=>{
- const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.webdriver
+ const calm=()=>Motion.still()||navigator.webdriver
  const dark=()=>{const t=document.documentElement.dataset.theme;return t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)}
  const COLORS=['#2f7d50','#d2491a','#1d5fa8','#8a4fd1','#c2367d','#0f6e7a','#b8860b']
  const metres=(a,b)=>{const r=Math.PI/180,p1=a[0]*r,p2=b[0]*r,h=Math.sin((p2-p1)/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin((b[1]-a[1])*r/2)**2;return 12742000*Math.asin(Math.sqrt(Math.min(1,h)))}

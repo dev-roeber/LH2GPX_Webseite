@@ -4,7 +4,7 @@
 // Geräte-Stufe 0 oder ohne WebGL 2: Standbild. Reduzierte Bewegung: Kamera springt, nichts läuft von selbst.
 const Landing=(()=>{
  const root=document.documentElement,$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)]
- const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
+ const still=()=>Motion.still()
  const calm=()=>still()||navigator.webdriver
  const wide=()=>innerWidth>860
  let map=null,tok={},spinId=0,cur='',introDone=false,chIO=null
