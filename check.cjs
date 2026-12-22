@@ -587,3 +587,14 @@ test('Wiedergabe: Aufenthalte raffen, Tempo nur aus Messwerten, keine Linie übe
  // Großer Weg bleibt schnell
  const big = Array.from({ length: 120000 }, (_, i) => [50 + i * 1e-5, 10, T + i * 1000, 100]), t0 = performance.now(), sg = E.timeline(big); P.pace(sg, big); P.speeds(sg, big); assert.ok(performance.now() - t0 < 1500)
 })
+
+test('Film: Fotos nach Zeit und Ort zuordnen, Einblendungen ohne Überlappung', () => {
+ const E = require('./dist/engine.js'), P = require('./dist/playback.js'), T = Date.UTC(2026, 5, 1), iso = m => new Date(T + m * 6e4).toISOString()
+ const pts = Array.from({ length: 61 }, (_, i) => [50 + i * .001, 10, T + i * 6e4, 100]), s = E.timeline(pts)
+ const m = P.match([{ id: 'zeit', taken: iso(30), lat: 50.03, lon: 10 }, { id: 'anderer Tag', taken: iso(3000), lat: 50.03, lon: 10 }, { id: 'weit weg', taken: iso(10), lat: 51, lon: 10 }, { id: 'ohne Zeit', lat: 50.0151, lon: 10.0005 }, { id: 'Uhr falsch', taken: iso(5), lat: 50.05, lon: 10 }], pts, s)
+ assert.deepEqual(m.map(x => x.id), ['ohne Zeit', 'zeit', 'Uhr falsch']); assert.equal(m[1].f, .5); assert.ok(Math.abs(m[2].f - 50 / 60) < 1e-9)
+ for (const us of [[.5], [0, 0, 0], [1, 1], Array.from({ length: 40 }, (_, i) => i / 39), []]) {
+  const l = P.shots(us, 30); assert.ok(l.length <= 3 && l.length === Math.min(3, us.length))
+  l.forEach((x, i) => { assert.ok(x.at >= -1e-9 && x.to <= 30 + 1e-9); if (i) assert.ok(x.at >= l[i - 1].to - 1e-9) })
+ }
+})

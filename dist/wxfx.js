@@ -92,8 +92,15 @@ const WxFx=(()=>{
    else if(opt.reset){pools()}
    pDark=null;settle=0;grade()
    if(still()){cancelAnimationFrame(raf);raf=0;resize();cur={...tgt};dir=tdir;draw(0);return}
-   if(!raf){last=performance.now();raf=requestAnimationFrame(tick)}
+   if(!raf&&!manual){last=performance.now();raf=requestAnimationFrame(tick)}
   }
+  // Film: Das Wetter läuft im Takt der Bilder statt in Echtzeit. advance() rechnet genau ein Bild weiter.
+  let manual=false
+  function advance(dt){manual=true;cancelAnimationFrame(raf);raf=0;if(!on)return;for(let left=dt;left>1e-6;left-=.05)grow(Math.min(.05,left));resize();draw(dt)}
+  function release(){if(!manual)return;manual=false;if(on&&!still()){last=performance.now();raf=requestAnimationFrame(tick)}}
+  function grow(dt){time+=dt;const e=Math.min(1,dt*1.2);let moving=0
+   for(const k in cur){const d=tgt[k]-cur[k];cur[k]+=d*e;moving+=Math.abs(d)}
+   const dd=((tdir-dir+540)%360)-180;dir=(dir+dd*e+360)%360;return moving}
   // Karte passend zum Wetter einfärben: CSS-Filter auf dem Karten-Canvas, weich überblendet.
   const mc=map.getCanvas?.(),mcF=mc?.style.filter||''
   if(mc)mc.style.transition='filter 1.6s ease'
@@ -104,12 +111,9 @@ const WxFx=(()=>{
    mc.style.filter=t===null?'':'brightness('+br.toFixed(3)+') saturate('+clamp(sa,.25,1.4).toFixed(3)+') contrast('+ct.toFixed(3)+')'+(sp>.01?' sepia('+sp.toFixed(2)+')':'')+(Math.abs(hue)>.5?' hue-rotate('+hue.toFixed(1)+'deg)':'')
   }
   function tick(now){
-   raf=0
+   raf=0;if(manual)return
    if(document.hidden){raf=requestAnimationFrame(tick);last=now;return}
-   const dt=Math.min(.05,(now-last)/1000||.016);last=now;time+=dt
-   const e=Math.min(1,dt*1.2);let moving=0
-   for(const k in cur){const d=tgt[k]-cur[k];cur[k]+=d*e;moving+=Math.abs(d)}
-   const dd=((tdir-dir+540)%360)-180;dir=(dir+dd*e+360)%360
+   const dt=Math.min(.05,(now-last)/1000||.016);last=now;const moving=grow(dt)
    resize();draw(dt)
    const idle=Object.entries(tgt).every(([k,v])=>k==='wind'||k==='gust'?v<12:!v)
    if(idle&&moving<.01){if(++settle>30){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);sky?.draw(cur,{dir,gust:1,dt:0,dark,amount,sunAlt,sunAz:200});return}}
@@ -294,7 +298,7 @@ const WxFx=(()=>{
   }
   function destroy(){cancelAnimationFrame(raf);raf=0;sky?.destroy();cv.remove();on=false;map.off('move',onMove);map.off('render',onRender);cancelAnimationFrame(hold);if(mc)mc.style.filter=mcF}
   addEventListener('resize',()=>{pDark=null})
-  return {set,destroy,canvas:cv,flash:()=>{bolts.push(bolt(W,H));flash=1;o.onFlash?.(1)}}
+  return {set,destroy,advance,release,canvas:cv,flash:()=>{bolts.push(bolt(W,H));flash=1;o.onFlash?.(1)}}
  }
  // Vorschau ohne Abruf: typische Lagen zum Ausprobieren.
  const P=(label,code,temp,precip,wind,gust,dir,cloud,vis,x={})=>({label,code,temp,feel:temp-(wind>20?4:1),hum:precip>0?92:60,precip,wind,gust,dir,cloud,low:Math.min(100,cloud),mid:Math.round(cloud*.7),high:Math.round(cloud*.4),vis,pressure:precip>3||gust>70?992:1014,...x})

@@ -56,8 +56,26 @@ const Playback=(()=>{
  const crop=(w,h,shape)=>{const [a,b]=SHAPES[shape]||SHAPES.wide,k=Math.min(w/a,h/b);return {w:a*k,h:b*k,x:(w-a*k)/2,y:(h-b*k)/2}}
  function plan({fps=30,secs=20,intro=2.5,outro=3}={}){
   const a=Math.round(intro*fps),m=Math.max(2,Math.round(secs*fps)),z=Math.round(outro*fps),n=a+m+z
-  return {n,fps,secs:n/fps,frame(i){return i<a?{part:'intro',u:0,k:(i+1)/a}:i<a+m?{part:'ride',u:(i-a)/(m-1),k:1}:{part:'outro',u:1,k:1-(i-a-m+1)/z}},time:i=>i/fps}
+  return {n,fps,secs:n/fps,ride:a/fps,frame(i){return i<a?{part:'intro',u:0,k:(i+1)/a}:i<a+m?{part:'ride',u:(i-a)/(m-1),k:1}:{part:'outro',u:1,k:1-(i-a-m+1)/z}},time:i=>i/fps}
  }
- return {pace,speeds,stops,cuts,lines,size,crop,plan,SHAPES}
+ // Fotos einem Weg zuordnen: nach Aufnahmezeit, ohne brauchbare Zeit nach dem nächsten Punkt. Weiter als 300 m weg zählt nicht dazu.
+ function match(photos,pts,series){
+  const out=[],n=pts.length;if(n<2)return out;const t0=pts[0][2],t1=pts[n-1][2]
+  for(const p of photos){
+   const here=Number.isFinite(p.lat)&&Number.isFinite(p.lon),t=p.taken?Date.parse(p.taken):NaN;let f=null
+   if(series.timed&&Number.isFinite(t)){if(t<t0-3e5||t>t1+3e5)continue;f=clamp((t-t0)/series.duration,0,1);const a=series.at(f).p;if(here&&a&&far(a,[p.lat,p.lon])>300)f=null;else if(here&&!a)f=null}
+   else if(series.timed&&p.taken)continue
+   if(f==null){if(!here)continue;let best=300,at=-1;for(let i=0;i<n;i++){const d=far(pts[i],[p.lat,p.lon]);if(d<best){best=d;at=i}}if(at<0)continue;f=series.timed?(pts[at][2]-t0)/series.duration:at/(n-1)}
+   out.push({id:p.id,f})}
+  return out.sort((a,b)=>a.f-b.f)
+ }
+ // Einblendungen im Film: nacheinander, nie überlappend, höchstens ein Drittel der Filmzeit.
+ function shots(us,secs,hold=2.6){
+  const max=Math.max(0,Math.floor(secs/3/hold)),pick=us.length>max?Array.from({length:max},(_,i)=>Math.round(i*(us.length-1)/Math.max(1,max-1))):us.map((_,i)=>i),out=pick.map(i=>({i,at:us[i]*secs}))
+  for(let k=1;k<out.length;k++)out[k].at=Math.max(out[k].at,out[k-1].at+hold)
+  for(let k=out.length-1,end=secs;k>=0;k--){out[k].at=Math.min(out[k].at,end-hold);end=out[k].at}
+  return out.map(x=>({...x,to:x.at+hold}))
+ }
+ return {match,shots,pace,speeds,stops,cuts,lines,size,crop,plan,SHAPES}
 })()
 if(typeof module!=='undefined')module.exports=Playback

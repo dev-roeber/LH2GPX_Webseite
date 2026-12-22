@@ -101,18 +101,18 @@ const Flight=(()=>{
  const cam=c=>{let e=null;try{e=map.getTerrain?.()?map.queryTerrainElevation(c.center):null}catch{};map.jumpTo(e!=null?{...c,elevation:e}:c)}
  const grab=draw=>new Promise(ok=>{map.once('render',()=>{draw();ok()});map.triggerRepaint()})
  /* ---------- Film ---------- */
- const VID={shape:'wide',res:720,fps:30,stats:true,intro:true}
+ const VID={shape:'wide',res:720,fps:30,stats:true,intro:true,photos:true}
  const vid=()=>({...VID,...cfg.vid})
  function video(){
   if(busy){job++;return}
   if(!replay)return
   if(!('VideoEncoder' in window))return say('Dein Browser kann keine Videos erzeugen. Versuch es mit Chrome, Edge oder Safari 17+.')
-  close();setWay()
+  close();setWay();const pics=MX.photosFor?.(replay,series)||[]
   const v=vid(),body=document.createElement('div');body.className='film-form'
   const pick=(k,t,list)=>'<label>'+t+'<select data-v="'+k+'">'+list.map(([a,b])=>'<option value="'+a+'"'+(String(v[k])===String(a)?' selected':'')+'>'+b+'</option>').join('')+'</select></label>'
   const tick=(k,t,on)=>'<label class="film-tick"><input type="checkbox" data-v="'+k+'"'+(on?' checked':'')+'> '+t+'</label>'
   body.innerHTML=pick('shape','Format',[['wide','Quer 16:9'],['tall','Hochkant 9:16'],['square','Quadrat 1:1']])+pick('res','Auflösung',[[720,'720p'],[1080,'1080p']])+(tier()>1?pick('fps','Bilder pro Sekunde',[[30,'30'],[60,'60']]):'')+
-   tick('stats','Strecke, Tempo, Höhe und Uhrzeit einblenden',v.stats)+tick('intro','Mit Überblick beginnen und enden',v.intro)+(Playback.stops(series,replay.pts).length?tick('pauses','Aufenthalte ab 3 Minuten raffen',cfg.flyPauses!==false):'')+
+   tick('stats','Strecke, Tempo, Höhe und Uhrzeit einblenden',v.stats)+tick('intro','Mit Überblick beginnen und enden',v.intro)+(pics.length?tick('photos',pics.length===1?'Dein Foto von diesem Weg zeigen':'Deine '+pics.length+' Fotos von diesem Weg zeigen',v.photos):'')+(Playback.stops(series,replay.pts).length?tick('pauses','Aufenthalte ab 3 Minuten raffen',cfg.flyPauses!==false):'')+
    '<p data-v="sum" role="status"></p><p>Der Film entsteht auf deinem Gerät und wird nicht hochgeladen. Er zeigt alles, was auf der Karte zu sehen ist, auch Start und Ziel. Prüfe das, bevor du ihn teilst.</p>'
   const read=()=>{for(const e of body.querySelectorAll('select,input')){const k=e.dataset.v,x=e.type==='checkbox'?e.checked:k==='shape'?e.value:+e.value;if(k==='pauses')cfg.flyPauses=x;else v[k]=x}
    const p=Playback.plan({fps:v.fps,secs:runSecs(),...(v.intro?{}:{intro:0,outro:0})}),z=Playback.size(v.shape,v.res);body.querySelector('[data-v=sum]').textContent=Math.round(p.secs)+' Sekunden, '+z.w+' × '+z.h+', '+num(p.n)+' Bilder. Je mehr Bilder, desto länger dauert es.'}
@@ -128,7 +128,7 @@ const Flight=(()=>{
   const el=replay.pts.map(p=>p[3]),known=el.filter(e=>e!=null),lo=Math.min(...(known.length<2e4?known:known.filter((_,i)=>i%20===0))),hi=Math.max(...(known.length<2e4?known:known.filter((_,i)=>i%20===0)))
   const curve=known.length>1&&hi>lo?Array.from({length:121},(_,i)=>{const e=series.at(way.f(i/120)).p?.[3];return e==null?null:(e-lo)/(hi-lo)}):null
   const put=c=>{const s=c.width/cssW;g.drawImage(c,box.x*s,box.y*s,box.w*s,box.h*s,0,0,W,H)}
-  return (step,f)=>{
+  return (step,f,shot)=>{
    g.filter=src.style.filter||'none';put(src);g.filter='none'
    for(const c of map.getContainer().querySelectorAll('.mx-wx3-fx'))if(c.width&&c.style.display!=='none')put(c)
    const a=values(f),p=series.at(f).p
@@ -137,12 +137,24 @@ const Flight=(()=>{
    g.fillStyle='rgba(4,14,20,.62)';g.fillRect(0,H-foot,W,foot);g.textBaseline='middle';g.fillStyle='#fff';g.font='700 '+Math.round(fs*1.2)+'px "DM Sans",system-ui,sans-serif';g.fillText('LH2GPX',fs*.8,H-foot/2)
    g.font=Math.round(c.z)+'px system-ui,sans-serif';g.textAlign='right';c.rows.forEach((t,i)=>g.fillText(t,W-fs*.7,H-foot/2+(i-(c.rows.length-1)/2)*c.z*1.25));g.textAlign='left'
    if(title){g.font='700 '+fs+'px "DM Sans",system-ui,sans-serif';let t=title;while(t.length>4&&g.measureText(t).width>W-fs*3)t=t.slice(0,-2);if(t!==title)t=t.trim()+'…';const w=g.measureText(t).width;g.fillStyle='rgba(4,14,20,.55)';g.beginPath();g.roundRect(fs*.7,fs*.7,w+fs*1.4,fs*2,fs*.6);g.fill();g.fillStyle='#fff';g.fillText(t,fs*1.4,fs*1.75)}
+   if(shot)polaroid(g,W,H,fs,shot)
    if(!v.stats)return
    const w=Math.min(W-fs*1.4,fs*20),h=curve?fs*6.6:fs*3.9,x=fs*.7,y=H-foot-fs*.7-h,[km,...rest]=facts(a)
    g.fillStyle='rgba(4,14,20,.55)';g.beginPath();g.roundRect(x,y,w,h,fs*.6);g.fill();g.fillStyle='#fff';g.font='700 '+Math.round(fs*1.6)+'px "DM Sans",system-ui,sans-serif';g.fillText(km,x+fs*.8,y+fs*1.35)
    g.font=Math.round(fs*.86)+'px "DM Sans",system-ui,sans-serif';g.fillStyle='#d5e4ea';g.fillText(a.hole?'GPS-Lücke':a.stop?'Aufenthalt '+pause(a.stop)+' · gerafft':rest.join(' · '),x+fs*.8,y+fs*2.85,w-fs*1.6)
    if(curve){const u=way.u(f),X=i=>x+fs*.8+(w-fs*1.6)*i/120,Y=e=>y+h-fs*.6-e*fs*2,line=to=>{g.beginPath();let pen=false;for(let i=0;i<=to;i++){if(curve[i]==null){pen=false;continue}pen?g.lineTo(X(i),Y(curve[i])):g.moveTo(X(i),Y(curve[i]));pen=true}g.stroke()};g.lineWidth=fs*.16;g.lineJoin='round';g.strokeStyle='rgba(255,255,255,.35)';line(120);g.strokeStyle='#ff9a5c';line(Math.round(u*120))}
   }
+ }
+ // Foto als Bild im Bild: gleitet herein, steht, blendet aus.
+ function polaroid(g,W,H,fs,{img,k}){
+  const e=k<.14?k/.14:k>.88?(1-k)/.12:1,s=e*e*(3-2*e),m=Math.min(W*(W>H?.34:.52)/img.width,H*.42/img.height),w=img.width*m,h=img.height*m,b=fs*.4,x=W-w-b*2-fs*.9,y=fs*3.6+(1-s)*fs*1.5
+  g.save();g.globalAlpha=s;g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=fs;g.shadowOffsetY=fs*.3;g.fillStyle='#fff';g.beginPath();g.roundRect(x,y,w+b*2,h+b*2,fs*.35);g.fill();g.shadowColor='transparent';g.drawImage(img,x+b,y+b,w,h);g.restore()
+ }
+ async function loadShots(secs){
+  const list=MX.photosFor?.(replay,series)||[],plan=Playback.shots(list.map(p=>way.u(p.f)),secs),out=[]
+  for(const s of plan)try{const r=await fetch('/api/v1/photos/'+list[s.i].id,{headers:{'X-Web1':'1'}});if(!r.ok)throw Error(r.status);const full=await createImageBitmap(await r.blob()),z=Math.min(1,1100/Math.max(full.width,full.height)),img=z<1?await createImageBitmap(full,{resizeWidth:Math.round(full.width*z),resizeHeight:Math.round(full.height*z),resizeQuality:'high'}):full;if(img!==full)full.close();out.push({...s,img})}catch(e){console.warn('Foto im Film fehlt',e)}
+  if(out.length<plan.length)say((plan.length-out.length)+' Fotos konnten nicht geladen werden und fehlen im Film.')
+  return out
  }
  function overview(cams,box){
   const la=cams.map(c=>c.lat),lo=cams.map(c=>c.lng),el=map.getContainer(),m=Math.min(box.w,box.h)*.14,c=map.cameraForBounds([[Math.min(...lo),Math.min(...la)],[Math.max(...lo),Math.max(...la)]],{padding:{left:box.x+m,right:el.clientWidth-box.x-box.w+m,top:box.y+m,bottom:el.clientHeight-box.y-box.h+m},maxZoom:16})
@@ -157,7 +169,7 @@ const Flight=(()=>{
   const card=document.createElement('section');card.className='cine film';card.setAttribute('aria-label','Video wird erstellt')
   card.innerHTML='<div class="cine-row"><progress max="1" value="0" aria-label="Fortschritt"></progress><output></output><button type="button" class="ui-btn ui-btn--secondary ui-btn--sm">Abbrechen</button></div><p role="status">Lass diesen Tab offen, solange der Film entsteht.</p>'
   card.querySelector('button').onclick=()=>{job++;card.querySelector('p').textContent='Wird abgebrochen …'};$('#geo').append(card);$('#geo').classList.add('cine-on')
-  let out=null,lockScreen=null;late=0
+  let out=null,lockScreen=null,shots=[];late=0
   try{
    const M=await import('./mediabunny.js'),{w:W,h:H}=Playback.size(v.shape,v.res)
    if(!await M.canEncodeVideo('avc',{width:W,height:H}))throw Error(v.res>720?'Dieses Gerät schafft 1080p nicht. Wähle 720p.':'H.264-Kodierung wird auf diesem Gerät nicht unterstützt.')
@@ -168,11 +180,12 @@ const Flight=(()=>{
    const plan=Playback.plan({fps:v.fps,secs:(cams.length-1)/v.fps,...(far?{}:{intro:0,outro:0})}),pad={top:box.h*.22,bottom:0,left:0,right:0}
    out=new M.Output({format:new M.Mp4OutputFormat({fastStart:'in-memory'}),target:new M.BufferTarget()})
    const vs=new M.CanvasSource(cv,{codec:'avc',bitrate:M.QUALITY_HIGH,keyFrameInterval:2});out.addVideoTrack(vs,{frameRate:v.fps});await out.start()
+   if(v.photos)shots=await loadShots((cams.length-1)/v.fps)
    const t0=performance.now(),bar=card.querySelector('progress'),txt=card.querySelector('output')
    for(let i=0;i<plan.n;i++){
     if(id!==job){await out.cancel?.();out=null;say('Video abgebrochen.');return}
     const s=plan.frame(i),f=way.f(s.u),ride=camOf(cams,s.u),near={...ride,zoom:ride.zoom+closer},c=s.k<1?Cine.blend(far,near,s.k):near
-    cam(view({...c,f:s.u},pad));seek(f);await idle();await grab(()=>paint(s,f))
+    cam(view({...c,f:s.u},pad));seek(f);await idle();const now=plan.time(i)-plan.ride,shot=shots.find(x=>now>=x.at&&now<x.to);await grab(()=>{MX.wxAdvance?.(1/v.fps);paint(s,f,shot&&{img:shot.img,k:(now-shot.at)/(shot.to-shot.at)})})
     await vs.add(plan.time(i),1/v.fps)
     if(i%5===0){bar.value=i/plan.n;const left=(performance.now()-t0)/(i+1)*(plan.n-i-1)/1000;txt.textContent=Math.round(i/plan.n*100)+' %'+(i>=20?' · noch etwa '+(left<90?Math.max(5,Math.round(left/5)*5)+' s':Math.round(left/60)+' min'):'')}
    }
@@ -180,7 +193,7 @@ const Flight=(()=>{
    const day=(replay.day||'').replace(/[^0-9-]/g,'')||'weg',name='lh2gpx-flug-'+day+'.mp4',blob=new Blob([out.target.buffer],{type:'video/mp4'});out=null
    finished(blob,name,plan.secs)
   }catch(e){console.warn(e);try{await out?.cancel?.()}catch{};say('Video fehlgeschlagen: '+(e.message||e))}
-  finally{lockScreen?.release?.().catch?.(()=>{});card.remove();$('#geo').classList.remove('cine-on');map.setPixelRatio(ratio);map.jumpTo(back);lock(false);if(replay&&!$('#player').hidden)seek(was);$('#videoBtn').setAttribute('aria-pressed','false')}
+  finally{MX.wxRelease?.();for(const x of shots)x.img.close();lockScreen?.release?.().catch?.(()=>{});card.remove();$('#geo').classList.remove('cine-on');map.setPixelRatio(ratio);map.jumpTo(back);lock(false);if(replay&&!$('#player').hidden)seek(was);$('#videoBtn').setAttribute('aria-pressed','false')}
  }
  function finished(blob,name,secs){
   const body=document.createElement('div'),v=document.createElement('video'),file=new File([blob],name,{type:blob.type}),url=URL.createObjectURL(blob);body.className='film-done'
