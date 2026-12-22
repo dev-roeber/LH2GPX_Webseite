@@ -2,7 +2,7 @@
 (()=>{
  let sent=0;const seen=new Set();
  const codes=new Set(['Error','TypeError','ReferenceError','RangeError','SyntaxError','URIError','EvalError','AbortError','NetworkError','DOMException']);
- const files=new Set('web.js motion.js perf.js relief.js lod2.js camera.js flight.js region.js camguard.js geo.js storage.js insights.js engine.js terrain.js my-data.js gps.js extras.js atlas.js kit.js core.js cloud.js import-worker.js maplibre.js maplibre-gl.js maplibre-gl-worker.js mediabunny.js tour.js scene3d.js ui.js live.js weather3d.js wxfx.js login.js account.js admin.js landing.js demo.js demo-week.js demo-week-routes.js demo-world.js share.js freigaben.js daybar.js flight.js year3d.js showmap.js tier.js gate.js boot.js mapx.js compare.js report.js redirect.js theme-sync.js analytics.js'.split(' '));
+ const files=new Set('web.js motion.js perf.js relief.js lod2.js camera.js flight.js region.js camguard.js geo.js storage.js insights.js engine.js terrain.js my-data.js gps.js extras.js atlas.js kit.js core.js cloud.js import-worker.js maplibre.js maplibre-gl.js maplibre-gl-worker.js mediabunny.js tour.js scene3d.js ui.js live.js weather3d.js wxsky.js wxfx.js login.js account.js admin.js landing.js demo.js demo-week.js demo-week-routes.js demo-world.js share.js freigaben.js daybar.js flight.js year3d.js showmap.js tier.js gate.js boot.js mapx.js compare.js report.js redirect.js theme-sync.js analytics.js'.split(' '));
  const kind=name=>codes.has(name)?name:'UnknownError';
  const where=(file,line,col)=>{
   try{
