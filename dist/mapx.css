@@ -344,3 +344,12 @@ html[data-theme=dark] .mx-hero{background:linear-gradient(180deg,#0c1a24,#24413a
 .cine p{margin:0;font-size:var(--fs-s);color:var(--ink-2)}.cine p:empty{display:none}
 #geo.cine-on :is(#player,.rt-box){visibility:hidden}
 @media(max-width:840px){.cine{width:auto;left:10px;right:10px;translate:none;bottom:calc(var(--nav-h,64px) + 24px);padding:10px}#geo.cine-on .mx-scenehud{visibility:hidden}}
+/* Regenradar: Zeit, Farbskala und Zeitraffer */
+.mx-radar{position:absolute;left:12px;top:calc(var(--mx-top,72px) + 64px);z-index:3;display:flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;border-radius:22px;background:color-mix(in srgb,var(--surface,#fff) 88%,transparent);backdrop-filter:blur(14px);box-shadow:0 6px 20px rgba(8,24,28,.16)}
+.mx-radar[hidden]{display:none}
+.mx-radar button{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--accent,#0b6b62);color:#fff}
+.mx-radar button svg{width:20px;height:20px}
+.mx-radar>span{display:grid;gap:3px;min-width:0}.mx-radar b{font-size:12.5px;line-height:1.2;font-variant-numeric:tabular-nums}
+.mx-radar-bar{display:block;height:6px;width:132px;max-width:100%;border-radius:3px}
+.mx-radar small{display:flex;justify-content:space-between;font-size:10px;opacity:.8}
+@media(max-width:840px){#geo:has(.lod2-pop) .mx-radar,#geo.cine-on .mx-radar{visibility:hidden}}

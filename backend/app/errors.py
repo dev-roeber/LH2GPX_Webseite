@@ -18,7 +18,7 @@ CATEGORIES = frozenset(("Error", "TypeError", "ReferenceError", "RangeError", "S
                         "AssertionError", "TimeoutError", "ArithmeticError", "ZeroDivisionError",
                         "OSError", "OperationalError", "IntegrityError"))
 CLIENT_FILES = frozenset("""
-web.js motion.js tier.js relief.js lod2.js camera.js flight.js region.js geo.js storage.js insights.js engine.js terrain.js my-data.js gps.js extras.js
+web.js motion.js tier.js relief.js lod2.js camera.js wxsky.js flight.js region.js geo.js storage.js insights.js engine.js terrain.js my-data.js gps.js extras.js
 atlas.js kit.js core.js cloud.js import-worker.js maplibre-gl-csp.js maplibre-gl-csp-worker.js
 tour.js scene3d.js ui.js live.js weather3d.js login.js mapx.js report.js redirect.js
 """.split())

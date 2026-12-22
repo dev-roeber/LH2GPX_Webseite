@@ -30,7 +30,8 @@ const WxFx=(()=>{
   return {main,br,age:0}
  }
  function create(map,o={}){
-  const host=map.getContainer(),cv=document.createElement('canvas');cv.className='mx-wx3-fx';cv.setAttribute('aria-hidden','true');host.append(cv)
+  const host=map.getContainer(),cv=document.createElement('canvas');cv.className='mx-wx3-fx';cv.setAttribute('aria-hidden','true');
+  const sky=o.deep&&typeof WxSky==='object'?WxSky.create(map,host,noise()):null;host.append(cv);let hide={},sunAlt=30
   const g=cv.getContext('2d'),flake=flakeSprite()
   const Z=()=>({rain:0,snow:0,wind:0,gust:0,fog:0,shade:0,dark:0,thunder:0,debris:0,haze:0,night:0,drizzle:0,hail:0,freeze:0,shower:0,heat:0,frost:0,stars:0,rays:0,bow:0,cover:0,wet:0,grains:0,deck:0,low:0,moon:0,aurora:0})
   let tgt=Z(),cur=Z(),dir=0,tdir=0,raf=0,last=0,time=0,W=0,H=0,dpr=1,on=false,settle=0
@@ -39,6 +40,9 @@ const WxFx=(()=>{
   let anchor=null
   const onMove=()=>{const c=map.getCenter();if(anchor){const a=map.project(anchor),b=map.project(c);shadeOff[0]+=a.x-b.x;shadeOff[1]+=a.y-b.y;fogOff[0]+=(a.x-b.x)*.6;fogOff[1]+=(a.y-b.y)*.6}anchor=c}
   map.on('move',onMove)
+  // Ruhendes Wetter (Pause, reduzierte Bewegung) muss der Kamera trotzdem folgen, sonst klebt es am Bildschirm.
+  let hold=0;const onRender=()=>{if(!sky||!on||!still()||hold)return;hold=requestAnimationFrame(()=>{hold=0;if(on)draw(0)})}
+  map.on('render',onRender)
   function pools(){
    const k=(T()>1?1:.45)*amount
    const mk=(n,f)=>Array.from({length:Math.round(n*k)},f)
@@ -53,7 +57,7 @@ const WxFx=(()=>{
   }
   // Aus dem Wetterobjekt (weather3d.js pick) werden Zielwerte 0…1.
   function set(w,opt={}){
-   amount={low:.55,mid:1,high:1.6}[opt.amount]||1;flashes=opt.flashes!==false;dark=!!opt.dark
+   amount={low:.55,mid:1,high:1.6}[opt.amount]||1;flashes=opt.flashes!==false;hide=opt.hide||{};sunAlt=opt.sunAlt??30;dark=!!opt.dark
    const day=(opt.sunAlt??30)>-2
    if(opt.moon)mo=opt.moon
    if(!w){tgt=Z()}else{
@@ -76,6 +80,12 @@ const WxFx=(()=>{
      deck:w.fog?0:cl,low:clamp((w.low??w.cloud??0)/100),
      moon:night&&!w.fog&&mo.alt>-1?clamp((1-cl*1.1)*(.25+.75*mo.illum)):0,aurora:night&&!w.fog?clamp((opt.aurora||0)*(1-cl*1.05)):0,
      night:night?1:0,cover:w.snowDepth>.005||k==='snow'?clamp(.45+(w.snowDepth||0)*6):0,wet:k==='rain'||k==='storm'||w.drizzle||w.freezing?1:0}
+    // Einzeln abschaltbare Anteile (Kartenstil → 3D)
+    if(hide.rain)tgt.rain=tgt.drizzle=tgt.snow=tgt.grains=tgt.hail=tgt.freeze=tgt.wet=0
+    if(hide.wind)tgt.wind=tgt.gust=tgt.debris=tgt.haze=0
+    if(hide.clouds)tgt.shade=tgt.deck=tgt.rays=0
+    if(hide.fog)tgt.fog=0
+    if(hide.sky)tgt.stars=tgt.moon=tgt.aurora=tgt.bow=0
     tdir=(w.dir||0)
    }
    if(!on){on=true;cur={...tgt};dir=tdir;pools()}
@@ -102,7 +112,7 @@ const WxFx=(()=>{
    const dd=((tdir-dir+540)%360)-180;dir=(dir+dd*e+360)%360
    resize();draw(dt)
    const idle=Object.entries(tgt).every(([k,v])=>k==='wind'||k==='gust'?v<12:!v)
-   if(idle&&moving<.01){if(++settle>30){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);return}}
+   if(idle&&moving<.01){if(++settle>30){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);sky?.draw(cur,{dir,gust:1,dt:0,dark,amount,sunAlt,sunAz:200});return}}
    raf=requestAnimationFrame(tick)
   }
   // Böen: zwei überlagerte langsame Wellen ergeben Stoßzeiten von einigen Sekunden.
@@ -116,6 +126,7 @@ const WxFx=(()=>{
    const to=(dir+180-bear)*rad,gf=gustF(),wpx=(14+cur.wind*8.5)*gf
    const vx=Math.sin(to),vy=-Math.cos(to)*(1-Math.sin(pitch)*.55)
    const top=H*(pitch>.6?.18:.05)
+   const deep=!!sky?.draw(cur,{dir,gust:gf,dt,dark,amount:T()>1?amount:amount*.45,sunAlt,sunAz:o.sunAz?.()??200})
    // 1) Wolkenschatten ziehen mit dem Wind über den Boden (dezent, damit Tracks ungetrübt bleiben)
    if(cur.shade>.02){
     pat||=g.createPattern(tint('#0b1622'),'repeat')
@@ -127,7 +138,7 @@ const WxFx=(()=>{
    }
    // 1b) Echte Wolkendecke (Open-Meteo: Bedeckung gesamt und tief) als Wolkenband am Horizont der geneigten Karte.
    //     Dichte nach Bedeckung, tiefe Wolken grau und schwer, zieht mit dem Wind; nachts dunkel angestrahlt.
-   if(cur.deck>.03&&pitch>.7){
+   if(!deep&&cur.deck>.03&&pitch>.7){
     const fv=map.getVerticalFieldOfView?.()??map.transform?.fov,half=((fv>3?fv*rad:fv)||.6435)/2,yh=hor(pitch,half)
     if(yh>6){
      const band=Math.min(H,yh+H*.025),nt=cur.night
@@ -222,7 +233,7 @@ const WxFx=(()=>{
      g.stroke()}
    }
    // 5) Regen in drei Tiefenebenen, schräg im Wind, mit Aufprall am Boden
-   const nR=Math.round(drops.length*Math.max(cur.rain,cur.drizzle)*cell),fine=cur.drizzle>cur.rain
+   const nR=Math.round(drops.length*Math.max(cur.rain,cur.drizzle)*cell*(deep?.22:1)),fine=cur.drizzle>cur.rain
    if(nR>0){
     const fall=fine?650:1150,sx=vx*wpx*.85,sy=vy*wpx*.3
     for(let layer=0;layer<3;layer++){
@@ -239,7 +250,7 @@ const WxFx=(()=>{
     g.globalAlpha=1
    }
    // 6) Schnee: weiche Flocken, taumelnd, bei Sturm fast waagerecht
-   const nF=Math.round(flakes.length*Math.max(cur.snow,cur.grains)*cell),gr2=cur.grains>cur.snow
+   const nF=Math.round(flakes.length*Math.max(cur.snow,cur.grains)*cell*(deep?.25:1)),gr2=cur.grains>cur.snow
    if(nF>0){
     const sx=vx*wpx*.9,sy=vy*wpx*.3
     for(let i=0;i<nF;i++){const f=flakes[i]
@@ -281,7 +292,7 @@ const WxFx=(()=>{
    }
    bolts=bolts.filter(b=>b.age<.45)
   }
-  function destroy(){cancelAnimationFrame(raf);raf=0;cv.remove();on=false;map.off('move',onMove);if(mc)mc.style.filter=mcF}
+  function destroy(){cancelAnimationFrame(raf);raf=0;sky?.destroy();cv.remove();on=false;map.off('move',onMove);map.off('render',onRender);cancelAnimationFrame(hold);if(mc)mc.style.filter=mcF}
   addEventListener('resize',()=>{pDark=null})
   return {set,destroy,canvas:cv,flash:()=>{bolts.push(bolt(W,H));flash=1;o.onFlash?.(1)}}
  }

@@ -503,3 +503,28 @@ test('Atlas A10: Qualitätsregler senkt nur bei anhaltender Last, pendelt nicht 
  assert.deepEqual(run(g, 16, 12000), [2])
  assert.equal(g.feed(5000), null)
 })
+
+test('Atlas A07: fehlende Wetterwerte werden gemeldet statt als Null gezeigt, Herkunft nach Zeit getrennt', () => {
+ const W = require('./dist/weather3d.js'), t = [0, 1, 2].map(i => Date.UTC(2026, 5, 1, i))
+ const h = { t, weather_code: [61, null, null], wind_speed_10m: [null, null, null], precipitation: [1, null, 3], cloud_cover: [0, 0, 0], wind_direction_10m: [350, 10, 10] }
+ const a = W.pick(h, t[0]), b = W.pick(h, t[2])
+ assert.deepEqual(a.miss, ['wind']); assert.equal(a.kind, 'rain')
+ assert.deepEqual(b.miss, ['code', 'wind']); assert.equal(b.label, 'Wetterlage unbekannt')
+ // Echte Null (0 % Wolken) ist kein fehlender Wert.
+ assert.ok(!a.miss.includes('cloud'))
+ // Wind über Nord auf dem kurzen Weg: 350° → 10° ergibt mittig 0°, nicht 180°.
+ assert.ok(Math.abs(((W.pick(h, t[0] + 18e5).dir + 180) % 360) - 180) < .01)
+ assert.ok(!W.chip({ ...a, wind: 40 }).includes('km/h'))
+ const now = Date.UTC(2026, 5, 20)
+ assert.deepEqual([W.origin(now + 36e5, now), W.origin(now - 36e5, now), W.origin(now - 30 * 864e5, now)], ['forecast', 'recent', 'archive'])
+})
+
+test('Atlas A07: räumliches Wetter bleibt am Ort und blendet Größenstufen ohne Sprung', () => {
+ const S = require('./dist/wxsky.js')
+ // Kamera 100 m nach Osten: Das Teilchen wandert relativ zur Bildmitte 100 m nach Westen.
+ assert.ok(Math.abs(S.wrap(.5, 0, 0, 4096) - S.wrap(.5, 100, 0, 4096) - 100) < 1e-6)
+ for (const w of [-3e7, 0, 2e7]) { const v = S.wrap(.3, w, 5, 4096); assert.ok(v >= -2048 && v < 2048) }
+ for (const D of [900, 1023.9, 1024.1, 5000]) assert.ok(Math.abs(S.levels(D).reduce((s, l) => s + l.w, 0) - 1) < 1e-9)
+ const a = S.levels(1023.99), b = S.levels(1024.01)
+ assert.equal(a[1].n, b[0].n); assert.ok(a[1].w > .99 && b[0].w > .99)
+})

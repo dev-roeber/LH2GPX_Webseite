@@ -1,5 +1,13 @@
 # Änderungen
 
+## 22.12.2026 · Atlas 2.0 · A07 Wetterwelt
+
+- Regen, Schnee und Wolken stehen jetzt in der Landschaft und drehen sich mit der Karte.
+- Jeder Wettereffekt lässt sich einzeln abschalten, „Wetter bewegen“ hält alles an.
+- Regenradar zeigt Uhrzeit und Farbskala und spielt die letzten zwei Stunden ab.
+- Fehlende Wetterwerte erscheinen als unbekannt statt als 0. Die Quelle nennt Vorhersage, letzte Tage oder Archiv samt Abrufzeit.
+- Behoben: Bei Ausfall oder offline blieb das Wetter vom vorigen Ort stehen. Der Zustimmungstext behauptete, Open-Meteo sehe deine IP-Adresse. Das stimmt nicht, unser Server fragt an.
+
 ## 22.12.2026 · Atlas 2.0 · A04 Kamerafahrt
 
 - „Flug“ hat jetzt Pause, Regler, Tempo und vier Kameras. Greifst du selbst in die Karte, hält die Fahrt an und springt nicht zurück.
