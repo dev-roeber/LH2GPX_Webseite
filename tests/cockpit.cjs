@@ -16,7 +16,7 @@ const overview={accounts:{total:5,active:4,disabled:1,admins:1,new_7d:1,logins_2
  activity_7d:[4,7,3,9,6,2,8].map((l,i)=>({day:new Date(Date.now()-(6-i)*864e5).toISOString().slice(0,10),logins:l,events:l*2+i%3*4})),
  top_storage:[...users].sort((a,b)=>b.used_bytes-a.used_bytes),auth_config:{google:true,apple:false,password:true,passkey:true,registration:false},
  system:{db_migration:24,devices_total:4,devices_sync_enabled:3,errors_24h:2,errors_unique:3,shares_active:5,imports_by_state:{done:41,running:1},exports_by_state:{}},
- runtime:{uptime_s:356400,db_size_bytes:2.1*GB,imports_active:1,exports_active:0,disk_free_bytes:62*GB,disk_total_bytes:100*GB,mem_rss_bytes:148e6,load_1m:.42,db_ping_ms:1.8,db_connections:11,db_max_connections:100}}
+ backups:{dump:{at:'',age_s:36e3,bytes:1e6},base:{at:'',age_s:9*86400,bytes:1e6}},runtime:{uptime_s:356400,db_size_bytes:2.1*GB,imports_active:1,exports_active:0,disk_free_bytes:62*GB,disk_total_bytes:100*GB,mem_rss_bytes:148e6,load_1m:.42,db_ping_ms:1.8,db_connections:11,db_max_connections:100}}
 const calls=[]
 // Datenverkehr: Messbeginn vor 40 Tagen, ein Tag Lücke; deutsche Tage
 const berlin=ms=>new Date(ms).toLocaleString('sv-SE',{timeZone:'Europe/Berlin'}).slice(0,10),plus=(d,n)=>new Date(Date.parse(d+'T12:00Z')+n*864e5).toISOString().slice(0,10),today=berlin(Date.now())
@@ -97,6 +97,8 @@ const server=createServer(async(q,r)=>{
   /* ---------- Admin ---------- */
   p=await open('/admin.html',1280,'dark')
   await p.locator('#heroTitle',{hasText:'Läuft, mit Hinweisen.'}).waitFor()
+  assert.match(await p.locator('#heroSignals').innerText(),/Wochensicherung: vor 9 Tagen[\s\S]*Laufende Sicherung: noch keine Meldung/)
+  assert.match(await p.locator('#systemKv').textContent(),/Tagessicherung\s*vor 10 h/)
   if(!wk)for(const s of ['#coreStage','#activityStage','#storageStage'])await drawn(p,s)
   await p.locator('.adm-kpi',{hasText:'Fehler'}).click()
   assert.equal(new URL(p.url()).hash,'#errors')

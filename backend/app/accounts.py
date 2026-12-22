@@ -233,7 +233,9 @@ def routes(app):
     app.include_router(router)
     app.include_router(ownership_routes(connect, account, guard))
     from .imports import upload_routes
-    app.include_router(upload_routes(connect, account, guard))
+    from .saving import Saver
+    app.state.saver = Saver(connect)
+    app.include_router(upload_routes(connect, account, guard, app.state.saver))
     from .geo import geo_routes
     app.include_router(geo_routes(connect, account, guard))
     from .tiles import tile_routes

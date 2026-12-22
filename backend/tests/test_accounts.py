@@ -438,10 +438,10 @@ def test_simplified_spans_and_zone_crossing(client, monkeypatch):
     with psycopg.connect(host=os.environ["WEB1_HOST"],dbname="web1",user="web1_api",
                          password=Path(os.environ["WEB1_PASSWORD"]).read_text().strip(),autocommit=True) as db:
         assert process(db)
-    from app import imports
-    imports.BATCH = 100  # several save batches
+    from app import saving
+    saving.BATCH = 100  # several save batches
     assert client.post("/api/v1/imports/"+job+"/commit").status_code == 200
-    imports.BATCH = 50000
+    saving.BATCH = 50000
     assert client.get("/api/v1/imports/"+job+"/status").json()["phase"] is None
     (track,) = client.get("/api/v1/records/2022").json()["tracks"]
     assert track[8] == 360 and len(track[10]) <= 202

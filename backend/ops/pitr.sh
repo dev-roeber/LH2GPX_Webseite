@@ -18,6 +18,11 @@ seal(){ # stdin -> $1 atomically
  test -s "$1.partial"
  mv -f "$1.partial" "$1"
 }
+note(){ # kind bytes: state for the admin cockpit, WAL at most hourly to keep the log small
+ pg psql -X -q -d web1 -c "INSERT INTO web1.backups AS b VALUES('$1',now(),$2) ON CONFLICT(kind) DO UPDATE
+  SET at=excluded.at,bytes=excluded.bytes WHERE b.kind<>'wal' OR b.at<now()-interval '1 hour'" ||
+  echo 'backup state not recorded' >&2
+}
 ship(){
  ready
  local n=0
@@ -29,6 +34,7 @@ ship(){
  done
  left=$(pg ls "$spool" | wc -l)
  [[ $left -lt 300 ]] || { echo "WAL spool has $left files" >&2; exit 1; }
+ note wal NULL
  echo "shipped $n"
 }
 base(){
@@ -41,6 +47,7 @@ base(){
  pg psql -X -d web1 -Atc 'SELECT pg_switch_wal()' >/dev/null
  sleep 5
  ship
+ note base "$(stat -c %s "$dst/base/$stamp.tar.zst.age")"
  echo "$dst/base/$stamp.tar.zst.age"
 }
 prune(){

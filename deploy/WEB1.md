@@ -91,6 +91,14 @@ Einrichtung als Dienstbenutzer: `bash deploy/enable-pitr.sh install` vor `web1-r
 
 Wiederherstellung auf einen Zeitpunkt: wie `pitr.sh test`, zusätzlich `-c recovery_target_time='2026-12-18 17:00:00+01'`; danach den Datenordner des Testcontainers in ein neues `web1-db-data`-Volume übernehmen und erst dann die Dienste starten.
 
+Jede erfolgreiche Sicherung meldet sich in `web1.backups` (`dump`, `base`, `wal`; `wal` höchstens stündlich). Das Admin-Cockpit warnt ab 26 Stunden, 8 Tagen und 3 Stunden. Die Meldung ist nachrangig: Sie lässt eine Sicherung nie scheitern.
+
+## Privatzonen und Importe (Migration 033)
+
+`web1.points.hidden` markiert Punkte in Privatzonen. Trigger setzen es beim Einfügen von Punkten und beim Ändern von Zonen; `web1.visible` filtert nur noch danach. Punkte nie mit abgeschalteten Triggern einspielen, sonst wären sie sichtbar.
+
+Importe speichert `backend/app/saving.py` in Blöcken von 50.000 Punkten, jeder in einer eigenen Transaktion. Während `imports.saving` gesetzt ist, verweigert `web1-release.sh activate` den Wechsel. Nach einem Absturz setzt die API den Import beim letzten Block fort.
+
 ## Fehler-Monitoring
 
 `web1.errors` sammelt Browser- (`client`) und API-Fehler (`api`) zusammengefasst je Fingerabdruck aus festgelegten Fehlerkategorien und bekannten Codepositionen. Keine rohen Fehlermeldungen oder konkreten Request-Pfade, keine Konto-/GPS-Daten; Client-IP nur temporär im Prozessspeicher zur Ratenbegrenzung. Übersicht der letzten 7 Tage:

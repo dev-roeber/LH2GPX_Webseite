@@ -787,6 +787,7 @@ def routes(app, connect, account, guard, ip_limits, lockout, session_cookie_name
                 "SELECT count(*)::int, current_setting('max_connections')::int FROM pg_stat_activity"
             )).fetchone()
             imp_active = (await (await db.execute("SELECT count(*) FROM web1.imports WHERE state IN ('running','queued')")).fetchone())[0]
+            backups = await (await db.execute("SELECT kind,at,bytes FROM web1.backups")).fetchall()
             exp_active = (await (await db.execute("SELECT count(*) FROM web1.exports WHERE state IN ('running','queued')")).fetchone())[0]
         oidc = load_oidc_providers()
         try:
@@ -843,6 +844,8 @@ def routes(app, connect, account, guard, ip_limits, lockout, session_cookie_name
                 "registration": registration_open(),
             },
             "system": sys_stats,
+            "backups": {kind: {"at": at.isoformat(), "age_s": max(0, int(time.time()-at.timestamp())), "bytes": size}
+                        for kind, at, size in backups},
             "runtime": {
                 "uptime_s": max(0, int(time.monotonic() - _BOOT_MONO)),
                 "db_size_bytes": db_size,

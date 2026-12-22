@@ -71,6 +71,7 @@ done
 cmp backend/db/web1-hba.conf "$HOME/.config/lh2gpx-web1/web1-hba.conf"
 [[ $(dbquery 'SELECT max(version) FROM web1.migrations') == "$latest" ]]
 [[ $(dbquery "SELECT count(*) FROM web1.imports WHERE state IN ('running','queued')") == 0 ]]
+[[ $(dbquery "SELECT count(*) FROM web1.imports WHERE saving") == 0 ]]
 [[ $(dbquery "SELECT count(*) FROM web1.exports WHERE state IN ('running','queued')") == 0 ]]
 [[ -d $stage/dist && ! -L $stage/dist ]]
 backup=$stage/before-$sha

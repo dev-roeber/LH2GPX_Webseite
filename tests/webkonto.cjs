@@ -13,9 +13,11 @@ const api={
  'records/2021':{tracks:[['a1',0,0,3,t0,t0+180000,1200,3,4,'google',pts]],
   events:[['a1',0,'visit',t0-3600000,t0,53.1,8.2,null,null,'Café','',null,'google'],['a1',1,'activity',t0,t0+180000,53.1,8.2,53.109,8.209,null,'WALKING',1300,'google']]},
 }
+const near=[]
 const server=createServer(async(req,res)=>{
  const u=new URL(req.url,'http://localhost')
  if(u.pathname.startsWith('/api/v1/')){const key=u.pathname.slice(8);res.setHeader('content-type','application/json')
+  if(key==='tracks'&&u.searchParams.has('lat')){near.push(+u.searchParams.get('radius'));return res.end(JSON.stringify({total:2,seconds:5400,first:new Date(t0-864e5).toISOString(),visits:[{start:new Date(t0).toISOString(),end:new Date(t0+54e5).toISOString(),points:9,name:'Café <b>'},{start:new Date(t0-864e5).toISOString(),end:new Date(t0-864e5).toISOString(),points:1,name:null}]}))}
   if(key in api)return res.end(JSON.stringify(api[key]))
   if(key==='tracks/a1/points')return res.end(JSON.stringify(pts.map(p=>[...p,null])))
   res.statusCode=404;return res.end('{}')}
@@ -31,6 +33,19 @@ const server=createServer(async(req,res)=>{
   page.on('pageerror',e=>errors.push(e.message))
   await page.goto('http://127.0.0.1:'+server.address().port)
   await page.locator('#side .tag',{hasText:'Webkonto'}).waitFor()
+  // „Wann war ich hier?“: Tippen sucht, wählt aber keinen Weg; ein Treffer öffnet den Tag
+  await page.locator('#hereWhen').click()
+  await page.locator('#map canvas.maplibregl-canvas').click({position:{x:400,y:520}})
+  await page.locator('.hw-box [role=status]',{hasText:'2-mal hier, zusammen 1 h 30 min'}).waitFor()
+  assert.equal(await page.locator('.hw-box li').count(),2)
+  assert.match(await page.locator('.hw-box li small').innerText(),/Café <b>/)
+  await page.locator('.hw-box select').selectOption('1000')
+  await page.waitForFunction(()=>document.querySelectorAll('.hw-box li').length===2)
+  assert.equal(near.at(-1),1000)
+  if(process.env.SHOT)await page.screenshot({path:process.env.SHOT})
+  await page.locator('.hw-box li button').first().click()
+  assert.match(await page.evaluate(()=>cfg.range),/^2021-05-01\.\.2021-05-01$/)
+  assert.equal(await page.locator('.hw-box').count(),0)
   await page.locator('nav a[href="#statistik"]').click()
   await page.locator('#serverStats',{hasText:'Bester Bergtag'}).waitFor()
   await page.locator('#serverStats',{hasText:'Café'}).waitFor()
