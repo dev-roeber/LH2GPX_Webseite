@@ -180,7 +180,7 @@ const Scene3D=(()=>{
   const hit=cache.get(key);if(hit&&hit.N===N)return hit
   const H=opts.heights?resample(opts.heights,opts.hn,N,opts.relief??.75):heightField(info,N),r=N+1,pos=[],nor=[],wv=[],idx=[]
   for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const k=j*r+i,x=i/N*2-1,z=j/N*2-1;pos.push(x,H[k],z)
-   const hx=H[j*r+Math.min(N,i+1)]-H[j*r+Math.max(0,i-1)],hz=H[Math.min(N,j+1)*r+i]-H[Math.max(0,j-1)*r+i];nor.push(...norm([-hx*N/4,1,-hz*N/4]));wv.push(-1)}
+   const hx=H[j*r+Math.min(N,i+1)]-H[j*r+Math.max(0,i-1)],hz=H[Math.min(N,j+1)*r+i]-H[Math.max(0,j-1)*r+i];const cx=N/2/(Math.min(N,i+1)-Math.max(0,i-1)),cz=N/2/(Math.min(N,j+1)-Math.max(0,j-1));nor.push(...norm([-hx*cx,1,-hz*cz]));wv.push(-1)}
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*r+i,b=a+1,c=a+r,d=c+1;idx.push(a,c,b,b,c,d)}
   const edges=[[i=>[i,0],[0,0,-1]],[i=>[N,i],[1,0,0]],[i=>[N-i,N],[0,0,1]],[i=>[0,N-i],[-1,0,0]]]
   for(const [at,n] of edges){const o=pos.length/3
@@ -338,13 +338,13 @@ const Scene3D=(()=>{
    lastDraw=now;if(gap<60)pace(now);const still=frame(now);if(!still)raf=requestAnimationFrame(loop)}
   const vis=()=>{if(!document.hidden&&!raf)loop()};document.addEventListener('visibilitychange',vis)
   const kick=()=>{if(!raf)loop()}
-  const ctl=Object.assign(self,{canvas,kind:'webgl',geo:info.geo,visible:()=>visible&&canvas.isConnected,
+  const ctl=Object.assign(self,{canvas,kind:'webgl',geo:info.geo,visible:()=>visible&&canvas.isConnected,busy:()=>ptr.size>0,
    setProgress(f){ext=Math.min(1,Math.max(0,f));kick()},
    setOrbit(on){orbit=!!on;kick()},setWeather(w){wx=w||null;host.dataset.weather=wx?.kind||'';kick()},setLight(i){light=((i|0)%3+3)%3;kick()},setContours(on){iso=on?1:0;kick()},setFollow(on){follow=!!on;kick()},
    zoom(f){zoomF=Math.min(3.5,Math.max(.55,zoomF*f));kick()},reset(){zoomF=1;yaw=0;pitch=0;orbitT=0;follow=false;kick()},
    dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(raf);io.disconnect();document.removeEventListener('visibilitychange',vis);evTarget.removeEventListener('pointermove',move);evTarget.removeEventListener('pointerdown',down);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);canvas.removeEventListener('wheel',wheel);canvas.removeEventListener('keydown',key);live.delete(ctl);if(!lost)gl.getExtension('WEBGL_lose_context')?.loseContext()},
    // Echtes Gelände im selben WebGL-Kontext einsetzen (kein zweiter Kontext, wichtig für Safari-Limits)
-   setTerrain(d){if(disposed)return;const o={...opts,heights:d.heights,hn:d.hn,relief:d.relief,water:d.water};build(o);opts=o;reliefU=d.relief??.75;water=d.water!=null?d.water:-1;kick()},
+   setTerrain(d){if(disposed)return;const o={...opts,detail:Math.max(96,d.hn-1),heights:d.heights,hn:d.hn,relief:d.relief,water:d.water};build(o);opts=o;reliefU=d.relief??.75;water=d.water!=null?d.water:-1;kick()},
    redraw:kick})
   live.add(ctl);host.classList.add('relief-on');loop()
   return ctl
@@ -355,16 +355,16 @@ const Scene3D=(()=>{
     nahtlos austauschen. Rückgabe ist ein Stellvertreter, der Einstellungen über den Austausch hinweg behält.
     opts.dem: Funktion oder Boolean, ob Kacheln geladen werden dürfen. */
  const demCache=new Map()
- function demFor(key,geo){
-  if(demCache.has(key))return demCache.get(key)
-  const job=DEM.surface(geo,97).then(grid=>{
+ function demFor(key,geo,size=97){
+  const had=demCache.get(key);if(had?.size===size)return had
+  const job=DEM.surface(geo,size).then(grid=>{
    let lo=Infinity,hi=-Infinity;for(const h of grid){if(h<lo)lo=h;if(h>hi)hi=h}
    const range=Math.max(1,hi-lo)
    if(!isFinite(lo)||hi-lo<.5)throw Error('Keine Höhenunterschiede.')
    const n=Float32Array.from(grid,h=>(h-lo)/range),relief=Math.min(1,Math.max(.12,range/1400))
    const water=lo<=0?.015+(-lo/range)*relief*.55+.0015:-1
-   return {heights:n,hn:97,relief,water,lo,hi}
-  })
+   return {heights:n,hn:size,relief,water,lo,hi,res:grid.res,regional:grid.regional}
+  });job.size=size
   job.catch(()=>demCache.delete(key))
   if(demCache.size>24)demCache.delete(demCache.keys().next().value)
   demCache.set(key,job);return job
@@ -380,7 +380,10 @@ const Scene3D=(()=>{
   const ok=typeof opts.dem==='function'?opts.dem():opts.dem!==false
   if(!ok||typeof DEM==='undefined'||cur.kind!=='webgl'||!cur.geo)return proxy
   const key=(opts.key||pts||opts.path)
-  demFor(key,cur.geo).then(d=>{
+  const size=DEM.meshSize(cur.geo,{interactive:!!opts.interactive,tier:typeof Tier==='object'?Tier.level():2})
+  // Kein Netztausch mitten in einer Geste: warten, bis die Finger weg sind.
+  const calmDown=()=>new Promise(ok=>{const t=()=>cur.busy?.()?setTimeout(t,120):ok();t()})
+  demFor(key,cur.geo,size).then(async d=>{await calmDown()
    if(!live.has(cur)||!cur.canvas.isConnected)return
    cur.setTerrain(d);swapped=true
    cur.canvas.closest('.relief-card,.hero,.recap,.viewport')?.classList.add('relief-real')

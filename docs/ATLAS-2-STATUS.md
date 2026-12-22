@@ -6,7 +6,8 @@ Plan: [ATLAS-2-ROADMAP.md](ATLAS-2-ROADMAP.md) (PR 147). Hier steht nur, was wir
 |---|---|---|---|
 | A10 | teilweise | `motion.js`: eine Regel für reduzierte Bewegung auf allen Seiten, gemeinsame Bildschleife mit Pause im Hintergrund. `tier.js`: laufende Anpassung im Modus „Automatisch“ mit Hysterese und Grund. `scene3d.js`: Puffer werden freigegeben, Wiederherstellung nach Kontextverlust, Drosselung auf schwachen Geräten. Messmodus `?perf=1`. | Messwerte auf iPhone, Android und schwachem Gerät; übrige Schleifen auf `Motion.loop` umstellen |
 | A05 | teilweise | Bewegungs-Tokens im Zielbereich, Seitenwechsel mit Richtung, kein Abfotografieren der laufenden Karte, Aufklappen/Schließen animiert, Lichtkegel, Aufsteigen beim Scrollen ohne Transparenz | Abnahme mit Screenreader, 200 % Zoom und echten Geräten |
-| A01–A04, A06–A09 | geplant | – | alles |
+| A01 | Pilot umgesetzt | Amtliches DGM1 (LGLN, 1 m) für 16 km² um Wurmberg/Braunlage, weiter Übergang ins weltweite Modell, feineres Netz im Streckenlabor, Werkzeug „Höhe & Schnitt“, vier Szenen, 0–3× Überhöhung mit „Naturgetreu“. Zwei Fehler behoben: Schummerung fehlte in der 3D-Karte ganz, Höhenanzeige zeigte die verstärkte statt der echten Höhe. | Weitere Gebiete (Speicher und Freigabe je Gebiet), Geoid-Bezug der GPS-Höhe je Gerät, Messung auf echten Geräten |
+| A02–A04, A06–A09 | geplant | – | alles |
 
 Messung 22.12.2026 (Chromium, Software-GL, kein Ersatz für echte Geräte):
 
@@ -16,3 +17,14 @@ Messung 22.12.2026 (Chromium, Software-GL, kein Ersatz für echte Geräte):
 | Steuerung nach Kontextverlust und Wiederherstellung (5 Zyklen) | 0 von 5 | 5 von 5 |
 
 `Alle Effekte` bleibt Standard. Die laufende Anpassung greift nur, wenn „Adaptive Qualitätsstufe“ an ist, und schaltet nie von selbst auf „Flach“.
+
+A01-Pilot, Prüfung gegen die Originalraster (4.000 zufällige Punkte, Kachel Zoom 16 bilinear gegen DGM1-Zelle):
+
+| Größe | Wert |
+|---|---|
+| Mittlere Abweichung (Median) | 0,00 m |
+| RMSE | 0,09 m |
+| 95 % der Punkte | ≤ 0,19 m |
+| Größte Abweichung | 0,76 m (Geländekanten) |
+| Weltweites Modell minus DGM1 (Median) | +10,35 m, es enthält Baumkronen |
+| Umfang | 186 Kacheln, 3,7 MB, geladen wird nur der sichtbare Ausschnitt |

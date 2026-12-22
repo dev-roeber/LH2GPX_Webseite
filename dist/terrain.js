@@ -1,44 +1,74 @@
 'use strict'
 const DEM=(()=>{
- const pool=new Map()
- function tile(z,x,y){
-  let n=2**z;x=(x%n+n)%n
-  const key=[z,x,y].join('/')
-  if(!pool.has(key)){
-   if(pool.size>=28)pool.delete(pool.keys().next().value)
-   pool.set(key,new Promise((resolve,reject)=>{
-    const im=new Image();im.crossOrigin='anonymous'
-    im.onerror=()=>reject(Error('Höhendaten nicht verfügbar.'))
-    im.onload=()=>{
-     try{
-      const c=document.createElement('canvas');c.width=c.height=256
-      const g=c.getContext('2d');g.drawImage(im,0,0)
-      let rgb=g.getImageData(0,0,256,256).data
-      resolve(Float32Array.from({length:65536},(_,k)=>rgb[4*k]*256+rgb[4*k+1]+rgb[4*k+2]/256-32768))
-     }catch(e){reject(e)}
-    }
-    im.src='https://s3.amazonaws.com/elevation-tiles-prod/terrarium/'+key+'.png'
-   }).catch(e=>{pool.delete(key);throw e}))
+ /* Höhen in Metern aus Terrarium-Kacheln. Amtliches DGM (Region3D.pilot) vor globalem Modell; fehlende Werte sind
+    NaN, nie 0 m. Rückgabe-Kacheln tragen .src ('regional'|'global') und .z (Zoom der echten Daten). */
+ const pool=new Map(),MAX=48
+ const R=()=>typeof Region3D==='object'?Region3D:null
+ const image=(src,signal)=>new Promise((ok,no)=>{
+  const im=new Image(),stop=()=>{im.onload=im.onerror=null;im.src='';no(Object.assign(Error('Aborted'),{name:'AbortError'}))}
+  if(signal?.aborted)return stop()
+  signal?.addEventListener('abort',stop,{once:true});im.crossOrigin='anonymous'
+  im.onerror=()=>{signal?.removeEventListener('abort',stop);no(Error('Höhendaten nicht verfügbar.'))}
+  im.onload=()=>{signal?.removeEventListener('abort',stop);try{
+   const c=document.createElement('canvas');c.width=c.height=256
+   const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0)
+   const rgb=g.getImageData(0,0,256,256).data,h=new Float32Array(65536)
+   for(let k=0;k<65536;k++)h[k]=rgb[4*k]*256+rgb[4*k+1]+rgb[4*k+2]/256-32768
+   ok(h)}catch(e){no(e)}}
+  im.src=src})
+ // Bilineare Werte einer Teilfläche der Elternkachel: keine Treppen beim Hineinzoomen, aber auch keine neue Auflösung.
+ function crop(h,f,ox,oy){const o=new Float32Array(65536)
+  for(let j=0;j<256;j++){const y=Math.max(0,Math.min(255,(oy*256+j+.5)/f-.5)),b=Math.min(254,y|0),v=y-b
+   for(let i=0;i<256;i++){const x=Math.max(0,Math.min(255,(ox*256+i+.5)/f-.5)),a=Math.min(254,x|0),u=x-a,k=b*256+a
+    o[j*256+i]=(h[k]*(1-u)+h[k+1]*u)*(1-v)+(h[k+256]*(1-u)+h[k+257]*u)*v}}
+  return o}
+ function tile(z,x,y,regional=true,signal){
+  const n=2**z;x=(x%n+n)%n
+  const local=regional&&!!R()?.has?.(z,x,y),key=(local?'r':'g')+[z,x,y].join('/')
+  const hit=pool.get(key);if(hit){pool.delete(key);pool.set(key,hit);return hit}
+  const load=async()=>{
+   if(local)try{return Object.assign(await image('dgm-'+z+'-'+x+'-'+y+'.webp',signal),{src:'regional',z})}catch(e){if(e.name==='AbortError')throw e}
+   if(z>14){const f=2**(z-14),p=await tile(14,Math.floor(x/f),Math.floor(y/f),false);return Object.assign(crop(p,f,x%f,y%f),{src:'global',z:14})}
+   return Object.assign(await image('https://s3.amazonaws.com/elevation-tiles-prod/terrarium/'+z+'/'+x+'/'+y+'.png',signal),{src:'global',z})
   }
-  return pool.get(key)
+  const job=load().catch(e=>{pool.delete(key);throw e})
+  while(pool.size>=MAX)pool.delete(pool.keys().next().value)
+  pool.set(key,job);return job
  }
  function project([lat,lon],z){
   if(Math.abs(lat)>85.05)throw Error('Außerhalb der Geländeabdeckung.')
   return [(lon+180)/360*2**z,(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*2**z]
  }
+ const metresPerPixel=(lat,z)=>156543.034*Math.cos(lat*Math.PI/180)/2**z
+ // Höhen an beliebigen Punkten [lat,lon]; höchstens maxTiles Kacheln, sonst gröberer Zoom.
+ async function sample(points,{maxTiles=20,signal,regional:local=true}={}){
+  const fine=local&&points.length&&points.every(p=>R()?.covers?.(p[1],p[0]))
+  let z=fine?R().pilot.maxzoom:14,px,need
+  for(;;z--){px=points.map(p=>project(p,z));need=new Set()
+   for(const [x,y] of px)for(const dx of [-.5,.5])for(const dy of [-.5,.5])need.add(Math.floor(x+dx/256)+','+Math.max(0,Math.min(2**z-1,Math.floor(y+dy/256))))
+   if(z<=0||need.size<=maxTiles)break}
+  const bank=new Map();await Promise.all([...need].map(k=>{const [x,y]=k.split(',').map(Number);return tile(z,x,y,local,signal).then(t=>bank.set(k,t))}))
+  if(signal?.aborted)throw Object.assign(Error('Aborted'),{name:'AbortError'})
+  const at=(i,j)=>{const t=bank.get(Math.floor(i/256)+','+Math.floor(j/256));return t?t[((j%256+256)%256)*256+(i%256+256)%256]:NaN}
+  const heights=Float32Array.from(px,([x,y])=>{const X=x*256-.5,Y=Math.max(0,Math.min(2**z*256-1,y*256-.5)),i=Math.floor(X),j=Math.floor(Y),u=X-i,v=Y-j
+   const top=at(i,j)*(1-u)+(u?at(i+1,j)*u:0),bot=v?at(i,j+1)*(1-u)+(u?at(i+1,j+1)*u:0):0
+   return top*(1-v)+bot*v})
+  const regional=[...bank.values()].every(t=>t.src==='regional'),lat=points[0]?.[0]||0
+  return {heights,z,regional,res:Math.max(regional?R().pilot.sourceRes:30,metresPerPixel(lat,z))}
+ }
  async function surface(geo,N){
-  let z=14,a,b
-  for(;;z--){
-   const p=project(geo(-1,-1),z),q=project(geo(1,1),z);a=[Math.min(p[0],q[0]),Math.min(p[1],q[1])];b=[Math.max(p[0],q[0]),Math.max(p[1],q[1])]
-   if(z<=0||Math.max(b[0]-a[0],b[1]-a[1])<=2.4)break
-  }
-  const bank=new Map(),jobs=[]
-  for(let i=Math.floor(a[0]);i<=Math.floor(b[0]);i++)for(let j=Math.floor(a[1]);j<=Math.floor(b[1]);j++)jobs.push(tile(z,i,j).then(data=>bank.set(i+','+j,data)))
-  await Promise.all(jobs)
-  return Float32Array.from({length:N*N},(_,k)=>{
-   const [x,y]=project(geo(k%N*2/(N-1)-1,Math.floor(k/N)*2/(N-1)-1),z)
-   return bank.get(Math.floor(x)+','+Math.floor(y))?.[(Math.floor(y*256)&255)*256+(Math.floor(x*256)&255)]??0
-  })
+  const pts=[];for(let k=0;k<N*N;k++)pts.push(geo(k%N*2/(N-1)-1,Math.floor(k/N)*2/(N-1)-1))
+  const r=await sample(pts,{maxTiles:16})
+  if(r.heights.some(h=>!Number.isFinite(h)))throw Error('Höhendaten unvollständig.')
+  return Object.assign(r.heights,{res:r.res,regional:r.regional})
+ }
+ // Netzdichte: nur so fein, wie Quelle und Gerät hergeben.
+ const STEPS=[97,129,193,257]
+ function meshSize(geo,{interactive=false,tier=2}={}){
+  const a=geo(-1,0),b=geo(1,0),span=Math.abs(b[1]-a[1])*111320*Math.cos(a[0]*Math.PI/180)
+  const corners=[geo(-1,-1),geo(1,-1),geo(-1,1),geo(1,1)],fine=corners.every(p=>R()?.covers?.(p[1],p[0]))
+  const want=span/(fine?R().pilot.sourceRes:30)+1,cap=tier<1?65:tier<2?97:interactive?257:129
+  return Math.min(cap,STEPS.find(n=>n>=want)||257)
  }
  let protocolDone=false
  function contours(opts){
@@ -99,5 +129,5 @@ const DEM=(()=>{
   return {type:'raster',tiles:['demcontour://'+(dark?'dark':'light')+'/{z}/{x}/{y}'],tileSize:256,minzoom:7,maxzoom:14,attribution:'<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen Terrain • Quellen</a>'}
  }
  
-return {surface,contours}
+return {surface,contours,tile,sample,meshSize,metresPerPixel}
 })()

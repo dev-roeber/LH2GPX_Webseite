@@ -47,18 +47,23 @@ const Region3D=(()=>{
    bounds:[-180,-85.05,180,85.05],live:true
   }
  ]
- const tiles=[]
+ /* Pilotgebiet mit echten 1-m-Daten. Erzeugt mit tools/dgm_pilot.py, Herkunft und Prüfsummen in docs/dgm-pilot.json.
+    rows: je Zoomstufe y → [von x, bis x]. */
+ const pilot=/*PILOT*/{"id":"ni-dgm1-harz","year":2018,"vertical":"DHHN2016","sourceRes":1,"maxzoom":16,"bounds":[10.58164,51.72963,10.63403,51.76216],"rows":{"14":{"5429":[8673,8676],"5430":[8673,8676],"5431":[8673,8676]},"15":{"10858":[17346,17352],"10859":[17346,17352],"10860":[17346,17352],"10861":[17346,17352],"10862":[17346,17352],"10863":[17346,17352]},"16":{"21717":[34693,34704],"21718":[34693,34704],"21719":[34693,34704],"21720":[34693,34704],"21721":[34693,34704],"21722":[34693,34704],"21723":[34693,34704],"21724":[34693,34704],"21725":[34693,34704],"21726":[34693,34704],"21727":[34693,34704]}}}/*END*/
+ if(pilot)pilot.attribution='Gelände Harz: DGM1 © LGLN ('+pilot.year+'), bearbeitet · <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>'
+ const has=(z,x,y)=>{const r=pilot?.rows[z]?.[y];return !!r&&x>=r[0]&&x<=r[1]}
+ const covers=(lng,lat)=>{const b=pilot?.bounds;return !!b&&lng>=b[0]&&lng<=b[2]&&lat>=b[1]&&lat<=b[3]}
  const roofs=false
  const credit=''
  const inBounds=(b,lng,lat)=>Array.isArray(b)&&b.length===4&&lng>=b[0]&&lng<=b[2]&&lat>=b[1]&&lat<=b[3]
  function bounds(id){return sources.find(s=>s.id===id)?.bounds||null}
  function coverage(lng,lat){
   const hasCoord=Number.isFinite(lng)&&Number.isFinite(lat)
-  const localDgm=tiles.length>0
+  const localDgm=hasCoord&&covers(lng,lat)
   const localRoofs=Boolean(roofs)
   const items=sources.filter(s=>!hasCoord||inBounds(s.bounds,lng,lat)).map(s=>{
    let active=s.live
-   if(s.kind==='dgm1')active=localDgm
+   if(s.kind==='dgm1')active=localDgm&&s.id==='ni-dgm1'
    if(s.kind==='lod2')active=localRoofs
    return {...s,active}
   })
@@ -67,6 +72,6 @@ const Region3D=(()=>{
   const aerial=items.find(s=>s.kind==='aerial'&&s.active)||null
   return {items,terrain,buildings,aerial,regionalDgm:localDgm,regionalRoofs:localRoofs}
  }
- return {tiles,roofs,credit,sources,bounds,inBounds,coverage}
+ return {pilot,has,covers,roofs,credit,sources,bounds,inBounds,coverage}
 })()
 if(typeof module!=='undefined')module.exports=Region3D

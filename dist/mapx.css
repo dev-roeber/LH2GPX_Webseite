@@ -306,3 +306,25 @@ html[data-theme=dark] .mx-hero{background:linear-gradient(180deg,#0c1a24,#24413a
 @media(max-width:840px){#geo .mapbar #mapFocus{display:none}}
 
 @media(min-width:1051px){#geo #player{width:min(720px,calc(100% - 32px))}}
+
+/* Atlas 2.0 · A01: Höhe & Schnitt */
+.mx-scenehud-view+.mx-scenehud-view{margin-top:6px;justify-content:center;font-weight:700}
+.rt-box{position:absolute;z-index:640;left:16px;bottom:calc(16px + var(--player-h,0px));width:min(520px,calc(100% - 32px));padding:14px 16px;border-radius:20px;background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:var(--shadow-3);animation:rtIn var(--t-mid) var(--ease-out) both}
+@keyframes rtIn{from{translate:0 18px;opacity:.01}}
+.rt-head{display:flex;justify-content:space-between;align-items:center}
+.rt-box p{margin:4px 0 10px;font-size:var(--fs-s);line-height:1.45;color:var(--ink-2)}
+.rt-actions{display:flex;flex-wrap:wrap;gap:8px}
+.rt-plot{position:relative;height:120px}
+.rt-plot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.rt-plot input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:crosshair;touch-action:none}
+.rt-plot:focus-within{outline:var(--focus-w) solid var(--focus);outline-offset:3px;border-radius:8px}
+.rt-area{fill:color-mix(in srgb,var(--contour) 30%,transparent)}
+.rt-ground{fill:none;stroke:var(--contour);stroke-width:2.5;vector-effect:non-scaling-stroke}
+.rt-gps{fill:none;stroke:var(--accent);stroke-width:2;stroke-dasharray:5 3;vector-effect:non-scaling-stroke}
+.rt-cur{stroke:var(--ink);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.rt-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin:8px 0 10px;font-size:var(--fs-s);font-variant-numeric:tabular-nums}
+.rt-key i{display:inline-block;width:16px;height:0;border-top:3px solid var(--contour);vertical-align:middle;margin:0 4px 0 6px}.rt-key i.s{border-top:3px dashed var(--accent)}
+.rt-pin{width:16px;height:16px;border-radius:50%;background:#ffb03a;border:3px solid #fff;box-shadow:0 1px 6px #0008}
+.rt-dot{width:14px;height:14px;background:var(--accent)}
+.rt-on .maplibregl-canvas{cursor:crosshair}
+@media(max-width:840px){.rt-box{left:10px;right:10px;width:auto;bottom:calc(var(--nav-h,64px) + 24px);padding:12px}.rt-box .ui-btn--sm{padding-inline:10px}#geo:has(.rt-box) .mx-scenehud{visibility:hidden}.rt-plot{height:92px}}
