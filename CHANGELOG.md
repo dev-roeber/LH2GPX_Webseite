@@ -1,5 +1,11 @@
 # Änderungen
 
+## 22.12.2026 · Atlas 2.0 · A03 Schlagschatten
+
+- Berge und Häuser werfen in der 3D-Karte Schatten passend zum Sonnenstand, auch ferne Berge außerhalb des Bildes.
+- Amtliche Häuser liegen im Schatten von Nachbarhäusern und Hängen.
+- Hausdächer bleiben bei tiefer Sonne erkennbar statt fast schwarz.
+
 ## 22.12.2026 · Atlas 2.0 · A09 Fotos und Wetter im Film
 
 - Eigene Fotos vom Weg erscheinen im Film dort, wo sie aufgenommen wurden. Fotos in Privatzonen bleiben außen vor.
