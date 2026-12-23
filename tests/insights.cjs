@@ -64,7 +64,11 @@ if(require.main===module)(async()=>{
     assert.match(await text(p,'[data-key]'),/km\/h/);assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('lh2gpx-relief')).color),'speed')
     await p.locator('.rv [data-do=big]').click();await p.locator('dialog.rv-full canvas').waitFor();await p.keyboard.press('Escape');await p.locator('dialog.rv-full').waitFor({state:'detached'})}
    await p.locator('.rv .rv-seek').fill('500');assert.match(await text(p,'.rv-now'),/km .*m/)
-   await p.locator('.dy-head button').first().click();await p.waitForFunction(t=>document.querySelector('.dy-head h2').innerText!==t,first)
+   // Bleibt der Tageswechsel aus (bisher nur in WebKit auf CI), zeigt das Protokoll, wo der Klick geblieben ist.
+   await p.evaluate(()=>{const log=window.clickLog=[],at=()=>Math.round(performance.now());for(const t of ['pointerdown','pointerup','pointercancel','click'])addEventListener(t,e=>log.push([at(),t,e.target.outerHTML.slice(0,80)]),true)
+    new MutationObserver(l=>{for(const m of l)for(const n of m.addedNodes)if(n.querySelector?.('.dy-head h2')||n.matches?.('.dy-head,.dy-head button'))log.push([at(),'neu',n.className,document.querySelector('.dy-head h2')?.innerText])}).observe(document.querySelector('#tage'),{childList:true,subtree:true})})
+   await p.locator('.dy-head button').first().click()
+   await p.waitForFunction(t=>document.querySelector('.dy-head h2').innerText!==t,first).catch(async e=>{console.error('Tageswechsel',first,errors,JSON.stringify(await p.evaluate(()=>[clickLog,selectedDay,document.querySelector('.dy-head').innerHTML.slice(0,600)])));throw e})
    const all=await p.locator('.dy-list h2').first().innerText();await p.locator('.pg-chips button',{hasText:'Wochenende'}).click()
    await p.waitForFunction(t=>document.querySelector('.dy-list h2').innerText!==t,all);await p.close()
   }
