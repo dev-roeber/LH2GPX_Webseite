@@ -107,7 +107,7 @@ const StatPage=(()=>{
   const m=breakdown(c.ds).slice(0,6);if($('#stTower')){const s=Stage3D.mount($('#stTower'),{scene:'tower',pitch:.42,dist:4,y:.62,label:'3D-Turm: Anteile der Fortbewegungsarten'});s?.update({items:m.map(([k,v],i)=>({v:v.m,c:i,tip:modeName(k.slice(2))+' · '+dist(v.m)}))});stages.push(s)}
   for(const b of root.querySelectorAll('[data-open]'))b.onclick=()=>openDay(b.dataset.open)
   $('#stGoal').oninput=e=>{draft=e.target.value};if(draft!=null)$('#stGoal input').value=draft
-  root.querySelector('.st-goal-form').onsubmit=async e=>{e.preventDefault();const v=+e.target.querySelector('input').value;draft=null;cfg.goalYear=v>0?Math.round(v*(cfg.unit==='mi'?1609.344:1000)):0;await save();const g=$('#stGoal');g.innerHTML=goalHTML(c);const f=e.target.onsubmit;g.querySelector('form').onsubmit=f;say(cfg.goalYear?'Jahresziel gespeichert.':'Jahresziel entfernt.')}
+  root.querySelector('.st-goal-form').onsubmit=async e=>{e.preventDefault();const v=+e.target.querySelector('input').value;draft=null;cfg.goalYear=v>0?Math.round(v*(cfg.unit==='mi'?1609.344:1000)):0;const g=$('#stGoal'),f=e.target.onsubmit;g.innerHTML=goalHTML(c);g.querySelector('form').onsubmit=f;await save();say(cfg.goalYear?'Jahresziel gespeichert.':'Jahresziel entfernt.')}
   curves($('#stCurves'),c)
   watch?.disconnect();const chips=[...root.querySelectorAll('.pg-nav button')],mark=id=>{for(const b of chips)b.dataset.goto===id?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current')}
   for(const b of chips)b.onclick=()=>{document.getElementById(b.dataset.goto)?.scrollIntoView({behavior:Motion.still()?'auto':'smooth',block:'start'});mark(b.dataset.goto)}

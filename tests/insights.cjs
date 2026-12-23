@@ -73,7 +73,9 @@ if(require.main===module)(async()=>{
    await p.locator('#stTop').waitFor();assert.match(await text(p,'.st-big'),/km/)
    // Ältere Jahre laden nach und bauen die Seite neu auf: erst danach bedienen.
    await p.waitForFunction(()=>document.querySelectorAll('.st-line').length>=4)
-   await p.locator('.st-goal-form input').fill('9000');await p.locator('.st-goal-form button').click()
+   await p.locator('.st-goal-form input').fill('9000')
+   // Laden Jahre genau beim Klicken nach, darf der Klick nicht verloren gehen.
+   await p.locator('.st-goal-form button').hover();await p.mouse.down();await p.evaluate(()=>{reload(true)});await p.waitForTimeout(400);await p.mouse.up()
    await p.locator('.st-ring').waitFor();assert.match(await text(p,'.st-goal-row'),/von 9\.000 km/);assert.equal(await p.evaluate(()=>cfg.goalYear),9e6)
    assert.ok(await p.locator('#stBest [data-open]').count()>=8);assert.ok(await p.locator('.st-line').count()>=4)
    await p.locator('.st-curves svg').focus();await p.keyboard.press('End');assert.match(await text(p,'.st-curves .vl-tip'),/31\. Dezember/)

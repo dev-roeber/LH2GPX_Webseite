@@ -6,6 +6,7 @@
 - Import- und Export-Dienst beenden sich bei einem Release sofort. Ein laufender Import geht danach direkt weiter, statt bis zu 10 Minuten zu warten.
 - Der Wechsel von Textseiten zu Anmeldung, App und 3D-Seite meldet keinen Fehler mehr im Hintergrund.
 - Der Hinweis auf einen ungültigen Teilen-Link steht am Computer wieder mittig.
+- Klicks gehen nicht mehr verloren, wenn ältere Jahre genau in diesem Moment nachladen.
 
 ## 23.12.2026 · Dokumentation nach PR 175 bis 180
 

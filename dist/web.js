@@ -54,7 +54,11 @@ async function reload(keepHeight=false){
  if(trip)selected=Trips.record(trip)
  // Erster Start: auf heute fokussieren (sonst den letzten Tag mit Daten) und hinfliegen.
  if(!firstFocus){firstFocus=true;const t=new Date(),k=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'),ds=dated();const d=ds.find(x=>x.day===k)||ds.reduce((a,b)=>!a||b.day>a.day?b:a,null);if(d){scope=d.day;flyNext=true}}
- render()}
+ // Nicht zwischen Drücken und Loslassen neu aufbauen, sonst geht der Klick verloren (höchstens 5 s warten).
+ if(pressing)await Promise.race([pressing,new Promise(ok=>setTimeout(ok,5000))])
+ if(version===reloadVersion)render()}
+let pressing=null
+addEventListener('pointerdown',()=>{pressing=new Promise(ok=>{const up=()=>{for(const t of ['pointerup','pointercancel'])removeEventListener(t,up,true);pressing=null;setTimeout(ok)};for(const t of ['pointerup','pointercancel'])addEventListener(t,up,true)})},true)
 let firstFocus=false,flyNext=false
 const ll=p=>[p[1],p[0]],emptyFC={type:'FeatureCollection',features:[]},trackIndex=new Map()
 let viewSet=false,popup=null,liveParts=[],tileFail=false
