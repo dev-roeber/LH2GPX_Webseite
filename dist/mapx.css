@@ -368,3 +368,24 @@ html[data-theme=dark] .mx-hero{background:linear-gradient(180deg,#0c1a24,#24413a
 @media(hover:hover){.hw-box li button:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}}
 #geo .hw-box .rt-actions{align-items:center}#geo .hw-box label{display:flex;flex-direction:row;align-items:center;gap:8px;margin:0;font-size:var(--fs-s)}
 @media(max-width:840px){.hw-box{position:fixed;bottom:calc(var(--nav-h) + 6px)}.hw-box ul{max-height:28vh}}
+/* Ortssuche (places.js) */
+.pf-box{position:absolute;z-index:660;left:16px;top:76px;width:min(420px,calc(100% - 96px));padding:8px;border-radius:20px;background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:var(--shadow-3);animation:rtIn var(--t-mid) var(--ease-out) both}
+.pf-head{display:flex;align-items:center;gap:8px;padding-left:8px}
+.pf-head>svg{width:20px;height:20px;flex:none;color:var(--ink-2)}
+#geo .pf-head input{flex:1;min-width:0;height:44px;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:16px;box-shadow:none;outline:none}
+.pf-head input::-webkit-search-cancel-button{display:none}
+.pf-box:has(input:focus-visible){outline:var(--focus-w) solid var(--focus);outline-offset:2px}
+.pf-box ul{list-style:none;margin:4px 0 0;padding:4px 0;max-height:min(46vh,400px);overflow:auto;overscroll-behavior:contain;border-top:1px solid var(--line)}
+.pf-box li{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 10px;border-radius:12px;cursor:pointer}
+.pf-box li svg{width:19px;height:19px;flex:none;color:var(--accent)}
+.pf-box li span{min-width:0;display:grid}
+.pf-box li b,.pf-box li small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pf-box li b{font-size:var(--fs-s)}
+.pf-box li small,.pf-box p,.pf-src{color:var(--ink-2)}
+.pf-box li[aria-selected=true]{background:color-mix(in srgb,var(--accent) 13%,transparent)}
+@media(hover:hover){.pf-box li:hover{background:color-mix(in srgb,var(--accent) 9%,transparent)}}
+.pf-box p{margin:6px 10px;font-size:var(--fs-s);line-height:1.4}
+.pf-box>.ui-btn,.pf-box [data-pf-done]{margin:4px 8px}
+.pf-src{display:block;margin:2px 10px 4px;font-size:12px}
+#geo:has(.pf-box) :is(#dayStrip,#wxCard,.mx-wx3,.mx-radar){visibility:hidden}
+@media(max-width:840px){.pf-box{left:10px;right:10px;top:64px;width:auto}.pf-box ul{max-height:36vh}}

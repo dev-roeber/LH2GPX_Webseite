@@ -1,0 +1,27 @@
+[Unit]
+Description=LH2GPX Web 1 place search relay to the local Photon
+After=dawarich-photon.service
+
+[Container]
+# Same uid as the API, which connects to the socket.
+UserNS=keep-id:uid=10001,gid=10001
+Image=localhost/lh2gpx-web1-api:VERSION
+Pull=never
+Network=dawarich.network
+Volume=%h/.local/share/lh2gpx-places:/run/places
+Exec=python -m app.places
+HealthCmd=none
+ReadOnly=true
+DropCapability=all
+NoNewPrivileges=true
+
+[Service]
+ExecStartPre=/usr/bin/mkdir -p -m 700 %h/.local/share/lh2gpx-places
+Restart=always
+RestartSec=5
+MemoryMax=128M
+CPUQuota=50%
+TasksMax=64
+
+[Install]
+WantedBy=default.target

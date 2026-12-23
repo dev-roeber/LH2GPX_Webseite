@@ -1,8 +1,10 @@
+from .places import search as search_places
 from .quality import track_quality
 from datetime import datetime,time,timedelta,timezone
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
+import httpx
 from fastapi import APIRouter,HTTPException,Query,Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse,Response
@@ -104,22 +106,31 @@ def routes(connect,account):
     @router.get("/tracks")
     async def library(request:Request,offset:int=Query(default=0,ge=0,le=100000),
                       lat:float|None=Query(default=None,ge=-90,le=90),lon:float|None=Query(default=None,ge=-180,le=180),
-                      radius:int=Query(default=100,ge=20,le=2000),tz:str=Query(default="UTC",max_length=64)):
+                      radius:int=Query(default=100,ge=20,le=2000),tz:str=Query(default="UTC",max_length=64),
+                      place:str|None=Query(default=None,min_length=2,max_length=120),wide:bool=False):
         """Newest first, 100 per page: page with ?offset=100, 200, ... until fewer than 100 come back.
-        With lat and lon: all stays within the radius ("When was I here?"), without private places."""
+        With lat and lon: all stays within the radius ("When was I here?"), without private places.
+        With place: places and addresses of that name, near lat and lon first (Germany, own server), or with wide
+        from anywhere. It shares this path because the public Caddy only passes known ones on."""
         if (lat is None) != (lon is None):
             raise HTTPException(422)
         zone(tz)
         async with await connect() as db:
             await account(request,db)
-            if lat is not None:
+            if lat is not None and place is None:
                 await db.execute("SET LOCAL statement_timeout='15s'")
                 return merge_visits(await (await db.execute(
                     "SELECT * FROM web1.visits_near(%s,%s,%s)",(lat,lon,radius))).fetchall(),tz)
-            return await (await db.execute("""SELECT track_id,min(first),sum(n)::bigint FROM (
-                SELECT track_id,min(recorded_at) first,count(*) n FROM web1.visible GROUP BY track_id
-                UNION ALL SELECT track_id,min(started),0 FROM web1.visible_events GROUP BY track_id) s
-                GROUP BY track_id ORDER BY 2 DESC NULLS LAST,1 LIMIT 100 OFFSET %s""",(offset,))).fetchall()
+            if place is None:
+                return await (await db.execute("""SELECT track_id,min(first),sum(n)::bigint FROM (
+                    SELECT track_id,min(recorded_at) first,count(*) n FROM web1.visible GROUP BY track_id
+                    UNION ALL SELECT track_id,min(started),0 FROM web1.visible_events GROUP BY track_id) s
+                    GROUP BY track_id ORDER BY 2 DESC NULLS LAST,1 LIMIT 100 OFFSET %s""",(offset,))).fetchall()
+        # The database connection is back in the pool while Photon answers.
+        try:
+            return await search_places(place,lat,lon,wide)
+        except (httpx.HTTPError,ValueError,KeyError):
+            raise HTTPException(503) from None
 
     @router.get("/tracks/{track}")
     async def geometry(request:Request,track:UUID,quality:bool=False,segment:int|None=None,first:int|None=None,last:int|None=None):
