@@ -691,3 +691,9 @@ test('Jede Skriptdatei ist im Fehlerprotokoll und offline bekannt',()=>{
  for(const file of ['dist/report.js','backend/app/errors.py']){const known=new Set(fs.readFileSync(file,'utf8').match(/[\w.-]+\.js\b/g));assert.deepEqual(js.filter(f=>!known.has(f)),[],file)}
  const used=[...page.matchAll(/(?:src|href)="([\w.-]+\.(?:js|css))"/g)].map(m=>m[1]);assert.deepEqual(used.filter(f=>!sw.includes("'"+f+"'")),[],'sw.js')
 })
+
+test('Weicher Seitenwechsel nur zu Seiten, die ihn erlauben',()=>{
+ const fs=require('node:fs'),hard=new RegExp(/HARD=\/(.+)\/$/m.exec(fs.readFileSync('dist/motion.js','utf8'))[1])
+ for(const f of fs.readdirSync('dist').filter(f=>f.endsWith('.html')))assert.equal(hard.test('/'+f),!fs.readFileSync('dist/'+f,'utf8').includes('showcase.css'),f)
+ assert.ok(hard.test('/'))
+})

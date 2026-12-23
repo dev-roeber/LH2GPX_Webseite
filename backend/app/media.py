@@ -1,6 +1,7 @@
 from PIL import Image
 import asyncio
 import os
+import signal
 import time
 from datetime import date, datetime
 from pathlib import Path
@@ -130,9 +131,12 @@ def process(db):
 
 
 if __name__=="__main__":
+    # Python runs as PID 1, where an unhandled SIGTERM is ignored: every release waited 10 s for SIGKILL.
+    stopping = []
+    signal.signal(signal.SIGTERM,lambda *_:stopping.append(True))
     with psycopg.connect(host=os.environ["WEB1_HOST"],dbname="web1",user="web1_api",
                          password=Path(os.environ["WEB1_PASSWORD"]).read_text().strip(),autocommit=True) as db:
-        while True:
+        while not stopping:
             db.execute("SELECT web1.expire_exports()")
             if not process(db):
                 time.sleep(5)

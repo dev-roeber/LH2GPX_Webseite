@@ -23,6 +23,13 @@ def test_snapshot_relative_time_and_rounding():
     assert snapshot([[]]) is None
 
 
+def test_snapshot_names_the_local_day():
+    # 23:30 UTC on 1 January is already 2 January in Berlin, where the owner picked the day.
+    seg = line(40, start=1767310200000.0)
+    assert snapshot([seg])["day"] == "2026-01-01"
+    assert snapshot([seg], "Europe/Berlin")["day"] == "2026-01-02"
+
+
 def test_snapshot_limits_points():
     data = snapshot([line(20000, step=0.00001)])
     assert sum(map(len, data["segments"])) <= 4001

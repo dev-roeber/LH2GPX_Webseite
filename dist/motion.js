@@ -55,7 +55,9 @@ const Motion=(()=>{
  }
  addEventListener('click',e=>{const g=e.target.closest?.(GROUP);if(g&&e.target.closest('button,a')&&!e.target.closest(ON))glide(g)},true)
  // Seitenwechsel zwischen Textseiten blendet weich über. Seiten mit laufender 3D-Fläche werden nicht abfotografiert.
- addEventListener('pageswap',e=>{if(!e.viewTransition)return;hush(e.viewTransition);if(still()||document.querySelector('canvas'))e.viewTransition.skipTransition()})
+ // Nur Seiten mit showcase.css erlauben den Übergang. Bei anderen Zielen meldet der Browser sonst einen Fehler auf der Zielseite.
+ const HARD=/\/(index\.html|entdecken\.html|login\.html|tour\.html|pair)?$/
+ addEventListener('pageswap',e=>{const t=e.viewTransition;if(!t)return;hush(t);if(still()||document.querySelector('canvas')||HARD.test(new URL(e.activation?.entry?.url||location.href).pathname))t.skipTransition()})
  addEventListener('pagereveal',e=>{if(e.viewTransition)hush(e.viewTransition)})
  // Lichtkegel auf Karten, folgt dem Mauszeiger (nur Maus; Darstellung in components.css).
  const SPOT='.ui-card,.card,.numbers>div,.item,.show-list li,.lp-card'
