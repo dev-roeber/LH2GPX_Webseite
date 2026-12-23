@@ -84,6 +84,8 @@ if(require.main===module)(async()=>{
    assert.ok(await p.locator('#stBest [data-open]').count()>=8)
    // Das Neuladen von eben baut die Seite noch einmal auf, die Jahreslinien kommen erst im nächsten Bild.
    await p.waitForFunction(()=>document.querySelectorAll('.st-line').length>=4)
+   // Beim Fokussieren scrollt die Seite. Läge die Maus dann über einem Diagramm, wählte sie dort schon einen Tag.
+   await p.mouse.move(0,0)
    await p.locator('.st-curves svg').focus();await p.keyboard.press('End');assert.match(await text(p,'.st-curves .vl-tip'),/31\. Dezember/)
    // Reisen: je Jahr eine erkannt, Darstellung und eigener Zeitraum
    const J='#tripDays ';assert.equal(await p.locator(J+'[data-side=a] option').count(),await p.evaluate(()=>Journey.state.found.length));assert.ok(await p.evaluate(()=>Journey.state.found.length)>=3)
