@@ -1,5 +1,13 @@
 # Änderungen
 
+## 23.12.2026 · Ortssuche auf der Karte
+
+- Neues Werkzeug „Ort suchen“ in der Kartenleiste: 82.000 Städte, Berge, Pässe, Inseln, Flughäfen und Sehenswürdigkeiten weltweit (`dist/places.json`, erzeugt mit `tools/places.py` aus GeoNames), dazu eigene Orte und Koordinaten. Das geht auch ohne Konto.
+- Mit Konto auch Adressen: in Deutschland über den eigenen Photon-Dienst, weltweit über Photon von komoot. Dorthin geht nur der Suchtext, und nur wenn die eigenen Quellen nicht reichen.
+- Vom Treffer direkt zu „Wann war ich hier?“.
+- Behoben: „Wann war ich hier?“ bekam live keine Antwort, weil der Kopf `X-Web1` fehlte.
+- Einmalig nach dem Release: `bash deploy/enable-places.sh` (ohne sudo) startet die Verbindung zum Photon-Container.
+
 ## 23.12.2026 · Fehler aus der Vollanalyse
 
 - Geteilte Strecken zeigen den Tag in der Zeitzone des Besitzers statt in UTC.

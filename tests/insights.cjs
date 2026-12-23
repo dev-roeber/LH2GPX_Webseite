@@ -64,7 +64,11 @@ if(require.main===module)(async()=>{
     assert.match(await text(p,'[data-key]'),/km\/h/);assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('lh2gpx-relief')).color),'speed')
     await p.locator('.rv [data-do=big]').click();await p.locator('dialog.rv-full canvas').waitFor();await p.keyboard.press('Escape');await p.locator('dialog.rv-full').waitFor({state:'detached'})}
    await p.locator('.rv .rv-seek').fill('500');assert.match(await text(p,'.rv-now'),/km .*m/)
-   await p.locator('.dy-head button').first().click();await p.waitForFunction(t=>document.querySelector('.dy-head h2').innerText!==t,first)
+   // Bleibt der Tageswechsel aus (bisher nur in WebKit auf CI), zeigt das Protokoll, wo der Klick geblieben ist.
+   await p.evaluate(()=>{const log=window.clickLog=[],at=()=>Math.round(performance.now());for(const t of ['pointerdown','pointerup','pointercancel','click'])addEventListener(t,e=>log.push([at(),t,e.target.outerHTML.slice(0,80)]),true)
+    new MutationObserver(l=>{for(const m of l)for(const n of m.addedNodes)if(n.querySelector?.('.dy-head h2')||n.matches?.('.dy-head,.dy-head button'))log.push([at(),'neu',n.className,document.querySelector('.dy-head h2')?.innerText])}).observe(document.querySelector('#tage'),{childList:true,subtree:true})})
+   await p.locator('.dy-head button').first().click()
+   await p.waitForFunction(t=>document.querySelector('.dy-head h2').innerText!==t,first).catch(async e=>{console.error('Tageswechsel',first,errors,JSON.stringify(await p.evaluate(()=>[clickLog,selectedDay,document.querySelector('.dy-head').innerHTML.slice(0,600)])));throw e})
    const all=await p.locator('.dy-list h2').first().innerText();await p.locator('.pg-chips button',{hasText:'Wochenende'}).click()
    await p.waitForFunction(t=>document.querySelector('.dy-list h2').innerText!==t,all);await p.close()
   }
@@ -77,7 +81,9 @@ if(require.main===module)(async()=>{
    // Laden Jahre genau beim Klicken nach, darf der Klick nicht verloren gehen.
    await p.locator('.st-goal-form button').hover();await p.mouse.down();await p.evaluate(()=>{reload(true)});await p.waitForTimeout(400);await p.mouse.up()
    await p.locator('.st-ring').waitFor();assert.match(await text(p,'.st-goal-row'),/von 9\.000 km/);assert.equal(await p.evaluate(()=>cfg.goalYear),9e6)
-   assert.ok(await p.locator('#stBest [data-open]').count()>=8);assert.ok(await p.locator('.st-line').count()>=4)
+   assert.ok(await p.locator('#stBest [data-open]').count()>=8)
+   // Das Neuladen von eben baut die Seite noch einmal auf, die Jahreslinien kommen erst im nächsten Bild.
+   await p.waitForFunction(()=>document.querySelectorAll('.st-line').length>=4)
    await p.locator('.st-curves svg').focus();await p.keyboard.press('End');assert.match(await text(p,'.st-curves .vl-tip'),/31\. Dezember/)
    // Reisen: je Jahr eine erkannt, Darstellung und eigener Zeitraum
    const J='#tripDays ';assert.equal(await p.locator(J+'[data-side=a] option').count(),await p.evaluate(()=>Journey.state.found.length));assert.ok(await p.evaluate(()=>Journey.state.found.length)>=3)

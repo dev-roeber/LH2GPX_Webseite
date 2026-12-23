@@ -13,10 +13,14 @@ const api={
  'records/2021':{tracks:[['a1',0,0,3,t0,t0+180000,1200,3,4,'google',pts]],
   events:[['a1',0,'visit',t0-3600000,t0,53.1,8.2,null,null,'Café','',null,'google'],['a1',1,'activity',t0,t0+180000,53.1,8.2,53.109,8.209,null,'WALKING',1300,'google']]},
 }
-const near=[]
+const near=[],found=[]
 const server=createServer(async(req,res)=>{
  const u=new URL(req.url,'http://localhost')
  if(u.pathname.startsWith('/api/v1/')){const key=u.pathname.slice(8);res.setHeader('content-type','application/json')
+  // Der öffentliche Server lässt die Schnittstelle nur mit diesem Kopf durch.
+  if(key==='tracks'&&req.headers['x-web1']!=='1'){res.statusCode=404;return res.end('{}')}
+  if(key==='tracks'&&u.searchParams.has('place')){const wide=u.searchParams.get('wide')==='true',q=u.searchParams.get('place');found.push([q,wide,u.searchParams.has('lat')])
+   return res.end(JSON.stringify(wide?[{name:'Rue de Rivoli',detail:'75001 Paris, Frankreich',lat:48.86,lon:2.34,kind:'a',box:[2.33,48.85,2.35,48.87]}]:q.startsWith('Lange')?[{name:'Lange Straße <i>',detail:'26122 Oldenburg',lat:53.14,lon:8.21,kind:'a'}]:[]))}
   if(key==='tracks'&&u.searchParams.has('lat')){near.push(+u.searchParams.get('radius'));return res.end(JSON.stringify({total:2,seconds:5400,first:new Date(t0-864e5).toISOString(),day_count:2,days:[{day:'2021-05-01',start:new Date(t0).toISOString(),end:new Date(t0+54e5).toISOString(),seconds:5400,name:'Café <b>'},{day:'2021-04-30',start:new Date(t0-864e5).toISOString(),end:new Date(t0-864e5).toISOString(),seconds:0,name:null}]}))}
   if(key in api)return res.end(JSON.stringify(api[key]))
   if(key==='tracks/a1/points')return res.end(JSON.stringify(pts.map(p=>[...p,null])))
@@ -46,6 +50,23 @@ const server=createServer(async(req,res)=>{
   await page.locator('.hw-box li button').first().click()
   assert.match(await page.evaluate(()=>cfg.range),/^2021-05-01\.\.2021-05-01$/)
   assert.equal(await page.locator('.hw-box').count(),0)
+  // Ortssuche: Verzeichnis, eigene Orte, Adresse vom Server, weltweit nur wenn nötig
+  await page.locator('#placeFind').click()
+  const field=page.locator('.pf-box input'),first=page.locator('.pf-box li').first()
+  await field.fill('café');await first.filter({hasText:'Dein Ort'}).waitFor()
+  await field.fill('Eiffelturm');await first.filter({hasText:'Frankreich'}).waitFor()
+  await page.waitForTimeout(900);assert.ok(!found.some(f=>f[1]))
+  await field.fill('Lange Str');await page.locator('.pf-box li',{hasText:'Lange Straße <i>'}).waitFor()
+  await field.fill('Rue de Rivoli Paris');await first.filter({hasText:'75001 Paris'}).waitFor()
+  assert.deepEqual(found.filter(f=>f[1]),[['Rue de Rivoli Paris',true,false]])
+  if(process.env.SHOT)await page.screenshot({path:process.env.SHOT.replace('.png','-suche.png')})
+  await field.press('Enter')
+  await page.waitForFunction(()=>{const c=map.getCenter();return Math.abs(c.lat-48.86)<.02&&Math.abs(c.lng-2.34)<.02&&!map.isMoving()})
+  assert.equal(await page.locator('.pf-pin').count(),1)
+  await page.locator('[data-pf-here]').click()
+  await page.locator('.hw-box [role=status]',{hasText:'An 2 Tagen hier'}).waitFor()
+  assert.equal(await page.locator('.pf-box,.pf-pin').count(),0)
+  await page.locator('.hw-box [data-hw="x"]').click()
   await page.locator('nav a[href="#statistik"]').click()
   await page.locator('#serverStats',{hasText:'Bester Bergtag'}).waitFor()
   await page.locator('#serverStats',{hasText:'Café'}).waitFor()

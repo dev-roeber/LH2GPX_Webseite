@@ -697,3 +697,16 @@ test('Weicher Seitenwechsel nur zu Seiten, die ihn erlauben',()=>{
  for(const f of fs.readdirSync('dist').filter(f=>f.endsWith('.html')))assert.equal(hard.test('/'+f),!fs.readFileSync('dist/'+f,'utf8').includes('showcase.css'),f)
  assert.ok(hard.test('/'))
 })
+
+test('Ortssuche: Rangfolge, Schreibweisen, Koordinaten, Zusammenführen',()=>{
+ const P=require('./dist/places.js'),data=JSON.parse(require('node:fs').readFileSync('dist/places.json','utf8')),x=P.parse(data),top=q=>P.find(x,q)[0]
+ assert.ok(x.rows.length>75000&&x.rows.every(r=>{const c=r.split('|');return c.length===7&&c[0]&&Math.abs(c[3])<=90&&Math.abs(c[4])<=180&&/^[sbpiwnfo]$/.test(c[5])}))
+ for(const [q,name] of [['paris','Paris'],['Milano','Mailand'],['münch','München'],['munchen','München'],['stilfser joch','Passo dello Stelvio'],['Eiffelturm','Eiffelturm'],['oldenburg','Oldenburg'],['tokio','Tokio'],['sagrada familia','Sagrada Família']])assert.equal(top(q)?.name,name,q)
+ assert.match(P.find(x,'paris usa').concat(P.find(x,'paris vereinigte staaten'))[0].detail,/Vereinigte Staaten/)
+ assert.equal(P.find(x,'x').length,0);assert.equal(P.find(x,'qqqxyz').length,0)
+ for(const q of ['53.14, 8.21','53,14 8,21','53.14,8.21','53.14° N 8.21° O']){const c=P.coords(q);assert.deepEqual([c?.lat,c?.lon],[53.14,8.21],q)}
+ assert.equal(P.coords('33.9 S 18.4 E').lat,-33.9);assert.equal(P.coords('Markt 1'),null);assert.equal(P.coords('95.1, 8.2'),null)
+ const street={name:'Lange Straße',detail:'26122 Oldenburg',lat:53.14,lon:8.21}
+ assert.ok(P.covered('Lange Str Oldenburg',[street]));assert.ok(!P.covered('Rue de Rivoli Paris',[street]))
+ assert.equal(P.merge([[street],[{...street,lat:53.141}],[{...street,lat:48}]]).length,2)
+})

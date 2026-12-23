@@ -182,8 +182,11 @@ def test_visits_near(client):  # noqa: F811
     assert client.get("/api/v1/tracks?lat=42&lon=7").json()["total"] == 0
     assert client.get("/api/v1/tracks?lat=42").status_code == 422
     assert client.get(url+"&radius=5").status_code == 422
+    assert client.get(url+"&place=x").status_code == 422
+    assert client.get(url+"&place=Oldenburg").status_code == 503  # no Photon here
     assert client.get(url+"&tz=Nirgendwo").status_code == 422
     client.post("/api/v1/privacy", json={"lat": 41.0001, "lon": 7.0, "radius": 200})
     assert client.get(url).json()["total"] == 0
     client.post("/api/v1/auth/logout")
     assert client.get(url).status_code == 401
+    assert client.get(url+"&place=Oldenburg").status_code == 401

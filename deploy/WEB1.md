@@ -129,6 +129,12 @@ Ein dedizierter LISTEN-Kanal je API-Prozess, begrenzte Abonnements (3 je Konto/3
 
 `backend/ops/geonames.sh` (Timer alle 15 Minuten, `deploy/enable-geonames.sh`) fragt für neue Aufenthaltsorte (auf ~100 m gerundet) den lokalen Photon-Container `dawarich-photon` (Deutschland-Extrakt) und speichert den Namen in `web1.geonames` (Migration 023, ohne Nutzerbezug). Die Statistik nimmt für Lieblingsorte ohne Namen oder mit reinem Typ (HOME, UNKNOWN …) den nächsten Namen im Umkreis von ~150 m. Es gehen keine Koordinaten an Dritte.
 
+## Ortssuche
+
+`GET /api/v1/tracks?place=…` (Anmeldung nötig) sucht Orte und Adressen. Die API hat keinen Weg in das Netz des Photon-Containers. Deshalb läuft `lh2gpx-web1-places` (`python -m app.places`, gleiches Image) in `dawarich.network` und reicht Photon über den Unix-Socket `~/.local/share/lh2gpx-places/photon.sock` an die API weiter. `deploy/enable-places.sh` richtet ihn ein und stellt ihn auf das laufende API-Image um; das ist nur nach Änderungen an `backend/app/places.py` nötig. Ohne den Container antwortet die Suche mit 503, alles andere läuft weiter.
+
+Mit `wide=true` fragt die API `photon.komoot.io` (Deutschland-Extrakt reicht nicht für die Welt): nur der Suchtext, höchstens 40 Anfragen je Minute für den ganzen Server, Antworten einen Tag im Speicher. Bei mehr Nutzung einen eigenen weltweiten Photon betreiben.
+
 ## Vorbereitung W2 am 20.12.2026
 
 Migration 024 ersetzt die Triggerfunktion für neue Zonenänderungen. Die Prüfung verwendet denselben geographischen Abstand wie die Sicht der sichtbaren Punkte. Bestehende Geräte-Caches können einen Vollabgleich erfordern. Vor der Aktivierung muss die Migration in der Zieldatenbank bestätigt sein. Das Skript prüft Version 24. Hinweise zur optionalen regionalen 3D-Vorschau stehen in [REGIONAL-3D](../docs/REGIONAL-3D.md).

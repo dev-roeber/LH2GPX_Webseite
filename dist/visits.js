@@ -20,7 +20,7 @@ const HereTool=(()=>{
   job?.abort();const my=job=new AbortController(),list=box.querySelector('[data-hw-list]')
   list.innerHTML='';text('Suche in allen Jahren …')
   try{
-   const res=await fetch('/api/v1/tracks?lat='+point[0].toFixed(6)+'&lon='+point[1].toFixed(6)+'&radius='+radius+'&tz='+encodeURIComponent(zone),{credentials:'same-origin',cache:'no-store',signal:AbortSignal.any?AbortSignal.any([my.signal,AbortSignal.timeout(20000)]):my.signal})
+   const res=await fetch('/api/v1/tracks?lat='+point[0].toFixed(6)+'&lon='+point[1].toFixed(6)+'&radius='+radius+'&tz='+encodeURIComponent(zone),{credentials:'same-origin',cache:'no-store',headers:{'X-Web1':'1'},signal:AbortSignal.any?AbortSignal.any([my.signal,AbortSignal.timeout(20000)]):my.signal})
    if(!res.ok)throw Error(String(res.status))
    const found=await res.json();if(job!==my||!box)return
    if(!found.total)return text('Im Umkreis von '+radius+' m gibt es keine Aufzeichnung von dir.')
