@@ -5,7 +5,7 @@
 const DaysPage=(()=>{
  const QUICK=[['','Alle'],['track','Mit Weg'],['long','Lange Tage'],['up','Mit Höhenmetern'],['visit','Mit Aufenthalten'],['week','Wochenende']]
  const SORT=[['new','Neueste zuerst'],['old','Älteste zuerst'],['m','Längste Strecke'],['up','Größter Aufstieg'],['moving','Längste Zeit in Bewegung']]
- let quick='',sort='new',month='',shown=[],relief=null,ring=null,epoch=0
+ let quick='',sort='new',month='',shown=[],relief=null,ring=null,bandObserver=null,epoch=0
  const zone=()=>cfg.timezone==='local'?'local':'UTC',real=d=>/^\d{4}-/.test(d.day)
  const long=s=>real({day:s})?new Date(s+'T12:00Z').toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}):'Ohne Datum'
  const hm=t=>clock(t).replace(/ \S+$/,''),span2=min=>{const m=Math.round(min);return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'')}
@@ -91,8 +91,29 @@ const DaysPage=(()=>{
  }
  function band(d,R){
   // Tagesband 0–24 Uhr. Lage in Prozent, damit es in jeder Breite passt.
-  const z=zone(),pc=t=>Rhythm.minute(t,z)/14.4,seg=d.items.filter(r=>r.start!=null).map(r=>{const a=pc(r.start),w=Math.max(.5,Math.min(100-a,((r.end??r.start)-r.start)/864e3));return '<button type="button" class="'+(r.kind==='visit'?'v':'t')+'" data-key="'+r.id+'" style="left:'+a.toFixed(2)+'%;width:'+w.toFixed(2)+'%" aria-label="'+esc(label(r))+', '+span(r)+'" title="'+esc(label(r))+' · '+span(r)+'"></button>'}).join('')
+  const z=zone(),pc=t=>Rhythm.minute(t,z)/14.4,seg=d.items.filter(r=>r.start!=null).map(r=>{
+   const a=pc(r.start),w=Math.max(.5,Math.min(100-a,((r.end??r.start)-r.start)/864e3)),kind=r.kind==='visit'?'v':'t'
+   // Die farbige Zeitspanne bleibt maßstabsgetreu; nur die transparente Trefferfläche wird vergrößert.
+   return '<span class="dy-segment" style="--from:'+a.toFixed(2)+'%;--span:'+w.toFixed(2)+'%"><span class="dy-mark '+kind+'" aria-hidden="true"></span><button type="button" class="'+kind+'" data-key="'+r.id+'" aria-label="'+esc(label(r))+', '+span(r)+'" title="'+esc(label(r))+' · '+span(r)+'"></button></span>'
+  }).join('')
   return '<div class="dy-band"><div class="dy-lane">'+seg+'<i hidden></i></div><div class="dy-hours" aria-hidden="true">'+[0,6,12,18,24].map(h=>'<span>'+h+'</span>').join('')+'</div><p class="dy-key"><i class="t"></i>unterwegs<i class="v"></i>Aufenthalt<i></i>keine Aufzeichnung</p></div>'
+ }
+ // Eng benachbarte Zeitabschnitte erhalten bei Bedarf eigene Zeilen statt verdeckter Trefferflächen.
+ function layoutBand(lane){
+  if(!lane)return
+  let lastWidth=0
+  const arrange=()=>{
+   const width=lane.clientWidth;if(!width||width===lastWidth)return;lastWidth=width
+   const records=[...lane.querySelectorAll('.dy-segment')].map(el=>{
+    const from=parseFloat(el.style.getPropertyValue('--from'))*width/100,span=parseFloat(el.style.getPropertyValue('--span'))*width/100,w=Math.max(28,span),left=Math.max(0,Math.min(width-w,from+(span-w)/2))
+    return {el,left,right:left+w}
+   }).sort((a,b)=>a.left-b.left)
+   const ends=[]
+   for(const r of records){let row=ends.findIndex(end=>end+2<=r.left);if(row<0)row=ends.length;ends[row]=r.right;r.el.style.setProperty('--row',row)}
+   lane.style.setProperty('--rows',Math.max(1,ends.length))
+  }
+  arrange()
+  bandObserver=new ResizeObserver(arrange);bandObserver.observe(lane)
  }
  function chronicle(d){
   const L=d.items.slice().sort((a,b)=>(a.start??1e15)-(b.start??1e15));let end=null,out=''
@@ -120,6 +141,7 @@ const DaysPage=(()=>{
  async function show(d){
   if(kept&&d&&mark(d)===sig){const el=kept;kept=null;$('#dayDetail').replaceWith(el);el.querySelector('.dy-head .row').innerHTML=steps(d);el.querySelector('.dy-badges').innerHTML=badges(d);el.querySelector('.dy-years').innerHTML=pastHTML(d);links(el);return}
   sig=mark(d)
+  bandObserver?.disconnect();bandObserver=null
   const my=++epoch;relief?.dispose();relief=null;ring?.destroy();ring=null;releaseImages()
   const el=$('#dayDetail');if(!d){el.innerHTML='<p>Kein passender Tag.</p>';return}
   const R=Rhythm.day(d,zone()),rows=d.items.filter(r=>r.kind==='track'&&r.pts.length>1).sort((a,b)=>(a.start??0)-(b.start??0))
@@ -131,7 +153,7 @@ const DaysPage=(()=>{
    '<div class="dy-years">'+pastHTML(d)+'</div>'+
    '<details class="dy-more"><summary>Alle Messwerte</summary>'+details([d])+'</details><div id="photo"></div>'
   const ids=new Set(rows.filter(r=>r.cloud?.track).map(r=>r.cloud.track));if(ids.size===1)el.querySelector('[data-share]').dataset.share=[...ids][0]
-  wire(el);links(el)
+  wire(el);links(el);layoutBand(el.querySelector('.dy-lane'))
   $('#dayMap').onclick=()=>pick(rows[0]||d.items[0]);$('#dayFile').onclick=()=>exportDialog(d.items);$('#weather').onclick=()=>weather(d)
 
   /* Eine gemeinsame Stelle für alles */

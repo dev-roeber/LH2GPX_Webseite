@@ -710,3 +710,19 @@ test('Ortssuche: Rangfolge, Schreibweisen, Koordinaten, Zusammenführen',()=>{
  assert.ok(P.covered('Lange Str Oldenburg',[street]));assert.ok(!P.covered('Rue de Rivoli Paris',[street]))
  assert.equal(P.merge([[street],[{...street,lat:53.141}],[{...street,lat:48}]]).length,2)
 })
+
+
+test('SEO: Sitemap-Kanonicals stimmen und Sprachvarianten sind gegenseitig verknüpft',()=>{
+ const fs=require('node:fs'),base='https://lh2gpx.devroeber.de/'
+ const urls=fs.readFileSync('dist/sitemap.txt','utf8').trim().split(/\s+/)
+ const data=new Map(urls.map(url=>[url,fs.readFileSync('dist/'+(url.slice(base.length)||'index.html'),'utf8')]))
+ assert.equal(new Set(urls).size,urls.length)
+ for(const [url,html] of data){
+  assert.ok(html.includes('<link rel="canonical" href="'+url+'">'),url)
+  assert.doesNotMatch(html,/<meta[^>]+name="(?:robots|googlebot)"[^>]+content="[^"]*noindex/i,url)
+  for(const [,lang,target] of html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">/g)){
+   assert.ok(data.has(target),target)
+   if(lang!=='x-default')assert.ok([...data.get(target).matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">/g)].some(m=>m[2]===url),url+' → '+target+' fehlt Rückverweis')
+  }
+ }
+})
