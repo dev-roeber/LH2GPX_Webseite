@@ -16,7 +16,7 @@
   const key=message+'|'+place;if(seen.has(key))return;seen.add(key);sent++;
   try{fetch('/api/v1/errors',{method:'POST',keepalive:true,credentials:'omit',
    headers:{'Content-Type':'application/json','X-Web1':'1'},
-   body:JSON.stringify({message,place,release:'ui-2bb65c15'})}).catch(()=>{});}catch{}
+   body:JSON.stringify({message,place,release:'ui-7cf663f8'})}).catch(()=>{});}catch{}
  };
  addEventListener('error',e=>{if(e.message)send(kind(e.error&&e.error.name),where(e.filename,e.lineno,e.colno));});
  addEventListener('unhandledrejection',e=>send(kind(e.reason&&e.reason.name),'unknown'));

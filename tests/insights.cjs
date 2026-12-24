@@ -127,6 +127,15 @@ if(require.main===module)(async()=>{
   const still=async([path,w,s,name,ready])=>{
    const p=await open(path,w,s,{reducedMotion:'reduce'});await p.locator(ready).first().waitFor();await p.waitForTimeout(900)
    if(path==='/tour.html')await p.locator('#look').click()
+   if(path==='/#tage'){
+    const segments=await p.locator('.dy-lane .dy-segment').evaluateAll(nodes=>nodes.map(n=>{
+     const lane=n.closest('.dy-lane').getBoundingClientRect(),mark=n.querySelector('.dy-mark').getBoundingClientRect(),hit=n.querySelector('button').getBoundingClientRect(),from=parseFloat(n.style.getPropertyValue('--from')),span=parseFloat(n.style.getPropertyValue('--span'))
+     return {w:hit.width,h:hit.height,left:hit.left,right:hit.right,top:hit.top,bottom:hit.bottom,within:hit.left>=lane.left-.1&&hit.right<=lane.right+.1,scaled:Math.abs(mark.left-lane.left-lane.width*from/100)<1&&Math.abs(mark.width-Math.max(4,lane.width*span/100))<1}
+    }))
+    assert.ok(segments.length>0,name+': Zeitband vorhanden')
+    assert.ok(segments.every(x=>x.w>=23.9&&x.h>=23.9&&x.within&&x.scaled),name+': Trefferflächen mindestens 24px, Zeitband maßstabsgetreu: '+JSON.stringify(segments))
+    assert.ok(segments.every((a,i)=>segments.slice(i+1).every(b=>a.right<=b.left+.1||b.right<=a.left+.1||a.bottom<=b.top+.1||b.bottom<=a.top+.1)),name+': keine überlappenden Trefferflächen')
+   }
    await audited(p,name);await p.close()
   }
   const D='#dayDetail .rv',S='.st-curves svg',L='#shelf [aria-pressed=true]'
