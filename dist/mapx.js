@@ -25,11 +25,12 @@ Object.assign(paths,{
  palette:'M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h2a4 4 0 0 0 4-4c0-4.4-4-8-9-8ZM7.5 11h.01M10 7h.01M15 7h.01',
  gear:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 10h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.6 1Z',
  flag:'M5 21V4m0 0h11l-2 4 2 4H5',
- minus:'M5 12h14'
+ minus:'M5 12h14',
+ chev:'m6 9 6 6 6-6'
 })
 const MX=(()=>{
  const OFM='https://tiles.openfreemap.org/',OFM_ATTR='<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> · Daten © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
- const D={appPhotos:true,density:'Punkten',trackMode:'solid',allColorMode:'vivid',trackWidth:1,trackOpacity:.94,trackCasing:true,trackFocus:'low',corridorWidth:false,arrows:true,glow:true,googleLines:false,heatMode:'2d',heatPalette:'glut',heatRadius:1,heatIntensity:1,buildings:true,exag:1.4,pitch:62,camPreset:'oblique',light:'auto',lightHour:15,shadow:'mid',wxConsent:false,fx:'2',fxManual:'2',hill:'mid',haze:'mid',bStyle:'natur',bOpacity:.93,flyLen:'mid',flyDist:'mid',wx3d:true,tilt3d:true,dop:true,wxFx:'mid',wxDeep:true,wxRain:true,wxWind:true,wxClouds:true,wxFog:true,wxSky:true,wxRun:true,forest:true,water:true,lights:true,wxFlash:true,wxPreview:'real',autoNight:true,seasons:true,radar:true}
+ const D={appPhotos:true,density:'Punkten',trackMode:'solid',allColorMode:'vivid',trackWidth:1,trackOpacity:.94,trackCasing:true,trackFocus:'low',corridorWidth:false,arrows:true,glow:true,googleLines:false,heatMode:'2d',heatPalette:'glut',heatRadius:1,heatIntensity:1,buildings:true,exag:1.4,pitch:62,camPreset:'oblique',light:'auto',lightHour:15,shadow:'mid',wxConsent:false,fx:'2',fxManual:'2',hill:'mid',haze:'mid',bStyle:'natur',bOpacity:.93,flyLen:'mid',flyDist:'mid',wx3d:true,tilt3d:true,dop:true,wxFx:'mid',wxDeep:true,wxRain:true,wxWind:true,wxClouds:true,wxFog:true,wxSky:true,wxRun:true,forest:true,water:true,lights:true,wxFlash:true,wxPreview:'real',autoNight:true,seasons:true,radar:true,radarBolts:true,radarOpacity:.85}
  const CAM_PRESETS={flat:{pitch:0,zoomDelta:0,label:'Flach'},bird:{pitch:35,zoomDelta:-.4,label:'Vogel'},oblique:{pitch:60,zoomDelta:0,label:'Schräg'},chase:{pitch:72,zoomDelta:.5,label:'Verfolger'}}
  const opt=k=>cfg[k]??D[k],rad=Math.PI/180,root=document.documentElement
  const calm=()=>!cfg.motion||matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.webdriver
@@ -118,7 +119,7 @@ const MX=(()=>{
  setInterval(()=>{if(cfg.online&&chosen()==='vector'&&opt('autoNight')&&!document.hidden&&base()!==baseKey.split('|')[0])mapBase()},120000)
  function mapBase(force){
   const key=[base(),darkBase(),cfg.online,cfg.lines,cfg.area,!records.length&&!draft].join('|')
-  if(!force&&key===baseKey&&map.getStyle?.()?.layers?.some(l=>l.id.startsWith('base-'))){ready.then(()=>{paintTracks();seasons();radarFollow()});return}
+  if(!force&&key===baseKey&&map.getStyle?.()?.layers?.some(l=>l.id.startsWith('base-'))){ready.then(()=>{paintTracks();seasons();radar.moved();radarFollow()});return}
   const ep=++baseEpoch
   ready.then(async()=>{
    if(ep!==baseEpoch)return
@@ -137,7 +138,7 @@ const MX=(()=>{
     if(ep!==baseEpoch)return
     if(cfg.online&&cfg.lines){map.addSource('base-lines',DEM.contours({dark:darkBase()}));map.addLayer({id:'base-lines',type:'raster',source:'base-lines'},before())}
    }catch(e){console.warn(e)}
-   paintTracks();apply3D();seasons();radarCur='';radarFollow()
+   paintTracks();apply3D();seasons();radar.rebuild()
   })
  }
  map.setMissingStyleImageResolver(id=>{if(!map.hasImage(id))map.addImage(id,{width:1,height:1,data:new Uint8Array(4)})})
@@ -674,7 +675,7 @@ const MX=(()=>{
  /* „Meine Position“: Wetter und Licht gelten für hier und jetzt, bis ein anderer Weg, Tag oder Zeitpunkt gewählt wird. */
  function here(p){
   wxHere={p,f:percent,scope,id:selected?.id};wx3Bad=0
-  if(tilted)apply3D();wx3Update();if(wxState)hereCard();MX.radarNow?.()
+  if(tilted)apply3D();wx3Update();if(wxState)hereCard();radar.now(p)
  }
  function leaveHere(){if(!wxHere)return;wxHere=null;if(wxState)wxState.t=0;if(tilted)apply3D()}
  setInterval(()=>{if(wxHere&&!document.hidden){wx3Update();if(wxState)hereCard()}},6e5)
@@ -700,64 +701,14 @@ const MX=(()=>{
  function wx3Fail(t){wx3Off();wx3Chip.hidden=false;wx3Chip.dataset.ask='1';wx3Chip.setAttribute('aria-expanded','false');wx3Chip.innerHTML='<span class="wx3-row">'+wxIcon('cloud')+'<span><b>'+t+'</b><small>Tippen für neuen Versuch</small></span></span>'}
  let wx3T=0,wx3Bad=0
  function wx3Follow(){if(!tilted||!opt('wx3d')||wx3T)return;wx3T=setTimeout(()=>{wx3T=0;wx3Update()},250)}
- /* Regenradar (DWD Open Data, WMS „Niederschlagsradar“, 1 km, alle 5 min, etwa die letzten 3,5 Tage):
-    zeigt die echten Regenzellen zur Zeit der Wiedergabe, sonst die neuesten. Zwei Quellen im Wechsel blenden weich über. */
- const RADAR='https://maps.dwd.de/geoserver/dwd/wms?service=WMS&version=1.3.0&request=GetMap&layers=dwd:Niederschlagsradar&styles=&format=image/png&transparent=true&crs=EPSG:3857&width=256&height=256&bbox={bbox-epsg-3857}&time='
- let radarAt=null,radarRun=0,radarOk=null,radarCur='',radarSide=0,radarT=0,radarLast=0
- const radarIso=t=>new Date(Math.floor(t/3e5)*3e5).toISOString().replace(/\.\d+Z$/,'.000Z')
- function radarWhen(){
-  if(radarAt!=null)return radarAt
-  const a=replay&&series&&!Array.isArray(series)?series.at(percent):null,live=root.classList.contains('is-live'),t=live?null:a?.time??a?.p?.[2]??null,now=Date.now()
-  if(t==null)return live||!selected?now-6e5:null
-  return t>now-3.4*864e5&&t<now?t:null
- }
- const radarArea=()=>{try{const b=map.getBounds();return b.getEast()>5.5&&b.getWest()<15.6&&b.getNorth()>47&&b.getSouth()<55.3}catch{return false}}
- async function radarProbe(){
-  if(radarOk!=null)return radarOk
-  try{const r=await fetch(RADAR.replace('{bbox-epsg-3857}','890555,6800125,1001875,6913897').replace('width=256&height=256','width=1&height=1')+radarIso(Date.now()-9e5),{signal:AbortSignal.timeout?.(8000)});radarOk=r.ok}catch{radarOk=false}
-  if(!radarOk)setTimeout(()=>{radarOk=null},6e4)
-  return radarOk
- }
- function radarOff(){for(const id of ['radar-0','radar-1'])if(map.getLayer(id))map.removeLayer(id);for(const id of ['rad-0','rad-1'])if(map.getSource(id))map.removeSource(id);radarCur='';radarHud()}
- async function radarUpdate(){
-  const t=opt('radar')&&cfg.online&&navigator.onLine&&radarArea()?radarWhen():null
-  if(t==null){if(radarCur)radarOff();return}
-  const iso=radarIso(t);if(iso===radarCur)return
-  if(!await radarProbe()){radarOff();return}
-  await ready;radarCur=iso;const nx=1-radarSide,src='rad-'+nx,lay='radar-'+nx,old='radar-'+radarSide,url=RADAR+iso
-  const attr='Regenradar © <a href="https://www.dwd.de" target="_blank" rel="noopener">Deutscher Wetterdienst</a>'
-  if(!map.getSource(src))map.addSource(src,{type:'raster',tiles:[url],tileSize:256,minzoom:5,maxzoom:11,attribution:attr})
-  else map.getSource(src).setTiles([url])
-  if(!map.getLayer(lay))map.addLayer({id:lay,type:'raster',source:src,paint:{'raster-opacity':0,'raster-opacity-transition':{duration:450,delay:0},'raster-fade-duration':0,'raster-resampling':'linear'}},before())
-  radarSide=nx;for(const id of ['radar-0','radar-1'])if(map.getLayer(id))try{map.moveLayer(id,before())}catch{}
-  const show=()=>{if(radarCur!==iso)return;radarHud();try{map.setPaintProperty(lay,'raster-opacity',.42);if(map.getLayer(old))map.setPaintProperty(old,'raster-opacity',0)}catch{}}
-  return new Promise(res=>{let done=false;const fin=()=>{if(done)return;done=true;map.off('sourcedata',on);show();res()},on=e=>{if(e.sourceId===src&&map.isSourceLoaded(src))fin()}
-  map.on('sourcedata',on);setTimeout(fin,2500)})
- }
- // Farbskala des Deutschen Wetterdienstes für „Niederschlagsradar“, Untergrenzen in mm/h.
- const RADAR_MM=[[.1,'#33FFFF'],[.2,'#1ACC9A'],[.4,'#019934'],[1,'#4DB31B'],[2,'#99CC01'],[3,'#CCE601'],[5,'#FFFF01'],[7.5,'#FFC401'],[10,'#FF8901'],[15,'#FF4501'],[30,'#FE0000'],[45,'#E5004C'],[75,'#CC0098'],[100,'#6600CB']]
- const radarEl=document.createElement('div');radarEl.className='mx-radar';radarEl.hidden=true;radarEl.setAttribute('role','group');radarEl.setAttribute('aria-label','Regenradar')
- radarEl.innerHTML='<button type="button" aria-pressed="false" aria-label="Regen der letzten zwei Stunden abspielen">'+icon('play')+'</button><span><b></b><i class="mx-radar-bar" role="img" aria-label="Farbskala von 0,1 bis über 100 Millimeter pro Stunde" style="background:linear-gradient(90deg,'+RADAR_MM.map(([,c],i)=>c+' '+(i/14*100).toFixed(1)+'% '+((i+1)/14*100).toFixed(1)+'%').join(',')+')"></i><small><span>0,1</span><span>2</span><span>10</span><span>100 mm/h</span></small></span>';$('#geo').append(radarEl)
- const radarPos=()=>{radarEl.style.top=wx3Chip.hidden?'':wx3Chip.offsetTop+wx3Chip.offsetHeight+8+'px'}
+ /* Regenradar: Daten, Zeichnung und Leiste in radar.js. Es zeigt jetzt; nur beim Abspielen oder Verschieben der Zeitachse die Zeit des Wegs. */
+ const radar=Radar.create({map,host:$('#geo'),icon,before,calm,ready,
+  on:()=>opt('radar')&&cfg.online&&navigator.onLine,
+  track(){if(root.classList.contains('is-live')||!replay||!series||Array.isArray(series)||!(playing||percent>0))return null;const a=series.at(percent);return a?.time??a?.p?.[2]??null},point:()=>series.at(percent)?.p,
+  opacity:()=>opt('radarOpacity'),bolts:()=>opt('radarBolts'),fine:()=>typeof Tier!=='object'||Tier.level()>1,place:()=>radarPos()})
+ Fold.add(radar.el,{key:'radar',name:'Regenradar',icon:'drop'})
+ const radarFollow=()=>radar.follow(),radarPos=()=>{radar.el.style.top=wx3Chip.hidden?'':wx3Chip.offsetTop+wx3Chip.offsetHeight+8+'px'}
  new ResizeObserver(radarPos).observe(wx3Chip)
- function radarHud(){
-  radarEl.hidden=!radarCur;if(!radarCur)return
-  const t=Date.parse(radarCur),d=new Date(t),today=d.toDateString()===new Date().toDateString()
-  radarEl.querySelector('b').textContent='Regenradar '+(today?'':d.toLocaleDateString('de-DE',{day:'numeric',month:'numeric'})+' ')+hh(t)+' Uhr';radarPos()
- }
- function radarPlaying(on){const b=radarEl.querySelector('button');b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'Regenradar anhalten':'Regen der letzten zwei Stunden abspielen');b.innerHTML=icon(on?'pause':'play')}
- function radarStop(){radarRun++;radarAt=null;radarPlaying(false)}
- // Zeitraffer über echte Radarbilder im Abstand von zehn Minuten. Das nächste Bild kommt erst, wenn das aktuelle geladen ist.
- radarEl.querySelector('button').onclick=async()=>{
-  if(radarAt!=null){radarStop();radarUpdate();return}
-  const end=radarWhen();if(end==null)return
-  const run=++radarRun;radarPlaying(true)
-  for(let i=12;i>=0;i--){radarAt=end-i*6e5;await radarUpdate();await new Promise(r=>setTimeout(r,i?520:1200));if(run!==radarRun)return;if(!radarCur)break}
-  radarStop();radarUpdate()
- }
- function radarFollow(){const n=performance.now();if(radarT)return;radarT=setTimeout(()=>{radarT=0;radarLast=performance.now();radarUpdate()},Math.max(120,700-(n-radarLast)))}
- setInterval(()=>{if(radarCur&&radarWhen()!=null)radarUpdate()},150000)
- map.on('moveend',()=>radarFollow())
  function wx3Off(){wx3Job++;const st=$('#wxStrip');if(st)st.hidden=true;const had=!!wx3;wx3=null;wx3H=null;wx3Key='';wx3Chip.hidden=true;wx3E?.destroy();wx3E=null;if(had&&tilted)apply3D()}
  function wx3Flash(i){if(!wx3L)return;try{map.setLight({...wx3L,color:'#e4ecff',intensity:Math.min(1,wx3L.intensity+.55*i)});clearTimeout(wx3Flash.t);wx3Flash.t=setTimeout(()=>{try{map.setLight(wx3L)}catch{}},90)}catch{}}
  const wsvg=(d,b)=>'<svg class="wx-wind" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17"/><text x="20" y="8.5">N</text><g style="transform:rotate('+(d-b)+'deg)"><path d="M20 7v22m-6-6 6 6 6-6"/></g></svg>'
@@ -1030,7 +981,7 @@ const MX=(()=>{
   if(!tilted)setTilt(true)
   else map.easeTo({pitch:p.pitch,zoom:Math.max(2,Math.min(18,map.getZoom()+(p.zoomDelta||0))),duration:calm()?0:750})
  }
- const FMT={lightHour:v=>{const m=Math.round(v*60);return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')+' Uhr'},bOpacity:v=>num(v*100,0)+' %',exag:v=>num(v,1)+'×',pitch:v=>num(v,0)+'°',trackWidth:v=>num(v*100,0)+' %',trackOpacity:v=>num(v*100,0)+' %',heatRadius:v=>num(v*100,0)+' %',heatIntensity:v=>num(v*100,0)+' %'}
+ const FMT={radarOpacity:v=>num(v*100,0)+' %',lightHour:v=>{const m=Math.round(v*60);return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')+' Uhr'},bOpacity:v=>num(v*100,0)+' %',exag:v=>num(v,1)+'×',pitch:v=>num(v,0)+'°',trackWidth:v=>num(v*100,0)+' %',trackOpacity:v=>num(v*100,0)+' %',heatRadius:v=>num(v*100,0)+' %',heatIntensity:v=>num(v*100,0)+' %'}
  const COLORS=['#ff4d00','#00c853','#0091ff','#b517ff','#00e5ff','#ff1777','#ffc400','#00f5a0']
  function styles(start){
   if(typeof start==='string')tab=start
@@ -1078,7 +1029,7 @@ const MX=(()=>{
    '<h3 class="sub">Berechnung</h3><div class="settings-list">'+seg('density','Zählen nach',[['Punkten','Punkten'],['Dauer','Zeit'],['Wegen','Wegen']],'„Zeit“: wo du lange warst. „Wegen“: wie oft du vorbeigekommen bist. „Punkten“: jede GPS-Messung zählt.')+'</div></section>'+
   '<section class="mx-pane" data-pane="wetter"><div class="mx-hero mx-hero-wx" aria-hidden="true">'+wxIcon('clear')+wxIcon('rain')+wxIcon('snow')+'</div>'+
    '<h3 class="sub">Wetter in der 3D-Karte</h3><div class="settings-list">'+sw('wx3d','Wetter zeigen','Regen, Schnee, Sturm, Gewitter, Nebel und Wind so, wie es an deinem Weg zu dieser Zeit war.',opt('wx3d'))+'<label class="setting"><span><b>Wetterlage</b><small>„Echt“ zeigt das Wetter deines Wegs. Die anderen Lagen kannst du zum Ausprobieren ansehen.</small></span><select class="mx-select" data-sel="wxPreview">'+[['real','Echt (Ort und Zeit des Wegs)'],...Object.entries(WxFx.PRESETS).map(([k,p])=>[k,'Vorschau: '+p.label])].map(([v,l])=>'<option value="'+v+'"'+(opt('wxPreview')===v?' selected':'')+'>'+l+'</option>').join('')+'</select></label>'+seg('wxFx','Stärke',[['low','Dezent'],['mid','Normal'],['high','Kräftig']],'Wie dicht Regen, Schnee und Wind dargestellt werden.')+sw('wxFlash','Blitze','Helle Blitze bei Gewitter. Bei „Bewegung reduzieren“ immer aus.',opt('wxFlash'))+sw('wxRun','Wetter bewegen','Ausgeschaltet bleibt das Wetter als ruhiges Bild stehen.',opt('wxRun'))+sw('wxDeep','Räumliches Wetter','Regen, Schnee und Wolken stehen in der Landschaft und drehen sich mit der Karte. Wolkenform und Höhe sind gestaltet, die Menge stammt aus den Wetterdaten.',opt('wxDeep'))+sw('wxRain','Regen und Schnee','Niederschlag samt Hagel zeigen.',opt('wxRain'))+sw('wxWind','Wind','Schlieren und fliegendes Laub bei Sturm.',opt('wxWind'))+sw('wxClouds','Wolken','Wolken und ihre Schatten am Boden.',opt('wxClouds'))+sw('wxFog','Nebel','Dunst und Nebelbänke.',opt('wxFog'))+sw('wxSky','Himmel','Sterne, Mond, Polarlicht und Regenbogen.',opt('wxSky'))+'</div>'+
-   '<h3 class="sub">Weitere Wetteranzeigen</h3><div class="settings-list">'+sw('radar','Regenradar','Echte Regenzellen vom Deutschen Wetterdienst, passend zur Zeit deines Wegs. Nur in Deutschland und für die letzten 3 Tage, sonst das aktuelle Radar.',opt('radar'),!cfg.online)+sw('wxConsent','Wetter am Weg erlauben','Erlaubt das Abrufen echter Wetterdaten. Nötig für Wetterkarte und echtes Wetter in 3D.',opt('wxConsent'))+sw('weather3d','Wetter in Reliefs und Touren','Regen, Schnee und Wolken auch in den kleinen 3D-Modellen deiner Wege.',cfg.weather3d!==false)+'</div><p class="muted mx-note">Das Wetter kommt von Open-Meteo, der Kp-Index für Polarlichter vom GFZ Potsdam. Beide sehen nur unseren Server: den Ort auf etwa 1 km gerundet und das Datum. Das Regenradar lädt dein Browser direkt beim Deutschen Wetterdienst.</p></section>'+
+   '<h3 class="sub">Weitere Wetteranzeigen</h3><div class="settings-list">'+sw('radar','Regenradar','Zeigt, wo es gerade regnet, mit Vorhersage für 2 Stunden. Spielst du einen Weg der letzten 3 Tage ab, siehst du den Regen von damals. Nur in Deutschland und nahe der Grenze.',opt('radar'),!cfg.online)+rng('radarOpacity','Deckkraft des Radars',.3,1,.05,FMT.radarOpacity,'Niedriger lässt die Karte unter dem Regen besser erkennen.')+sw('radarBolts','Blitze im Radar','Gemessene Blitze der letzten 15 Minuten als kleine gelbe Zeichen.',opt('radarBolts'))+sw('wxConsent','Wetter am Weg erlauben','Erlaubt das Abrufen echter Wetterdaten. Nötig für Wetterkarte und echtes Wetter in 3D.',opt('wxConsent'))+sw('weather3d','Wetter in Reliefs und Touren','Regen, Schnee und Wolken auch in den kleinen 3D-Modellen deiner Wege.',cfg.weather3d!==false)+'</div><p class="muted mx-note">Das Wetter kommt von Open-Meteo, der Kp-Index für Polarlichter vom GFZ Potsdam. Beide sehen nur unseren Server: den Ort auf etwa 1 km gerundet und das Datum. Das Regenradar lädt dein Browser direkt beim Deutschen Wetterdienst.</p></section>'+
   '<small class="privacy">'+icon('lock')+'<span>Bei Online-Karten sieht der Anbieter (OpenFreeMap, OSM, EOX oder OpenTopoMap) den Kartenausschnitt und deine IP-Adresse. Für Höhenlinien und 3D-Gelände lädt die Karte Daten von Amazon S3, für Luftbilder in Niedersachsen vom LGLN. „Nur lokale Spuren“ kommt ohne diese Dienste aus.</span></small>')
   const showTab=k=>{tab=k;for(const b of all('[data-tab]'))b.setAttribute('aria-selected',b.dataset.tab===k);for(const p of all('[data-pane]'))p.hidden=p.dataset.pane!==k
    const b=$('[data-tab="'+k+'"]'),ink=$('.mx-tab-ink');if(b&&ink){ink.style.width=b.offsetWidth+'px';ink.style.transform='translateX('+b.offsetLeft+'px)'}}
@@ -1087,7 +1038,7 @@ const MX=(()=>{
   const after=k=>{
    if(k==='light'&&$('#mxHour'))$('#mxHour').hidden=opt('light')!=='hour'
    if(k==='lines'||k==='autoNight')mapBase()
-   else if(k==='radar'){radarCur='';radarUpdate()}
+   else if(k==='radar'||k==='radarBolts'||k==='radarOpacity')radar.refresh()
    else if(k==='seasons'){seasonKey='';seasons();apply3D()}
    else if(['fineTerrain','buildings','exag','light','lightHour','shadow','hill','haze','bStyle','bOpacity','dop','forest','water','lights'].includes(k))apply3D()
    else if(k==='wx3d'){if(!cfg.wx3d)wx3Off();else if(opt('wxConsent')||opt('wxPreview')!=='real')wx3Update(true);else{$('#modal').close();setTimeout(()=>wx3Update(true),80)}}
@@ -1147,7 +1098,7 @@ const MX=(()=>{
  syncMini=()=>setMini(!!cfg.timeMini,false)
  const ft=$('#foldTime');ft.setAttribute('aria-expanded','false');ft.setAttribute('aria-label','Zeitachse ausklappen');$('#timeBody').hidden=true
 
- return {here,mapBase,paintTracks(){paintTracks();paintPhotos()},styles,weather,apply3D,setTilt,applyPreset,opt,sunLapse,seasons(){seasonKey='';seasons()},refreshPhotos:()=>appPhotos(true),wxAdvance:dt=>wx3E?.advance(dt),wxRelease:()=>wx3E?.release(),photosFor}
+ return {here,mapBase,paintTracks(){paintTracks();paintPhotos()},styles,weather,apply3D,setTilt,applyPreset,opt,sunLapse,seasons(){seasonKey='';seasons()},refreshPhotos:()=>appPhotos(true),wxAdvance:dt=>wx3E?.advance(dt),wxRelease:()=>wx3E?.release(),photosFor,radar}
 })()
 function mapBase(){MX.mapBase()}
 function paintTracks(){MX.paintTracks()}

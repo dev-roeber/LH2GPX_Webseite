@@ -1,0 +1,96 @@
+// Regenradar mit nachgestelltem Wetterdienst: ein Regengebiet zieht mit bekanntem Tempo nach Osten, dazu ein Gewitter.
+// Geprüft: wenig Abrufe, richtige Uhrzeit, Klartext, Vorhersage, Regler, Film, Wegzeit, Blitze, Ausfall und 3D-Gelände.
+const {chromium,devices}=require(process.env.LH2GPX_PLAYWRIGHT||'playwright')
+const {createServer}=require('node:http'),{readFile}=require('node:fs/promises'),{resolve,extname,sep}=require('node:path'),{deflateSync,crc32}=require('node:zlib'),assert=require('node:assert/strict')
+const root=resolve('dist'),mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.webp':'image/webp','.woff':'font/woff'}
+const server=createServer(async(req,res)=>{
+ const u=new URL(req.url,'http://localhost')
+ if(/^\/(api|auth)\//.test(u.pathname)){res.statusCode=401;res.setHeader('content-type','application/json');return res.end('{}')}
+ try{const p=resolve(root,'.'+u.pathname.replace(/\/$/,'/index.html'));if(!p.startsWith(root+sep))throw 0
+  res.setHeader('content-type',mime[extname(p)]||'application/octet-stream');res.end(await readFile(p))}catch{res.statusCode=404;res.end('')}
+})
+function png(w,h,rgba){
+ const raw=Buffer.alloc((w*4+1)*h);for(let y=0;y<h;y++)rgba.copy(raw,y*(w*4+1)+1,y*w*4,(y+1)*w*4)
+ const part=(t,d)=>{const b=Buffer.alloc(12+d.length);b.writeUInt32BE(d.length);b.write(t,4,'latin1');d.copy(b,8);b.writeUInt32BE(crc32(b.subarray(4,8+d.length)),8+d.length);return b}
+ const head=Buffer.alloc(13);head.writeUInt32BE(w);head.writeUInt32BE(h,4);head[8]=8;head[9]=6
+ return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),part('IHDR',head),part('IDAT',deflateSync(raw)),part('IEND',Buffer.alloc(0))])
+}
+// Mitte der Karte: 53° N, 8° O. Der Regen (Radius 25 km Kartenmaß) kommt von Westen und ist in 60 min über der Mitte.
+const R=6378137,CX=8*Math.PI/180*R,CY=R*Math.log(Math.tan(Math.PI/4+53*Math.PI/360)),PACE=64e3/36e5
+const now0=Date.now()
+function sky(url){
+ const q=new URL(url).searchParams,w=+q.get('width'),h=+q.get('height'),[x0,y0,x1,y1]=q.get('bbox').split(',').map(Number),t=Date.parse(q.get('time')),d=Buffer.alloc(w*h*4),bolt=/Blitz/.test(q.get('layers'))
+ const rx=CX+(t-now0-36e5)*PACE,set=(i,c,a)=>{d[i]=c[0];d[i+1]=c[1];d[i+2]=c[2];d[i+3]=a}
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const X=x0+(x+.5)/w*(x1-x0),Y=y1-(y+.5)/h*(y1-y0),i=(y*w+x)*4
+  if(bolt){if(Math.hypot(X-CX,Y-CY-33e3)<3e3)set(i,[223,252,38],255);continue}
+  const r=Math.hypot(X-rx,Y-CY);if(r<12e3)set(i,[255,255,1],255);else if(r<25e3)set(i,[77,179,27],255)}
+ return png(w,h,d)
+}
+;(async()=>{
+ let browser
+ try{
+  await new Promise(ok=>server.listen(0,'127.0.0.1',ok))
+  browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
+  const run=async(name,opts)=>{
+   const ctx=await browser.newContext({...opts,serviceWorkers:'block',locale:'de-DE'}),page=await ctx.newPage(),errors=[],asked=[];let down=false
+   page.on('pageerror',e=>errors.push(e.message))
+   await ctx.route(u=>u.hostname!=='127.0.0.1',r=>{const u=r.request().url();if(!/maps\.dwd\.de/.test(u))return r.abort()
+    asked.push(u);return down?r.fulfill({status:503,body:''}):r.fulfill({contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:sky(u)})})
+   await page.goto('http://127.0.0.1:'+server.address().port+'/#karte')
+   await page.waitForFunction(()=>typeof MX==='object'&&typeof map==='object'&&!!selected&&!!replay,null,{timeout:20000})
+   const ask=n=>asked.filter(u=>u.includes('Niederschlagsradar')).length,text=()=>page.locator('.rd-head').innerText()
+   await page.evaluate(()=>{map.stop();map.jumpTo({center:[8,53],zoom:10,pitch:0,bearing:0})})
+   await page.waitForFunction(()=>/Regen in etwa/.test(document.querySelector('.rd-head').textContent)&&MX.radar.state.frames>=13,null,{timeout:20000})
+   // Jetzt statt Wegzeit, obwohl ein alter Weg gewählt ist
+   const head=await text(),shown=await page.evaluate(()=>MX.radar.state.shown)
+   assert.ok(Math.abs(shown-Date.now())<6*6e4,name+': zeigt jetzt, nicht die Zeit des Wegs')
+   assert.match(head,/^Regen jetzt \d\d:\d\d Uhr/)
+   const min=+head.match(/in etwa (\d+) Min/)[1];assert.ok(min>=25&&min<=50,name+': Regen in '+min+' min statt etwa 37')
+   assert.ok(ask()<=30,name+': '+ask()+' Radarbilder für die erste Ansicht')
+   // Schwenken in der Umgebung lädt nichts nach
+   const n0=ask();await page.evaluate(()=>map.jumpTo({center:[8.02,53.01]}));await page.waitForTimeout(1200);assert.equal(ask(),n0,name+': Schwenken lädt nichts neu')
+   await page.evaluate(()=>map.jumpTo({center:[8,53]}))
+   // Verlauf, Zugrichtung, Blitze
+   await page.locator('.rd-head').click()
+   await page.waitForFunction(()=>MX.radar.state.frames>=25&&!document.querySelector('.rd-wait')&&/Blitze/.test(document.querySelector('.rd-info').textContent),null,{timeout:20000})
+   const info=await page.locator('.rd-info').innerText();assert.match(info,/nach Osten, etwa (35|40) km\/h/);const km=+info.match(/Blitze (\d+) km/)[1];assert.ok(km>=16&&km<=21,name+': Blitze '+km+' km')
+   const bars=await page.locator('.rd-chart rect[fill]').count();assert.ok(bars>=4&&bars<=6,name+': '+bars+' Regenbalken')
+   // Regler: in 60 Minuten steht der Kern über der Mitte
+   await page.locator('.rd-chart input').evaluate(e=>{e.value=180;e.dispatchEvent(new Event('input',{bubbles:true}))})
+   await page.waitForFunction(()=>/Vorhersage \d\d:\d\d Uhr/.test(document.querySelector('.rd-head').textContent))
+   assert.match(await text(),/Mäßiger Regen/)
+   const mid=await page.evaluate(()=>{const c=map.getSource('radar').getCanvas(),b=MX.radar.state.box,R=6378137,x=(8*Math.PI/180*R-b.x)/b.px/b.w*c.width,y=(b.y-R*Math.log(Math.tan(Math.PI/4+53*Math.PI/360)))/b.px/b.h*c.height;return [...c.getContext('2d').getImageData(x,y,1,1).data]})
+   assert.ok(mid[0]>200&&mid[1]>200&&mid[2]<60&&mid[3]>150,name+': Kern gelb in der Mitte, ist '+mid)
+   const box=await page.locator('.mx-radar').boundingBox(),wide=await page.evaluate(()=>innerWidth);assert.ok(box.x>=0&&box.x+box.width<=wide,name+': Leiste passt ins Bild')
+   await page.locator('.rd-reset').click();await page.waitForFunction(()=>/Regen jetzt/.test(document.querySelector('.rd-head').textContent))
+   // Film läuft und hält an
+   await page.locator('.rd-play').click();const p0=await page.evaluate(()=>MX.radar.state.shown);await page.waitForFunction(t=>MX.radar.state.playing&&MX.radar.state.shown!==t,p0,{timeout:10000})
+   await page.locator('.rd-play').click();assert.equal(await page.evaluate(()=>MX.radar.state.playing),false)
+   // Weg von gestern: beim Verschieben der Zeitachse gilt seine Zeit, „Meine Position“ stellt zurück auf jetzt
+   await page.evaluate(()=>{const t=Date.now()-864e5,r={...replay,id:'radar-test',pts:replay.pts.map((p,i)=>[p[0],p[1],t+i*1000,p[3]]),start:t};MX.radar.now();setupReplay(r)})
+   await page.evaluate(()=>{map.jumpTo({center:[8,53],zoom:10});const s=document.querySelector('#seek');s.value=500;s.dispatchEvent(new Event('input'))})
+   await page.waitForFunction(()=>/Regen am Weg/.test(document.querySelector('.rd-head').textContent)&&Math.abs(MX.radar.state.shown-series.at(percent).p[2])<6e5)
+   assert.match(await text(),/am Weg|Kartenmitte/)
+   await page.evaluate(()=>{map.jumpTo({center:[8,53],zoom:10});MX.here([53,8])})
+   await page.waitForFunction(()=>/Regen jetzt/.test(document.querySelector('.rd-head').textContent)&&/bei dir/.test(document.querySelector('.rd-foot').textContent))
+   // Schnell weg und zurück: verworfene Abrufe werden nachgeholt
+   await page.evaluate(async()=>{map.jumpTo({center:[13,50]});await new Promise(ok=>setTimeout(ok,760));map.jumpTo({center:[11,48.5]});await new Promise(ok=>setTimeout(ok,760));map.jumpTo({center:[13,50]})})
+   await page.waitForFunction(()=>!document.querySelector('.rd-wait'),null,{timeout:20000})
+   // Ganz Deutschland
+   await page.evaluate(()=>map.jumpTo({center:[10,51],zoom:5.5}));await page.waitForFunction(()=>MX.radar.state.box?.key==='de'&&!!map.getLayer('radar'))
+   // Einklappen: nur der runde Knopf bleibt
+   await page.locator('.mx-radar .mx-fold').click();assert.ok((await page.locator('.mx-radar').boundingBox()).width<=46,name+': eingeklappt');await page.locator('.mx-radar .mx-fold').click();assert.ok(await page.locator('.rd-play').isVisible())
+   // Ausschalten räumt auf
+   await page.evaluate(()=>{cfg.radar=false;MX.radar.refresh()});await page.waitForFunction(()=>!map.getLayer('radar')&&document.querySelector('.mx-radar').hidden)
+   // Verlassen der Seite bricht offene Abrufe ab und zählt nicht als Ausfall
+   const stay=await page.evaluate(async()=>{cfg.radar=true;map.jumpTo({center:[11,49],zoom:10});MX.radar.refresh();await new Promise(ok=>setTimeout(ok,60));dispatchEvent(new Event('beforeunload'));await new Promise(ok=>setTimeout(ok,2300));MX.radar.refresh();return !document.querySelector('.rd-head').textContent.includes('nicht erreichbar')});assert.ok(stay)
+   await page.waitForFunction(()=>!!map.getLayer('radar')&&MX.radar.state.shown);await page.evaluate(()=>{cfg.radar=false;MX.radar.refresh()})
+   // Ausfall des Wetterdienstes: ruhiger Hinweis, keine Endlosabrufe
+   down=true;asked.length=0;await page.evaluate(()=>{cfg.radar=true;map.jumpTo({center:[12,50],zoom:10});MX.radar.refresh()})
+   await page.waitForTimeout(3000);assert.ok(asked.length<=20,name+': '+asked.length+' Abrufe bei Ausfall')
+   assert.deepEqual(errors,[],name+': Fehler auf der Seite');await ctx.close()
+  }
+  await Promise.all([run('desktop',{viewport:{width:1440,height:900}}),run('iphone',devices['iPhone 13'])])
+  console.log('PASS: Regenradar (jetzt, Vorhersage, Verlauf, Zugrichtung, Blitze, Film, Ausfall)')
+ }catch(e){console.error(e);process.exitCode=1}finally{await browser?.close();server.close()}
+})()

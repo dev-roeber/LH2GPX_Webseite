@@ -638,7 +638,7 @@ test('Film: Fotos nach Zeit und Ort zuordnen, Einblendungen ohne Überlappung', 
 
 test('Ladereihenfolge: Bausteine der 3D-Karte stehen vor mapx.js', () => {
  const h = require('fs').readFileSync('dist/index.html', 'utf8'), at = f => h.indexOf(`src="${f}.js"`)
- for (const f of ['region', 'terrain', 'lod2', 'shade', 'playback']) assert.ok(at(f) > 0 && at(f) < at('mapx'), f)
+ for (const f of ['region', 'terrain', 'lod2', 'shade', 'playback', 'radar']) assert.ok(at(f) > 0 && at(f) < at('mapx'), f)
 })
 
 test('Schlagschatten: Länge passt zu Sonnenhöhe und Himmelsrichtung, ferne Berge wirken über den Rand', () => {
@@ -831,6 +831,38 @@ test('Relief: Wasser nur als große Fläche, kleine Senken unter 0 m bleiben Lan
  const vm=require('node:vm'),fs=require('node:fs'),ctx={window:{},document:{addEventListener(){}},addEventListener(){},matchMedia:()=>({matches:false,addEventListener(){}}),console};vm.runInNewContext(fs.readFileSync('dist/scene3d.js','utf8')+'\n;globalThis.out=Scene3D',ctx);const {sea}=ctx.out,N=50
  const land=new Float32Array(N*N).fill(4);for(const k of [60,61,777,1500])land[k]=-3;assert.equal(sea(land,N),null,'Senken an Land')
  const coast=land.slice();for(let y=0;y<N;y++)for(let x=40;x<N;x++)coast[y*N+x]=0;const wet=sea(coast,N);assert.equal(wet.reduce((a,b)=>a+b,0),500);assert.equal(wet[61],0);assert.equal(wet[45],1)
+})
+
+test('Regenradar: Farben werden zu Stufen, Grau und Rand zählen als unbekannt', () => {
+ const R = require('./dist/radar.js')
+ assert.equal(R.level(0x33, 0xff, 0xff, 255), 1); assert.equal(R.level(0x01, 0x99, 0x35, 255), 3); assert.equal(R.level(0x66, 0, 0xcb, 255), 14)
+ assert.equal(R.level(255, 255, 255, 0), 0); assert.equal(R.level(126, 126, 126, 77), R.NONE); assert.equal(R.level(251, 0, 255, 234), R.NONE)
+ const { v, wet } = R.decode(Uint8ClampedArray.from([255, 255, 255, 0, 0xff, 0xff, 1, 255, 126, 126, 126, 77]))
+ assert.deepEqual([...v], [0, 112, 255]); assert.equal(wet, 1)
+ assert.deepEqual(R.strikes([0, 0, 0, 0, 0xdf, 0xfc, 0x26, 255, 125, 125, 125, 255, 0, 0, 0, 255], 2), [[1, 0]])
+})
+test('Regenradar: Zugrichtung und Tempo stimmen, Zwischenbild liegt auf halbem Weg', () => {
+ const R = require('./dist/radar.js'), w = 120, h = 100, blob = (cx, cy) => { const v = new Uint8Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (Math.hypot(x - cx, (y - cy) * 1.4) < 12) v[y * w + x] = 96; return v }
+ const A = blob(50, 50), B = blob(58, 46)
+ assert.deepEqual(R.flow(A, B, w, h, 16), [8, -4]); assert.equal(R.flow(new Uint8Array(w * h), B, w, h, 16), null)
+ const m = R.motion([8, 0], 6e5, 53, 1600); assert.equal(m.to, 'Osten'); assert.equal(m.kmh, 45); assert.equal(R.motion([0, 5], 6e5, 53, 1600).to, 'Süden')
+ const out = new Uint32Array(w * h); R.paint(out, w, A, B, .5, [8, -4], w, h, 1)
+ assert.ok(out[48 * w + 54] >>> 24 > 150); assert.equal(out[48 * w + 54 - 14], 0); assert.equal(out[48 * w + 54 + 14], 0)
+})
+test('Regenradar: Klartext für Beginn, Ende, trocken und außer Reichweite', () => {
+ const R = require('./dist/radar.js'), now = Date.UTC(2026, 11, 28, 18, 33), t0 = Date.UTC(2026, 11, 28, 18, 30), list = l => l.map((l, i) => ({ t: t0 + i * 6e5, l }))
+ assert.equal(R.outlook(list([0, 0, 0, 3, 4, 0]), now), 'Leichter Regen in etwa 25 Min')
+ assert.equal(R.outlook(list([3, 3, 0, 0]), now), 'Leichter Regen, endet in etwa 15 Min')
+ assert.equal(R.outlook(list(Array(13).fill(0)), now), 'Trocken für die nächsten 2 Std')
+ assert.match(R.outlook(list(Array(13).fill(8)), now), /^Mäßiger Regen, noch über 1 Std 55 Min$/)
+ assert.equal(R.outlook(list([-1, -1]), now), 'Hier misst das Radar nicht')
+})
+test('Regenradar: ein Bild je Zeitpunkt, Umgebung bleibt beim Schwenken gleich', () => {
+ const R = require('./dist/radar.js'), a = R.frame(8, 53, 11, 900), u = new URL(R.url('Niederschlagsradar', a, Date.UTC(2026, 11, 28, 18, 30)))
+ assert.equal(R.frame(8.05, 53.02, 13, 900).key, a.key); assert.equal(R.frame(10, 51, 6, 900).key, 'de')
+ assert.equal(u.host, 'maps.dwd.de'); assert.equal(u.searchParams.get('time'), '2026-12-28T18:30:00.000Z')
+ const [x0, y0, x1, y1] = u.searchParams.get('bbox').split(',').map(Number); assert.equal((x1 - x0) / 1600, 320); assert.equal((y1 - y0) / 1600, 320)
+ for (const [lon, lat] of [[8, 53], [6.1, 50.8], [14.9, 51.2], [11, 47.5]]) { const f = R.frame(lon, lat, 10, 900), x = lon * Math.PI / 180 * 6378137, y = 6378137 * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)); assert.ok(x - f.x > 19e4 && f.x + 512e3 - x > 19e4 && f.y - y > 19e4 && y - f.y + 512e3 > 19e4) }
 })
 
 test('Gewässer: Flächen aus Vektorkacheln lesen, Tunnel, Linien und andere Ebenen bleiben draußen',()=>{

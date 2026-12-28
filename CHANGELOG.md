@@ -1,5 +1,14 @@
 # Änderungen
 
+## 28.12.2026 · Regenradar mit Vorhersage
+
+- Das Regenradar zeigt jetzt immer den Regen von jetzt. Bisher blieb es auf der Uhrzeit des gewählten Wegs stehen. Nur wer die Zeitachse abspielt oder verschiebt, sieht den Regen von damals (bis etwa drei Tage zurück).
+- Neu: Vorhersage für zwei Stunden, Klartext für den Ort („Leichter Regen in etwa 15 Min“), Verlauf als Balken mit Regler, Zugrichtung und Tempo des Regens, gemessene Blitze mit Entfernung.
+- Der Film zeigt vier Stunden und schiebt den Regen zwischen zwei Messungen in Zugrichtung weiter, statt zu springen. Die Kanten der Regengebiete sind weich.
+- Weniger Datenverkehr: ein Bild von wenigen kB je Zeitpunkt statt vieler Kartenkacheln. Schwenken in der Umgebung lädt nichts nach.
+- Unter Kartenstil → Wetter: Deckkraft und Blitze einstellbar. Die Leiste lässt sich einklappen.
+- Fällt der Wetterdienst aus, steht das da, und das Radar versucht es nach einer Minute erneut.
+
 ## 28.12.2026 · Karte aufgeräumt
 
 - Alles auf der Karte lässt sich einklappen: Werkzeugleiste, Tagesleiste, Wetter, die Knöpfe rechts und die Live-Anzeige haben jetzt einen Minus-Knopf. Übrig bleibt ein runder Knopf mit Symbol. Die Wahl bleibt auf dem Gerät gespeichert.
