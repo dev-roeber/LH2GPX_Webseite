@@ -130,5 +130,45 @@ const DEM=(()=>{
   return {type:'raster',tiles:['demcontour://'+(dark?'dark':'light')+'/{z}/{x}/{y}'],tileSize:256,minzoom:7,maxzoom:14,attribution:'<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen Terrain • Quellen</a>'}
  }
  
-return {surface,contours,tile,sample,meshSize,metresPerPixel}
+ /* ---------- Gewässer ----------
+    Ob eine Fläche unter 0 m Meer oder Marsch ist, verraten Höhen nicht. Das sagt OpenStreetMap: Flächen der Ebene
+    „water“ aus denselben OpenFreeMap-Kacheln wie die Karte (© OpenStreetMap-Mitwirkende, OpenMapTiles). */
+ // Kleiner Leser für Vektorkacheln: nur Flächen einer Ebene. Rückgabe {extent,shapes:[[Ring aus x,y,x,y …]]}.
+ function shapes(buffer,wanted='water'){
+  const u=new Uint8Array(buffer),text=new TextDecoder()
+  const reader=(i,end)=>({i,end,int(){let v=0,m=1,b;do{b=u[this.i++];v+=(b&127)*m;m*=128}while(b>127);return v},
+   each(f){while(this.i<this.end){const t=this.int(),n=t>>>3,w=t&7;if(w===2){const l=this.int(),a=this.i;this.i+=l;f(n,a,a+l)}else if(w===0)f(n,this.int());else if(w===5)this.i+=4;else if(w===1)this.i+=8;else throw Error('Kachel nicht lesbar.')}}})
+  let out={extent:4096,shapes:[]}
+  reader(0,u.length).each((n,a,z)=>{if(n!==3)return
+   let name='',extent=4096;const features=[],keys=[],values=[]
+   reader(a,z).each((k,b,c)=>{if(k===1)name=text.decode(u.subarray(b,c));else if(k===2)features.push([b,c]);else if(k===3)keys.push(text.decode(u.subarray(b,c)));else if(k===4){let v=null;reader(b,c).each((q,d,e)=>{if(q===1)v=text.decode(u.subarray(d,e))});values.push(v)}else if(k===5)extent=b})
+   if(name!==wanted)return
+   out={extent,shapes:features.map(([b,c])=>{
+    let type=0,geo=null,tags=null;reader(b,c).each((k,d,e)=>{if(k===3)type=d;else if(k===4)geo=[d,e];else if(k===2)tags=[d,e]});if(type!==3||!geo)return null
+    if(tags){const r=reader(...tags);while(r.i<r.end){const k=keys[r.int()],v=values[r.int()];if(k==='brunnel'&&v==='tunnel'||k==='class'&&v==='swimming_pool')return null}}
+    const r=reader(...geo),rings=[];let x=0,y=0;const zig=()=>{const v=r.int();return v%2?-(v+1)/2:v/2}
+    while(r.i<r.end){const c=r.int(),id=c&7;if(id===7)continue;for(let k=c>>>3;k--;){x+=zig();y+=zig();if(id===1)rings.push([]);rings.at(-1).push(x,y)}}
+    return rings}).filter(Boolean)}})
+  return out
+ }
+ let planet=null
+ const template=()=>planet||=fetch('https://tiles.openfreemap.org/planet',{referrerPolicy:'no-referrer'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(j=>j.tiles[0]).catch(e=>{planet=null;throw e})
+ // Wassermaske über dem Geländeblock (Deckkraft = Wasser): {canvas,any}. Fehlt eine Kachel, schlägt alles fehl statt Land vorzutäuschen.
+ async function water(geo,size=1024){
+  const [n,w]=geo(-1,-1),[s,e]=geo(1,1);let z=14,a,b
+  for(;;z--){a=project([n,w],z);b=project([s,e],z);if(z<=0||(Math.floor(b[0])-Math.floor(a[0])+1)*(Math.floor(b[1])-Math.floor(a[1])+1)<=9)break}
+  const url=await template(),c=document.createElement('canvas'),g=c.getContext('2d'),all=2**z,jobs=[],stop=new AbortController(),timer=setTimeout(()=>stop.abort(),8000);c.width=c.height=size;let any=false
+  // Der Block ist in Breite und Länge gleichmäßig geteilt, die Kacheln in Mercator: Hochwerte einzeln umrechnen.
+  const X=x=>(x/all*360-180-w)/(e-w)*size,Y=y=>(n-Math.atan(Math.sinh(Math.PI*(1-2*y/all)))*180/Math.PI)/(n-s)*size
+  for(let ty=Math.max(0,Math.floor(a[1]));ty<=Math.min(all-1,Math.floor(b[1]));ty++)for(let tx=Math.floor(a[0]);tx<=Math.floor(b[0]);tx++)jobs.push((async()=>{
+   const r=await fetch(url.replace('{z}',z).replace('{x}',(tx%all+all)%all).replace('{y}',ty),{signal:stop.signal,referrerPolicy:'no-referrer'});if(r.status===204||r.status===404)return;if(!r.ok)throw Error(r.status)
+   const t=shapes(await r.arrayBuffer());if(!t.shapes.length)return
+   const x0=Math.round(X(tx)),y0=Math.round(Y(ty));g.save();g.beginPath();g.rect(x0,y0,Math.round(X(tx+1))-x0,Math.round(Y(ty+1))-y0);g.clip()
+   for(const rings of t.shapes){g.beginPath();for(const q of rings){for(let i=0;i<q.length;i+=2)g[i?'lineTo':'moveTo'](X(tx+q[i]/t.extent),Y(ty+q[i+1]/t.extent));g.closePath()}g.fill('evenodd')}
+   g.restore()})())
+  try{await Promise.all(jobs)}finally{clearTimeout(timer);stop.abort()}
+  const d=g.getImageData(0,0,size,size).data;for(let i=3;i<d.length;i+=16)if(d[i]>127){any=true;break}
+  return {canvas:c,any}
+ }
+return {surface,water,shapes,contours,tile,sample,meshSize,metresPerPixel}
 })()

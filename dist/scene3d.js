@@ -94,7 +94,7 @@ const Scene3D=(()=>{
  void main(){vn=n;vs=sh;vh=p.y;vxy=p.xz;vw=w;vd=distance(eye,p);vp=p;gl_Position=m*vec4(p,1.);}`
  const FS_T=`#version 300 es
  precision highp float;in vec3 vn;in float vh;in vec2 vxy;in float vw;in float vd;in vec3 vp;in vec3 vs;
- uniform int look;uniform float ex;uniform float tru;uniform float shmix;uniform sampler2D drape;uniform float drapeA;
+ uniform int look;uniform float ex;uniform float tru;uniform float shmix;uniform sampler2D drape;uniform float drapeA;uniform sampler2D wmask;uniform float wmode;
  uniform float relief;uniform float time;uniform vec3 fogc;uniform float fogd;uniform vec3 L0;uniform vec3 sunc;uniform vec3 skyc;
  uniform float water;uniform float iso;uniform vec3 eye;uniform float fogk;uniform float snowc;uniform float flash;out vec4 o;
  float band(float x,float w){return 1.-smoothstep(0.,w,x);}
@@ -122,12 +122,14 @@ const Scene3D=(()=>{
    float r=length(vxy),s=abs(fract(r*.5-time*.07)-.5);if(look==0)c+=vec3(.3,.95,.6)*band(s,.035)*.12;
    if(look==0){vec2 g=abs(fract(vxy*5.+.5)-.5)/max(fwidth(vxy*5.),vec2(1e-4));c+=vec3(.5,.9,.7)*(1.-min(min(g.x,g.y),1.))*.03;}
    c=mix(c,vec3(.93,.95,.97)*(.45+.65*d)+skyc,snowc*smoothstep(.55,.9,N.y));
-   if(vh<water&&!(look==4&&drapeA>.5)){
+   // Wasser: Fläche aus OpenStreetMap (wmode), sonst alles unter dem Wasserspiegel.
+   float wa=wmode>.5?smoothstep(.35,.65,texture(wmask,vxy*.5+.5).a):step(vh,water),soft=texture(wmask,vxy*.5+.5,3.).a;
+   if(wa>0.&&!(look==4&&drapeA>.5)){
     vec3 V=normalize(eye-vp),R=reflect(-L,vec3(0.,1.,0.));
     float rip=sin(vxy.x*60.+time*1.3)*sin(vxy.y*52.-time*1.1),spec=pow(max(dot(R,V),0.),60.)*1.4;
-    float depth=clamp((water-vh)/.03,0.,1.);
-    c=mix(vec3(.10,.36,.40),vec3(.04,.18,.26),depth)*(.55+.45*d)+skyc*2.+sunc*spec+vec3(.08,.16,.16)*rip*.25;
-    c+=vec3(.6,.9,.9)*band(abs(vh-water+.002),.003)*.5;
+    float depth=clamp((water-vh)/.03,0.,1.);if(wmode>.5)depth=max(depth,.45);
+    vec3 q=mix(vec3(.10,.36,.40),vec3(.04,.18,.26),depth)*(.55+.45*d)+skyc*2.+sunc*spec+vec3(.08,.16,.16)*rip*.25;
+    q+=vec3(.6,.9,.9)*(wmode>.5?(1.-smoothstep(.5,.95,soft))*.22:band(abs(vh-water+.002),.003)*.5);c=mix(c,q,wa);
    }
   }else{
    float y=vh,st=.5+.5*sin(y*95.+sin(vxy.x*7.+vxy.y*5.)*1.6);
@@ -270,9 +272,13 @@ const Scene3D=(()=>{
     gl.bindVertexArray(null);gl.bindBuffer(gl.ARRAY_BUFFER,b.vao.bufs[3]);gl.bufferSubData(gl.ARRAY_BUFFER,0,c)}
   }
   let light=opts.light|0
+  let mask=null
   let G,N,H,vT,nT,P,len,total,core,halo,profileBand,y0,y1,vE,at,vStops,bS,bE,reliefU=opts.heights?(opts.relief??.75):info.relief
   const breaks=info.breaks,stops=(opts.stops||[]).slice(1,-1),groundAt=(x,z)=>sample(H,N,x,z)
   function build(o){
+   if(mask){gl.deleteTexture(mask);mask=null}
+   if(o.mask){mask=gl.createTexture();gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,mask);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,o.mask);gl.generateMipmap(gl.TEXTURE_2D)
+    for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);gl.activeTexture(gl.TEXTURE0)}
    for(const v of [vT,core?.vao,halo?.vao,profileBand?.vao,vE,vStops,bS,bE])if(v){for(const b of v.bufs)gl.deleteBuffer(b);gl.deleteVertexArray(v)}
   G=geometry(info,o);N=G.N;H=G.H
   const nV=G.pos.length/3;shBuf=new Float32Array(nV*3).fill(1);vT=vao(gl,[[0,G.pos,3],[1,G.nor,3],[2,G.wv,1],[3,shBuf,3]],G.idx),nT=G.idx.length;lightUp(true)
@@ -378,7 +384,7 @@ const Scene3D=(()=>{
    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
    gl.disable(gl.DEPTH_TEST);gl.useProgram(qp);gl.uniformMatrix4fv(U.qp('m'),false,mat);gl.uniform1f(U.qp('kind'),1);gl.bindVertexArray(vS);gl.drawArrays(gl.TRIANGLES,0,6)
    gl.enable(gl.DEPTH_TEST);gl.depthMask(true)
-   gl.useProgram(tp);gl.uniformMatrix4fv(U.tp('m'),false,mat);gl.uniform3fv(U.tp('eye'),eyeM);gl.uniform1i(U.tp('look'),look);gl.uniform1f(U.tp('ex'),exS);gl.uniform1f(U.tp('tru'),info.tru||0);gl.uniform1f(U.tp('shmix'),shMix);gl.uniform1f(U.tp('drapeA'),drape?drapeA:0);gl.uniform1i(U.tp('drape'),0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,drape);gl.uniform1f(U.tp('relief'),reliefU);gl.uniform1f(U.tp('time'),t)
+   gl.useProgram(tp);gl.uniformMatrix4fv(U.tp('m'),false,mat);gl.uniform3fv(U.tp('eye'),eyeM);gl.uniform1i(U.tp('look'),look);gl.uniform1f(U.tp('ex'),exS);gl.uniform1f(U.tp('tru'),info.tru||0);gl.uniform1f(U.tp('shmix'),shMix);gl.uniform1f(U.tp('drapeA'),drape?drapeA:0);gl.uniform1i(U.tp('drape'),0);gl.uniform1i(U.tp('wmask'),1);gl.uniform1f(U.tp('wmode'),mask?1:0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,mask);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,drape);gl.uniform1f(U.tp('relief'),reliefU);gl.uniform1f(U.tp('time'),t)
    gl.uniform3fv(U.tp('fogc'),fogc);gl.uniform1f(U.tp('fogd'),k==='fog'?dist*.7:dist);gl.uniform3fv(U.tp('L0'),Lp.L);gl.uniform3fv(U.tp('sunc'),sunc);gl.uniform1f(U.tp('fogk'),fogK);gl.uniform1f(U.tp('snowc'),k==='snow'?.75:0);gl.uniform1f(U.tp('flash'),flash);gl.uniform3fv(U.tp('skyc'),Lp.sky);gl.uniform1f(U.tp('water'),water);gl.uniform1f(U.tp('iso'),iso)
    gl.bindVertexArray(vT);gl.drawElements(gl.TRIANGLES,nT,gl.UNSIGNED_INT,0)
    gl.depthMask(false)
@@ -433,7 +439,7 @@ const Scene3D=(()=>{
    zoom(f){zoomF=Math.min(3.5,Math.max(.55,zoomF*f));kick()},reset(){zoomF=1;yaw=0;pitch=0;orbitT=0;follow=false;kick()},
    dispose(){if(disposed)return;disposed=true;clearTimeout(shTimer);cancelAnimationFrame(raf);io.disconnect();document.removeEventListener('visibilitychange',vis);evTarget.removeEventListener('pointermove',move);evTarget.removeEventListener('pointerdown',down);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);canvas.removeEventListener('wheel',wheel);canvas.removeEventListener('keydown',key);live.delete(ctl);if(!lost)gl.getExtension('WEBGL_lose_context')?.loseContext()},
    // Echtes Gelände im selben WebGL-Kontext einsetzen (kein zweiter Kontext, wichtig für Safari-Limits)
-   setTerrain(d){if(disposed)return;info.tru=info.span?(d.hi-d.lo||1)/(d.relief*.55)/(info.span/2):0;info.lo=d.lo;info.hi=d.hi;info.regional=d.regional;const o={...opts,detail:Math.max(96,d.hn-1),heights:d.heights,hn:d.hn,relief:d.relief,water:d.water};build(o);opts=o;reliefU=d.relief??.75;water=d.water!=null?d.water:-1;kick()},
+   setTerrain(d){if(disposed)return;info.tru=info.span?(d.hi-d.lo||1)/(d.relief*.55)/(info.span/2):0;info.lo=d.lo;info.hi=d.hi;info.regional=d.regional;info.osm=!!d.mask;const o={...opts,detail:Math.max(96,d.hn-1),heights:d.heights,hn:d.hn,relief:d.relief,water:d.water,mask:d.mask};build(o);opts=o;reliefU=d.relief??.75;water=d.water!=null?d.water:-1;kick()},
    redraw:kick})
   Object.defineProperty(ctl,'cam',{get:()=>cam,configurable:true})
   live.add(ctl);host.classList.add('relief-on');loop()
@@ -445,7 +451,7 @@ const Scene3D=(()=>{
     nahtlos austauschen. Rückgabe ist ein Stellvertreter, der Einstellungen über den Austausch hinweg behält.
     opts.dem: Funktion oder Boolean, ob Kacheln geladen werden dürfen. */
  const demCache=new Map()
- /* Höhen bis 0 m sind nur als große zusammenhängende Fläche Wasser. An flachen Küsten liegen im Höhenmodell viele
+ /* Ersatz, wenn die Gewässerkacheln fehlen: Höhen bis 0 m sind nur als große zusammenhängende Fläche Wasser. An flachen Küsten liegen im Höhenmodell viele
     kleine Senken unter 0 m an Land, die sonst als Pfützen erscheinen. Rückgabe: 1 je Wasserpunkt, null ohne Wasser. */
  function sea(h,N,least=.02){
   const mark=new Uint8Array(h.length),out=new Uint8Array(h.length);let any=false
@@ -457,16 +463,16 @@ const Scene3D=(()=>{
  }
  function demFor(key,geo,size=97){
   const had=demCache.get(key);if(had?.size===size)return had
-  const job=DEM.surface(geo,size).then(grid=>{
-   const wet=sea(grid,size);if(wet)for(let k=0;k<grid.length;k++)if(!wet[k]&&grid[k]<0)grid[k]=0
+  const job=Promise.all([DEM.surface(geo,size),DEM.water?DEM.water(geo).catch(e=>{console.warn(e);return null}):null]).then(([grid,map])=>{
+   const wet=map?null:sea(grid,size);if(wet)for(let k=0;k<grid.length;k++)if(!wet[k]&&grid[k]<0)grid[k]=0
    let lo=Infinity,hi=-Infinity;for(const h of grid){if(h<lo)lo=h;if(h>hi)hi=h}
    const range=Math.max(1,hi-lo)
    if(!isFinite(lo)||hi-lo<.5)throw Error('Keine Höhenunterschiede.')
-   const relief=Math.min(1,Math.max(.12,range/1400)),water=wet?.015+(-lo/range)*relief*.55+.0015:-1
+   const relief=Math.min(1,Math.max(.12,range/1400)),water=wet||map?.any&&lo<0?.015+(-lo/range)*relief*.55+.0015:-1
    // Der Wasserspiegel liegt eine Spur über 0 m: Flaches Land bleibt knapp darüber trocken. Direkt am Ufer gelten die echten Höhen, sonst wird die Küste zackig.
    const dry=.002*range/(relief*.55),shore=k=>{const x=k%size;for(let r=k-2*size;r<=k+2*size;r+=size)for(let d=-2;d<3;d++)if(x+d>=0&&x+d<size&&wet[r+d])return true;return false}
    const n=Float32Array.from(grid,(h,k)=>((wet&&h<dry&&!shore(k)?dry:h)-lo)/range)
-   return {heights:n,hn:size,relief,water,lo,hi,res:grid.res,regional:grid.regional}
+   return {heights:n,hn:size,relief,water,mask:map?.any?map.canvas:null,lo,hi,res:grid.res,regional:grid.regional}
   });job.size=size
   job.catch(()=>demCache.delete(key))
   if(demCache.size>24)demCache.delete(demCache.keys().next().value)

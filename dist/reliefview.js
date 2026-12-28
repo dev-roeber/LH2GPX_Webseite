@@ -94,7 +94,7 @@ const ReliefView=(()=>{
  /* Bild der aktuellen Ansicht mit Titel und Quelle speichern */
  function photograph(sc,title,note){
   const s=sc.snapshot();if(!s)return;const w=Math.max(1200,s.width),h=Math.round(w*s.height/s.width),c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),k=w/1200,b=g.createRadialGradient(w/2,0,0,w/2,h*.3,w*.8)
-  b.addColorStop(0,'#1f4a5a');b.addColorStop(1,'#0a1a26');g.fillStyle=b;g.fillRect(0,0,w,h);g.drawImage(s,0,0,w,h);g.fillStyle='#fff';g.font='700 '+34*k+'px DM,system-ui,sans-serif';g.fillText(title||'LH2GPX',36*k,58*k,w-72*k);g.font=18*k+'px DM,system-ui,sans-serif';g.fillStyle='#d6e6ea';g.fillText('LH2GPX · '+note+(sc.real?' · Höhen: Mapzen Terrain, LGLN':''),36*k,h-28*k,w-72*k)
+  b.addColorStop(0,'#1f4a5a');b.addColorStop(1,'#0a1a26');g.fillStyle=b;g.fillRect(0,0,w,h);g.drawImage(s,0,0,w,h);g.fillStyle='#fff';g.font='700 '+34*k+'px DM,system-ui,sans-serif';g.fillText(title||'LH2GPX',36*k,58*k,w-72*k);g.font=18*k+'px DM,system-ui,sans-serif';g.fillStyle='#d6e6ea';g.fillText('LH2GPX · '+note+(sc.real?' · Höhen: Mapzen Terrain, LGLN'+(sc.info.osm?' · Gewässer © OpenStreetMap':''):''),36*k,h-28*k,w-72*k)
   c.toBlob(x=>{if(!x)return;const a=document.createElement('a');a.href=URL.createObjectURL(x);a.download='LH2GPX-3D.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3e4)},'image/png')
  }
 
@@ -134,7 +134,7 @@ const ReliefView=(()=>{
   sc.onframe=()=>{if(sc.cam)q('.rv-north i').style.transform='rotate('+sc.cam.ang+'rad)';pin()}
   function legend(){
    const c=prefs.color&&sc.scaleOf(prefs.color),fmt={speed:pace,ele:v=>n(v)+' m',grade:v=>n(v)+' %'}[prefs.color];key.hidden=!c;if(c)key.innerHTML='<small>'+fmt(c.lo)+'</small><i class="rv-ramp"></i><small>'+fmt(c.hi)+'</small>'
-   ground.textContent=(sc.real?(sc.info.regional?'Amtliches Gelände':'Echtes Gelände')+(sc.info.lo!=null?' '+n(sc.info.lo)+' bis '+n(sc.info.hi)+' m':''):plain?'Einfache Darstellung ohne 3D':'Gelände frei gestaltet')+(photo?' · '+photo:'')
+   ground.textContent=(sc.real?(sc.info.regional?'Amtliches Gelände':'Echtes Gelände')+(sc.info.lo!=null?' '+n(sc.info.lo)+' bis '+n(sc.info.hi)+' m':'')+(sc.info.osm?' · Gewässer © OpenStreetMap':''):plain?'Einfache Darstellung ohne 3D':'Gelände frei gestaltet')+(photo?' · '+photo:'')
   }
   const paint=()=>{dress(sc,t=>{photo=t;legend()},o.embed?1024:2048);sc.setOrbit(prefs.orbit&&!stop);legend();setup?.sync()}
   sc.onReal=()=>{if(!dead)paint()}

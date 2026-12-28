@@ -832,3 +832,14 @@ test('Relief: Wasser nur als große Fläche, kleine Senken unter 0 m bleiben Lan
  const land=new Float32Array(N*N).fill(4);for(const k of [60,61,777,1500])land[k]=-3;assert.equal(sea(land,N),null,'Senken an Land')
  const coast=land.slice();for(let y=0;y<N;y++)for(let x=40;x<N;x++)coast[y*N+x]=0;const wet=sea(coast,N);assert.equal(wet.reduce((a,b)=>a+b,0),500);assert.equal(wet[61],0);assert.equal(wet[45],1)
 })
+
+test('Gewässer: Flächen aus Vektorkacheln lesen, Tunnel, Linien und andere Ebenen bleiben draußen',()=>{
+ const vm=require('node:vm'),fs=require('node:fs'),ctx={TextDecoder};vm.runInNewContext(fs.readFileSync('dist/terrain.js','utf8')+'\n;globalThis.out=DEM',ctx);const {shapes}=ctx.out
+ const int=v=>{const o=[];do{o.push(v%128+(v>127?128:0));v=Math.floor(v/128)}while(v);return o},len=(n,b)=>[...int(n*8+2),...int(b.length),...b],num=(n,v)=>[...int(n*8),...int(v)],str=(n,s)=>len(n,[...Buffer.from(s)]),zig=v=>int(v<0?-v*2-1:v*2)
+ // Quadrat mit Loch: (0,0) (10,0) (10,10) (0,10), innen ab (2,2)
+ const geo=[...int(9),...zig(0),...zig(0),...int(26),...zig(10),...zig(0),...zig(0),...zig(10),...zig(-10),...zig(0),...int(15),...int(9),...zig(2),...zig(-8),...int(18),...zig(3),...zig(0),...zig(0),...zig(3),...int(15)]
+ const feature=(type,tags=[])=>len(2,[...len(2,tags),...num(3,type),...len(4,geo)]),layer=(name,...f)=>len(3,[...str(1,name),...f.flat(),...str(3,'brunnel'),...len(4,str(1,'tunnel')),...num(5,512)])
+ const r=shapes(Uint8Array.from([...layer('landcover',feature(3)),...layer('water',feature(3),feature(3,[0,0]),feature(2))]).buffer)
+ assert.equal(r.extent,512);assert.equal(r.shapes.length,1);assert.deepEqual(JSON.parse(JSON.stringify(r.shapes[0])),[[0,0,10,0,10,10,0,10],[2,2,5,2,5,5]])
+ assert.equal(shapes(new ArrayBuffer(0)).shapes.length,0)
+})

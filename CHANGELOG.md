@@ -1,5 +1,11 @@
 # Änderungen
 
+## 28.12.2026 · Echte Gewässer im 3D-Relief
+
+- 3D-Reliefs zeigen Meer, Flüsse und Seen aus OpenStreetMap statt sie aus der Höhe zu raten. Marsch unter 0 m wie die Wesermarsch bleibt Land, dafür erscheinen auch Seen und Flüsse über dem Meeresspiegel. Die Daten kommen aus denselben OpenFreeMap-Kacheln wie die Karte.
+- Sind die Kacheln nicht erreichbar, gilt wie bisher: Nur große zusammenhängende Flächen auf oder unter 0 m sind Wasser.
+- Behoben: Auf der 3D-Seite war das Höhenprofil von Wegen ohne eigene Höhen falsch, wenn das Gelände feiner als 97 Punkte aufgelöst war.
+
 ## 28.12.2026 · Fehlerrunde nach dem Ausbau
 
 - Behoben: Der Lebensfilm brach ab, wenn zwischen zwei Jahren ein Jahr ganz ohne Wege lag.
