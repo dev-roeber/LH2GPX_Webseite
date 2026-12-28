@@ -646,6 +646,20 @@ def test_oidc_binding_and_explicit_link(client, monkeypatch):
     assert all(set(item) == {"provider","email","created_at","last_used_at"} for item in export["identities"])
 
 
+@pytest.mark.skipif(not os.getenv("WEB1_TEST_DB"), reason="requires disposable PostGIS")
+def test_password_change_stops_guessing(client):
+    client.headers.update({"Origin": accounts.ORIGIN, "X-Web1": "1"})
+    assert client.post("/auth/register", json={"email": os.urandom(8).hex()+"@example.org",
+                                               "password": "test-only-password"}).status_code == 201
+
+    def change(old):
+        return client.post("/api/v1/account/password",
+                           json={"current_password": old, "new_password": "another-test-password"}).status_code
+
+    assert [change("wrong-password") for _ in range(6)] == [401]*5+[429]
+    assert change("test-only-password") == 429
+
+
 def test_year_cache():
     from app.yearcache import Cache
     cache = Cache(100)

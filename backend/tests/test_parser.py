@@ -154,3 +154,66 @@ def test_place_names_from_photon_cache():
     asyncio.run(name_places(db, places))
     assert [p["name"] for p in places] == ["Zuhause · Lappan, Oldenburg", "Schlossplatz, Oldenburg", "Café Extrablatt"]
     assert db.args == ([53.143, 53.139], [8.214, 8.214])
+
+
+GPX = ('<?xml version="1.0" encoding="UTF-8"?><gpx xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg>'
+       '<trkpt lat="53.1" lon="8.2"><ele>5</ele><time>2024-05-01T10:00:00Z</time></trkpt></trkseg></trk></gpx>')
+
+
+@pytest.mark.parametrize("data", [
+    b"\xef\xbb\xbf" + GPX.encode(),
+    GPX.replace("UTF-8", "UTF-16").encode("utf-16"),
+    GPX.replace("00Z", "00").encode(),
+    GPX.replace("2024-05-01T10:00:00Z", " 2024-05-01T10:00:00Z\n").encode(),
+], ids=["bom", "utf16", "no zone", "spaces"])
+def test_gpx_variants_of_other_programs(data):
+    points, extras = run(data)
+    assert [utc(p[0]) for p in points] == ["2024-05-01T10:00:00"] and extras.skipped == 0
+
+
+@pytest.mark.parametrize("ele", ["", "NaN", "-32768", "unbekannt"])
+def test_bad_altitude_keeps_the_position(ele):
+    points, extras = run(GPX.replace("<ele>5<", f"<ele>{ele}<").encode())
+    assert points[0][1:4] == (8.2, 53.1, None) and extras.skipped == 0
+
+
+def test_geojson_variants():
+    import json
+    line = {"type": "Feature", "geometry": {"type": "LineString", "coordinates": [[8.2, 53.1]]},
+            "properties": {"coordinateProperties": {"times": ["2024-05-01T10:00:00Z"]}}}
+    fix = {"type": "Feature", "geometry": {"type": "Point", "coordinates": ["8.2", "53.1"]},
+           "properties": {"timestamp": 1714557600, "altitude": 5}}
+    for data in ({"type": "FeatureCollection", "features": [line]}, line,
+                 {"type": "FeatureCollection", "metadata": "x"*2000, "features": [line]},
+                 {"type": "FeatureCollection", "features": [fix]}, {"locations": [fix]},
+                 [{"_type": "location", "lat": 53.1, "lon": 8.2, "tst": 1714557600}]):
+        for mark in (b"", b"\xef\xbb\xbf"):
+            points, extras = run(mark + json.dumps(data).encode())
+            assert [(utc(p[0]), *p[1:3]) for p in points] == [("2024-05-01T10:00:00", 8.2, 53.1)], data
+            assert not extras.events and not extras.skipped
+    fix["properties"]["name"] = "Cafe"
+    points, extras = run(json.dumps({"type": "FeatureCollection", "features": [fix]}).encode())
+    assert not points and extras.events[0][7] == "Cafe"
+
+
+def test_damaged_files():
+    import gzip
+    from app.worker import reason
+    packed = gzip.compress(GPX.encode())
+    for data in (GPX[:-40].encode(), packed[:-20], packed[:-8] + b"abcdefgh"):
+        with pytest.raises(Exception) as e:
+            run(data)
+        assert reason(e.value) == "corrupt"
+    s = BytesIO()
+    with ZipFile(s, "w") as archive:
+        archive.writestr("a.gpx", GPX[:-40])
+        archive.writestr("b.gpx", GPX)
+    points, extras = run(s.getvalue())
+    assert len(points) == 1 and extras.skipped == 1
+
+
+@pytest.mark.parametrize("when", ["0001-01-01T10:00:00Z", "1970-01-01T00:00:05Z", "2999-01-01T00:00:00Z"])
+def test_impossible_times_are_skipped(when):
+    data = GPX.replace("</trkseg>", f'<trkpt lat="53.2" lon="8.2"><time>{when}</time></trkpt></trkseg>')
+    points, extras = run(data.encode())
+    assert len(points) == 1 and extras.skipped == 1

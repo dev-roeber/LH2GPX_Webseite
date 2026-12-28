@@ -72,6 +72,7 @@ def merge_visits(rows, tz="UTC", limit=200):
     """rows: (start, end, points, name). Join stays that overlap or follow within 30 minutes, then sum them up
     per local day. Sparse recordings leave thousands of short stays at home, a day is what people look for."""
     out = []
+    rows = [r for r in rows if r[0].year > 1 and r[1].year < 9999]  # impossible years break the day arithmetic
     for start, end, points, name in sorted(rows, key=lambda r: r[0]):
         end = max(start, end)
         if out and (start-out[-1]["end"]).total_seconds() <= 1800:
@@ -180,7 +181,9 @@ def routes(connect,account):
             for y in changed:
                 points.update(await (await db.execute(COUNT_POINTS,{"y":y,"tz":tz})).fetchall())
         lists.put((uid,tz),base,(marks,points,events),2000)
-        return [[y,points.get(y,0),events.get(y,0)] for y in sorted(points.keys()|events.keys(),reverse=True)]
+        # Only years that /records/{year} serves: one impossible date must not stop the page from loading.
+        return [[y,points.get(y,0),events.get(y,0)] for y in sorted(points.keys()|events.keys(),reverse=True)
+                if y==0 or 1970<=y<=9998]
 
     @router.get("/records/{year}")
     async def year_records(request:Request,year:int,tz:str="UTC"):
