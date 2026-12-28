@@ -389,3 +389,13 @@ html[data-theme=dark] .mx-hero{background:linear-gradient(180deg,#0c1a24,#24413a
 .pf-src{display:block;margin:2px 10px 4px;font-size:12px}
 #geo:has(.pf-box) :is(#dayStrip,#wxCard,.mx-wx3,.mx-radar){visibility:hidden}
 @media(max-width:840px){.pf-box{left:10px;right:10px;top:64px;width:auto}.pf-box ul{max-height:36vh}}
+/* Lebensfilm */
+dialog.lf{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#02050a;color:#fff;overflow:hidden}
+.lf-stage{position:absolute;inset:0;margin:auto}.lf-stage>*{position:absolute;inset:0;width:100%;height:100%}.lf-hud{pointer-events:none}
+.lf-bar{position:absolute;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:calc(max(2px,env(safe-area-inset-bottom)) + 30px);display:flex;align-items:center;gap:8px;max-width:760px;margin:0 auto}
+.lf-bar input{flex:1;min-width:0;accent-color:#ff7a3d;min-height:44px}
+.lf .lf-x{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top))}
+.lf-note{position:absolute;left:16px;right:16px;top:46%;margin:0;text-align:center;color:#fff;font-weight:700;text-shadow:0 1px 8px #000;pointer-events:none}.lf-note:empty{display:none}
+.lf.rec .lf-bar{visibility:hidden}.lf.rec .lf-note{top:auto;bottom:max(12px,env(safe-area-inset-bottom));padding:10px 14px;border-radius:12px;background:rgba(2,6,12,.86)}
+.lf .maplibregl-ctrl-bottom-left{left:0;right:0;bottom:max(2px,env(safe-area-inset-bottom));display:flex;justify-content:center}
+.lf .maplibregl-ctrl.maplibregl-ctrl-attrib{margin:0;padding:0 10px;background:none;color:#ffffffc9;font-size:9px;line-height:12px;text-align:center}.lf .maplibregl-ctrl-attrib a{color:inherit}.lf.rec .maplibregl-ctrl-bottom-left{visibility:hidden}

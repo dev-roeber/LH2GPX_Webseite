@@ -134,6 +134,22 @@ if(require.main===module)(async()=>{
     await q.evaluate(()=>{localStorage.removeItem('lh2gpx-memory');Memory.update()});assert.equal(await q.locator('#memory').count(),1)
     await q.evaluate(()=>{cfg.memory=false;Memory.update()});assert.equal(await q.locator('#memory').count(),0,'abgeschaltet');await q.close()}))
   }
+  // Lebensfilm: läuft, springt nach Kapitel, zeichnet Licht auf den Globus, Film Bild für Bild mit nachgestelltem Encoder
+  const life=async()=>{
+   const p=await open('/#statistik',390,'light',{serviceWorkers:'block'},true,p=>Promise.all([p.route(u=>u.pathname==='/mediabunny.js',r=>r.fulfill({contentType:'text/javascript',body:`export const QUALITY_HIGH=1,canEncodeVideo=async()=>true;export class Mp4OutputFormat{}export class BufferTarget{constructor(){this.buffer=new ArrayBuffer(8)}}
+    export class CanvasSource{constructor(c){this.c=c}async add(t){(window.film??=[]).push([t,this.c.width,this.c.height])}}export class Output{constructor(o){this.target=o.target}addVideoTrack(){}async start(){}async cancel(){window.filmEnd='cancel'}async finalize(){window.filmEnd='done'}}`})),
+    p.addInitScript(()=>{window.VideoEncoder??=class{}})]))
+   await p.waitForFunction(()=>Cloud.complete()&&document.querySelectorAll('.st-line').length>=4)
+   await p.evaluate(()=>{cfg.online=false});await p.locator('#lifeFilm').click();await p.waitForFunction(()=>typeof LifeFilm==="object"&&LifeFilm.ui?.playing);await p.locator('.lf [data-l=play]').click()
+   const at=()=>p.locator('.lf input').getAttribute('aria-valuetext');await p.locator('.lf input').fill('1000');assert.match(await at(),/Abspann, [\d.]+ km/)
+   await p.locator('.lf input').fill('0');await p.locator('.lf [data-l=next]').click();assert.equal(await at(),String(Y-3))
+   const lit=()=>p.evaluate(()=>new Promise(ok=>{const m=LifeFilm.ui.map;m.once('render',()=>{const c=document.createElement('canvas');c.width=c.height=80;const g=c.getContext('2d');g.drawImage(m.getCanvas(),0,0,80,80);const d=g.getImageData(0,0,80,80).data;let n=0;for(let i=0;i<d.length;i+=4)if(Math.max(d[i],d[i+1],d[i+2])>140)n++;ok(n)});m.triggerRepaint()}))
+   const dark=await lit();await p.evaluate(()=>LifeFilm.ui.seek(LifeFilm.ui.p.shots[0].to-.1));const light=await lit();assert.ok(light>5,'Lichtspuren sichtbar: '+dark+', '+light);await p.evaluate(()=>{LifeFilm.ui.lights.at(0)});assert.ok(await lit()<light-5,'ohne Wege kein Licht')
+   await audited(p,'lebensfilm','.lf')
+   await p.locator('.lf [data-l=video]').click();assert.match(await text(p,'.film-form [data-v=sum]'),/60 Sekunden, 720 × 1280/);await p.locator('.ui-sheet button',{hasText:'Video erstellen'}).click()
+   await p.waitForFunction(()=>window.film?.length>4);await p.keyboard.press('Escape');await p.waitForFunction(()=>window.filmEnd==='cancel'&&!LifeFilm.ui.rec)
+   assert.deepEqual(await p.evaluate(()=>film[3].map(x=>Math.round(x*30)/30)),[.1,720,1280]);await p.locator('.lf [data-l=close]').click();await p.locator('.lf').waitFor({state:'detached'});await p.close()
+  }
   const lab=async()=>{
    const p=await open('/tour.html',1280,'light')
    await p.locator('#shelf [aria-pressed=true]').waitFor();assert.match(await text(p,'#kind'),/Webkonto/i)
@@ -162,7 +178,7 @@ if(require.main===module)(async()=>{
   }
   const D='#dayDetail .rv',S='.st-curves svg',L='#shelf [aria-pressed=true]'
   await Promise.all([days(),stats(),trips(),lab()])
-  await memory()
+  await Promise.all([memory(),life()])
   await Promise.all([['/#tage',390,'light','tage-handy-hell',D],['/#tage',1280,'dark','tage-desktop-dunkel',D],['/#statistik',390,'dark','statistik-handy-dunkel',S]].map(still))
   await Promise.all([['/#statistik',1280,'light','statistik-desktop-hell',S],['/tour.html',390,'dark','3d-handy-dunkel',L],['/tour.html',1280,'light','3d-desktop-hell',L]].map(still))
   assert.deepEqual([errors,faults],[[],[]])

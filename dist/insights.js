@@ -12,6 +12,13 @@ function details(ds){
  return facts([['Erfasste Zeit',hours(sum(ds,'seconds'))],['In Bewegung',hours(sum(ds,'moving'))],['Abstieg',num(sum(ds,'down'),0)+' m'],['Lücken',sum(ds,'gaps')],['Ohne Zeit',sum(ds,'untimed')],['Unplausibel',sum(ds,'rejected')]])+breakdown(ds).map(([k,v])=>'<div class="line spread"><b>'+esc(modeName(k.slice(2))||k.slice(2))+'</b><small>'+v.n+' × · '+hours(v.seconds)+'</small>'+dist(v.m)+'</div>').join('')+'<small>Bewegung aus Trackpunkten über 0,4 m/s. Sprünge über 1.200 km/h und GPS-Lücken über 5 min zählen nicht zur Trackdistanz. Google-Aktivitäten mit Distanz haben am selben Tag Vorrang.</small>'
 }
 let month='',compare=''
+// Der Lebensfilm wird erst beim Öffnen geladen.
+let lifeLoad=null
+async function lifeFilm(b){
+ b?.setAttribute('aria-busy','true')
+ try{await(lifeLoad??=new Promise((ok,no)=>{const s=document.createElement('script');s.src='lifefilm.js';s.onload=ok;s.onerror=()=>{s.remove();no(Error('Der Lebensfilm konnte nicht geladen werden.'))};document.head.append(s)}));await LifeFilm.open()}
+ catch(e){lifeLoad=null;say(e.message)}finally{b?.removeAttribute('aria-busy')}
+}
 // Webkonto: extra figures from the server statistics engine (local days, privacy zones applied).
 async function serverStats(y){
  if(typeof Cloud==='undefined'||Cloud.state()!=='account')return
@@ -52,7 +59,7 @@ function stats(){
  ]
  const ctx={ds,whole,year,years,groups,open:(y,m)=>{year=y;month=m;stats();$('#stMonths')?.scrollIntoView()}}
  $('#statistik').innerHTML='<div class="row spread"><h1>Statistik</h1><select aria-label="Jahr" id="year">'+options(year,['Alle Daten',...years])+'</select></div>'+StatPage.nav()+StatPage.head(ctx)+StatPage.kpis(ctx)+
-  '<section class="recap"><button type="button" class="rv-open" data-relief-big hidden aria-label="Relief in der Großansicht öffnen" title="Großansicht">'+icon('fit')+'</button><div class="relief"><canvas data-scene="recap" data-year="'+(whole?'':year)+'" aria-hidden="true"></canvas></div><span class="tag">LH2GPX Wrapped · '+(records.length?(whole?'Alle Jahre':'Dein Jahr'):'Beispieldaten')+'</span><div id="story" aria-live="polite"></div><div class="row wrap"><button class="ui-btn ui-btn--secondary" id="prevSlide">←</button><button class="ui-btn ui-btn--secondary" id="slide">Weiter →</button><button class="ui-btn ui-btn--secondary" id="shareStory">Rückblick teilen</button><button class="ui-btn ui-btn--secondary" id="storyImage">PNG</button><button class="ui-btn ui-btn--secondary" id="storyVideo">Video</button><button class="ui-btn ui-btn--primary" id="year3d">Jahr in 3D</button></div></section>'+
+  '<section class="recap"><button type="button" class="rv-open" data-relief-big hidden aria-label="Relief in der Großansicht öffnen" title="Großansicht">'+icon('fit')+'</button><div class="relief"><canvas data-scene="recap" data-year="'+(whole?'':year)+'" aria-hidden="true"></canvas></div><span class="tag">LH2GPX Wrapped · '+(records.length?(whole?'Alle Jahre':'Dein Jahr'):'Beispieldaten')+'</span><div id="story" aria-live="polite"></div><div class="row wrap"><button class="ui-btn ui-btn--secondary" id="prevSlide">←</button><button class="ui-btn ui-btn--secondary" id="slide">Weiter →</button><button class="ui-btn ui-btn--secondary" id="shareStory">Rückblick teilen</button><button class="ui-btn ui-btn--secondary" id="storyImage">PNG</button><button class="ui-btn ui-btn--secondary" id="storyVideo">Video</button><button class="ui-btn ui-btn--primary" id="year3d">Jahr in 3D</button><button class="ui-btn ui-btn--primary" id="lifeFilm">Lebensfilm</button></div></section>'+
   '<div class="st-two"><section class="card" id="stGoal">'+StatPage.goalHTML(ctx)+'</section><section class="card">'+StatPage.miles(ctx)+'</section></div><section class="card" id="statLab"></section>'+
   '<div class="st-two st-two--wide">'+StatPage.weekHTML(ctx)+'</div>'+StatPage.bestHTML(ctx)+
   '<section class="card" id="stMonths"><h2>'+(whole?'Jahre':'Monate')+'</h2><div class="bars">'+groups.map((a,i)=>'<button data-month="'+i+'" '+(!a.length?'disabled':'')+' aria-pressed="'+(month===months[i])+'">'+(a.length?num(sum(a,'m')/(cfg.unit==='mi'?1609.344:1000),0):'–')+'<i style="height:'+Math.round(sum(a,'m')/(max||1)*106)+'px"></i>'+labels[i]+'</button>').join('')+'</div><div id="month"></div></section><div id="stCal"></div><section class="card" id="stYears"><div id="stCurves"></div></section><div class="st-two"><section class="card"><h2>Zwei Jahre genau</h2>'+(prev.length?'<select id="compare" aria-label="Vergleichsjahr">'+options(compare)+'</select><h3>'+(delta>0?'+':'')+dist(delta)+' gegenüber '+compare+'</h3>'+numbers(prev)+labels.map((l,i)=>'<div class="line spread">'+l+'<b>'+dist(sum(groups[i],'m'))+'</b>'+dist(sum(prev.filter(d=>d.day.slice(5,7)===months[i].slice(5)),'m'))+'</div>').join(''):(whole?'Wähle ein Jahr, um Jahre zu vergleichen.':'Du kannst Jahre vergleichen, sobald du Daten aus zwei Jahren hast.'))+'</section><section class="card"><h2>'+(whole?'Alle Messwerte':'Alle Messwerte '+year)+'</h2>'+details(ds)+'</section></div><section class="card" id="tripCmp"></section><section class="card" id="tripDays"></section>'
@@ -115,6 +122,7 @@ function stats(){
   }catch(e){act?.fail(e.message);fail(e)}finally{if(rec?.state==='recording')rec.stop();stream?.getTracks().forEach(t=>t.stop());video.textContent=original;video.disabled=false}
  }
  if(typeof Year3D==='object')$('#year3d').onclick=()=>Year3D.open(whole?'':year);else $('#year3d').hidden=true
+ $('#lifeFilm').onclick=e=>lifeFilm(e.currentTarget)
  $('#year').onchange=e=>{year=e.target.value;stats()}
  serverStats(year)
  if($('#compare')){$('#compare').querySelectorAll('option').forEach(o=>o.disabled=o.value===year);$('#compare').onchange=e=>{compare=e.target.value;stats()}}

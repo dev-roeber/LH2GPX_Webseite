@@ -149,6 +149,7 @@ Teilstand 22.12.2026 (live, ohne Geräteabnahme):
 - [x] Licht nach Sonnenstand, Schatten von Bergen und Gebäuden (#152, #159)
 - [x] Kamerafahrt mit vier Kameras, eigenen Kamerapunkten und Anflug vom Globus (#153, #161, #164)
 - [x] Räumliches Wetter mit einzelnen Schaltern (#154), Film mit Fotos und Messwerten (#156, #158)
+- [x] Lebensfilm über alle Jahre als Lichtspuren auf dem Globus, als Video speicherbar (`lifefilm.js`, 28.12.2026)
 - [x] Verlauf, 3D-Kalender und Vergleich zweier Wege (#155, #162)
 - [x] Vergleich mehrtägiger Reisen (A06, #176)
 

@@ -213,5 +213,5 @@ const Flight=(()=>{
   ref.insertAdjacentHTML('beforebegin','<button class="ui-btn ui-btn--secondary fx-btn" id="flyBtn" aria-pressed="false" aria-label="Kameraflug" title="Kamera fliegt den Weg entlang">'+icon('plane')+'<span>Flug</span></button>'+('VideoEncoder' in window?'<button class="ui-btn ui-btn--secondary fx-btn" id="videoBtn" aria-pressed="false" aria-label="Video speichern" title="Kameraflug als MP4-Video speichern">'+icon('film')+'<span>Video</span></button>':''))
   $('#flyBtn').onclick=fly;if($('#videoBtn'))$('#videoBtn').onclick=video
  }
- return {fly,video,record,close,get player(){return play}}
+ return {fly,video,record,close,finished,get player(){return play}}
 })()
