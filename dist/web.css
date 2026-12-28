@@ -103,7 +103,7 @@ html[data-theme=dark] #map{background:#121a15}
 .mapbar button[aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:transparent}
 .mapbar #atlasMap{font-weight:800;letter-spacing:-.02em}
 #sky{font-size:20px}
-.locator{top:120px;right:16px;flex-direction:column;align-items:end;gap:10px}
+.locator{top:calc(var(--ctrl-h,108px) + 12px);right:16px;flex-direction:column;align-items:end;gap:10px}
 .locator button{min-height:44px}
 #record{gap:8px}
 #record svg{color:#e0492b}
@@ -135,14 +135,15 @@ html[data-theme=dark] #map{background:#121a15}
 #map .maplibregl-ctrl-bottom-left .maplibregl-ctrl,#map .maplibregl-ctrl-bottom-right .maplibregl-ctrl{margin:0 16px 8px}
 #map .maplibregl-ctrl-attrib{font-size:10.5px;border-radius:12px;max-width:min(70vw,520px)}
 #map .maplibregl-ctrl-attrib a{color:inherit}
-#map .maplibregl-ctrl-attrib.maplibregl-compact{min-height:28px}
-#map .maplibregl-ctrl-attrib-button{background-color:transparent;width:28px;height:28px;min-height:0;padding:0;border:0;box-shadow:none}
+#map .maplibregl-ctrl-attrib.maplibregl-compact{box-sizing:border-box;min-width:32px;min-height:32px;padding:0}
+#map .maplibregl-ctrl-attrib.maplibregl-compact-show{padding:5px 34px 5px 10px}
+#map .maplibregl-ctrl-attrib-button{top:0;right:0;background-color:transparent;background-position:center;background-repeat:no-repeat;width:30px;height:30px;min-height:0;padding:0;border:0;box-shadow:none}
 #map .maplibregl-popup-content{border-radius:14px;padding:12px 30px 12px 14px;color:var(--chrome-ink);background:var(--chrome);font:inherit;box-shadow:var(--shadow-2)}
 #map .maplibregl-popup-close-button{min-height:0;width:28px;height:28px;padding:0;background:transparent;border:0}
 #map .maplibregl-popup-anchor-bottom .maplibregl-popup-tip{border-top-color:var(--chrome)}
 #map .maplibregl-popup-anchor-top .maplibregl-popup-tip{border-bottom-color:var(--chrome)}
-html[data-theme=dark] #map .maplibregl-ctrl-icon{filter:invert(1)}
-@media(prefers-color-scheme:dark){html[data-theme=system] #map .maplibregl-ctrl-icon{filter:invert(1)}}
+html[data-theme=dark] #map :is(.maplibregl-ctrl-icon,.maplibregl-ctrl-attrib-button){filter:invert(1)}
+@media(prefers-color-scheme:dark){html[data-theme=system] #map :is(.maplibregl-ctrl-icon,.maplibregl-ctrl-attrib-button){filter:invert(1)}}
 .maplibregl-canvas{outline:none}
 .pin{display:grid;place-items:center;width:36px;height:36px;background:var(--accent);color:var(--on-accent);border-radius:50%;border:2.5px solid #fff;box-shadow:0 4px 14px #0004;font-weight:700;font-size:14px;cursor:pointer;transition:transform var(--t-mid) var(--ease-spring);animation:pop .45s var(--ease-spring) both}
 .pin:hover{transform:scale(1.12)}
@@ -342,7 +343,7 @@ html.still *,html.still *::before,html.still *::after{animation:none!important;t
  .mapbar button{font-size:13px;min-height:40px;padding:0 11px}
  .mapbar button svg{width:18px;height:18px}
  #map .maplibregl-ctrl-top-right .maplibregl-ctrl{margin:12px 12px 0 0}
- .locator{top:112px;right:12px}
+ .locator{right:12px}
  #record{width:44px;padding:0;font-size:0;gap:0}
  #record svg{width:22px;height:22px}
  #player{left:10px;right:10px;width:auto;bottom:36px;padding:10px 12px;border-radius:20px}
@@ -531,7 +532,6 @@ html.is-live #geo{--player-h:var(--live-h,0px)}
  .profile input::-webkit-slider-thumb{height:38px}
  #open3,#speed{min-height:30px}
  #player .meta{margin-top:2px;font-size:12px}
- #map .maplibregl-ctrl-attrib.maplibregl-compact{min-height:24px}
 }
 /* ---------- 3D-Streckenlabor ---------- */
 .lab{margin:0 auto;width:min(1240px,calc(100% - 32px));padding:var(--s5) 0 110px}

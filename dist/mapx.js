@@ -322,11 +322,12 @@ const MX=(()=>{
    if(!runnerOn){runner.addTo(map);runnerOn=true}
    runner.getElement().classList.toggle('moving',playing)
   }else if(runnerOn){runner.remove();runnerOn=false}
-  wxFollow(a);wx3Follow(a);radarFollow()
+  if(playing||f>0&&f!==wxHere?.f)leaveHere()
+  if(!wxHere)wxFollow(a);wx3Follow(a);radarFollow()
  }
  const _seek=seek;seek=function(f){_seek(f);onSeek(f)}
  const _setup=setupReplay;setupReplay=function(r){cache.r=null;_setup(r);syncMini?.();if(cache.r!==replay)build()}
- const _draw=drawMap;drawMap=async function(...a){hideDeco();const out=await _draw.apply(this,a);applyHeat();if(heat&&opt('heatMode')==='3d')hexUpdate(true);return out}
+ const _draw=drawMap;drawMap=async function(...a){hideDeco();const out=await _draw.apply(this,a);if(wxHere&&(scope!==wxHere.scope||selected?.id!==wxHere.id)){leaveHere();replay?onSeek(percent):wx3Follow()}applyHeat();if(heat&&opt('heatMode')==='3d')hexUpdate(true);return out}
  let heatFeats=[]
  const _heatData=heatData;heatData=function(){heatFeats=_heatData();return heatFeats}
 
@@ -383,12 +384,12 @@ const MX=(()=>{
  /* ---------- Legende ---------- */
  const lg=document.createElement('div');lg.id='mapLegend';lg.className='mx-legend';lg.hidden=true;$('#geo').append(lg)
  // Das Feld „3D-Gelände“ steht über der Legende, wenn beide sichtbar sind.
- new ResizeObserver(()=>$('#geo').style.setProperty('--legend-h',lg.offsetHeight?lg.offsetHeight+4+'px':'0px')).observe(lg)
+ new ResizeObserver(()=>$('#geo').style.setProperty('--legend-h',lg.offsetHeight?lg.offsetHeight+12+'px':'0px')).observe(lg)
  const legendMini=()=>cfg.legendMini??innerWidth<=840
- function place(){const g=$('#geo').getBoundingClientRect(),pl=$('#player'),mini=$('#geo').classList.contains('time-mini'),a=mini?chip:pl,lowest=parseFloat(getComputedStyle(chip).bottom)||16
-  lg.style.bottom=(!pl.hidden&&a.offsetHeight?g.bottom-a.getBoundingClientRect().top+10:lowest)+'px'}
+ function place(){const pl=$('#player'),live=$('#liveHud'),mini=$('#geo').classList.contains('time-mini'),a=live.offsetHeight?live:mini?chip:pl,lowest=parseFloat(getComputedStyle(chip).bottom)||16
+  lg.style.bottom=(a.offsetHeight?$('#geo').clientHeight-a.offsetTop+10:lowest)+'px'}
  const chip=document.createElement('button');chip.id='timeChip';chip.className='mx-chip';chip.innerHTML=icon('clock')+'<span>Zeitachse</span>';chip.title=chip.ariaLabel='Zeitachse einblenden';$('#geo').append(chip)
- new ResizeObserver(place).observe($('#player'))
+ {const ro=new ResizeObserver(place);ro.observe($('#player'));ro.observe($('#liveHud'))}
  window.lhLegend=()=>legend()
  function legend(){
   let html=''
@@ -494,6 +495,7 @@ const MX=(()=>{
  function lightNow(){
   const m=opt('light')
   if(lapse)return sun(lapse.t,lapse.lat,lapse.lon)
+  if(wxHere&&m==='auto'&&!wx3?.preview)return sun(Date.now(),wxHere.p[0],wxHere.p[1])
   if(wx3?.preview&&wx3.night)return {alt:-14,az:30}
   if(m==='now'||m==='hour'){const c=map.getCenter(),t=new Date();if(m==='hour'){const h=+opt('lightHour'),d=replay?.pts?.[0]?.[2]??selected?.pts?.[0]?.[2];if(d!=null)t.setTime(d);t.setHours(Math.floor(h),Math.round(h%1*60),0,0)}
    return sun(t.getTime(),c.lat,c.wrap().lng)}
@@ -656,13 +658,28 @@ const MX=(()=>{
   if(!map.getLayer('dop3d'))map.addLayer({id:'dop3d',type:'raster',source:'dop20',minzoom:12,paint:{'raster-opacity':['interpolate',['linear'],['zoom'],12,0,13.2,1],'raster-fade-duration':200}},at)
  }
  /* ---------- Echtes Wetter im 3D-Modus ---------- */
- let wx3Moon=null,wx3=null,wx3H=null,wx3Key='',wx3Job=0,wx3E=null,wx3Open=false,wx3L=null
+ let wxHere=null,wx3Moon=null,wx3=null,wx3H=null,wx3Key='',wx3Job=0,wx3E=null,wx3Open=false,wx3L=null
  const wx3Chip=document.createElement('button');wx3Chip.type='button';wx3Chip.className='mx-wx3';wx3Chip.hidden=true;wx3Chip.setAttribute('aria-expanded','false');$('#geo').append(wx3Chip)
- wx3Chip.onclick=()=>{if(wx3Chip.dataset.ask){delete wx3Chip.dataset.ask;wx3Update(true);return}wx3Open=!wx3Open;wx3Paint()}
+ // Einklappen: Der Knopf liegt neben der Anzeige, weil sie selbst schon ein Knopf ist. Eingeklappt bleibt das Wettersymbol.
+ const wxFold=document.createElement('button');wxFold.type='button';wxFold.className='mx-fold mx-wxfold';wxFold.hidden=true;wxFold.innerHTML=icon('minus');wxFold.title=wxFold.ariaLabel='Wetter einklappen';wx3Chip.after(wxFold)
+ const foldWx=on=>{Fold.keep('weather',on);wxFolded()}
+ function wxFolded(){const on=Fold.get('weather');wx3Chip.classList.toggle('wx-min',on);wxFold.hidden=on||wx3Chip.hidden;if(on){wx3Chip.ariaLabel='Wetter ausklappen'}else wx3Chip.removeAttribute('aria-label')
+  if(!wxFold.hidden)wxFold.style.left=wx3Chip.offsetLeft+wx3Chip.offsetWidth-45+'px'}
+ new ResizeObserver(wxFolded).observe(wx3Chip)
+ wxFold.onclick=()=>{foldWx(true);wx3Chip.focus({preventScroll:true})}
+ wx3Chip.onclick=()=>{if(Fold.get('weather'))return foldWx(false);if(wx3Chip.dataset.ask){delete wx3Chip.dataset.ask;wx3Update(true);return}wx3Open=!wx3Open;wx3Paint()}
  let wx3Rot=0
  map.on('rotate',()=>{if(!wx3Open||wx3Rot)return;wx3Rot=requestAnimationFrame(()=>{wx3Rot=0;const g=wx3Chip.querySelector('.wx-wind g');if(g&&wx3)g.style.transform='rotate('+(wx3.dir+180-map.getBearing())+'deg)'})})
  map.on('moveend',()=>{if(tilted&&opt('dop')&&cfg.online)dop20(true)})
- function wx3Point(){const a=replay&&series&&!Array.isArray(series)?series.at(percent):null,p=a?.p||selected?.pts?.find(q=>q[2]!=null)||selected?.pts?.[0];return p?{p,t:a?.time??p[2]??(selected?.day&&selected.day!=='Undatiert'?Date.parse(selected.day+'T12:00Z'):null)}:null}
+ /* „Meine Position“: Wetter und Licht gelten für hier und jetzt, bis ein anderer Weg, Tag oder Zeitpunkt gewählt wird. */
+ function here(p){
+  wxHere={p,f:percent,scope,id:selected?.id};wx3Bad=0
+  if(tilted)apply3D();wx3Update();if(wxState)hereCard();MX.radarNow?.()
+ }
+ function leaveHere(){if(!wxHere)return;wxHere=null;if(wxState)wxState.t=0;if(tilted)apply3D()}
+ setInterval(()=>{if(wxHere&&!document.hidden){wx3Update();if(wxState)hereCard()}},6e5)
+ function wx3Point(){if(wxHere)return {p:wxHere.p,t:Date.now()}
+  const a=replay&&series&&!Array.isArray(series)?series.at(percent):null,p=a?.p||selected?.pts?.find(q=>q[2]!=null)||selected?.pts?.[0];return p?{p,t:a?.time??p[2]??(selected?.day&&selected.day!=='Undatiert'?Date.parse(selected.day+'T12:00Z'):null)}:null}
  async function wx3Update(ask){
   if(!tilted||!opt('wx3d'))return wx3Off()
   const q=wx3Point(),pv=opt('wxPreview')
@@ -753,7 +770,7 @@ const MX=(()=>{
   const no=k=>!!w.miss?.includes(k)
   const bar=(l,v)=>v==null?'':'<span class="wx3-bar"><small>'+l+'</small><i style="--v:'+Math.round(v)+'%"></i></span>'
   const warn=w.thunder?'Gewitter':w.gale?(w.gust>=118?'Orkanböen':w.gust>=103?'Schwere Sturmböen':'Sturmböen')+' bis '+f0(w.gust)+' km/h':''
-  wx3Chip.innerHTML='<span class="wx3-row">'+wxIcon(w.kind,s.alt<-2)+'<span><b>'+(w.temp!=null?f0(w.temp)+'° ':'')+w.label+'</b><small>'+(w.precip>0?f1(w.precip)+' mm/h · ':'')+(no('wind')?'Wind unbekannt':w.compass+' '+f0(w.wind)+' km/h')+(w.gust>w.wind+8?', Böen '+f0(w.gust):'')+' · '+(w.preview?'Vorschau':hh(w.time)+' Uhr')+'</small></span>'+(warn?'<em class="wx3-warn">'+warn+'</em>':'')+'</span>'+
+  wx3Chip.innerHTML='<span class="wx3-row">'+wxIcon(w.kind,s.alt<-2)+'<span><b>'+(w.temp!=null?f0(w.temp)+'° ':'')+w.label+'</b><small>'+(w.precip>0?f1(w.precip)+' mm/h · ':'')+(no('wind')?'Wind unbekannt':w.compass+' '+f0(w.wind)+' km/h')+(w.gust>w.wind+8?', Böen '+f0(w.gust):'')+' · '+(w.preview?'Vorschau':wxHere?'jetzt, hier':hh(w.time)+' Uhr')+'</small></span>'+(warn?'<em class="wx3-warn">'+warn+'</em>':'')+'</span>'+
    (wx3Open?'<span class="wx3-card">'+wsvg(w.dir+180,map.getBearing())+'<span class="wx3-grid">'+
     (no('wind')?'':'<span><small>Wind</small><b>Bft '+w.bft+'</b><small>'+w.bftLabel+'</small></span>')+
     (no('wind')?'':'<span><small>Böen</small><b>'+f0(w.gust)+' km/h</b><small>Bft '+w.gustBft+'</small></span>')+
@@ -842,7 +859,7 @@ const MX=(()=>{
  function consent(){
   if(opt('wxConsent'))return Promise.resolve(true)
   return new Promise(ok=>{
-   show('Wetter anzeigen?','<div class="mx-consent">'+wxIcon('cloud')+'<p>Für das Wetter am Weg fragt unser Server bei <b>Open-Meteo</b> stündliche Modellwerte ab. Übertragen werden nur der Ort (auf etwa 1 km gerundet) und das Datum. Deine IP-Adresse sieht Open-Meteo nicht.</p><p class="muted">Du kannst das jederzeit unter Kartenstil → Wetter wieder abschalten.</p><div class="row wrap"><button class="ui-btn ui-btn--primary" id="wxYes">Erlauben</button><button id="wxNo">Abbrechen</button></div></div>')
+   show('Wetter anzeigen?','<div class="mx-consent">'+wxIcon('cloud')+'<p>Für das Wetter am Weg oder an deiner Position fragt unser Server bei <b>Open-Meteo</b> stündliche Modellwerte ab. Übertragen werden nur der Ort (auf etwa 1 km gerundet) und das Datum. Deine IP-Adresse sieht Open-Meteo nicht.</p><p class="muted">Du kannst das jederzeit unter Kartenstil → Wetter wieder abschalten.</p><div class="row wrap"><button class="ui-btn ui-btn--primary" id="wxYes">Erlauben</button><button id="wxNo">Abbrechen</button></div></div>')
    let done=false;const fin=v=>{if(done)return;done=true;ok(v)}
    $('#wxYes').onclick=async()=>{cfg.wxConsent=true;await save();$('#modal').close();fin(true)}
    $('#wxNo').onclick=()=>{$('#modal').close();fin(false)}
@@ -865,6 +882,10 @@ const MX=(()=>{
  }
  function closeCard(){card.hidden=true;wxState=null;$('#sky')?.setAttribute('aria-pressed','false')}
  let wxBusy=0
+ async function hereCard(){
+  const job=++wxBusy;try{const s=await load([...wxHere.p,Date.now()]);if(job===wxBusy&&wxState&&wxHere){wxState=s;paintCard()}}
+  catch{if(job===wxBusy&&wxHere){closeCard();say('Wetter an deiner Position gerade nicht abrufbar.')}}
+ }
  async function wxFollow(a){
   if(!wxState||!a?.p)return
   const t=a.time??a.p[2];if(t==null)return
@@ -1126,7 +1147,7 @@ const MX=(()=>{
  syncMini=()=>setMini(!!cfg.timeMini,false)
  const ft=$('#foldTime');ft.setAttribute('aria-expanded','false');ft.setAttribute('aria-label','Zeitachse ausklappen');$('#timeBody').hidden=true
 
- return {mapBase,paintTracks(){paintTracks();paintPhotos()},styles,weather,apply3D,setTilt,applyPreset,opt,sunLapse,seasons(){seasonKey='';seasons()},refreshPhotos:()=>appPhotos(true),wxAdvance:dt=>wx3E?.advance(dt),wxRelease:()=>wx3E?.release(),photosFor}
+ return {here,mapBase,paintTracks(){paintTracks();paintPhotos()},styles,weather,apply3D,setTilt,applyPreset,opt,sunLapse,seasons(){seasonKey='';seasons()},refreshPhotos:()=>appPhotos(true),wxAdvance:dt=>wx3E?.advance(dt),wxRelease:()=>wx3E?.release(),photosFor}
 })()
 function mapBase(){MX.mapBase()}
 function paintTracks(){MX.paintTracks()}
