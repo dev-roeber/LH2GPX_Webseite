@@ -672,12 +672,16 @@ def routes(app, connect, account, guard, ip_limits, lockout, session_cookie_name
                 (uid,),
             )).fetchone()
             if pw_row:
+                # A borrowed session must not be enough to guess the password.
+                lockout.check(("password", str(uid)))
                 if not body.current_password or not await check_password_async(body.current_password, pw_row[1]):
+                    lockout.fail(("password", str(uid)))
                     raise HTTPException(401, detail="Aktuelles Passwort ist falsch.")
                 await db.execute(
                     "UPDATE web1.auth_identities SET secret_hash = %s, last_used_at = now() WHERE id = %s",
                     (await hash_password_async(new_pw), pw_row[0]),
                 )
+                lockout.ok(("password", str(uid)))
             else:
                 if not acc or not acc[0]:
                     raise HTTPException(400, detail="Bitte zuerst eine E-Mail-Adresse im Profil hinterlegen.")

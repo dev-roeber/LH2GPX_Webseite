@@ -76,9 +76,7 @@
   if(res.status===204)return null
   const data=await res.json().catch(()=>({}))
   if(!res.ok){
-   const raw=data.detail||data.error||''
-   const msg=window.LH2GPXKit?.errText?LH2GPXKit.errText(raw,'Fehler ('+res.status+')'):(raw||'Fehler ('+res.status+')')
-   throw Object.assign(Error(msg),{status:res.status})
+   throw Object.assign(Error(LH2GPXKit.statusText(res.status,opts.method,path)),{status:res.status})
   }
   return data
  }

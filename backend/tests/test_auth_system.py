@@ -267,6 +267,16 @@ def test_webauthn_es256_roundtrip():
         )
 
 
+@pytest.mark.parametrize("response", [
+    None, "x", {"clientDataJSON": 5}, {"clientDataJSON": "W10"}, {"clientDataJSON": "e30", "attestationObject": "oA"},
+])
+def test_webauthn_malformed_input(response):
+    with pytest.raises(ValueError):
+        verify_registration({"response": response}, "c", "https://example.org", "example.org")
+    with pytest.raises(ValueError):
+        verify_authentication({"response": response}, "c", "https://example.org", "example.org", b"", 0)
+
+
 def test_auth_endpoints_without_db(tmp_path, monkeypatch):
     file = tmp_path / "key"
     file.write_bytes(os.urandom(64))

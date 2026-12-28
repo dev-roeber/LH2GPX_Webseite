@@ -47,14 +47,15 @@
  function longest(items){return items.filter(r=>r.kind==='track'&&r.pts?.length>1).sort((a,b)=>(b.m||0)-(a.m||0))[0]}
  function routeFor(c){
   const kind=c.dataset.scene
-  if(kind==='side')return (selected?.kind==='track'&&selected.pts?.length>1?selected:null)||longest(active)||demo[0]
-  if(kind==='recap'){const ds=days.filter(d=>d.day.startsWith(c.dataset.year||''));const best=ds.reduce((a,b)=>!a||b.m>a.m?b:a,null);return (best&&longest(best.items))||demo[0]}
+  // Zeitraum ohne Weg: den eigenen längsten zeigen, das Beispiel nur ohne einen einzigen eigenen Weg.
+  if(kind==='side')return (selected?.kind==='track'&&selected.pts?.length>1?selected:null)||longest(active)||longest(records)||demo[0]
+  if(kind==='recap'){const ds=days.filter(d=>d.day.startsWith(c.dataset.year||''));const best=ds.reduce((a,b)=>!a||b.m>a.m?b:a,null);return (best&&longest(best.items))||(records.length?longest(records):null)||demo[0]}
  }
  function mountScenes(){
   for(const c of document.querySelectorAll('canvas[data-scene]')){
    if(mounted.has(c))continue
    const r=routeFor(c);mounted.set(c,true)
-   const name=c.closest('.relief-card')?.querySelector('[data-scene-name]');if(name&&r)name.textContent=label(r)+(r.m?' · '+dist(r.m):'')
+   const name=c.closest('.relief-card')?.querySelector('[data-scene-name]');if(name&&r)name.textContent=(r===demo[0]?'Beispiel · ':'')+label(r)+(r.m?' · '+dist(r.m):'')+(r!==demo[0]&&r!==selected&&!active.includes(r)&&r.day?' · '+date(r.day):'')
    if(!r){c.closest('.relief-card')?.remove();continue}
    try{const sc=Scene3D.mount(c,r.pts,{dem:()=>cfg.realTerrain!==false&&navigator.onLine});if(sc){const dress=()=>ReliefView.dress(sc,()=>{},512);dress();ReliefView.listeners.add(()=>{if(c.isConnected)dress()});const big=c.closest('.relief-card,.recap')?.querySelector('[data-relief-big]');if(big){big.hidden=sc.kind!=='webgl';big.onclick=()=>ReliefView.open({...ReliefView.join([r]),title:label(r)+' · '+date(r.day)})}sc.onReal=()=>{dress();const t=c.closest('.relief-card')?.querySelector('.caption span');if(t&&!t.dataset.wx)t.innerHTML=icon('mountain')+'Echtes Gelände'}
     const mid=r.pts[Math.floor(r.pts.length/2)]

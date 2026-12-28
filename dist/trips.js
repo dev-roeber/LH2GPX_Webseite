@@ -7,7 +7,9 @@ const Trips=(()=>{
  let found=null,source=null,key='',view=null,urls=[],epoch=0
  const list=()=>{if(source!==days){source=days;found=Journey.find(days)}return found}
  const plural=(n,a,b)=>num(n,0)+' '+(n===1?a:b),span=t=>date(t.from)+' bis '+date(t.to),link=t=>'#reise='+t.from+'..'+t.to
- const homeAt=t=>Journey.homes(dated())(t.from)
+ // Der häufigste Ort kostet bei großen Konten 50 ms, jede Karte braucht ihn zweimal: einmal je Datenstand rechnen.
+ let base=null,baseOf=null
+ const homeAt=t=>{if(baseOf!==days){baseOf=days;base=Journey.homes(dated())}return base(t.from)}
  // Name des längsten benannten Aufenthalts unterwegs, sonst der Monat.
  function place(t){
   const home=homeAt(t),sum=new Map()

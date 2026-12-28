@@ -607,7 +607,7 @@ const MyData=(()=>{
  function reason(code){
   return ({format:'Dateiformat nicht erkannt. Möglich sind Google-Zeitachse (JSON), GPX, KML/KMZ, TCX, FIT, GeoJSON oder ZIP.',corrupt:'Die Datei ist beschädigt oder unvollständig.',
    zip:'Das ZIP-Archiv ist beschädigt, verschlüsselt, zu groß oder enthält zu viele Dateien.',empty:'In der Datei wurden keine Wege, Orte oder Zeitstempel gefunden.',
-   too_many:'Zu viele Punkte in einer Datei (höchstens 4 Mio.). Bitte aufteilen.',attempts:'Die Verarbeitung ist mehrfach abgebrochen. Bitte später erneut versuchen.'})[code]||'Unerwarteter Fehler beim Verarbeiten. Bitte später erneut versuchen.'
+   too_many:'Zu viele Punkte in einer Datei (höchstens 10 Mio.). Bitte aufteilen.',attempts:'Die Verarbeitung ist mehrfach abgebrochen. Bitte später erneut versuchen.'})[code]||'Unerwarteter Fehler beim Verarbeiten. Bitte später erneut versuchen.'
  }
  const qualityText=q=>'Qualität: '+num(q.gaps||0)+' Zeitlücken (>15 min), '+num(q.high_speed||0)+' hohe Geschwindigkeiten (>360 km/h), '+num(q.nonmonotonic||0)+' nicht aufsteigende Zeitstempel, '+num(q.missing_altitude||0)+' ohne Höhe'+(q.version>=2?' · '+num(q.high_acceleration||0)+' Beschleunigungshinweise · '+num(q.visits||0)+' Aufenthalte':'')+'. Nur Hinweise; Messwerte bleiben unverändert.'
  const found=i=>num(i.points||0)+' GPS-Punkte, '+num(i.events||0)+' Aufenthalte und Aktivitäten'+(i.skipped?' ('+num(i.skipped)+' ungültige übersprungen)':'')
