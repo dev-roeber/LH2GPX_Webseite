@@ -140,7 +140,7 @@ if(require.main===module)(async()=>{
     export class CanvasSource{constructor(c){this.c=c}async add(t){(window.film??=[]).push([t,this.c.width,this.c.height])}}export class Output{constructor(o){this.target=o.target}addVideoTrack(){}async start(){}async cancel(){window.filmEnd='cancel'}async finalize(){window.filmEnd='done'}}`})),
     p.addInitScript(()=>{window.VideoEncoder??=class{}})]))
    await p.waitForFunction(()=>Cloud.complete()&&document.querySelectorAll('.st-line').length>=4)
-   await p.evaluate(()=>{cfg.online=false});await p.locator('#lifeFilm').click();await p.waitForFunction(()=>LifeFilm.ui?.playing);await p.locator('.lf [data-l=play]').click()
+   await p.evaluate(()=>{cfg.online=false});await p.locator('#lifeFilm').click();await p.waitForFunction(()=>typeof LifeFilm==="object"&&LifeFilm.ui?.playing);await p.locator('.lf [data-l=play]').click()
    const at=()=>p.locator('.lf input').getAttribute('aria-valuetext');await p.locator('.lf input').fill('1000');assert.match(await at(),/Abspann, [\d.]+ km/)
    await p.locator('.lf input').fill('0');await p.locator('.lf [data-l=next]').click();assert.equal(await at(),String(Y-3))
    const lit=()=>p.evaluate(()=>new Promise(ok=>{const m=LifeFilm.ui.map;m.once('render',()=>{const c=document.createElement('canvas');c.width=c.height=80;const g=c.getContext('2d');g.drawImage(m.getCanvas(),0,0,80,80);const d=g.getImageData(0,0,80,80).data;let n=0;for(let i=0;i<d.length;i+=4)if(Math.max(d[i],d[i+1],d[i+2])>140)n++;ok(n)});m.triggerRepaint()}))
