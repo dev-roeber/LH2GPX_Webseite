@@ -106,9 +106,11 @@ const WxFx=(()=>{
   if(mc)mc.style.transition='filter 1.6s ease'
   function grade(){
    if(!mc)return;const t=tgt
-   const br=1-t.night*.25+t.moon*.08-t.dark*.32+t.cover*.07+t.heat*.04-t.wet*.04,sa=1-.3*t.wet-.5*t.cover-.3*t.fog-.25*t.dark+.3*t.heat-.15*t.frost,ct=1+.1*t.dark-.18*t.fog+.04*t.cover
+   // clear: Auf der Arbeitskarte dürfen Nacht und Unwetter nur so weit abdunkeln und entfärben, dass Namen, Grenzen und Wasser lesbar bleiben.
+   const lo=o.clear?.86:0,ls=o.clear?.75:.25,lc=o.clear?.95:0
+   const br=Math.max(lo,1-t.night*.25+t.moon*.08-t.dark*.32+t.cover*.07+t.heat*.04-t.wet*.04),sa=1-.3*t.wet-.5*t.cover-.3*t.fog-.25*t.dark+.3*t.heat-.15*t.frost,ct=Math.max(lc,1+.1*t.dark-.18*t.fog+.04*t.cover)
    const hue=t.frost*-10+t.heat*-6+t.night*12,sp=t.heat*.22
-   mc.style.filter=t===null?'':'brightness('+br.toFixed(3)+') saturate('+clamp(sa,.25,1.4).toFixed(3)+') contrast('+ct.toFixed(3)+')'+(sp>.01?' sepia('+sp.toFixed(2)+')':'')+(Math.abs(hue)>.5?' hue-rotate('+hue.toFixed(1)+'deg)':'')
+   mc.style.filter=t===null?'':'brightness('+br.toFixed(3)+') saturate('+clamp(sa,ls,1.4).toFixed(3)+') contrast('+ct.toFixed(3)+')'+(sp>.01?' sepia('+sp.toFixed(2)+')':'')+(Math.abs(hue)>.5?' hue-rotate('+hue.toFixed(1)+'deg)':'')
   }
   function tick(now){
    raf=0;if(manual)return

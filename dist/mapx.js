@@ -17,7 +17,7 @@ const PREVIEW={...PREVIEW0,
  vector:'<rect width="96" height="64" fill="#f6f3ec"/><path d="M0 44c16-6 28 2 44-4s30-2 52-8v32H0Z" fill="#b9d9ea"/><path d="M58 0h38v22C82 24 66 14 58 0Z" fill="#d3e8c6"/><g fill="#e4ddd0"><rect x="10" y="8" width="10" height="8" rx="1"/><rect x="24" y="6" width="8" height="12" rx="1"/><rect x="36" y="10" width="12" height="7" rx="1"/></g><path d="M-4 24 100 30M46 -4 40 70" stroke="#fff" stroke-width="4"/><path d="M-4 24 100 30" stroke="#f3c969" stroke-width="2"/>'+TRACK,
  night:'<rect width="96" height="64" fill="#1a2128"/><path d="M0 44c16-6 28 2 44-4s30-2 52-8v32H0Z" fill="#0f2a3a"/><g fill="#26303a"><rect x="10" y="8" width="10" height="8" rx="1"/><rect x="24" y="6" width="8" height="12" rx="1"/><rect x="36" y="10" width="12" height="7" rx="1"/></g><path d="M-4 24 100 30M46 -4 40 70" stroke="#3a4652" stroke-width="3"/>'+TRACK.replaceAll('#ff7a3d','#6fd08f')
 }
-const BASES=[['vector','Modern','Klar und scharf, empfohlen'],['night','Nacht','Dunkle Karte, schont die Augen'],['osm','Straßenkarte','Klassisch mit allen Straßen'],['sat','Satellit','Echte Fotos von oben'],['hybrid','Hybrid','Fotos mit Straßen und Orten'],['topo','Topografie','Wanderkarte mit Höhenlinien'],['local','Nur deine Wege','Ohne Karte, geht auch offline']]
+const BASES=[['vector','Modern','Klar und scharf, empfohlen'],['night','Nacht','Dunkle Karte, schont die Augen'],['osm','Straßenkarte','Klassisch mit allen Straßen'],['sat','Satellit','Fotos mit Orten und Grenzen'],['hybrid','Hybrid','Fotos mit Orten und Straßen'],['topo','Topografie','Wanderkarte mit Höhenlinien'],['local','Nur deine Wege','Ohne Karte, geht auch offline']]
 Object.assign(paths,{
  wind:'M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8',
  drop:'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11Z',
@@ -80,18 +80,67 @@ const MX=(()=>{
   ensureOfm()
   for(const [id,src] of Object.entries(st.sources))if(id!=='openmaptiles'&&!hybrid)map.addSource('base-v-'+id,src)
   for(const l of st.layers){
-   if(l.type==='fill-extrusion')continue
-   if(hybrid&&!(l.type==='symbol'||(l.type==='line'&&/^(road|bridge|tunnel|highway|boundary)/.test(l.id))))continue
+   if(l.type==='fill-extrusion'||isGuide(l))continue
+   if(hybrid&&!(l.type==='symbol'||(l.type==='line'&&/^(road|bridge|tunnel|highway)/.test(l.id))))continue
    const n={...l,id:'base-v-'+l.id}
    if(l.type==='fill'&&!hybrid&&/wood|forest|grass|park|meadow|farm|scrub|heath|landcover|orchard|vineyard|cemetery|pitch|golf|garden/.test(l.id)&&!/residential|industrial|commercial|ice|glacier|sand|water|wetland|rock/.test(l.id))seasonSrc[n.id]={c:l.paint?.['fill-color'],wood:/wood|forest|orchard/.test(l.id)}
    if(n.paint?.['fill-pattern']==='wood-pattern'){const p={...n.paint};delete p['fill-pattern'];n.paint=p}
    if(l.source)n.source=l.source==='openmaptiles'?'ofm':'base-v-'+l.source
    if(l.layout?.['text-field'])n.layout={...l.layout,'text-field':deLabel(l.layout['text-field'])}
    if(hybrid&&l.type==='line')n.paint={...l.paint,'line-opacity':.5}
-   if(hybrid&&l.type==='symbol')n.paint={...l.paint,'text-color':'#ffffff','text-halo-color':'rgba(0,0,0,.75)','text-halo-width':1.4}
-   try{map.addLayer(n,before())}catch(e){console.warn(e)}
+   if(l.type==='symbol'&&(hybrid||name==='dark'))n.paint={...l.paint,'text-color':hybrid?'#ffffff':'#d3dcd8','text-halo-color':'rgba(5,10,14,.9)','text-halo-width':1.5}
+   const nt=name==='dark'&&NIGHT[l.id];if(nt)n.paint={...n.paint,[nt[0]]:nt[1]}
+   if(name==='liberty'&&!hybrid&&l['source-layer']==='water')n.paint={...n.paint,'fill-color':'#8cc3ea'}
+   try{map.addLayer(n,l.type==='symbol'?upper():before())}catch(e){console.warn(e)}
   }
+  guide()
  }
+ /* Orientierung: Ortsnamen, Grenzen und Ufer kommen auf allen Online-Karten aus einer Hand. Sie liegen über Geländeschatten,
+    Regenradar, Warnflächen und Abdunklung, aber unter den Wegen. Die Farben hängen nur davon ab, ob die Karte darunter dunkel ist. */
+ const upper=()=>map.getLayer('heat')?'heat':undefined
+ const GUIDE=/^(boundary|water|waterway|place|water_name|aerodrome_label)$/,isGuide=l=>l.type==='symbol'?GUIDE.test(l['source-layer']):l['source-layer']==='boundary'
+ const NIGHT={background:['background-color','#222b29'],water:['fill-color','#17506f'],waterway:['line-color','#2b7396'],landuse_residential:['fill-color','#343c3a'],landcover_wood:['fill-color','#1f3a2b'],landuse_park:['fill-color','#22402f'],highway_minor:['line-color','#414b49'],highway_major_subtle:['line-color','#55605d'],highway_major_inner:['line-color','#59645f'],highway_motorway_subtle:['line-color','#6b7470'],highway_motorway_inner:['line-color','#747d78']}
+ const zoomed=(...a)=>['interpolate',['linear'],['zoom'],...a]
+ function guide(){
+  ensureOfm();const dk=darkBase(),at=upper()
+  const add=(id,l)=>{try{map.addLayer({id:'base-n-'+id,source:'ofm',...l},at)}catch(e){console.warn(e)}}
+  // Ufer und Flüsse
+  const shore=dk?'#7cc6ea':'#2f7fb8',wet=['!=',['get','brunnel'],'tunnel']
+  add('shore',{type:'line','source-layer':'water',filter:wet,layout:{'line-join':'round'},paint:{'line-color':shore,'line-width':zoomed(3,.6,8,1,14,1.6),'line-opacity':zoomed(3,.7,8,.85,16,.6)}})
+  add('river',{type:'line','source-layer':'waterway',filter:['all',wet,['in',['get','class'],['literal',['river','canal']]]],layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':shore,'line-width':zoomed(6,.7,10,1.3,14,2.2),'line-opacity':zoomed(6,.55,9,.8,16,.5)}})
+  // Grenzen: auf dunklen Karten leuchtet der Saum in der Grenzfarbe, auf hellen ist er weiß
+  const lvl=['to-number',['get','admin_level'],99],land=['!=',['get','maritime'],1]
+  const border=(id,f,w,c,dash,minzoom)=>{const filter=['all',land,...f],o={'source-layer':'boundary',type:'line',filter,...(minzoom?{minzoom}:{})},wide=w.map((v,i)=>i%2?v+(dk?4:2):v)
+   add(id+'-edge',{...o,layout:{'line-join':'round'},paint:{'line-color':dk?c:'#ffffff','line-opacity':dk?.28:.85,'line-blur':dk?2:0,'line-width':zoomed(...wide)}})
+   add(id,{...o,layout:{'line-join':'round'},paint:{'line-color':c,'line-width':zoomed(...w),...(dash?{'line-dasharray':dash}:{})}})}
+  border('district',[['>=',lvl,5],['<=',lvl,8]],[8,.6,14,1.4],dk?'#b9a9c9':'#8a7a9c',[2,2],8)
+  border('state',[['>=',lvl,3],['<=',lvl,4]],[3,.8,7,2,12,3.2],dk?'#e6ccff':'#7d4fa8',[5,1.5])
+  border('country',[['==',lvl,2]],[2,1.1,6,2.6,12,4.5],dk?'#ffcf70':'#a3324f')
+  const font=(b,i)=>['Noto Sans '+(b?'Bold':i?'Italic':'Regular')],name=['coalesce',['get','name:de'],['get','name:latin'],['get','name']]
+  const ink=dk?'#ffffff':'#101c17',halo=dk?'rgba(5,10,14,.95)':'rgba(255,255,255,.96)',cls=(...c)=>['in',['get','class'],['literal',c]],rank=['to-number',['get','rank'],99]
+  const label=(id,src,filter,size,o={})=>add(id+'-name',{type:'symbol','source-layer':src,filter,...(o.min?{minzoom:o.min}:{}),...(o.max?{maxzoom:o.max}:{}),
+   layout:{'text-field':name,'text-font':font(o.bold,o.italic),'text-size':zoomed(...size),'text-max-width':o.wide||8,'text-padding':o.pad??3,...(o.line?{'symbol-placement':'line','symbol-spacing':350}:{'symbol-sort-key':rank}),...(o.caps?{'text-transform':'uppercase','text-letter-spacing':.12}:{})},
+   paint:{'text-color':o.color||ink,'text-halo-color':halo,'text-halo-width':o.halo||1.9,'text-halo-blur':.3}})
+  const point=['==',['geometry-type'],'Point'],sea=dk?'#a9dcf7':'#0f4f80'
+  // Was zuletzt kommt, hat bei Platzmangel Vorrang: Länder vor Städten vor Dörfern.
+  label('river','waterway',['!=',['geometry-type'],'Point'],[10,12,15,14],{min:10,italic:true,line:true,color:sea})
+  label('lake-line','water_name',['!=',['geometry-type'],'Point'],[6,12,14,15],{italic:true,line:true,color:sea})
+  label('lake','water_name',point,[0,11,8,14,14,16],{italic:true,color:sea,wide:6})
+  label('airport','aerodrome_label',['has','iata'],[10,11,14,13],{min:10})
+  label('hamlet','place',cls('hamlet','isolated_dwelling','neighbourhood','quarter','island','islet'),[11,11,15,14],{min:11})
+  label('suburb','place',cls('suburb'),[10,11,15,15],{min:10})
+  label('village','place',cls('village'),[9,11.5,12,14,15,17],{min:9})
+  label('state','place',cls('state','province'),[4,10.5,8,14],{min:4,max:8.5,caps:true,color:dk?'#ead6ff':'#5f3587'})
+  label('town','place',cls('town'),[6,12,9,14,13,18],{min:6,bold:true})
+  label('city','place',cls('city'),[3,12,7,15.5,11,21],{min:3,bold:true,halo:2.2})
+  label('country','place',cls('country'),[1,10.5,4,15,7,20],{max:9,bold:true,halo:2.2,color:dk?'#ffe2a6':'#7a1f38'})
+ }
+ // Straßenkarte und Topografie haben eigene Ortsnamen im Bild. In 3D liegen die flach im Gelände, dann stehen unsere darüber.
+ function guideNames(){
+  const v=['osm','topo'].includes(base())&&!tilted?'none':'visible'
+  for(const l of map.getStyle().layers)if(l.type==='symbol'&&l.id.startsWith('base-n-')&&(l.layout?.visibility||'visible')!==v)map.setLayoutProperty(l.id,'visibility',v)
+ }
+ const glyphs=()=>{try{map.setGlyphs(OFM+'fonts/{fontstack}/{range}.pbf')}catch{}}
  function raster(id,url,o){map.addSource('base-'+id,{type:'raster',tiles:[url],tileSize:256,...o});map.addLayer({id:'base-'+id,type:'raster',source:'base-'+id,paint:{'raster-fade-duration':200}},before())}
  function image(id,url,b){map.addSource('base-'+id,{type:'image',url,coordinates:[[b[0][1],b[1][0]],[b[1][1],b[1][0]],[b[1][1],b[0][0]],[b[0][1],b[0][0]]]});map.addLayer({id:'base-'+id,type:'raster',source:'base-'+id,paint:{'raster-fade-duration':0}},before())}
  const osm=()=>raster('osm','https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxzoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'})
@@ -125,7 +174,7 @@ const MX=(()=>{
   ready.then(async()=>{
    if(ep!==baseEpoch)return
    baseKey=key;clearBase();tileFail=false
-   map.setPaintProperty('bg','background-color',darkBase()?'#121a16':'#e7efe4')
+   map.setPaintProperty('bg','background-color',darkBase()?'#222b29':'#e7efe4')
    const L=base()
    try{
     if(L==='vector'||L==='night')await vector(L==='night'?'dark':'liberty',ep).catch(()=>{if(ep===baseEpoch){ofmFail();osm()}})
@@ -137,6 +186,7 @@ const MX=(()=>{
     else if(!records.length&&!draft)image('sample','sample.webp',[[47.4,11],[47.476,11.133]])
     else{const area=cfg.areas.find(a=>a.id===cfg.area);if(area?.img)image('area',area.img,area.bounds)}
     if(ep!==baseEpoch)return
+    if(cfg.online&&!map.getLayer('base-n-shore')&&(L==='sat'||L==='osm'||L==='topo')){glyphs();guide()}
     if(cfg.online&&cfg.lines){map.addSource('base-lines',DEM.contours({dark:darkBase()}));map.addLayer({id:'base-lines',type:'raster',source:'base-lines'},before())}
    }catch(e){console.warn(e)}
    paintTracks();apply3D();seasons();radar.moved();radar.rebuild();warn.rebuild()
@@ -554,6 +604,7 @@ const MX=(()=>{
  const noRoofs=()=>{if(typeof Lod2==='object')Lod2.sync(map,false,{},undefined,()=>{})}
  function apply3D(){
   if(!map.getLayer('heat'))return
+  guideNames()
   localRoofs(tilted&&cfg.online&&opt('buildings')&&(typeof Tier!=='object'||Tier.level()>0))
   if(!tilted){
    try{if(map.getTerrain?.())map.setTerrain(null)}catch{}
@@ -584,7 +635,9 @@ const MX=(()=>{
    if(!terrainOn||T<2||opt('hill')==='off'){if(map.getLayer('hill3d'))map.removeLayer('hill3d')}else{
    if(!map.getLayer('hill3d'))map.addLayer({id:'hill3d',type:'hillshade',source:'dem3dh',paint:{}},before())
    const exVal=exagNow(),exScale=0.85+Math.max(0,exVal-1)*0.22
-   map.setPaintProperty('hill3d','hillshade-exaggeration',Math.min(1,(dk?.75:.5)*({low:.6,mid:1,high:1.5}[opt('hill')]||1)*exScale));map.setPaintProperty('hill3d','hillshade-shadow-color',dk?'#000':'rgba(11,32,20,.62)');map.setPaintProperty('hill3d','hillshade-highlight-color',snowy()?'#ffffff':s.alt<12?'#ffd9a8':'#fff8e8');map.setPaintProperty('hill3d','hillshade-illumination-direction',s.az);map.setPaintProperty('hill3d','hillshade-illumination-anchor','map');try{map.setPaintProperty('hill3d','hillshade-method','multidirectional')}catch{}}
+   const hx=Math.min(1,(dk?.6:.5)*({low:.6,mid:1,high:1.5}[opt('hill')]||1)*exScale)
+   // Weit herausgezoomt ist jeder Hang nur wenige Pixel breit. Volle Stärke würde die Karte dort mit Schatten zudecken.
+   map.setPaintProperty('hill3d','hillshade-exaggeration',zoomed(6,hx*.25,9,hx*.45,12.5,hx));map.setPaintProperty('hill3d','hillshade-shadow-color',dk?'rgba(0,0,0,.7)':'rgba(11,32,20,.62)');map.setPaintProperty('hill3d','hillshade-highlight-color',s.alt<-4?'rgba(150,180,205,.14)':snowy()?'rgba(255,255,255,.55)':s.alt<12?'rgba(255,217,168,.35)':'rgba(255,248,232,.4)');map.setPaintProperty('hill3d','hillshade-illumination-direction',s.az);map.setPaintProperty('hill3d','hillshade-illumination-anchor','map');try{map.setPaintProperty('hill3d','hillshade-method','multidirectional')}catch{}}
    if(terrainOn){try{map.setTerrain({source:'dem3d',exaggeration:exagNow()});if(map.getPitch?.()>1&&!map.isMoving())map.jumpTo({pitch:map.getPitch()})}catch(e){console.warn(e)}}
    dop20(opt('dop'))
    if(opt('buildings')){
@@ -613,7 +666,8 @@ const MX=(()=>{
   if(!map.getLayer('wood3d'))map.addLayer({id:'wood3d',type:'fill',source:'ofm','source-layer':'landcover',minzoom:12,filter:['in',['get','class'],['literal',['wood','forest']]],paint:{}},labelAt())
   const se=opt('seasons')?seasonNow():'summer';map.setPaintProperty('wood3d','fill-color',sn?'#e3e9e7':dk?'#25402c':se==='autumn'?'#b07a3a':se==='winter'?'#76857a':se==='spring'?'#6fae58':'#5b8a4f');map.setPaintProperty('wood3d','fill-opacity',['interpolate',['linear'],['zoom'],12,0,13.5,sn?.55:.42])
  }
- const labelAt=()=>map.getStyle().layers.find(l=>l.type==='symbol'&&l.id!=='trk-arrows'&&!/^(pts|replay|loc|live)/.test(l.id))?.id||before()
+ // Wald, Wasser, Schatten, Stadtlichter und Luftbild liegen unter Geländeschatten und Gebäuden.
+ const labelAt=()=>['hill3d','b3d'].find(id=>map.getLayer(id))||before()
  /* Wasser: Wellenmuster als Bild, das in kleinen Schritten neu gezeichnet wird (bewegte Wellen ohne eigenen Shader).
     Wellenhöhe und Richtung folgen dem Wind aus dem 3D-Wetter, der Glanz dem Sonnenstand. */
  let waveRaf=null,waveT=0,waveLast=0
@@ -643,7 +697,7 @@ const MX=(()=>{
  function lights3d(on){
   if(!on){for(const id of ['glow3d','glowres3d'])if(map.getLayer(id))map.removeLayer(id);return}
   ensureOfm();const at=labelAt()
-  if(!map.getLayer('glowres3d'))map.addLayer({id:'glowres3d',type:'fill',source:'ofm','source-layer':'landuse',filter:['in',['get','class'],['literal',['residential','commercial','retail','industrial','suburb','neighbourhood']]],paint:{'fill-color':'#ffb347','fill-opacity':['interpolate',['linear'],['zoom'],8,.38,14,.2]}},at)
+  if(!map.getLayer('glowres3d'))map.addLayer({id:'glowres3d',type:'fill',source:'ofm','source-layer':'landuse',filter:['in',['get','class'],['literal',['residential','commercial','retail','industrial','suburb','neighbourhood']]],paint:{'fill-color':'#ffb347','fill-opacity':['interpolate',['linear'],['zoom'],6,.06,10,.18,14,.2]}},at)
   if(!map.getLayer('glow3d'))map.addLayer({id:'glow3d',type:'line',source:'ofm','source-layer':'transportation',filter:['in',['get','class'],['literal',['motorway','trunk','primary','secondary','tertiary','minor','street']]],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['match',['get','class'],['motorway','trunk'],'#ffd9a0','#ffc46b'],'line-blur':['interpolate',['linear'],['zoom'],8,1.5,16,6],'line-width':['interpolate',['exponential',1.6],['zoom'],8,1,12,3,16,14],'line-opacity':['interpolate',['linear'],['zoom'],8,.7,15,.95]}},at)
  }
  /* Echte Luftbilder Niedersachsen: LGLN DOP20 (20 cm) per WMS, nur im Landesgebiet, unter Beschriftung und Gebäuden.
@@ -654,8 +708,7 @@ const MX=(()=>{
   const b=map.getBounds?.(),inNI=b&&b.getEast()>ni[0]&&b.getWest()<ni[2]&&b.getNorth()>ni[1]&&b.getSouth()<ni[3]
   if(!on||!inNI){if(map.getLayer('dop3d'))map.removeLayer('dop3d');if(map.getSource('dop20'))map.removeSource('dop20');return}
   if(!map.getSource('dop20'))map.addSource('dop20',{type:'raster',tiles:[DOP],tileSize:256,minzoom:12,maxzoom:19,bounds:ni,attribution:'Luftbild © <a href="https://ni-lgln-opengeodata.hub.arcgis.com/" target="_blank" rel="noopener">LGLN ('+new Date().getFullYear()+')</a> · CC BY 4.0'})
-  const sym=map.getStyle().layers.find(l=>l.type==='symbol'&&l.id!=='trk-arrows'&&!/^(pts|replay|loc|live)/.test(l.id))?.id
-  const at=sym||(map.getLayer('hill3d')?'hill3d':before())
+  const at=labelAt()
   if(!map.getLayer('dop3d'))map.addLayer({id:'dop3d',type:'raster',source:'dop20',minzoom:12,paint:{'raster-opacity':['interpolate',['linear'],['zoom'],12,0,13.2,1],'raster-fade-duration':200}},at)
  }
  /* ---------- Echtes Wetter im 3D-Modus ---------- */
@@ -742,7 +795,7 @@ const MX=(()=>{
   const w=wx3;if(!w)return
   const T=typeof Tier==='object'?Tier.level():2,s=lightNow(),q=wx3Point(),c=map.getCenter(),la=q?.p?.[0]??c.lat,lo=q?.p?.[1]??c.lng,mt=lapse?.t??(w.preview?Date.now():w.t??q?.t??Date.now())
   const mo=WxFx.moon(mt,la,lo),au=w.preview&&w.kp?1:WxFx.aurora(w.kp,la);wx3Moon=mo
-  if(T>0){wx3E||=WxFx.create(map,{sunAz:()=>lightNow().az,tier:()=>typeof Tier==='object'?Tier.level():2,still:()=>calm()||!opt('wxRun'),deep:opt('wxDeep')&&T>0,onFlash:wx3Flash});wx3E.set(w,{amount:opt('wxFx'),flashes:opt('wxFlash'),hide:{rain:!opt('wxRain'),wind:!opt('wxWind'),clouds:!opt('wxClouds'),fog:!opt('wxFog'),sky:!opt('wxSky')},dark:dark()||s.alt<-4,sunAlt:w.night?-20:s.alt,moon:w.preview&&w.night?{phase:.5,illum:1,alt:9,az:(map.getBearing()+10+360)%360}:mo,aurora:au})}
+  if(T>0){wx3E||=WxFx.create(map,{clear:true,sunAz:()=>lightNow().az,tier:()=>typeof Tier==='object'?Tier.level():2,still:()=>calm()||!opt('wxRun'),deep:opt('wxDeep')&&T>0,onFlash:wx3Flash});wx3E.set(w,{amount:opt('wxFx'),flashes:opt('wxFlash'),hide:{rain:!opt('wxRain'),wind:!opt('wxWind'),clouds:!opt('wxClouds'),fog:!opt('wxFog'),sky:!opt('wxSky')},dark:dark()||s.alt<-4,sunAlt:w.night?-20:s.alt,moon:w.preview&&w.night?{phase:.5,illum:1,alt:9,az:(map.getBearing()+10+360)%360}:mo,aurora:au})}
   wx3Chip.hidden=false;wx3Chip.setAttribute('aria-expanded',wx3Open);wxStrip()
   const no=k=>!!w.miss?.includes(k)
   const bar=(l,v)=>v==null?'':'<span class="wx3-bar"><small>'+l+'</small><i style="--v:'+Math.round(v)+'%"></i></span>'
@@ -781,7 +834,7 @@ const MX=(()=>{
    lapse.t=t0+(t1-t0)*e;const s=sun(lapse.t,lat,lon),night=s.alt<-4
    // Farbstimmung der ganzen Karte: Nacht blau und dunkel, Dämmerung warm, Mittag neutral
    const n=Math.max(0,Math.min(1,(-s.alt-1)/9)),gd=s.alt>-4&&s.alt<12?1-Math.abs(s.alt-4)/8:0
-   cv.style.filter='brightness('+(1-.5*n-.06*gd).toFixed(3)+') saturate('+(1-.35*n+.25*gd).toFixed(3)+') sepia('+(.35*gd).toFixed(3)+') hue-rotate('+(-18*n).toFixed(1)+'deg) contrast('+(1+.08*n).toFixed(3)+')'
+   cv.style.filter='brightness('+(1-.28*n-.06*gd).toFixed(3)+') saturate('+(1-.35*n+.25*gd).toFixed(3)+') sepia('+(.35*gd).toFixed(3)+') hue-rotate('+(-18*n).toFixed(1)+'deg) contrast('+(1+.08*n).toFixed(3)+')'
    hud.querySelector('b').textContent=new Date(lapse.t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});hud.dataset.phase=night?'night':s.alt<10?'gold':'day'
    if(now-lastA>200||night!==wasNight){lastA=now;wasNight=night;apply3D();if(wx3)wx3Paint()}
    if(k>=1){setTimeout(()=>lapse?.stop(),1800);return false}}
