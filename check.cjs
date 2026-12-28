@@ -638,7 +638,7 @@ test('Film: Fotos nach Zeit und Ort zuordnen, Einblendungen ohne Überlappung', 
 
 test('Ladereihenfolge: Bausteine der 3D-Karte stehen vor mapx.js', () => {
  const h = require('fs').readFileSync('dist/index.html', 'utf8'), at = f => h.indexOf(`src="${f}.js"`)
- for (const f of ['region', 'terrain', 'lod2', 'shade', 'playback', 'radar']) assert.ok(at(f) > 0 && at(f) < at('mapx'), f)
+ for (const f of ['region', 'terrain', 'lod2', 'shade', 'playback', 'radar', 'warn']) assert.ok(at(f) > 0 && at(f) < at('mapx'), f)
 })
 
 test('Schlagschatten: Länge passt zu Sonnenhöhe und Himmelsrichtung, ferne Berge wirken über den Rand', () => {
@@ -863,6 +863,23 @@ test('Regenradar: ein Bild je Zeitpunkt, Umgebung bleibt beim Schwenken gleich',
  assert.equal(u.host, 'maps.dwd.de'); assert.equal(u.searchParams.get('time'), '2026-12-28T18:30:00.000Z')
  const [x0, y0, x1, y1] = u.searchParams.get('bbox').split(',').map(Number); assert.equal((x1 - x0) / 1600, 320); assert.equal((y1 - y0) / 1600, 320)
  for (const [lon, lat] of [[8, 53], [6.1, 50.8], [14.9, 51.2], [11, 47.5]]) { const f = R.frame(lon, lat, 10, 900), x = lon * Math.PI / 180 * 6378137, y = 6378137 * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)); assert.ok(x - f.x > 19e4 && f.x + 512e3 - x > 19e4 && f.y - y > 19e4 && y - f.y + 512e3 > 19e4) }
+})
+
+test('Wetterwarnungen: lesen, Ort, Reihenfolge, Höhenlage und Klartext', () => {
+ const W = require('./dist/warn.js'), now = new Date(2026, 11, 28, 19).getTime(), iso = h => new Date(now + h * 36e5).toISOString()
+ const box = (a, b, c, d) => [[a, b], [c, b], [c, d], [a, d], [a, b]], f = (EVENT, SEVERITY, a, b, o = {}, polys = [[box(8, 52, 9, 53), box(8.4, 52.4, 8.6, 52.6)]]) => ({ properties: { IDENTIFIER: EVENT + a, EVENT, SEVERITY, STATUS: 'Actual', MSGTYPE: 'Alert', ONSET: iso(a), EXPIRES: b == null ? null : iso(b), ALTITUDE: 0, CEILING: 9842.5197, ...o }, geometry: { type: 'MultiPolygon', coordinates: polys } })
+ const l = W.read({ features: [f('WINDBÖEN', 'Minor', -1, 3), f('WINDBÖEN', 'Minor', -1, 3), f('SCHWERE STURMBÖEN', 'Severe', -1, 3, { ALTITUDE: 1968.50394 }), f('SCHWERES GEWITTER mit ORKANBÖEN und HEFTIGEM STARKREGEN', 'Severe', 4, 9), f('FROST', 'Minor', -5, -1), f('TEST', 'Extreme', -1, 3, { STATUS: 'Test' }), f('GLÄTTE', 'Extreme', -1, 3, { MSGTYPE: 'Cancel' }), f('BÖEN', 'Minor', -1, null, {}, [[box(2, 54, 3, 55)]])] })
+ assert.equal(l.length, 6)
+ const h = W.at(l, 8.2, 52.2, now)
+ assert.deepEqual(h.map(w => w.event), ['Schweres Gewitter mit Orkanböen und heftigem Starkregen', 'Windböen', 'Schwere Sturmböen'])
+ assert.deepEqual(h.map(w => w.level), [3, 1, 3]); assert.equal(h[2].low, 600); assert.equal(W.height(h[2]), 'nur über 600 m'); assert.equal(W.height(h[1]), '')
+ assert.equal(W.at(l, 8.5, 52.5, now).length, 0, 'Loch in der Fläche'); assert.equal(W.at(l, 10, 52.5, now).length, 0)
+ assert.equal(W.span(h[1], now), 'bis 22 Uhr'); assert.equal(W.span(h[0], now), 'ab 23 Uhr bis morgen 4 Uhr'); assert.equal(W.span(l[5], now), 'bis auf Weiteres')
+ assert.equal(W.clock(now + 5 * 36e5, now, true), '24 Uhr'); assert.equal(W.clock(now + 5 * 36e5, now), 'morgen 0 Uhr')
+ assert.equal(W.touches(l[0], [8.45, 52.45, 8.55, 52.55]), false); assert.equal(W.touches(l[0], [8.1, 52.1, 8.2, 52.2]), true); assert.equal(W.touches(l[0], [7, 51, 10, 54]), true)
+ assert.deepEqual(W.shapes(l, now).features.map(q => q.properties.a), [1, 1, .5, .5, 1])
+ const v = W.read({ features: [f('VORABINFORMATION SCHWERES GEWITTER', 'Severe', 1, 5)] })[0]; assert.equal(v.early, true); assert.equal(v.event, 'Schweres Gewitter')
+ assert.throws(() => W.read({}))
 })
 
 test('Gewässer: Flächen aus Vektorkacheln lesen, Tunnel, Linien und andere Ebenen bleiben draußen',()=>{

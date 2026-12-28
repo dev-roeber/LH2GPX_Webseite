@@ -35,6 +35,7 @@ function sky(url){
    const ctx=await browser.newContext({...opts,serviceWorkers:'block',locale:'de-DE'}),page=await ctx.newPage(),errors=[],asked=[];let down=false
    page.on('pageerror',e=>errors.push(e.message))
    await ctx.route(u=>u.hostname!=='127.0.0.1',r=>{const u=r.request().url();if(!/maps\.dwd\.de/.test(u))return r.abort()
+    if(/WFS/.test(u))return r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{"type":"FeatureCollection","features":[]}'}) // Wetterwarnungen: tests/warn.cjs
     asked.push(u);return down?r.fulfill({status:503,body:''}):r.fulfill({contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:sky(u)})})
    await page.goto('http://127.0.0.1:'+server.address().port+'/#karte')
    await page.waitForFunction(()=>typeof MX==='object'&&typeof map==='object'&&!!selected&&!!replay,null,{timeout:20000})
