@@ -103,8 +103,11 @@ const server=createServer(async(req,res)=>{
   await mp.waitForFunction(()=>{const c=map.getCenter();return Math.abs(c.lat-53.14)<.01&&Math.abs(c.lng-8.21)<.01},null,{timeout:20000}) // der Flug kommt an, auch wenn 3D dabei neu aufbaut
   await mp.evaluate(()=>drawMap(false));await mp.waitForTimeout(500);await wx('7°')
   await mp.evaluate(()=>seek(.4));await wx('20°')
+  await mp.evaluate(()=>map.resize());await mp.waitForTimeout(800);await wx('20°') // Neuzeichnen ist kein Ortswechsel
   // Ortswechsel: Das Wetter folgt der Kartenmitte, auch wenn die Zeitachse gerade auf einem Weg stand
   await mp.evaluate(()=>map.jumpTo({center:[10.75,60.15]}));await wx('-3°');await mp.locator('.mx-wx3 .wx-snow').waitFor();assert.match(await mp.locator('.mx-wx3').innerText(),/Schneefall/)
+  // Ein Ausfall an einem Ort sperrt den nächsten Ort nicht
+  await mp.route('**/api/v1/weather/day?lat=30.*',r=>r.fulfill({status:502,json:{}}));await mp.evaluate(()=>map.jumpTo({center:[31.25,30.05]}));await wx('Wetter gerade nicht abrufbar')
   await mp.evaluate(()=>map.jumpTo({center:[2.35,48.85]}));await wx('12°');await mp.locator('.mx-wx3 .wx-rain').waitFor()
   await mp.evaluate(()=>MX.weather(null,true));await mp.locator('#wxCard .wx-temp',{hasText:'12°'}).waitFor();await mp.evaluate(()=>map.jumpTo({center:[10.75,60.15]}));await mp.locator('#wxCard .wx-temp',{hasText:'3°'}).waitFor();await mp.locator('#wxCard .mx-x').click()
   await mp.locator('.mx-wxfold').click();for(const q of ['.mapbar','#dayStrip','.locator'])await mp.locator(q+' .mx-fold').click()

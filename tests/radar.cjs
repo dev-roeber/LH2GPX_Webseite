@@ -61,7 +61,8 @@ function sky(url){
    const bars=await page.locator('.rd-chart rect[fill]').count();assert.ok(bars>=4&&bars<=6,name+': '+bars+' Regenbalken')
    // Regler: in 60 Minuten steht der Kern über der Mitte
    await page.locator('.rd-chart input').evaluate(e=>{e.value=180;e.dispatchEvent(new Event('input',{bubbles:true}))})
-   await page.waitForFunction(()=>/Vorhersage \d\d:\d\d Uhr/.test(document.querySelector('.rd-head').textContent))
+   // Kurz vor Mitternacht liegt die Vorhersage schon am nächsten Tag und nennt das Datum.
+   await page.waitForFunction(()=>/Vorhersage (\d+\.\d+\. )?\d\d:\d\d Uhr/.test(document.querySelector('.rd-head').textContent))
    assert.match(await text(),/Mäßiger Regen/)
    const mid=await page.evaluate(()=>{const c=map.getSource('radar').getCanvas(),b=MX.radar.state.box,R=6378137,x=(8*Math.PI/180*R-b.x)/b.px/b.w*c.width,y=(b.y-R*Math.log(Math.tan(Math.PI/4+53*Math.PI/360)))/b.px/b.h*c.height;return [...c.getContext('2d').getImageData(x,y,1,1).data]})
    assert.ok(mid[0]>200&&mid[1]>200&&mid[2]<60&&mid[3]>150,name+': Kern gelb in der Mitte, ist '+mid)
