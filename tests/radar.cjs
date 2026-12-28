@@ -35,6 +35,7 @@ function sky(url){
    const ctx=await browser.newContext({...opts,serviceWorkers:'block',locale:'de-DE'}),page=await ctx.newPage(),errors=[],asked=[];let down=false
    page.on('pageerror',e=>errors.push(e.message))
    await ctx.route(u=>u.hostname!=='127.0.0.1',r=>{const u=r.request().url();if(!/maps\.dwd\.de/.test(u))return r.abort()
+    if(/WFS/.test(u))return r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{"type":"FeatureCollection","features":[]}'}) // Wetterwarnungen: tests/warn.cjs
     asked.push(u);return down?r.fulfill({status:503,body:''}):r.fulfill({contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:sky(u)})})
    await page.goto('http://127.0.0.1:'+server.address().port+'/#karte')
    await page.waitForFunction(()=>typeof MX==='object'&&typeof map==='object'&&!!selected&&!!replay,null,{timeout:20000})
@@ -48,6 +49,9 @@ function sky(url){
    const min=+head.match(/in etwa (\d+) Min/)[1];assert.ok(min>=25&&min<=50,name+': Regen in '+min+' min statt etwa 37')
    assert.ok(ask()<=30,name+': '+ask()+' Radarbilder für die erste Ansicht')
    // Schwenken in der Umgebung lädt nichts nach
+   // Alle fünf Minuten beginnt ein neuer Messlauf, dann lädt die Vorhersage zu Recht neu. Diesen Wechsel abwarten, damit er nicht in die Messung fällt.
+   const rest=3e5-(Date.now()-18e4)%3e5;if(rest<8e3)await page.waitForTimeout(rest+1500)
+   for(let n=-1;n!==ask();){n=ask();await page.waitForTimeout(1500)}
    const n0=ask();await page.evaluate(()=>map.jumpTo({center:[8.02,53.01]}));await page.waitForTimeout(1200);assert.equal(ask(),n0,name+': Schwenken lädt nichts neu')
    await page.evaluate(()=>map.jumpTo({center:[8,53]}))
    // Verlauf, Zugrichtung, Blitze

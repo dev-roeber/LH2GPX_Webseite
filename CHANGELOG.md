@@ -1,5 +1,14 @@
 # Änderungen
 
+## 28.12.2026 · Amtliche Wetterwarnungen
+
+- Die Karte färbt Gebiete, für die der Deutsche Wetterdienst gerade warnt: Gelb, Orange, Rot und Dunkelrot nach Warnstufe, Hitze und UV in Violett. Vorabinformationen, spätere und nur in Höhenlagen geltende Warnungen sind blasser. Beim Hineinzoomen bleibt fast nur der Rand, damit Karte und Weg lesbar bleiben.
+- Eine Zeile unter Wetter und Regenradar nennt die wichtigste Warnung am eigenen Ort oder in der Kartenmitte. Ein Tipp zeigt alle Warnungen dort mit Zeitraum, Höhenlage, Text und Verhaltenshinweisen. Die Zeile erscheint nur, wenn im Ausschnitt gewarnt wird, und lässt sich einklappen.
+- Fällt der Wetterdienst aus, steht das da, statt „keine Warnung“ vorzutäuschen.
+- Abschaltbar unter Kartenstil → Wetter. Deckt Deutschland, Küste und Binnenseen ab.
+- Behoben: Fiel die Hauptkarte aus, lag die Ersatzkarte über dem Regenradar.
+- Datenschutzseite: Abruf von Regenradar und Warnungen beim Deutschen Wetterdienst ergänzt.
+
 ## 28.12.2026 · Regenradar mit Vorhersage
 
 - Das Regenradar zeigt jetzt immer den Regen von jetzt. Bisher blieb es auf der Uhrzeit des gewählten Wegs stehen. Nur wer die Zeitachse abspielt oder verschiebt, sieht den Regen von damals (bis etwa drei Tage zurück).
