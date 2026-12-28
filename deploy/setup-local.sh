@@ -11,6 +11,7 @@ sudo chown sebastian:sebastian "$base" "$base/releases"
 sudo chmod 0755 "$base" "$base/releases"
 sudo install -d -o root -g root -m 0755 /usr/local/libexec/lh2gpx-web
 sudo install -o root -g root -m 0755 publish.sh /usr/local/libexec/lh2gpx-web/publish.sh
+install -D -m 0755 ci-wait.sh "$HOME/.local/libexec/lh2gpx-web/ci-wait.sh"
 install -d -m 0700 "$HOME/.config/systemd/user"
 for unit in lh2gpx-web-deploy.service lh2gpx-web-deploy.timer; do
  target="$HOME/.config/systemd/user/$unit"

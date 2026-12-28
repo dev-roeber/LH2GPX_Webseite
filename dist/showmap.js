@@ -14,7 +14,7 @@ const ShowMap=(()=>{
   try{map=new maplibregl.Map({container:el,locale:{'Map.Title':'Karte. Pfeiltasten verschieben, Plus und Minus zoomen'},style:'https://tiles.openfreemap.org/styles/'+(dk?'dark':'liberty'),center:[center[1],center[0]],zoom:12.5,pitch:0,attributionControl:false,maxPitch:75,pixelRatio:tier()<2?Math.min(devicePixelRatio||1,1.5):undefined})}
   catch(e){
    // Ohne WebGL 2 bleibt der Text der Seite nutzbar: kein Bild, „ready“ bleibt offen, die Helfer unten tun nichts.
-   console.warn(e);el.innerHTML='<p class="show-nomap">Dieser Browser kann die Karte nicht zeichnen, dafür braucht er WebGL 2.</p>'
+   console.warn(e);dispatchEvent(new CustomEvent('lh2gpx-error',{detail:e}));el.innerHTML='<p class="show-nomap">Dieser Browser kann die Karte nicht zeichnen, dafür braucht er WebGL 2.</p>'
    return {map:null,ready:new Promise(()=>{})}
   }
   if(typeof CamGuard!=='undefined')CamGuard.install(map)
