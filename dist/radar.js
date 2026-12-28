@@ -247,11 +247,11 @@ const Radar=(()=>{
   function fill(b){
    const mid=span().mid,all=!body.hidden||!!halt
    if(!all&&(b.key==='de'||at!=null||o.track()!=null&&!force))return
-   const l=steps().filter(t=>all||t>mid).sort((p,q)=>Math.abs(p-mid)-Math.abs(q-mid))
+   const l=steps().filter(t=>(all||t>mid)&&!have(b,t)).sort((p,q)=>Math.abs(p-mid)-Math.abs(q-mid))
    let n=0;const tell=()=>{if(box===b&&(++n%6===0||n>=l.length))hud()}
-   for(const t of l)if(!have(b,t))load(b,t).then(tell)
+   for(const t of l)load(b,t).then(tell)
    const q=boltAt(when()??0);if(q!=null&&!have(b,q,'B'))load(b,q,'B').then(()=>{if(box===b&&!halt){drawn='';draw(when())}})
-   if(all&&o.bolts())for(const t of new Set(l.map(boltAt)))if(t!=null)load(b,t,'B')
+   if(all&&o.bolts())for(const t of new Set(steps().map(boltAt)))if(t!=null)load(b,t,'B')
   }
   function pause(){halt?.();halt=null;play.setAttribute('aria-pressed','false');play.setAttribute('aria-label','Regenradar abspielen');play.innerHTML=icon('play')}
   function start(){
