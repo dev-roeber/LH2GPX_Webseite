@@ -1,5 +1,11 @@
 # Änderungen
 
+## 28.12.2026 · Heute vor einem Jahr
+
+- Beim Öffnen der Karte zeigt eine kleine 3D-Szene, wo du am gleichen Datum in einem früheren Jahr warst: mit dem Wetter von damals und einem Foto des Tages. Gibt es mehrere Jahre, wählst du zwischen ihnen. Gibt es das Datum nicht, kommt ein Tag bis zu drei Tage daneben („Um diese Zeit vor einem Jahr“).
+- „Ansehen“ öffnet den Tag, „Film“ fliegt den längsten Weg ab. Danach oder nach dem Schließen ist der Rückblick für heute erledigt. Abschalten unter „Mehr“ → „Darstellung“.
+- Privatzonen bleiben verborgen, denn die Wege kommen schon bereinigt vom Server.
+
 ## 28.12.2026 · Zweite Prüfung: Import, Anmeldung, Ausfälle
 
 - Import liest jetzt auch Dateien mit BOM oder in UTF-16, GPX ohne Zeitzone (gilt laut Standard als UTC), einzelne GeoJSON-Features sowie Exporte aus Dawarich, Overland und OwnTracks. Sekunden statt Millisekunden landen nicht mehr im Jahr 1970.

@@ -183,7 +183,9 @@ const DaysPage=(()=>{
   if(typeof Cloud!=='undefined'&&Cloud.state()==='account')await cloudGallery(d,$('#photo'),photos)
   else await gallery(d,$('#photo'),photos)
  }
- return {hold,view,show}
+ // Einen bestimmten Tag öffnen, auch wenn Suche oder Schnellauswahl ihn gerade ausblenden.
+ function open(day){filter={};quick='';selectedDay=day;if(location.hash==='#tage')view();else location.hash='tage'}
+ return {hold,view,show,open}
 })()
 function dayView(){DaysPage.view()}
 function displayDay(d){return DaysPage.show(d)}

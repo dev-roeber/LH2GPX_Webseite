@@ -29,3 +29,30 @@ button.cal-day[aria-pressed=true]{background:var(--accent);color:var(--on-accent
 .cal-jump{display:grid;gap:4px;flex:1}
 @media(max-width:760px){#dayStrip{left:12px;right:76px;padding:3px}.ds-cal{width:40px}.ds-day{min-width:42px;min-height:48px}}
 @media(prefers-reduced-motion:reduce){.ds-day{transition:none}}
+/* „Heute vor einem Jahr“ (memory.js): rechts unten über der Karte, auf dem Handy flach über der Zeitachse */
+#memory{position:absolute;z-index:605;right:16px;bottom:calc(var(--player-h,0px) + 64px);width:300px;border-radius:20px;overflow:hidden}
+#memory.is-new{animation:sheetIn .5s var(--ease) both}
+.mem-stage{position:relative;height:168px;background:radial-gradient(120% 95% at 50% 0,#1f4a5a 0,#10293a 48%,#081521 100%)}
+.mem-stage canvas{display:block;width:100%;height:100%}
+.mem-wx{position:absolute;left:10px;bottom:10px;max-width:calc(100% - 20px);display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:10px;background:#08151fd9;color:#eaf5f7;font-size:12.5px;line-height:1.35}
+.mem-wx[hidden]{display:none}.mem-wx b{white-space:nowrap}.mem-wx svg{width:15px;height:15px;flex:none}.mem-wx span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mem-photo{position:absolute;left:10px;top:10px;width:64px;height:64px;object-fit:cover;border-radius:12px;border:2px solid #fff;box-shadow:0 4px 14px #0007;animation:sheetIn .4s var(--ease) both}
+.mem-text{padding:12px 14px 14px;display:grid;gap:4px}
+.mem-text h2{margin:0;font-size:var(--fs-l);line-height:1.2;color:var(--chrome-ink)}
+.mem-text p{margin:0;font-size:var(--fs-s);line-height:1.4;color:var(--chrome-muted)}
+.mem-years{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin-top:4px}
+.mem-years button{flex:none;min-height:32px;padding:0 10px;border:1px solid var(--chrome-line);border-radius:10px;background:none;color:var(--chrome-ink);font:700 13px/1 var(--font);cursor:pointer}
+.mem-years [aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.mem-do{display:flex;gap:8px;margin-top:8px}.mem-do svg{width:15px;height:15px}
+.mem-close{position:absolute;right:6px;top:6px;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:#fff;cursor:pointer}
+.mem-close svg{width:30px;height:30px;padding:6px;border-radius:50%;background:#08151fb3}
+html.is-live #memory,#geo.cine-on #memory,#geo:has(.rt-box,.pf-box,.lod2-pop) #memory{display:none}
+@media(max-width:840px){
+ #memory{left:10px;right:58px;bottom:calc(var(--player-h,0px) + var(--nav-h) + var(--legend-h,0px) + 24px);width:auto;max-width:420px;display:grid;grid-template-columns:120px minmax(0,1fr)}
+ .mem-stage{height:auto;min-height:136px}.mem-stage canvas{position:absolute;inset:0}
+ .mem-text{padding:10px 12px 12px}.mem-text h2{padding-right:30px;font-size:var(--fs-m)}
+ .mem-close{right:0;top:0;color:var(--chrome-ink)}.mem-close svg{background:none}
+ .mem-photo{width:44px;height:44px;left:8px;top:8px}.mem-wx{left:6px;bottom:6px;max-width:calc(100% - 12px);padding:3px 8px;font-size:12px}.mem-wx b+span{display:none}
+ #geo:has(#memory) .mx-scenehud{visibility:hidden}
+}
+@media(prefers-reduced-motion:reduce){#memory,.mem-photo{animation:none!important}}

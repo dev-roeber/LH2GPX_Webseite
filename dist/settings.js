@@ -51,7 +51,8 @@ const Settings=(()=>{
    '<fieldset class="set-row set-themes"><legend>Design</legend><div>'+theme('system','Wie Gerät')+theme('light','Hell')+theme('dark','Dunkel')+'</div></fieldset>'+
    seg('unit','Einheiten','Für Strecken und Tempo.',[['km','Kilometer'],['mi','Meilen']])+
    seg('timezone','Tagesgrenzen','Wann ein Tag beginnt: Ortszeit ist meist richtig.',[['local','Ortszeit'],['UTC','UTC (Weltzeit)']])+
-   sw('motion','Animationen','Kamerafahrten, Übergänge und Effekte auf allen Seiten. Aus = ruhiger, spart Akku.'))+
+   sw('motion','Animationen','Kamerafahrten, Übergänge und Effekte auf allen Seiten. Aus = ruhiger, spart Akku.')+
+   sw('memory','Heute vor einem Jahr','Zeigt beim Öffnen der Karte einen Tag aus einem früheren Jahr.'))+
   card('setGps','gps','Aufnahme','Standard für Wege, die du hier aufzeichnest.',
    '<label class="set-row set-select"><b>Unterwegs mit</b><select data-config="mode">'+['Zu Fuß','Wandern','Fahrrad','Auto','Bahn','Sonstiges'].map(v=>'<option '+(cfg.mode===v?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'+
    seg('gap','Punktabstand','Kleiner = genauer, größer = weniger Daten.',[[5,'5 m'],[10,'10 m'],[25,'25 m']])+

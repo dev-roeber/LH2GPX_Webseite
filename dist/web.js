@@ -11,7 +11,7 @@ let toastId
 function say(msg){const t=$('#toast');t.hidden=false;t.textContent=msg;clearTimeout(toastId);toastId=setTimeout(()=>t.hidden=true,5200)}
 function fail(e){e=e instanceof Error?e:Error(String(e));if(modal.open){let p=document.createElement('p');p.className='error';p.textContent=e.message;body.prepend(p)}else say(e.message)}
 window.addEventListener('unhandledrejection',e=>fail(e.reason))
-let db,records=[],days=[],cfg={unit:'km',gap:10,mode:'Zu Fuß',zones:[],radius:0,areas:[],motion:true,timezone:'local',theme:'system',range:'30',realTerrain:true,weather3d:true,online:true,layer:'vector'},log=[],selected=null,scope=null,selectedDay=null,year='',filter={},mapFilter={kind:'all',source:'all',limit:30},page=0,historyAll=false
+let db,records=[],days=[],cfg={unit:'km',gap:10,mode:'Zu Fuß',zones:[],radius:0,areas:[],motion:true,timezone:'local',theme:'system',range:'30',realTerrain:true,weather3d:true,online:true,layer:'vector',memory:true},log=[],selected=null,scope=null,selectedDay=null,year='',filter={},mapFilter={kind:'all',source:'all',limit:30},page=0,historyAll=false
 function openDB(){return new Promise((ok,no)=>{const r=indexedDB.open('lh2gpx-web-v1',3)
  r.onupgradeneeded=()=>{
   ['routes','prefs','photos','pending','bridge','journal','gps','stats','geometry','gallery','queued'].forEach(n=>{if(!r.result.objectStoreNames.contains(n))r.result.createObjectStore(n)})
@@ -175,6 +175,7 @@ function overlayPadding(){
  let top=Math.max(60,bar.bottom-g.top+18),right=Math.max(50,g.right-loc.left+14),left=40
  let bottom=!pl.hidden&&pl.offsetHeight?g.bottom-pl.getBoundingClientRect().top+18:56
  if(g.width<520)right=Math.min(right,70)
+ const mem=g.width<840&&$('#memory')?.getBoundingClientRect();if(mem?.height)bottom=Math.max(bottom,g.bottom-mem.top+14)
  const room=g.height-top-bottom-90;if(room<0){top=Math.max(40,top+room/2);bottom=Math.max(40,bottom+room/2)}
  return {top,left,right,bottom}
 }

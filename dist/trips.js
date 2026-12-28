@@ -60,8 +60,10 @@ const Trips=(()=>{
    else if(a==='gpx')exportDialog(rs);else if(a)big(t,a)}
   weather(el,t,my);photos(el,t,my);if(rs.length)stage(el.querySelector('.tp-stage'),t,color,my)
  }
- async function big(t,what){
-  const r=record(t.from+'..'+t.to);if(!r)return
+ const big=(t,what)=>play(record(t.from+'..'+t.to),what)
+ // Weg auf die große Karte holen, auf Wunsch mit Kameraflug (film) oder Videofenster (video).
+ async function play(r,what){
+  if(!r)return
   // Den Weg erst freigeben: Lag er schon auf der Karte, würde der Flug sonst vor dem Neuzeichnen starten und gleich wieder enden.
   heat=false;$('#heat').setAttribute('aria-pressed','false');replay=null;pick(r);if(what==='map'||mapOff)return
   for(let n=0;n<600&&scope===r.day&&replay?.id!==r.id;n++)await new Promise(ok=>setTimeout(ok,100))
@@ -117,5 +119,5 @@ const Trips=(()=>{
   leave();key=now;el.onclick=null;m?page(el,m[1],m[2]):overview(el)
   document.title=el.querySelector('h1').textContent+' · LH2GPX'
  }
- return {mount,leave,record,inside,list,title}
+ return {mount,leave,play,record,inside,list,title}
 })()

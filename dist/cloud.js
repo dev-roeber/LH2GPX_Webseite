@@ -168,7 +168,7 @@ const Cloud=(()=>{
   const pts=await get('tracks/'+encodeURIComponent(c.track)+'/points?segment='+c.segment+'&first='+c.first+'&last='+c.last,90000,generation,signal)
   return {...r,pts,packed:false}
  }
- const api={records,full,clear:()=>{generation++;pending=loaded=null},onupdate:null,state:()=>state,failed:()=>failed}
+ const api={records,full,clear:()=>{generation++;pending=loaded=null},onupdate:null,state:()=>state,failed:()=>failed,complete:()=>!!loaded}
  /* Anmeldung erst nach dem ersten Abruf erkannt (401 vorher): einmal neu laden statt leer bleiben */
  if(typeof document!=='undefined')document.addEventListener('lh2gpx:account',e=>{
   if(state==='guest'&&e.detail?.user)retry()
