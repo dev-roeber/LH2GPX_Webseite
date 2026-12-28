@@ -3,8 +3,9 @@
    Online mit OpenFreeMap-Stil, offline nur dunkle Kugel mit deinen Wegen.
    Start im Weltall, dann Flug zu deinen Wegen. */
 function atlasDialog(){
- show('Deine Welt in 3D','<section class="atlas"><div class="atlas-head"><span class="tag">LH2GPX · Globus</span><h2>Deine Wege. Ein Planet.</h2><p>Ziehen dreht, Zoomen fliegt näher heran</p></div><div id="atlasCanvas" class="atlas-globe" role="region" aria-label="3D-Globus mit deinen Wegen. Pfeiltasten drehen, Plus und Minus zoomen."></div><div class="row wrap atlas-controls"><button id="atlasSpin" aria-pressed="false">Rotation</button><button id="atlasIn" aria-label="Vergrößern">+</button><button id="atlasOut" aria-label="Verkleinern">−</button><button id="atlasReset">Zu meinen Wegen</button></div><p id="atlasInfo" role="status">Globus wird vorbereitet …</p></section>')
+ show('Deine Welt in 3D','<section class="atlas"><div class="atlas-head"><span class="tag">LH2GPX · Globus</span><h2>Deine Wege. Ein Planet.</h2><p>Ziehen dreht, Zoomen fliegt näher heran</p></div><div id="atlasCanvas" class="atlas-globe" role="region" aria-label="3D-Globus mit deinen Wegen. Pfeiltasten drehen, Plus und Minus zoomen."></div><div class="row wrap atlas-controls"><button id="atlasSpin" aria-pressed="false">Rotation</button><button id="atlasIn" aria-label="Vergrößern">+</button><button id="atlasOut" aria-label="Verkleinern">−</button><button id="atlasReset">Zu meinen Wegen</button><button id="atlasFilm">Lebensfilm</button></div><p id="atlasInfo" role="status">Globus wird vorbereitet …</p></section>')
  const el=$('#atlasCanvas'),info=$('#atlasInfo')
+ $('#atlasFilm').onclick=()=>{modal.close();lifeFilm()}
  if(typeof maplibregl!=='object'||!document.createElement('canvas').getContext('webgl2')){info.textContent='WebGL 2 ist nicht verfügbar. Die normale Karte bleibt nutzbar.';return}
  const root=document.documentElement,dk=root.dataset.theme==='dark'||(root.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)
  const calm=Motion.still()||navigator.webdriver

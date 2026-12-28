@@ -782,3 +782,23 @@ test('Geteilte Strecke: Lücken zählen nicht als Weg, Kamera schneidet, Tempo u
  const x=F.weather({at:[0,3600],light:['day','night'],weather_code:[3,63],temperature_2m:[9,4],cloud_cover:[90,90]})
  assert.equal(x.at(0).light,'day');assert.equal(x.at(3500).light,'night');assert.equal(x.at(3500).kind,'rain');assert.equal(x.range().join(),'4,9')
 })
+test('Lebensfilm: jedes Jahr kommt vor, Reisen nach Entfernung, Zahlen und Zeiten stimmen',()=>{
+ const L=require('./dist/lifefilm.js'),D=864e5,day=(d,lat,lon=8,gap=false)=>{const t=Date.parse(d+'T08:00Z'),pts=Array.from({length:21},(_,i)=>[lat+i*.001,lon,t+i*6e4+(gap&&i>10?36e5:0),null]);return {day:d,items:[{kind:'track',id:d,m:2224,start:t,pts}]}}
+ const ds=[];for(let y=2019;y<=2026;y++)for(let i=0;i<40;i++)ds.push(day(new Date(Date.UTC(y,0,3)+i*8*D).toISOString().slice(0,10),53))
+ const trip=(from,lat,lon)=>{const t=Date.parse(from),out=[0,1,2].map(i=>day(new Date(t+i*D).toISOString().slice(0,10),lat,lon));ds.push(...out);return {from,to:out[2].day}}
+ const trips=[trip('2021-07-02',36,140),trip('2023-07-02',51,9),trip('2024-07-02',-34,179.99)],home=()=>[53,8]
+ const ways=L.ways(ds);assert.equal(ways.length,329);assert.ok(ways.every((w,i)=>!i||w.day>=ways[i-1].day))
+ for(const secs of [35,60,100]){
+  const p=L.plan({ways,trips,home,secs});assert.ok(Math.abs(p.secs-secs)<1e-6);assert.deepEqual(new Set(p.shots.map(s=>s.year)).size,8,'jedes Jahr hat eine Einstellung')
+  assert.ok(p.shots.every((s,i)=>s.to>s.from&&(!i||Math.abs(s.from-p.shots[i-1].to)<1e-9)));assert.ok(p.ways.every((w,i)=>w.t1>w.t0&&w.t1<=p.ride[1]&&(!i||w.t0>=p.ways[i-1].t0)))
+  assert.ok(Math.abs(p.m-329*2224)<1);assert.equal(p.days.length,329)
+  const cam=L.director(p,390,844);for(let t=0;t<=p.secs;t+=1/30){const c=cam(t);assert.ok([c.lat,c.lng,c.zoom,c.pitch,c.bearing].every(Number.isFinite)&&Math.abs(c.lat)<86&&c.zoom>-3&&c.zoom<14&&c.pitch>=0&&c.pitch<=75,'Kamera bei '+t+' '+JSON.stringify(c))}
+  // Kein Sprung: Zoom und Lage ändern sich je Bild nur wenig, gemessen am sichtbaren Ausschnitt.
+  let q=cam(0);for(let t=1/30;t<=p.secs;t+=1/30){const c=cam(t);assert.ok(Math.abs(c.zoom-q.zoom)<1.2,'Zoomsprung bei '+t);const x=((c.lng-q.lng+540)%360+360)%360-180;assert.ok(Math.abs(x)/360*512*2**Math.min(c.zoom,q.zoom)<400,'Lagesprung bei '+t);q=c}
+  let m=0;for(let t=0;t<=p.secs;t+=.1){const s=L.state(p,t);assert.ok(s.m>=m-1e-6);m=s.m}assert.ok(Math.abs(m-p.m)<1)
+ }
+ assert.deepEqual(L.plan({ways,trips,home,secs:45}).shots.filter(s=>s.trip).map(s=>s.trip.from),['2024-07-02'],'die weitesten Reisen zuerst')
+ assert.equal(L.ways([day('2026-01-01',53,8,true)])[0].lines.length,2,'keine Linie über GPS-Lücken')
+ const zone=L.ways([day('2026-01-01',53)],{hidden:p=>p[0]>53.005&&p[0]<53.01})[0];assert.equal(zone.lines.length,2);assert.ok(zone.lines.flat().every(p=>p[0]<=53.005||p[0]>=53.01))
+ assert.ok(L.ways(ds,{budget:400}).reduce((s,w)=>s+w.lines.reduce((a,l)=>a+l.length-1,0),0)<=400);assert.equal(L.plan({ways:[]}),null);assert.ok(L.plan({ways:ways.slice(0,1)}).secs>0)
+})

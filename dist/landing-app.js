@@ -22,7 +22,7 @@ const LandingApp=(()=>{
    ['Höhe & Schnitt','Geländehöhe am Punkt und Querschnitt zwischen zwei Punkten. Tippe zweimal auf die Karte.',async()=>{Flight.close?.();await press('#heat',false);await choosing('Stilfser');if(q('#tilt').getAttribute('aria-pressed')!=='true')await MX.setTilt(true);ReliefTool.open()}],
    ['Kartenstile','Karte, Nacht, Satellit, Topo und alle 3D-Einstellungen.',()=>q('#style').click()]],
   tage:[['Bergtag','Der jüngste Tag am Stilfser Joch, mit Höhenprofil und 3D-Relief.',()=>goDay('Stilfser')],['Radtour','Hin und zurück ans Zwischenahner Meer, mit Pause am See.',()=>goDay('Radtour')],['Inselrunde','Ein Tag auf Sylt.',()=>goDay('Sylt')]],
-  statistik:[['Verlauf','Zeitraum wählen, Vorjahr vergleichen, als Tabelle lesen.',()=>bring('#statLab')],['Wege vergleichen','Zwei Wege nebeneinander: Höhe, Tempo oder Zeit.',()=>bring('#tripCmp')],['Jahr in 3D','Der Jahresrückblick als Flug über die Karte, im Vollbild.',()=>Year3D.open(year)]],
+  statistik:[['Verlauf','Zeitraum wählen, Vorjahr vergleichen, als Tabelle lesen.',()=>bring('#statLab')],['Wege vergleichen','Zwei Wege nebeneinander: Höhe, Tempo oder Zeit.',()=>bring('#tripCmp')],['Jahr in 3D','Der Jahresrückblick als Flug über die Karte, im Vollbild.',()=>Year3D.open(year)],['Lebensfilm','Alle Jahre als Lichtspuren über den Globus, als Video speicherbar.',()=>lifeFilm()]],
   relief:[]}
  async function choosing(name){const r=best(name);if(selected?.id!==r.id||cur!=='karte'){selected=null;mark('karte');pick(r)}await until(()=>selected?.id===r.id)}
  function goDay(name){const r=best(name);filter={};selectedDay=r.day;page=0;const at=days.findIndex(d=>d.day===r.day);page=Math.floor(at/20);dayView();bring('#dayDetail')}

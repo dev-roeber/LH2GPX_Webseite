@@ -1,5 +1,11 @@
 # Änderungen
 
+## 28.12.2026 · Lebensfilm über alle Jahre
+
+- Neuer „Lebensfilm“ in der Statistik und auf dem Globus: Alle Wege aller Jahre wachsen als Lichtspuren über die Erde, jedes Jahr in eigener Farbe. Die Kamera zeigt je Jahr die gewohnte Umgebung und fliegt zu den weitesten Reisen. Kilometer, Tage und eine Lebenslinie mit einem Balken je Monat laufen mit.
+- Als Video speicherbar: kurz, mittel oder lang, hochkant, quer oder quadratisch, 720p oder 1080p. Der Film entsteht auf dem Gerät und wird nicht hochgeladen.
+- Über GPS-Lücken wird keine Linie gezogen, Privatzonen bleiben verborgen. Bei reduzierter Bewegung zeigt der Film ein Standbild je Kapitel. Ohne Konto läuft er mit den Beispieljahren.
+
 ## 28.12.2026 · Heute vor einem Jahr
 
 - Beim Öffnen der Karte zeigt eine kleine 3D-Szene, wo du am gleichen Datum in einem früheren Jahr warst: mit dem Wetter von damals und einem Foto des Tages. Gibt es mehrere Jahre, wählst du zwischen ihnen. Gibt es das Datum nicht, kommt ein Tag bis zu drei Tage daneben („Um diese Zeit vor einem Jahr“).
