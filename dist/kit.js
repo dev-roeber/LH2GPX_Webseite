@@ -136,22 +136,35 @@
   else document.body.prepend(dock)
   return dock
  }
+ /* Die Leiste schiebt die Seite. Zwischen Drücken und Loslassen rutschte sonst der Knopf unter dem Finger weg,
+    und der Klick ginge verloren: bis zum Loslassen warten. */
+ let held=null
+ if(typeof addEventListener==='function'&&typeof document!=='undefined'){
+  addEventListener('pointerdown',()=>{held??=[]},true)
+  for(const t of ['pointerup','pointercancel'])addEventListener(t,()=>{const jobs=held;held=null;if(jobs?.length)setTimeout(()=>jobs.forEach(calm))},true)
+ }
+ // Ist die Seite gescrollt, wandert die Scrollposition mit: Der sichtbare Inhalt bleibt stehen.
+ const still=f=>{
+  const m=document.querySelector('main:not([hidden])'),top=()=>m.getBoundingClientRect().top,from=m&&scrollY>0?top():null;f()
+  if(from!=null){const by=top()-from;if(by)scrollBy({top:by,behavior:'instant'})}
+ }
+ const calm=f=>{if(held)held.push(f);else still(f)}
  const activity={
   start(id,opts={}){
    if(typeof document==='undefined')return {update(){},done(){},fail(){},remove(){}}
    mountDock()
-   const prev=activeTasks.get(id);if(prev){clearTimeout(prev.timer);prev.handle.stop?.();prev.handle.el.remove()}
+   const prev=activeTasks.get(id);if(prev){clearTimeout(prev.timer);prev.handle.stop?.();calm(()=>prev.handle.el.remove())}
    const rec={handle:null,timer:null}
    const cleanup=()=>{clearTimeout(rec.timer);rec.handle?.stop?.();if(activeTasks.get(id)===rec)activeTasks.delete(id)}
    const handle=progress({...opts,dismissible:true,collapsible:true,expanded:false,onDismiss:cleanup})
    rec.handle=handle
-   dock.append(handle.el)
    activeTasks.set(id,rec)
+   calm(()=>{if(activeTasks.get(id)===rec)dock.append(handle.el)})
    return {
     update:p=>{if(activeTasks.get(id)!==rec)return;clearTimeout(rec.timer);handle.update(p)},
-    done:(detail,meta,ms=3200)=>{if(activeTasks.get(id)!==rec)return;handle.done(detail,meta);clearTimeout(rec.timer);if(ms)rec.timer=setTimeout(()=>{handle.el.remove();cleanup()},ms)},
-    fail:(detail,meta,ms=8000)=>{if(activeTasks.get(id)!==rec)return;handle.fail(detail,meta);clearTimeout(rec.timer);if(ms)rec.timer=setTimeout(()=>{handle.el.remove();cleanup()},ms)},
-    remove:()=>{clearTimeout(rec.timer);handle.el.remove();cleanup()}
+    done:(detail,meta,ms=3200)=>{if(activeTasks.get(id)!==rec)return;handle.done(detail,meta);clearTimeout(rec.timer);if(ms)rec.timer=setTimeout(()=>{calm(()=>handle.el.remove());cleanup()},ms)},
+    fail:(detail,meta,ms=8000)=>{if(activeTasks.get(id)!==rec)return;handle.fail(detail,meta);clearTimeout(rec.timer);if(ms)rec.timer=setTimeout(()=>{calm(()=>handle.el.remove());cleanup()},ms)},
+    remove:()=>{clearTimeout(rec.timer);calm(()=>handle.el.remove());cleanup()}
    }
   }
  }
