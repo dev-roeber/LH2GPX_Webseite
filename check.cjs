@@ -782,3 +782,17 @@ test('Geteilte Strecke: Lücken zählen nicht als Weg, Kamera schneidet, Tempo u
  const x=F.weather({at:[0,3600],light:['day','night'],weather_code:[3,63],temperature_2m:[9,4],cloud_cover:[90,90]})
  assert.equal(x.at(0).light,'day');assert.equal(x.at(3500).light,'night');assert.equal(x.at(3500).kind,'rain');assert.equal(x.range().join(),'4,9')
 })
+
+test('Reisebuch: PDF ist gültig aufgebaut, bettet die Schrift ein und setzt Fotos ungeschnitten', async () => {
+ const fs = require('node:fs'), P = require('./dist/pdf.js'), B = require('./dist/book.js'), load = f => P.font(fs.readFileSync('dist/' + f))
+ const fonts = { regular: await load('DMSans_400Regular.woff'), bold: await load('DMSans_700Bold.woff') }; assert.ok(fonts.regular.map.get(65) > 0 && fonts.regular.map.has(0xe4)); assert.equal(fonts.regular.map.has(0x65e5), false)
+ const d = P.create({ title: 'Größe (1)', fonts }); d.page(210, 297); const w = d.text(10, 20, 'Grüße', { size: 12 }); assert.ok(w > 8 && w < 16); assert.ok(d.width('Grüße', 12, true) > w)
+ const lines = d.wrap('eins zwei drei vier fünf sechs', 12, false, 25, 2); assert.equal(lines.length, 2); assert.match(lines[1], /…$/); assert.ok(lines.every(l => d.width(l, 12) <= 25))
+ d.page(210, 210); d.rect(0, 0, 5, 5, '#ff0000'); d.image(d.jpeg(new Uint8Array([255, 216, 255, 217]), 1, 1), 0, 0, 10, 10); d.text(1, 1, '日', {})
+ const s = Buffer.from(await d.blob().arrayBuffer()).toString('latin1'), xref = +/startxref\n(\d+)/.exec(s)[1]; assert.equal(s.slice(xref, xref + 4), 'xref')
+ const rows = [...s.slice(xref).matchAll(/^(\d{10}) 00000 n/gm)]; assert.ok(rows.length > 12); rows.forEach((r, i) => assert.ok(s.startsWith((i + 1) + ' 0 obj\n', +r[1]), 'Objekt ' + (i + 1)))
+ for (const m of s.matchAll(/\/Length (\d+)>>\nstream\n/g)) assert.equal(s.substr(m.index + m[0].length + +m[1], 10), '\nendstream')
+ assert.equal(s.match(/\/Type\/Page\//g).length, 2); assert.match(s, /\/Title<feff004700720/)
+ assert.deepEqual(B.spread([1, 2, 3, 4, 5], 3), [1, 3, 5]); assert.deepEqual(B.spread([1, 2], 3), [1, 2]); assert.equal(B.spread([1, 2, 3], 1).length, 1); assert.deepEqual(B.spread([1], 0), [])
+ for (const { r, h } of B.rows([{ w: 4, h: 3 }, { w: 3, h: 4 }, { w: 16, h: 9 }], 178, 100, 2)) assert.ok(h <= 100 && r.reduce((a, p) => a + p.w / p.h * h, 4 * (r.length - 1)) <= 178.01)
+})

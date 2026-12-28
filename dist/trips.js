@@ -11,14 +11,18 @@ const Trips=(()=>{
  let base=null,baseOf=null
  const homeAt=t=>{if(baseOf!==days){baseOf=days;base=Journey.homes(dated())}return base(t.from)}
  // Name des längsten benannten Aufenthalts unterwegs, sonst der Monat.
+ const named=(r,home)=>{const n=r.name;return r.kind==='visit'&&n&&!PLACES[modeKey(n)]&&n!=='Aufenthalt'&&n!==n.toUpperCase()&&!(home&&Core.meters(r.pts[0],home)<3e4)}
+ const stays=(d,home)=>[...new Set(d.items.filter(r=>named(r,home)).sort((a,b)=>(a.start??0)-(b.start??0)).map(r=>r.name))]
  function place(t){
   const home=homeAt(t),sum=new Map()
-  for(const d of t.has)for(const r of d.items){const n=r.name;if(r.kind!=='visit'||!n||PLACES[modeKey(n)]||n==='Aufenthalt'||n===n.toUpperCase()||home&&Core.meters(r.pts[0],home)<3e4)continue
+  for(const d of t.has)for(const r of d.items){const n=r.name;if(!named(r,home))continue
    sum.set(n,(sum.get(n)||0)+Math.max(1,(r.end??0)-(r.start??0)))}
   return [...sum].sort((a,b)=>b[1]-a[1])[0]?.[0]||null
  }
  function title(t){const p=place(t),m=MONTH[+t.from.slice(5,7)-1]+' '+t.from.slice(0,4);return p?p+', '+m:'Reise im '+m}
  const tracks=ds=>ds.flatMap(d=>d.items).filter(r=>r.kind==='track'&&r.pts.length>1).sort((a,b)=>(a.start??0)-(b.start??0))
+ // Wege abseits des häufigsten Orts, sonst alle: Bei einer Flugreise schrumpft der Urlaubsort sonst zu einem Punkt.
+ function away(t){const home=homeAt(t),rs=tracks(t.has),far=home?rs.filter(r=>r.pts.every(p=>Core.meters(p,home)>3e4)):rs;return far.length?far:rs}
  const same=(a,b)=>a.from===b.from&&a.to===b.to
 
  /* Alle Wege einer Reise als ein Weg, damit Karte, Kameraflug und Video sie am Stück zeigen. Lücken trennt die Engine an Zeit und Abstand. */
@@ -52,14 +56,18 @@ const Trips=(()=>{
   const color=k=>ShowMap.COLORS[k%ShowMap.COLORS.length]
   el.innerHTML='<div class="row spread"><div><h1>'+esc(title(t))+'</h1><p class="muted">'+span(t)+'</p></div><div class="row">'+go(all[i+1],'Frühere Reise','‹')+go(i>0?all[i-1]:null,'Spätere Reise','›')+'<a class="pill" href="#reisen">Alle Reisen</a></div></div>'+
    '<div class="numbers tp-facts">'+cell(plural(t.n,'Tag','Tage'),'Dauer')+cell(f.m==null?null:dist(f.m),'Strecke')+cell(f.up==null?null:num(f.up,0)+' m','Aufstieg')+cell(f.far==null?null:dist(f.far),'Am weitesten vom Start')+cell(f.best?dist(f.best.m):null,'Längster Tag')+'</div>'+
-   (rs.length?'<section class="card tp-map"><div class="tp-stage" role="region" aria-label="Karte der Reise">'+sketch(t)+'</div><div class="row wrap"><button type="button" class="ui-btn ui-btn--primary" data-do="film">Film ansehen</button><button type="button" class="ui-btn ui-btn--secondary" data-do="video">Video erstellen</button><button type="button" class="ui-btn ui-btn--secondary" data-do="map">Auf der großen Karte</button><button type="button" class="ui-btn ui-btn--secondary" data-do="gpx">GPX</button></div></section>':'')+
+   (rs.length?'<section class="card tp-map"><div class="tp-stage" role="region" aria-label="Karte der Reise">'+sketch(t)+'</div><div class="row wrap"><button type="button" class="ui-btn ui-btn--primary" data-do="film">Film ansehen</button><button type="button" class="ui-btn ui-btn--secondary" data-do="video">Video erstellen</button><button type="button" class="ui-btn ui-btn--secondary" data-do="map">Auf der großen Karte</button><button type="button" class="ui-btn ui-btn--secondary" data-do="gpx">GPX</button><button type="button" class="ui-btn ui-btn--secondary" data-do="book">Reisebuch (PDF)</button></div></section>':'')+
    '<section class="card"><h2>Tag für Tag</h2><ol class="tp-days">'+t.list.map((d,k)=>{const day=Rhythm.iso(Rhythm.ms(t.from)+k*DAY),w=WD[new Date(day+'T12:00Z').getUTCDay()]
     return '<li>'+(d?'<button type="button" data-day="'+day+'"><i style="background:'+color(k)+'"></i>':'<div><i></i>')+'<span class="grow"><b>Tag '+(k+1)+' · '+w+', '+date(day)+'</b><small>'+(d?dist(d.m)+(d.ele!==false&&d.up>=1?' · '+num(d.up,0)+' m Aufstieg':'')+(d.visits?' · '+plural(d.visits,'Aufenthalt','Aufenthalte'):''):'Keine Aufzeichnung')+'</small></span><span class="tp-wx" data-wx="'+k+'"></span>'+(d?'</button>':'</div>')+'</li>'}).join('')+'</ol><p class="muted tp-wxnote" hidden>Wetter: Modellwerte von Open-Meteo, Tiefst- und Höchstwert am Ort des Tages.</p></section><section class="card tp-photos" hidden></section>'
   el.onclick=e=>{const d=e.target.closest('[data-day]')?.dataset.day,a=e.target.closest('[data-do]')?.dataset.do
    if(d){selectedDay=d;filter={s:t.from,u:t.to};location.hash='tage'}
-   else if(a==='gpx')exportDialog(rs);else if(a)big(t,a)}
+   else if(a==='gpx')exportDialog(rs);else if(a==='book')book(t);else if(a)big(t,a)}
   weather(el,t,my);photos(el,t,my);if(rs.length)stage(el.querySelector('.tp-stage'),t,color,my)
  }
+ // Das Reisebuch wird selten gebraucht: seine Dateien erst beim ersten Öffnen laden.
+ let kit=null
+ const script=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{s.remove();no(Error(src))};document.head.append(s)})
+ async function book(t){try{await (kit||=script('pdf.js').then(()=>script('book.js')));Book.open(t)}catch(e){kit=null;console.warn(e);say('Das Reisebuch konnte nicht geladen werden. Bitte noch einmal versuchen.')}}
  const big=(t,what)=>play(record(t.from+'..'+t.to),what)
  // Weg auf die große Karte holen, auf Wunsch mit Kameraflug (film) oder Videofenster (video).
  async function play(r,what){
@@ -91,16 +99,18 @@ const Trips=(()=>{
   }catch{}}
   await Promise.all([run(),run(),run()])
  }
- async function photos(el,t,my){
+ // Fotos der Reise aus Webkonto und Gerät, nach Tagen geordnet. Die Bilder selbst lädt erst blob().
+ async function pictures(t){
   let all=[]
-  try{
-   if(typeof Cloud!=='undefined'&&Cloud.state()==='account'){const r=await fetch('/api/v1/photos?day='+t.from+'&until='+t.to,{headers:H,cache:'no-store'})
-    if(r.ok)all=(await r.json()).filter(p=>p.day>=t.from&&p.day<=t.to).map(p=>({day:p.day,name:p.name,blob:async()=>{const q=await fetch('/api/v1/photos/'+p.id,{headers:H});return q.ok?q.blob():null}}))}
-   const keys=await tx('gallery',false,o=>o('gallery').getAllKeys(IDBKeyRange.bound(t.from+'/',t.to+'/￿')))
-   for(const k of keys)all.push({day:String(k).slice(0,10),blob:async()=>{const a=await get(k,'gallery');return a?.file instanceof Blob?a.file:a?.data?new Blob([a.data],{type:a.type||'image/jpeg'}):null}})
-  }catch(e){console.warn(e)}
+  if(typeof Cloud!=='undefined'&&Cloud.state()==='account'){const r=await fetch('/api/v1/photos?day='+t.from+'&until='+t.to,{headers:H,cache:'no-store'})
+   if(r.ok)all=(await r.json()).filter(p=>p.day>=t.from&&p.day<=t.to).map(p=>({day:p.day,name:p.name,blob:async()=>{const q=await fetch('/api/v1/photos/'+p.id,{headers:H});return q.ok?q.blob():null}}))}
+  const keys=await tx('gallery',false,o=>o('gallery').getAllKeys(IDBKeyRange.bound(t.from+'/',t.to+'/￿')))
+  for(const k of keys)all.push({day:String(k).slice(0,10),blob:async()=>{const a=await get(k,'gallery');return a?.file instanceof Blob?a.file:a?.data?new Blob([a.data],{type:a.type||'image/jpeg'}):null}})
+  return all.sort((a,b)=>a.day.localeCompare(b.day))
+ }
+ async function photos(el,t,my){
+  let all=[];try{all=await pictures(t)}catch(e){console.warn(e)}
   if(my!==epoch||!all.length)return
-  all.sort((a,b)=>a.day.localeCompare(b.day))
   const box=el.querySelector('.tp-photos');box.hidden=false;box.innerHTML='<h2>Fotos · '+num(all.length,0)+'</h2><div class="gallery"></div><button type="button" class="ui-btn ui-btn--secondary">Weitere Fotos</button>'
   const grid=box.querySelector('.gallery'),more=box.lastElementChild;let n=0
   const next=async()=>{more.disabled=true
@@ -119,5 +129,5 @@ const Trips=(()=>{
   leave();key=now;el.onclick=null;m?page(el,m[1],m[2]):overview(el)
   document.title=el.querySelector('h1').textContent+' · LH2GPX'
  }
- return {mount,leave,play,record,inside,list,title}
+ return {mount,leave,play,record,inside,list,title,tracks,away,stays,homeAt,pictures}
 })()

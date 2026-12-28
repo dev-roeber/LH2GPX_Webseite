@@ -1,5 +1,11 @@
 # Änderungen
 
+## 28.12.2026 · Reisebuch zum Drucken
+
+- Jede erkannte Reise wird auf Wunsch ein PDF: Titelseite mit 3D-Relief, Überblick mit Weg und Strecke je Tag, danach je Reisetag Relief, Zahlen, Höhenprofil, Wetter, Orte und Fotos. Zu finden auf der Seite einer Reise unter „Reisebuch (PDF)“.
+- Titel, Widmung, Format (A4 oder 21 × 21 cm) und Zahl der Fotos sind wählbar.
+- Das Buch entsteht im Browser und wird nirgends hochgeladen. Text bleibt echter Text, Bilder haben rund 200 dpi.
+
 ## 28.12.2026 · Heute vor einem Jahr
 
 - Beim Öffnen der Karte zeigt eine kleine 3D-Szene, wo du am gleichen Datum in einem früheren Jahr warst: mit dem Wetter von damals und einem Foto des Tages. Gibt es mehrere Jahre, wählst du zwischen ihnen. Gibt es das Datum nicht, kommt ein Tag bis zu drei Tage daneben („Um diese Zeit vor einem Jahr“).

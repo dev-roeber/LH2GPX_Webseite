@@ -112,6 +112,17 @@ if(require.main===module)(async()=>{
     await p.waitForFunction(()=>days!==before&&scope?.includes('..')&&selected?.id.startsWith('trip:'));await p.goBack();await p.locator('[data-do=film]').click();await p.locator('#flyBtn[aria-pressed=true]').waitFor({state:'attached'});await p.evaluate(()=>{location.hash='reise=2001-01-01..2001-01-04'})
     await p.locator('h1',{hasText:'Reise nicht gefunden'}).waitFor();await p.close()}
   }
+  // Reisebuch: abbrechen, dann ein echtes PDF mit Titel, Überblick, einer Seite je Tag und Quellen
+  const book=async()=>{
+   const p=await open('/#reisen',390,'light');await p.waitForFunction(()=>document.querySelectorAll('.tp-card').length>=3);await p.locator('.tp-card').first().click()
+   assert.equal(await p.evaluate(()=>typeof Book),'undefined','Dateien erst bei Bedarf');await p.locator('[data-do=book]').click();await p.locator('#bookForm').waitFor()
+   assert.equal(await p.evaluate(()=>modal.scrollWidth<=modal.clientWidth),true,'Reisebuch passt in die Breite');await audited(p,'reisebuch','#modal')
+   await p.locator('#bookForm button').click();await p.locator('.bk-acts button',{hasText:'Abbrechen'}).click();await p.locator('#bookForm').waitFor()
+   await p.locator('[name=title]').fill('Harz (Süd) mit Ráďo 日本');await p.locator('[name=format]').selectOption('square');await p.locator('#bookForm button').click()
+   await p.locator('.bk-acts button',{hasText:'PDF speichern'}).waitFor({timeout:120000});assert.match(await text(p,'.bk-run p'),/Fertig: \d+ Seiten/)
+   const [head,pages,want]=await p.evaluate(async()=>{const s=await (await fetch(document.querySelector('.bk-acts a').href)).blob().then(b=>b.arrayBuffer()).then(b=>new TextDecoder('latin1').decode(b)),[,a,b]=location.hash.match(/=(.*)\.\.(.*)/);return [s.slice(0,5),s.match(/\/Type\/Page\//g).length,Trips.inside(a+'..'+b).length+3]})
+   assert.equal(head,'%PDF-');assert.equal(pages,want);assert.equal(await p.locator('.bk-scene').count(),0);await p.close()
+  }
   // Rückblick auf der Karte: Inhalt, ansehen, danach für heute weg, Film, Abschalten
   const memory=async()=>{
    const M='#memory ';await Promise.all([[390,'light'],[1280,'dark']].map(async([w,scheme])=>{
@@ -162,7 +173,7 @@ if(require.main===module)(async()=>{
   }
   const D='#dayDetail .rv',S='.st-curves svg',L='#shelf [aria-pressed=true]'
   await Promise.all([days(),stats(),trips(),lab()])
-  await memory()
+  await memory();await book()
   await Promise.all([['/#tage',390,'light','tage-handy-hell',D],['/#tage',1280,'dark','tage-desktop-dunkel',D],['/#statistik',390,'dark','statistik-handy-dunkel',S]].map(still))
   await Promise.all([['/#statistik',1280,'light','statistik-desktop-hell',S],['/tour.html',390,'dark','3d-handy-dunkel',L],['/tour.html',1280,'light','3d-desktop-hell',L]].map(still))
   assert.deepEqual([errors,faults],[[],[]])
