@@ -1,5 +1,11 @@
 # Änderungen
 
+## 28.12.2026 · Wetter folgt dem Kartenausschnitt
+
+- Wetteranzeige, Regen, Schnee, Nebel, Wind und Tageslicht zeigen in 3D jetzt immer das aktuelle Wetter in der Kartenmitte. Verschiebst du die Karte an einen anderen Ort oder suchst einen, wechselt das Wetter mit, etwa von Regen auf Schnee.
+- Spielst du einen Weg ab oder verschiebst die Zeitachse, siehst du weiter das Wetter von damals. Verlässt die Karte den Weg, gilt wieder das aktuelle.
+- Der Knopf „Wetter“ in der Werkzeugleiste geht jetzt auch ohne ausgewählten Weg.
+
 ## 28.12.2026 · Amtliche Wetterwarnungen
 
 - Die Karte färbt Gebiete, für die der Deutsche Wetterdienst gerade warnt: Gelb, Orange, Rot und Dunkelrot nach Warnstufe, Hitze und UV in Violett. Vorabinformationen, spätere und nur in Höhenlagen geltende Warnungen sind blasser. Beim Hineinzoomen bleibt fast nur der Rand, damit Karte und Weg lesbar bleiben.
