@@ -759,18 +759,19 @@ const MX=(()=>{
   if(pv&&pv!=='real'){wx3H=null;wx3Key='pv:'+pv;wx3=WxFx.preset(pv,q?.t??Date.now());apply3D();wx3Paint();return}
   const key=q.p[0].toFixed(2)+','+q.p[1].toFixed(2)+','+Math.round(q.t/6e5)+(q.now?wxPos?'h':'m':'');if(key===wx3Key&&wx3&&!wx3.preview)return
   if(!navigator.onLine)return wx3Fail('Offline, kein Wetter')
-  if(!ask&&wx3Bad>Date.now())return
+  // Nach einem Fehler hier eine Minute Pause, danach von selbst neu. An einem anderen Ort gleich ein neuer Versuch.
+  if(!ask&&wx3Bad>Date.now()&&key===wx3BadKey)return
   if(!cfg.wxConsent&&!ask){wx3Chip.hidden=false;wx3Chip.dataset.ask='1';wx3Chip.setAttribute('aria-expanded','false');wx3Chip.innerHTML='<span class="wx3-row">'+wxIcon('cloud')+'<span><b>Echtes Wetter an diesem Ort</b><small>Tippen, um es in 3D zu zeigen</small></span></span>';return}
   if(!cfg.wxConsent&&!await consent())return
   delete wx3Chip.dataset.ask
   const job=++wx3Job
   try{const h=await Wx.day(q.p[0],q.p[1],q.t),w=Wx.pick(h,q.t);if(job!==wx3Job||!tilted)return
-   const dusk=lightNow().alt<-4,big=!wx3||wx3.kind!==w.kind||wx3.gale!==w.gale||dusk!==wx3Dusk;wx3Dusk=dusk;wx3Key=key;wx3=w;wx3H=h;if(big)apply3D();else skyTo(sky(lightNow()));wx3Paint()}
-  catch(e){if(job!==wx3Job)return;wx3Bad=Date.now()+6e4;wx3Fail('Wetter gerade nicht abrufbar')}
+   const dusk=lightNow().alt<-4,big=!wx3||wx3.kind!==w.kind||wx3.gale!==w.gale||dusk!==wx3Dusk;wx3Dusk=dusk;wx3Key=key;wx3=w;wx3H=h;wx3Bad=0;if(big)apply3D();else skyTo(sky(lightNow()));wx3Paint()}
+  catch(e){if(job!==wx3Job)return;wx3Bad=Date.now()+6e4;wx3BadKey=key;clearTimeout(wx3Again);wx3Again=setTimeout(()=>{if(wx3Bad&&!document.hidden)wx3Update()},61e3);wx3Fail('Wetter gerade nicht abrufbar')}
  }
  // Ohne Daten bleibt der Himmel neutral. Das Wetter vom vorigen Ort stehen zu lassen wäre falsch.
  function wx3Fail(t){wx3Off();wx3Chip.hidden=false;wx3Chip.dataset.ask='1';wx3Chip.setAttribute('aria-expanded','false');wx3Chip.innerHTML='<span class="wx3-row">'+wxIcon('cloud')+'<span><b>'+t+'</b><small>Tippen für neuen Versuch</small></span></span>'}
- let wx3T=0,wx3Bad=0,wx3Dusk=null
+ let wx3T=0,wx3Bad=0,wx3BadKey='',wx3Again=0,wx3Dusk=null
  function wx3Follow(){if(!tilted||!opt('wx3d')||wx3T)return;wx3T=setTimeout(()=>{wx3T=0;wx3Update()},250)}
  /* Regenradar: Daten, Zeichnung und Leiste in radar.js. Es zeigt jetzt; nur beim Abspielen oder Verschieben der Zeitachse die Zeit des Wegs. */
  const radar=Radar.create({map,host:$('#geo'),icon,before,calm,ready,
