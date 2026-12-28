@@ -115,7 +115,8 @@ if(require.main===module)(async()=>{
   // Rückblick auf der Karte: Inhalt, ansehen, danach für heute weg, Film, Abschalten
   const memory=async()=>{
    const M='#memory ';await Promise.all([[390,'light'],[1280,'dark']].map(async([w,scheme])=>{
-    const p=await open('/#karte',w,scheme,{reducedMotion:'reduce'},true,p=>Promise.all([
+    // Ohne Service Worker: In WebKit laufen Anfragen sonst an den nachgestellten Antworten vorbei, sobald er übernimmt.
+    const p=await open('/#karte',w,scheme,{reducedMotion:'reduce',serviceWorkers:'block'},true,p=>Promise.all([
      p.route(u=>u.pathname==='/api/v1/weather/day',r=>{const d=new URL(r.request().url()).searchParams.get('day'),v=x=>Array(24).fill(x);return r.fulfill({json:{time:v(0).map((_,i)=>d+'T'+String(i).padStart(2,'0')+':00'),temperature_2m:v(-2),weather_code:v(73),precipitation:v(1),cloud_cover:v(90),wind_speed_10m:v(9)}})}),
      p.route(u=>u.pathname==='/api/v1/photos'&&u.search.includes('day='),r=>r.fulfill({json:[{id:'p1'}]})),p.route(u=>u.pathname==='/api/v1/photos/p1',async r=>r.fulfill({body:await readFile(resolve(root,'sample.webp')),contentType:'image/webp'}))]))
     await p.locator(M+'.mem-photo').waitFor();await p.locator(M+'.mem-wx b').waitFor();assert.match(await text(p,M+'h2'),/^(Heute|Um diese Zeit) vor /);assert.match(await text(p,M+'p'),/\d{4} · .*km/)
