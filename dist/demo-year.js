@@ -1,5 +1,5 @@
 'use strict'
-/* LH2GPX · Beispieljahre für das App-Fenster der Landingpage: erfundene Tage auf echten Wegen mit echter Geländehöhe
+/* LH2GPX · Beispieljahre für Gäste (Karte, Tage, Reisen, Statistik, 3D-Seite) und das App-Fenster der Landingpage: erfundene Tage auf echten Wegen mit echter Geländehöhe
    (demo-year.json, erzeugt von scripts/build-demo-year.cjs). Reicht vom 1. Januar des Vorjahres bis gestern und
    ist an einem Datum immer gleich. Alle Kennzahlen rechnet die App selbst aus diesen Punkten. */
 const DemoYear=(()=>{
@@ -30,6 +30,11 @@ const DemoYear=(()=>{
   }
   return out
  }
- return {build,TRIPS}
+ // Lädt die Wege einmal und baut die Beispieljahre, für die App ohne Konto und die 3D-Seite.
+ let ready=null
+ const load=record=>ready||=fetch('demo-year.json').then(r=>{if(!r.ok)throw Error('Beispieldaten fehlen.');return r.json()}).then(d=>build(d.routes,record)).catch(e=>{ready=null;throw e})
+ // Der jüngste Hinweg mit diesem Namen, für den ersten Blick und die Vorschläge
+ const best=(list,name)=>list.filter(r=>r.kind==='track'&&r.name.startsWith(name)&&!/Rückweg/.test(r.name)).at(-1)
+ return {build,load,best,TRIPS}
 })()
 if(typeof module==='object')module.exports=DemoYear

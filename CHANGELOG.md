@@ -6,6 +6,12 @@
 - „Ansehen“ öffnet den Tag, „Film“ fliegt den längsten Weg ab. Danach oder nach dem Schließen ist der Rückblick für heute erledigt. Abschalten unter „Mehr“ → „Darstellung“.
 - Privatzonen bleiben verborgen, denn die Wege kommen schon bereinigt vom Server.
 
+## 28.12.2026 · Geteilte Links als Flug, Beispieljahre für Gäste
+
+- Geteilte Strecken öffnen als Flug: Anflug vom Globus, echtes Gelände, Satellitenbild in den Bergen, Höhenprofil zum Ziehen, vier Kameras, Großansicht. Schon verschickte Links profitieren sofort. Ohne WebGL erscheint die Strecke als Zeichnung.
+- Beim Teilen wählbar: das Wetter des Tages. Der Server fragt es einmal ab und speichert es im Link. Werte und Licht sind grob gerundet, Uhrzeiten stehen nicht im Link.
+- Ohne Konto zeigt die App zwei erfundene Beispieljahre auf echten Wegen statt einer einzigen Runde: Karte, Tage, Reisen, Statistik und 3D-Seite.
+
 ## 28.12.2026 · Schneller Start, ruhiger Betrieb
 
 - Schneller Start bei jedem Besuch: Statt rund 65 Dateien fragt der Browser nur noch nach der Seite, der Version und dem Karten-Worker. Alles andere kommt aus dem Speicher, eine neue Version ist trotzdem beim ersten Aufruf da.

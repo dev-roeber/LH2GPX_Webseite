@@ -10,6 +10,8 @@
 <p class="show-note">Ein einzelnes Datum begrenzt die Strecke auf diesen Tag.</p></div>
 <label>Titel (optional)<input id="title" maxlength="80" placeholder="z. B. Radtour ans Meer"></label>
 <label>Gültig für<select id="days"><option value="1">1 Tag</option><option value="7">7 Tage</option><option value="30" selected>30 Tage</option><option value="365">1 Jahr</option></select></label>
+<label class="ui-check" id="wxRow"><input type="checkbox" id="shareWx"> Wetter des Tages zeigen</label>
+<p class="show-note" id="wxNote">Empfänger fliegen deine Strecke in 3D ab, auf Wunsch mit dem Wetter dieses Tages. Dafür fragt unser Server bei Open-Meteo mit auf etwa 1 km gerundeten Orten und dem Datum. Aus Wetter und grobem Licht (Tag, Dämmerung, Nacht) lässt sich die Tageszeit ungefähr erahnen.</p>
 <label>Passwort (optional)<input id="sharePassword" type="password" minlength="10" maxlength="128" autocomplete="new-password" placeholder="Mindestens 10 Zeichen"></label>
 <p class="show-note">Ein Passwort bitte getrennt vom Link weitergeben. Die Vorschau öffnet sich in einem neuen Tab.</p>
 <button class="ui-btn ui-btn--secondary ui-btn--block" type="submit" value="preview">Vorschau öffnen</button>

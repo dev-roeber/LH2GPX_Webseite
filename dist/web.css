@@ -694,3 +694,10 @@ i.tc-a,i.tc-b{flex:none;width:18px;height:0;border-top:3px solid var(--accent)}i
 @media(max-width:360px){:is(#statLab,#tripCmp,#tripDays) .seg{gap:2px}:is(#statLab,#tripCmp,#tripDays) .seg button{padding:0 8px;font-size:var(--fs-s)}}
 
 #account{position:relative}.acct-alarm{position:absolute;top:2px;right:2px;width:11px;height:11px;border-radius:50%;background:var(--danger,#b3261e);border:2px solid var(--surface)}
+/* Beispieljahre ohne Konto */
+.sample-note{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;max-width:1160px;margin:12px auto 0;padding:10px 14px;border-radius:14px;background:var(--accent-soft);color:var(--ink);font-size:14px}
+.sample-note[hidden]{display:none}
+.sample-picks{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.sample-picks .seg{flex:none;display:inline-flex;align-items:center;border:1px solid var(--line);text-decoration:none}
+.sample-picks .seg[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+@media(max-width:840px){.sample-note{margin:10px 12px 0}}

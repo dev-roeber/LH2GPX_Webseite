@@ -255,7 +255,7 @@ upload.ondrop=e=>{e.preventDefault();upload.classList.remove('drag');openFile(e.
 /* ---------- Wege aus dem Webkonto ---------- */
 const mini=pts=>{const s=max(1,floor(pts.length/40)),q=pts.filter((_,i)=>i%s===0);let a=1/0,b=-1/0,c=1/0,d=-1/0;for(const p of q){a=min(a,p[0]);b=max(b,p[0]);c=min(c,p[1]);d=max(d,p[1])}const k=cos((a+b)/2*PI/180),w=max((d-c)*k,b-a)||1e-6
  return '<svg aria-hidden="true" viewBox="0 0 24 24"><polyline points="'+q.map(p=>(12+(p[1]-(c+d)/2)*k/w*19).toFixed(1)+','+(12-(p[0]-(a+b)/2)/w*19).toFixed(1)).join(' ')+'" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>'}
-let ways=[],days=[],wayKind='way',limit=24
+let sample=null,ways=[],days=[],wayKind='way',limit=24
 const dayName=(k,o={day:'numeric',month:'short',year:'numeric'})=>/^\d/.test(k)?new Date(k+'T12:00Z').toLocaleDateString('de-DE',{...o,timeZone:'UTC'}):k
 function collect(recs){
  ways=recs.filter(r=>r.kind==='track'&&r.pts?.length>3&&r.m>200).map(r=>({id:r.id,day:r.day,t:r.start??0,km:r.m/1000,up:r.up,hi:r.hi,recs:[r]}))
@@ -275,7 +275,7 @@ async function openWay(w){
  let simple=false;const recs=await Promise.all(w.recs.map(r=>Cloud.full(r).catch(()=>{simple=true;return r})));if(id!==revision)return
  const {pts,cuts}=ReliefView.join(recs),dist=[0];for(let i=1;i<pts.length;i++)dist.push(dist[i-1]+(cuts.has(i)?0:Core.meters(pts[i-1],pts[i])))
  const heights=pts.some(p=>p[3]!=null);note.textContent=simple?'Die genaue Spur war nicht erreichbar, du siehst eine vereinfachte.':''
- local={id:w.id,pts,cuts,dist,km:w.km,up:heights?round(w.up||0):null,count:pts.length,missing:!heights,kind:w.recs.length>1?'Ganzer Tag aus deinem Webkonto':'Aus deinem Webkonto',name:dayName(w.day,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
+ local={id:w.id,pts,cuts,dist,km:w.km,up:heights?round(w.up||0):null,count:pts.length,missing:!heights,kind:sample?(w.recs.length>1?'Beispieltag':'Beispieltour'):w.recs.length>1?'Ganzer Tag aus deinem Webkonto':'Aus deinem Webkonto',name:(sample&&w.recs.length===1?w.recs[0].name+' · ':'')+dayName(w.day,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
  select(3)
 }
 const redo=()=>{limit=24;shelf();$('#shelf').scrollLeft=0}
@@ -287,11 +287,14 @@ function fill(recs,first){
  for(const e of ['#waysKind','#waysSort','#waysYear','#shelf'])$(e).hidden=false
  shelf()
  // Statt der Beispieltour gleich den schönsten der letzten Wege zeigen, solange niemand etwas gewählt hat.
- if(first&&!touched&&!shared&&sel===0)openWay(ways.slice().sort((a,b)=>b.t-a.t).slice(0,5).sort((a,b)=>b.km-a.km)[0])
+ if(first&&!touched&&!shared&&sel===0)openWay(sample&&ways.find(w=>w.recs[0]===sample)||ways.slice().sort((a,b)=>b.t-a.t).slice(0,5).sort((a,b)=>b.km-a.km)[0])
 }
 const shared=new URLSearchParams(location.search).get('track')==='local'
 let member=false;try{member=localStorage.getItem('lh2gpx-acct')==='1'}catch{}
-const guest=()=>{$('#waysNote').innerHTML='Angemeldet wählst du hier jeden deiner aufgezeichneten Wege direkt aus. <a href="login.html?next=%2Ftour.html">Anmelden</a> oder erst einmal mit den Beispielen ausprobieren.'}
+// Ohne Konto füllen die Beispieljahre das Regal: erfundene Tage, echte Wege und Höhen.
+const guest=()=>{const hint='Beispieljahre: Die Tage sind erfunden, Wege und Höhen echt. Angemeldet wählst du hier deine eigenen Wege. <a href="login.html?next=%2Ftour.html">Anmelden</a>'
+ $('#waysHint').innerHTML=hint;$('#waysHint').hidden=false;$('#waysNote').textContent=''
+ DemoYear.load(Core.record).then(l=>{const recs=l.map(Engine.metrics);sample=DemoYear.best(recs,'Stilfser');$('#waysSort').value='hi';fill(recs,true)}).catch(e=>console.warn(e))}
 select(0)
 if(!member)guest()
 else{
