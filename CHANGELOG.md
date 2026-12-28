@@ -1,5 +1,11 @@
 # Änderungen
 
+## 28.12.2026 · Reisebuch zum Drucken
+
+- Jede erkannte Reise wird auf Wunsch ein PDF: Titelseite mit 3D-Relief, Überblick mit Weg und Strecke je Tag, danach je Reisetag Relief, Zahlen, Höhenprofil, Wetter, Orte und Fotos. Zu finden auf der Seite einer Reise unter „Reisebuch (PDF)“.
+- Titel, Widmung, Format (A4 oder 21 × 21 cm) und Zahl der Fotos sind wählbar.
+- Das Buch entsteht im Browser und wird nirgends hochgeladen. Text bleibt echter Text, Bilder haben rund 200 dpi.
+
 ## 28.12.2026 · Lebensfilm über alle Jahre
 
 - Neuer „Lebensfilm“ in der Statistik und auf dem Globus: Alle Wege aller Jahre wachsen als Lichtspuren über die Erde, jedes Jahr in eigener Farbe. Die Kamera zeigt je Jahr die gewohnte Umgebung und fliegt zu den weitesten Reisen. Kilometer, Tage und eine Lebenslinie mit einem Balken je Monat laufen mit.
