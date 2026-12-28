@@ -129,5 +129,5 @@ const Trips=(()=>{
   leave();key=now;el.onclick=null;m?page(el,m[1],m[2]):overview(el)
   document.title=el.querySelector('h1').textContent+' · LH2GPX'
  }
- return {mount,leave,play,record,inside,list,title,tracks,away,stays,homeAt,pictures}
+ return {mount,leave,play,record,inside,list,title,place,tracks,away,stays,homeAt,pictures}
 })()
