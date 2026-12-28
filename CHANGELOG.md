@@ -1,5 +1,11 @@
 # Änderungen
 
+## 28.12.2026 · Prüfung von Website und Backend
+
+- Ohne WebGL 2 (alte Geräte, abgeschaltete Grafikbeschleunigung) startete die ganze Seite nicht. Jetzt fehlt nur die Karte, mit einem Hinweis. Liste, Tage, Reisen, Statistik, Import und Export laufen weiter, ebenso die Demo-Seite und geteilte Strecken.
+- Statistik über alle Jahre: Die Datenbank berechnete Entfernungen und Privatzonen je Punkt viermal, und jeder neue Live-Punkt verwarf das Ergebnis aller Jahre. Jetzt wird einmal gerechnet, und abgeschlossene Jahre sowie Lieblingsorte bleiben im Speicher.
+- „Jahr in 3D“ und „Nochmal abspielen“ bei geteilten Strecken: Knöpfe vor dem Laden der Karte werfen keinen Fehler mehr. Ist der Kartendienst nicht erreichbar, steht das im Bild.
+
 ## 23.12.2026 · Ortssuche auf der Karte
 
 - Neues Werkzeug „Ort suchen“ in der Kartenleiste: 82.000 Städte, Berge, Pässe, Inseln, Flughäfen und Sehenswürdigkeiten weltweit (`dist/places.json`, erzeugt mit `tools/places.py` aus GeoNames), dazu eigene Orte und Koordinaten. Das geht auch ohne Konto.

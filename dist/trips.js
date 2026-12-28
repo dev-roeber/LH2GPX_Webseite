@@ -61,7 +61,7 @@ const Trips=(()=>{
  async function big(t,what){
   const r=record(t.from+'..'+t.to);if(!r)return
   // Den Weg erst freigeben: Lag er schon auf der Karte, würde der Flug sonst vor dem Neuzeichnen starten und gleich wieder enden.
-  heat=false;$('#heat').setAttribute('aria-pressed','false');replay=null;pick(r);if(what==='map')return
+  heat=false;$('#heat').setAttribute('aria-pressed','false');replay=null;pick(r);if(what==='map'||mapOff)return
   for(let n=0;n<600&&scope===r.day&&replay?.id!==r.id;n++)await new Promise(ok=>setTimeout(ok,100))
   if(location.hash==='#karte'&&scope===r.day&&replay?.id===r.id)what==='video'?Flight.video():Flight.fly()
  }
@@ -70,7 +70,7 @@ const Trips=(()=>{
   const el=document.createElement('div');el.className='tp-live';box.append(el)
   const routes=t.list.map((d,k)=>({color:color(k),segs:d?tracks([d]).map(r=>r.pts):[]})).filter(r=>r.segs.length),segs=routes.flatMap(r=>r.segs),mid=segs[0][0]
   try{
-   const {map,ready}=ShowMap.create(el,mid);view=map;await ready
+   const {map,ready}=ShowMap.create(el,mid);if(!map)return el.remove();view=map;await ready
    if(my!==epoch)return
    ShowMap.routes(map,routes);ShowMap.fit(map,segs,{duration:0,maxZoom:14});box.classList.add('is-live');map.scrollZoom.disable()
   }catch(e){console.warn(e);el.remove()}

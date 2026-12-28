@@ -62,11 +62,26 @@ addEventListener('pointerdown',()=>{pressing=new Promise(ok=>{const up=()=>{for(
 let firstFocus=false,flyNext=false
 const ll=p=>[p[1],p[0]],emptyFC={type:'FeatureCollection',features:[]},trackIndex=new Map()
 let viewSet=false,popup=null,liveParts=[],tileFail=false
-const map=new maplibregl.Map({container:'map',
- transformRequest:url=>url.startsWith(location.origin+'/api/v1/map/')?{url,headers:{'X-Web1':'1'},credentials:'same-origin'}:{url},
- style:{version:8,sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#e7efe4'}}]},center:[10,51],zoom:4,minZoom:1,maxZoom:18,maxPitch:76,attributionControl:false,pixelRatio:typeof Tier==='object'?Tier.pixelRatio():undefined,maxTileCacheSize:typeof Tier==='object'?(Tier.level()===0?32:Tier.level()===1?64:140):(matchMedia('(pointer:coarse)').matches?64:140),dragRotate:false,pitchWithRotate:false,locale:{'Map.Title':'Karte. Pfeiltasten verschieben, Plus und Minus zoomen','NavigationControl.ZoomIn':'Vergrößern','NavigationControl.ZoomOut':'Verkleinern'}})
+// Ohne WebGL 2 (alte Geräte, abgeschaltete Grafikbeschleunigung) wirft MapLibre beim Anlegen. Dann tritt ein
+// Platzhalter an die Stelle der Karte: Liste, Tage, Statistik, Import und Export laufen weiter, „ready“ bleibt offen.
+let mapOff=false
+function noMap(){
+ mapOff=true;document.documentElement.classList.add('no-map')
+ const el=document.createElement('div'),off=()=>false,part=new Proxy({},{get:()=>off}),center=()=>new maplibregl.LngLat(10,51)
+ const known={getContainer:()=>document.querySelector('#map'),getCanvas:()=>el,getCanvasContainer:()=>el,getCenter:center,unproject:center,
+  getZoom:()=>4,getMinZoom:()=>1,getMaxZoom:()=>18,getBearing:()=>0,getPitch:()=>0,getPixelRatio:()=>1,project:()=>({x:0,y:0}),
+  getBounds:()=>new maplibregl.LngLatBounds([5,47],[15,55]),getStyle:()=>({sources:{},layers:[]}),getPadding:()=>({top:0,left:0,right:0,bottom:0}),
+  queryRenderedFeatures:()=>[],querySourceFeatures:()=>[]}
+ for(const k of ['touchZoomRotate','touchPitch','dragRotate','dragPan','scrollZoom','keyboard'])known[k]=part
+ const map=new Proxy(known,{get:(o,k)=>k in o?o[k]:typeof k!=='string'||k==='then'?undefined:/^(get|query|has|is|loaded|are|cameraFor)/.test(k)?()=>undefined:()=>map})
+ return map
+}
+function createMap(){try{return new maplibregl.Map({container:'map',
+  transformRequest:url=>url.startsWith(location.origin+'/api/v1/map/')?{url,headers:{'X-Web1':'1'},credentials:'same-origin'}:{url},
+  style:{version:8,sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#e7efe4'}}]},center:[10,51],zoom:4,minZoom:1,maxZoom:18,maxPitch:76,attributionControl:false,pixelRatio:typeof Tier==='object'?Tier.pixelRatio():undefined,maxTileCacheSize:typeof Tier==='object'?(Tier.level()===0?32:Tier.level()===1?64:140):(matchMedia('(pointer:coarse)').matches?64:140),dragRotate:false,pitchWithRotate:false,locale:{'Map.Title':'Karte. Pfeiltasten verschieben, Plus und Minus zoomen','NavigationControl.ZoomIn':'Vergrößern','NavigationControl.ZoomOut':'Verkleinern'}})}catch(e){console.warn(e);return noMap()}}
+const map=createMap()
 map.touchZoomRotate.disableRotation()
-CamGuard.install(map)
+if(!mapOff)CamGuard.install(map)
 map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right')
 map.addControl(new maplibregl.AttributionControl({compact:true}),'bottom-right')
 // MapLibre opens the compact attribution until the first drag. On phones the
@@ -77,7 +92,7 @@ const setData=(id,f)=>map.getSource(id)?.setData(Array.isArray(f)?{type:'Feature
 const pointFeature=p=>({type:'Feature',properties:{},geometry:{type:'Point',coordinates:ll(p)}})
 const setMarker=p=>setData('replay',pointFeature(p)),clearMarker=()=>setData('replay',[])
 const drawLive=()=>setData('live',{type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:liveParts}})
-function showPopup(p,html){popup?.remove();popup=new maplibregl.Popup({maxWidth:'260px'}).setLngLat(ll(p)).setHTML(html).addTo(map);return popup}
+function showPopup(p,html){if(mapOff)return null;popup?.remove();popup=new maplibregl.Popup({maxWidth:'260px'}).setLngLat(ll(p)).setHTML(html).addTo(map);return popup}
 function clearOverlays(){if(typeof clearAccountHeat==='function')clearAccountHeat();for(const id of ['tracks','pts','heat','replay'])setData(id,[])}
 function initLayers(){
  for(const id of ['tracks','pts','heat','replay','live','loc'])map.addSource(id,{type:'geojson',data:emptyFC})

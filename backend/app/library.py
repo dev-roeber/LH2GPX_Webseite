@@ -22,7 +22,7 @@ WITH p AS (
   AND recorded_at<make_timestamptz(%(y)s+1,1,1,0,0,0,%(tz)s::text)
  WINDOW w AS (PARTITION BY track_id,segment_no ORDER BY seq)
 ), d AS (
- SELECT *,ST_Distance(pp::geography,position::geography) metres,extract(epoch FROM recorded_at-pt) secs FROM p
+ SELECT *,ST_Distance(pp::geography,position::geography) metres,extract(epoch FROM recorded_at-pt) secs FROM p OFFSET 0
 ), b AS (
  SELECT *,CASE WHEN pt IS NULL OR seq<>ps+1 OR secs<0 OR secs>300 OR metres/greatest(secs,1)>1200/3.6
   OR (recorded_at AT TIME ZONE %(tz)s::text)::date<>(pt AT TIME ZONE %(tz)s::text)::date
