@@ -71,10 +71,12 @@ function sky(url){
    await page.evaluate(()=>{map.jumpTo({center:[8,53],zoom:10});const s=document.querySelector('#seek');s.value=500;s.dispatchEvent(new Event('input'))})
    await page.waitForFunction(()=>/Regen am Weg/.test(document.querySelector('.rd-head').textContent)&&Math.abs(MX.radar.state.shown-series.at(percent).p[2])<6e5)
    assert.match(await text(),/am Weg|Kartenmitte/)
-   await page.evaluate(()=>{map.jumpTo({center:[8,53],zoom:10});MX.radarNow([53,8])})
+   await page.evaluate(()=>{map.jumpTo({center:[8,53],zoom:10});MX.here([53,8])})
    await page.waitForFunction(()=>/Regen jetzt/.test(document.querySelector('.rd-head').textContent)&&/bei dir/.test(document.querySelector('.rd-foot').textContent))
    // Ganz Deutschland
    await page.evaluate(()=>map.jumpTo({center:[10,51],zoom:5.5}));await page.waitForFunction(()=>MX.radar.state.box?.key==='de'&&!!map.getLayer('radar'))
+   // Einklappen: nur der runde Knopf bleibt
+   await page.locator('.mx-radar .mx-fold').click();assert.ok((await page.locator('.mx-radar').boundingBox()).width<=46,name+': eingeklappt');await page.locator('.mx-radar .mx-fold').click();assert.ok(await page.locator('.rd-play').isVisible())
    // Ausschalten räumt auf
    await page.evaluate(()=>{cfg.radar=false;MX.radar.refresh()});await page.waitForFunction(()=>!map.getLayer('radar')&&document.querySelector('.mx-radar').hidden)
    // Ausfall des Wetterdienstes: ruhiger Hinweis, keine Endlosabrufe

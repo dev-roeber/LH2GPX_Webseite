@@ -1,6 +1,21 @@
 'use strict'
 /* LH2GPX · UI-Schicht des Redesigns: Design-Umschalter, Navigation, Übergänge,
    3D-Reliefs, Zahlenanimation, 3D-Karte (Neigung, Drehung, Gelände). */
+/* Einklappbare Kartenelemente: ein Knopf je Element, eingeklappt bleibt nur ein runder Knopf mit Symbol.
+   Die Wahl gilt je Gerät (localStorage lh2gpx-folds). */
+paths.minus='M5 12h14'
+const Fold=(()=>{
+ const KEY='lh2gpx-folds';let is={}
+ try{is=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
+ const keep=(key,on)=>{is[key]=on;try{localStorage.setItem(KEY,JSON.stringify(is))}catch{}}
+ function add(el,{key,name,icon:sign}){
+  const b=document.createElement('button');b.type='button';b.className='mx-fold'
+  const show=()=>{const on=!!is[key];el.classList.toggle('is-folded',on);b.innerHTML=icon(on?sign:'minus');b.setAttribute('aria-expanded',String(!on));b.title=b.ariaLabel=name+(on?' ausklappen':' einklappen')}
+  b.onclick=e=>{e.stopPropagation();keep(key,!is[key]);show()}
+  show();el.append(b);return b
+ }
+ return {add,keep,get:key=>!!is[key]}
+})()
 ;(()=>{
  const root=document.documentElement
  const calm=()=>!cfg.motion||matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.webdriver
@@ -38,9 +53,16 @@
 
  /* ---------- Player-Höhe für Kartensteuerung ---------- */
  const geo=$('#geo'),player=$('#player')
- const syncPlayer=()=>geo.style.setProperty('--player-h',player.hidden?'0px':player.offsetHeight+16+'px')
+ // Unten links steht genau eines davon: Live-Anzeige, Zeitachse oder (eingeklappt) ihr Knopf. Alles darüber richtet sich danach.
+ const liveHud=$('#liveHud'),syncPlayer=()=>{const h=liveHud.offsetHeight||player.offsetHeight||$('#timeChip')?.offsetHeight;geo.style.setProperty('--player-h',h?h+16+'px':'0px')}
+ new ResizeObserver(syncPlayer).observe(liveHud)
  new ResizeObserver(syncPlayer).observe(player)
  new MutationObserver(syncPlayer).observe(player,{attributes:true,attributeFilter:['hidden']})
+
+ /* ---------- Rechte Knöpfe unter den Kartenknöpfen (Zoom, in 3D auch Kompass) ---------- */
+ const ctrls=$('#map .maplibregl-ctrl-top-right')
+ if(ctrls)new ResizeObserver(()=>geo.style.setProperty('--ctrl-h',ctrls.offsetHeight+'px')).observe(ctrls)
+ Fold.add($('.locator'),{key:'right',name:'Kartenknöpfe',icon:'more'})
 
  /* ---------- 3D-Reliefs ---------- */
  const mounted=new WeakMap()

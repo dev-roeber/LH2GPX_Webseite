@@ -1,5 +1,5 @@
 /* Regenradar: Kopfzeile mit Klartext, darunter ausklappbar Verlauf mit Regler, Zugrichtung und Farbskala */
-.mx-radar{position:absolute;left:12px;top:calc(var(--mx-top,72px) + 64px);z-index:3;display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;column-gap:8px;width:max-content;max-width:min(360px,calc(100% - 88px));padding:6px 8px 6px 6px;border-radius:26px;background:color-mix(in srgb,var(--surface,#fff) 90%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 6px 20px rgba(8,24,28,.16)}
+.mx-radar{position:absolute;left:12px;top:calc(var(--mx-top,72px) + 64px);z-index:3;display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;column-gap:8px;width:max-content;max-width:min(360px,calc(100% - 88px));padding:6px 8px 6px 6px;border-radius:26px;background:color-mix(in srgb,var(--surface,#fff) 90%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 6px 20px rgba(8,24,28,.16)}
 .mx-radar[hidden],.mx-radar [hidden]{display:none}
 .mx-radar.is-open{z-index:6;width:min(360px,calc(100% - 88px))}
 .mx-radar button{font:inherit;color:inherit;cursor:pointer}
@@ -11,7 +11,9 @@
 .rd-head small{font-size:11.5px;line-height:1.25;color:var(--muted)}
 .rd-head>svg{flex:none;width:18px;height:18px;opacity:.7;transition:transform .2s}
 .rd-head[aria-expanded=true]>svg{transform:rotate(180deg)}
-.rd-body{grid-column:1/-1;padding:8px 8px 4px;min-width:0}
+#geo .mx-radar>.mx-fold{grid-area:1/3;min-height:44px}#geo .mx-radar.is-folded{display:block;width:44px;padding:0;border-radius:22px}
+.mx-radar .rd-play{grid-area:1/1}.mx-radar .rd-head{grid-area:1/2}
+.rd-body{grid-area:2/1/3/-1;padding:8px 8px 4px;min-width:0}
 .rd-chart{position:relative;height:44px;border-radius:10px;background:color-mix(in srgb,var(--ink,#10211a) 7%,transparent);overflow:hidden}
 .rd-chart svg{position:absolute;inset:4px 0 0;width:100%;height:40px;display:block}
 .rd-dry{fill:currentColor;opacity:.28}.rd-wait{fill:currentColor;opacity:.12}

@@ -107,9 +107,9 @@ function select(n){
   $('#terrainNote').innerHTML=allowDEM()?icon('mountain')+'Gelände wird geladen …':'Stilisiertes Gelände'
   if(!allowDEM()){$('#dem').hidden=false}
   if(scene)scene.onFail=()=>{$('#terrainNote').innerHTML=icon('mountain')+'Stilisiertes Gelände'}
-  if(scene)scene.onReal=g=>{dress();$('#terrainNote').innerHTML=icon('mountain')+'Echtes Gelände';$('#legend').innerHTML='Gelände: '+(g.regional?Region3D.pilot.attribution+' · ':'')+'<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen Terrain</a> (AWS), überhöht dargestellt. '+(d.missing?'Profil aus dem Gelände.':'Profil aus deiner Aufzeichnung.')
+  if(scene)scene.onReal=g=>{dress();$('#terrainNote').innerHTML=icon('mountain')+'Echtes Gelände';$('#legend').innerHTML='Gelände: '+(g.regional?Region3D.pilot.attribution+' · ':'')+'<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen Terrain</a> (AWS)'+(g.mask?', Gewässer © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>':'')+', überhöht dargestellt. '+(d.missing?'Profil aus dem Gelände.':'Profil aus deiner Aufzeichnung.')
    if(d.missing){const prep=Scene3D.prepare(d.pts),path=prep.path,dist=[0];for(let i=1;i<path.length;i++)dist.push(dist[i-1]+hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]))
-    const vals=path.map(([x,z])=>{const i=clamp(round((x+1)/2*96),0,96),j=clamp(round((z+1)/2*96),0,96);return g.lo+g.heights[j*97+i]*(g.hi-g.lo)})
+    const vals=path.map(([x,z])=>{const i=clamp(round((x+1)/2*(g.hn-1)),0,g.hn-1),j=clamp(round((z+1)/2*(g.hn-1)),0,g.hn-1);return g.lo+g.heights[j*g.hn+i]*(g.hi-g.lo)})
     profile=resampleBy(dist,vals);let up=0;for(let i=1;i<profile.length;i++)up+=max(0,profile[i]-profile[i-1]);setInfo(d.name||'Meine Tour',d.km,d.up??round(up),['Start','25 %','75 %','Ziel']);analyse();paint()}}
  }else{
   const [name,km,up,knots,names,stops]=tours[n],T=demoTerrain(),path=demoPath(knots)

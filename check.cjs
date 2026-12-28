@@ -851,7 +851,7 @@ test('Regenradar: Zugrichtung und Tempo stimmen, Zwischenbild liegt auf halbem W
 })
 test('Regenradar: Klartext für Beginn, Ende, trocken und außer Reichweite', () => {
  const R = require('./dist/radar.js'), now = Date.UTC(2026, 11, 28, 18, 33), t0 = Date.UTC(2026, 11, 28, 18, 30), list = l => l.map((l, i) => ({ t: t0 + i * 6e5, l }))
- assert.equal(R.outlook(list([0, 0, 0, 4, 5, 0]), now), 'Leichter Regen in etwa 25 Min'.replace('Leichter', 'Mäßiger'))
+ assert.equal(R.outlook(list([0, 0, 0, 3, 4, 0]), now), 'Leichter Regen in etwa 25 Min')
  assert.equal(R.outlook(list([3, 3, 0, 0]), now), 'Leichter Regen, endet in etwa 15 Min')
  assert.equal(R.outlook(list(Array(13).fill(0)), now), 'Trocken für die nächsten 2 Std')
  assert.match(R.outlook(list(Array(13).fill(8)), now), /^Mäßiger Regen, noch über 1 Std 55 Min$/)
@@ -863,4 +863,15 @@ test('Regenradar: ein Bild je Zeitpunkt, Umgebung bleibt beim Schwenken gleich',
  assert.equal(u.host, 'maps.dwd.de'); assert.equal(u.searchParams.get('time'), '2026-12-28T18:30:00.000Z')
  const [x0, y0, x1, y1] = u.searchParams.get('bbox').split(',').map(Number); assert.equal((x1 - x0) / 1600, 320); assert.equal((y1 - y0) / 1600, 320)
  for (const [lon, lat] of [[8, 53], [6.1, 50.8], [14.9, 51.2], [11, 47.5]]) { const f = R.frame(lon, lat, 10, 900), x = lon * Math.PI / 180 * 6378137, y = 6378137 * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)); assert.ok(x - f.x > 19e4 && f.x + 512e3 - x > 19e4 && f.y - y > 19e4 && y - f.y + 512e3 > 19e4) }
+})
+
+test('Gewässer: Flächen aus Vektorkacheln lesen, Tunnel, Linien und andere Ebenen bleiben draußen',()=>{
+ const vm=require('node:vm'),fs=require('node:fs'),ctx={TextDecoder};vm.runInNewContext(fs.readFileSync('dist/terrain.js','utf8')+'\n;globalThis.out=DEM',ctx);const {shapes}=ctx.out
+ const int=v=>{const o=[];do{o.push(v%128+(v>127?128:0));v=Math.floor(v/128)}while(v);return o},len=(n,b)=>[...int(n*8+2),...int(b.length),...b],num=(n,v)=>[...int(n*8),...int(v)],str=(n,s)=>len(n,[...Buffer.from(s)]),zig=v=>int(v<0?-v*2-1:v*2)
+ // Quadrat mit Loch: (0,0) (10,0) (10,10) (0,10), innen ab (2,2)
+ const geo=[...int(9),...zig(0),...zig(0),...int(26),...zig(10),...zig(0),...zig(0),...zig(10),...zig(-10),...zig(0),...int(15),...int(9),...zig(2),...zig(-8),...int(18),...zig(3),...zig(0),...zig(0),...zig(3),...int(15)]
+ const feature=(type,tags=[])=>len(2,[...len(2,tags),...num(3,type),...len(4,geo)]),layer=(name,...f)=>len(3,[...str(1,name),...f.flat(),...str(3,'brunnel'),...len(4,str(1,'tunnel')),...num(5,512)])
+ const r=shapes(Uint8Array.from([...layer('landcover',feature(3)),...layer('water',feature(3),feature(3,[0,0]),feature(2))]).buffer)
+ assert.equal(r.extent,512);assert.equal(r.shapes.length,1);assert.deepEqual(JSON.parse(JSON.stringify(r.shapes[0])),[[0,0,10,0,10,10,0,10],[2,2,5,2,5,5]])
+ assert.equal(shapes(new ArrayBuffer(0)).shapes.length,0)
 })

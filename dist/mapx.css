@@ -332,7 +332,7 @@ html[data-theme=dark] .mx-hero{background:linear-gradient(180deg,#0c1a24,#24413a
 
 /* Atlas 2.0 · A02: Auskunft zum Gebäude */
 .lod2-pop{display:grid;gap:3px;padding:2px 20px 2px 0;font-size:var(--fs-s);color:var(--ink)}.lod2-pop small{color:var(--ink-2)}
-@media(max-width:840px){#geo:has(.lod2-pop) :is(.mx-scenehud,.mx-wx3){visibility:hidden}}
+@media(max-width:840px){#geo:has(.lod2-pop) :is(.mx-scenehud,.mx-wx3,.mx-wxfold){visibility:hidden}}
 
 /* Atlas 2.0 · A04: Kamerafahrt */
 .cine{position:absolute;z-index:645;left:50%;translate:-50% 0;bottom:16px;width:min(720px,calc(100% - 32px));padding:12px 14px;border-radius:20px;background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:var(--shadow-3);display:grid;gap:8px;animation:rtIn var(--t-mid) var(--ease-out) both}
@@ -380,6 +380,7 @@ html[data-theme=dark] .mx-hero{background:linear-gradient(180deg,#0c1a24,#24413a
 .pf-box>.ui-btn,.pf-box [data-pf-done]{margin:4px 8px}
 .pf-src{display:block;margin:2px 10px 4px;font-size:12px}
 #geo:has(.pf-box) :is(#dayStrip,#wxCard,.mx-wx3,.mx-radar){visibility:hidden}
+#geo:has(.pf-box) .mx-wxfold{visibility:hidden}
 @media(max-width:840px){.pf-box{left:10px;right:10px;top:64px;width:auto}.pf-box ul{max-height:36vh}}
 /* Lebensfilm */
 dialog.lf{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#02050a;color:#fff;overflow:hidden}
@@ -391,3 +392,23 @@ dialog.lf{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padd
 .lf.rec .lf-bar{visibility:hidden}.lf.rec .lf-note{top:auto;bottom:max(12px,env(safe-area-inset-bottom));padding:10px 14px;border-radius:12px;background:rgba(2,6,12,.86)}
 .lf .maplibregl-ctrl-bottom-left{left:0;right:0;bottom:max(2px,env(safe-area-inset-bottom));display:flex;justify-content:center}
 .lf .maplibregl-ctrl.maplibregl-ctrl-attrib{margin:0;padding:0 10px;background:none;color:#ffffffc9;font-size:9px;line-height:12px;text-align:center}.lf .maplibregl-ctrl-attrib a{color:inherit}.lf.rec .maplibregl-ctrl-bottom-left{visibility:hidden}
+
+/* Einklappen: Fold in ui.js. Eingeklappt bleibt ein runder Knopf mit dem Symbol des Elements. */
+.mx-fold{flex:none;display:grid;place-items:center;width:36px;min-width:36px;height:auto;min-height:36px;padding:0;border:0;border-radius:12px;background:transparent;box-shadow:none;color:var(--chrome-muted);cursor:pointer}
+.mx-fold svg{width:18px;height:18px}
+.is-folded>:not(.mx-fold){display:none!important}
+.is-folded>.mx-fold{width:44px;min-width:44px;height:44px;min-height:44px;color:var(--chrome-ink)}
+.is-folded>.mx-fold svg{width:21px;height:21px}
+#geo .mapbar .mx-fold{position:sticky;right:0;order:99;flex:none;color:var(--chrome-muted);background:var(--chrome);box-shadow:5px 0 0 var(--chrome)}
+#geo :is(.mapbar,#dayStrip,#liveHud).is-folded{padding:0;width:auto;right:auto;border-radius:16px;overflow:hidden}
+#geo .mapbar.is-folded .mx-fold{width:44px;min-width:44px;height:44px;min-height:44px;color:var(--chrome-ink);background:transparent;box-shadow:none}
+#geo .locator .mx-fold{width:44px;min-height:44px;color:var(--chrome-ink)}
+#geo:has(.locator.is-folded) #map .maplibregl-ctrl-top-right{display:none}
+#liveHud>.row{padding-right:42px}
+#liveHud>.mx-fold{position:absolute;top:10px;right:8px}
+#liveHud.is-folded>.mx-fold{position:static}
+.mx-wx3:not(.wx-min){padding-right:46px}
+.mx-wx3.wx-min{width:44px;height:44px;padding:0;place-items:center;border-radius:22px}
+.mx-wx3.wx-min :is(.wx3-row>span,.wx3-warn,.wx3-card){display:none}
+.mx-wxfold{position:absolute;top:calc(var(--mx-top,72px) + 64px);z-index:4;width:44px;min-height:44px;color:inherit;opacity:.75}
+.mx-wxfold[hidden]{display:none}

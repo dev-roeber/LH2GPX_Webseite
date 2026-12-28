@@ -87,6 +87,26 @@ const server=createServer(async(req,res)=>{
    assert.deepEqual(lerr,[],name+': landing page errors')
    await lc.close()
   }
+  // 3D auf dem Handy: Kompass, Legende, Höhe und Zeitachse liegen frei, alles lässt sich einklappen, „Meine Position“ holt das Wetter von hier und jetzt
+  {const mc=await browser.newContext({viewport:{width:390,height:844},permissions:['geolocation'],geolocation:{latitude:53.14,longitude:8.21}}),mp=await mc.newPage(),errors=[]
+  mp.on('pageerror',e=>errors.push(e.message));mp.setDefaultTimeout(60000)
+  await mp.route('**/api/v1/weather/day?**',r=>{const q=new URL(r.request().url()).searchParams,time=Array.from({length:24},(_,i)=>q.get('day')+'T'+String(i).padStart(2,'0')+':00'),k=v=>time.map(()=>v)
+   return r.fulfill({json:{time,temperature_2m:k(q.get('lat')==='53.14'?7:20),weather_code:k(3),precipitation:k(0),wind_speed_10m:k(9),wind_direction_10m:k(225),cloud_cover:k(90)}})})
+  await mp.goto('http://127.0.0.1:'+server.address().port+'/#karte');await mp.locator('[data-sample][aria-pressed=true]').waitFor()
+  await mp.evaluate(async()=>{await ready;cfg.wxConsent=true;cfg.trackMode='speed';$('#tilt').click();drawMap(false);$('#miniTime').click()})
+  const wx=t=>mp.waitForFunction(t=>document.querySelector('.mx-wx3').innerText.startsWith(t),t)
+  await wx('20°');await mp.locator('#mapLegend').waitFor()
+  const free=()=>mp.waitForFunction(()=>{const r=['#locate','#record','#mapLegend','.mx-scenehud','#timeChip','#liveHud','.maplibregl-ctrl-group','.maplibregl-ctrl-attrib','.mapbar','#dayStrip','.mx-wx3'].flatMap(q=>[...document.querySelectorAll('#geo '+q)]).map(e=>e.getBoundingClientRect()).filter(r=>r.width)
+   return r.every((a,i)=>r.slice(i+1).every(b=>a.left>=b.right||a.right<=b.left||a.top>=b.bottom||a.bottom<=b.top))})
+  assert.equal(await mp.locator('#map .maplibregl-ctrl-top-right .maplibregl-ctrl-group').count(),2,'Kompass in 3D');await free()
+  await mp.locator('#locate').click();await wx('7°');assert.match(await mp.locator('.mx-wx3').innerText(),/jetzt, hier/)
+  await mp.evaluate(()=>drawMap(false));await mp.waitForTimeout(500);await wx('7°')
+  await mp.evaluate(()=>seek(.4));await wx('20°')
+  await mp.locator('.mx-wxfold').click();for(const q of ['.mapbar','#dayStrip','.locator'])await mp.locator(q+' .mx-fold').click()
+  await free();assert.ok(!(await mp.locator('#locate').isVisible())&&!(await mp.locator('#style').isVisible()));assert.ok((await mp.locator('.mx-wx3').boundingBox()).width<=44)
+  await mp.reload();await mp.locator('#dayStrip.is-folded').waitFor();await mp.locator('.locator .mx-fold').click();assert.ok(await mp.locator('#locate').isVisible(),'eingeklappt bleibt gespeichert')
+  await mp.evaluate(()=>Live.start('demo'));await mp.locator('#liveBody').waitFor();await free()
+  await mp.locator('#liveHud .mx-fold').click();assert.ok(!(await mp.locator('#liveBody').isVisible()));assert.deepEqual(errors,[]);await mc.close()}
   // Gast: zwei Beispieljahre in der ganzen App. Teilen: Flug mit Höhe und Wetter, auch ohne WebGL lesbar.
   {const c=await browser.newContext({viewport:{width:1280,height:800}}),p=await c.newPage(),err=[],base='http://127.0.0.1:'+server.address().port;p.on('pageerror',e=>err.push(e.message))
    await p.goto(base+'/#karte');await p.locator('[data-sample][aria-pressed=true]').waitFor({timeout:20000});assert.ok(await p.evaluate(()=>days.length>300&&!records.length))
