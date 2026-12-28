@@ -399,9 +399,12 @@ dialog.lf{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padd
 .is-folded>:not(.mx-fold){display:none!important}
 .is-folded>.mx-fold{width:44px;min-width:44px;height:44px;min-height:44px;color:var(--chrome-ink)}
 .is-folded>.mx-fold svg{width:21px;height:21px}
-#geo .mapbar .mx-fold{position:sticky;right:0;order:99;flex:none;color:var(--chrome-muted);background:var(--chrome);box-shadow:5px 0 0 var(--chrome)}
+#geo .mapbar{overflow:hidden}
+.mb-lane{display:flex;align-items:center;gap:inherit;min-width:0;overflow-x:auto;scrollbar-width:none}
+.mb-lane::-webkit-scrollbar{display:none}
+#geo .mapbar .mx-fold{flex:none;color:var(--chrome-muted)}
 #geo :is(.mapbar,#dayStrip,#liveHud).is-folded{padding:0;width:auto;right:auto;border-radius:16px;overflow:hidden}
-#geo .mapbar.is-folded .mx-fold{width:44px;min-width:44px;height:44px;min-height:44px;color:var(--chrome-ink);background:transparent;box-shadow:none}
+#geo .mapbar.is-folded .mx-fold{width:44px;min-width:44px;height:44px;min-height:44px;color:var(--chrome-ink)}
 #geo .locator .mx-fold{width:44px;min-height:44px;color:var(--chrome-ink)}
 #geo:has(.locator.is-folded) #map .maplibregl-ctrl-top-right{display:none}
 #liveHud>.row{padding-right:42px}
