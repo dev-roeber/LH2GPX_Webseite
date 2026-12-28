@@ -8,7 +8,7 @@ const LandingApp=(()=>{
  const sleep=ms=>new Promise(r=>setTimeout(r,ms))
  let win=null,box=null,acts=null,note=null,cur='',inside=false,job=0,drawing=0,scene=null,light=0,place='stelvio',routes=null,items=null,realScroll=null
  const active=()=>!!win
- const lib=async()=>{if(typeof DemoYear==='undefined')await new Promise((ok,no)=>{const s=document.createElement('script');s.src='demo-year.js';s.onload=ok;s.onerror=()=>no(Error('Beispieldaten fehlen.'));document.head.append(s)})
+ const lib=async()=>{await loadDemoYear()
   routes??=(await(await fetch('demo-year.json')).json()).routes;items??=DemoYear.build(routes,C.record);return items}
  const VIEW={karte:()=>drawMap(),tage:()=>dayView(),statistik:()=>stats(),relief:()=>relief()}
  const best=id=>items.filter(r=>r.kind==='track'&&r.name.startsWith(id)&&!/Rückweg/.test(r.name)).at(-1)
