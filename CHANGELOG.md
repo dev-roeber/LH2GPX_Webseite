@@ -14,6 +14,7 @@
 - Spielst du einen Weg ab oder verschiebst die Zeitachse, siehst du weiter das Wetter von damals. Verlässt die Karte den Weg, gilt wieder das aktuelle.
 - Der Knopf „Wetter“ in der Werkzeugleiste geht jetzt auch ohne ausgewählten Weg.
 - Antwortet der Wetterdienst an einem Ort nicht, versucht es die Karte am nächsten Ort sofort wieder und am selben Ort nach einer Minute.
+- Verschiebst du die Zeitachse, bleibt das Wetter von damals stehen, auch wenn sich die Karte dabei neu zeichnet.
 - „Meine Position“ kommt in 3D jetzt immer an. Bisher konnte der Neuaufbau von Gelände und Licht den Kartenflug abbrechen.
 - Sprünge zu einem Abschnitt, etwa unter „Mehr“, bleiben nicht mehr auf halbem Weg stehen, wenn oben gerade eine Statusleiste verschwindet.
 

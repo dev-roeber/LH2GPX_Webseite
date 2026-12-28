@@ -728,18 +728,20 @@ const MX=(()=>{
  /* Wetter und Tageslicht gelten für jetzt in der Kartenmitte und folgen jedem Ortswechsel, wie Regenradar und Warnungen.
     Nur beim Abspielen oder Verschieben der Zeitachse zeigt die Karte das Wetter von damals am Streckenpunkt,
     bis die Karte den Weg verlässt. „Meine Position“ nimmt den genauen Ort statt der Kartenmitte. */
- let wxPos=null,wxHere=0,wxLeft=false,wxSeek=0,wxArea=null
+ let wxPos=null,wxHere=0,wxLeft=false,wxSeek=0,wxArea=null,wxFrom=null
  const wxWay=()=>!wxLeft&&!!replay&&!!series&&!Array.isArray(series)&&(playing||percent>0)&&!root.classList.contains('is-live')
  function wxCenter(){const c=map.getCenter().wrap();return [c.lat,c.lng]}
  const wxNow=()=>wxPos||wxCenter()
  function here(p){wxPos=p;wxHere=Date.now();wxLeft=true;wxSeek=percent;wx3Bad=0;if(tilted)apply3D();wx3Update();cardSync();radar.now(p);warn.now(p)}
- function wxSought(f){if(playing||f>0&&f!==wxSeek){wxPos=null;wxLeft=false}wxSeek=f}
+ function wxSought(f){if(playing||f>0&&f!==wxSeek){wxPos=null;wxLeft=false;wxFrom=wxCenter()}wxSeek=f}
  function wxMoved(){
   if($('#geo').classList.contains('cine-on')||playing)return
   const c=wxCenter()
   // Der Flug zur eigenen Position beendet eine laufende Bewegung noch am alten Ort: Erst nach der Ankunft zählt Wegschieben.
   if(wxPos){if(C.meters(c,wxPos)<=2000)wxHere=0;else if(Date.now()-wxHere>4000)wxPos=null}
   if(wxWay()){
+   // Neuzeichnen und Geländeaufbau melden auch ein Bewegungsende. Verlassen ist der Weg erst, wenn sich die Karte wirklich bewegt hat.
+   if(wxFrom&&C.meters(c,wxFrom)<500)return
    if(wxArea?.r!==replay){const a=[90,180,-90,-180];for(const p of replay.pts){a[0]=Math.min(a[0],p[0]);a[1]=Math.min(a[1],p[1]);a[2]=Math.max(a[2],p[0]);a[3]=Math.max(a[3],p[1])}wxArea={r:replay,a}}
    const [s,w,n,e]=wxArea.a,y=.05+(n-s)*.1,x=.08+(e-w)*.1
    if(c[0]>=s-y&&c[0]<=n+y&&c[1]>=w-x&&c[1]<=e+x)return

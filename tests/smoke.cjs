@@ -103,6 +103,7 @@ const server=createServer(async(req,res)=>{
   await mp.waitForFunction(()=>{const c=map.getCenter();return Math.abs(c.lat-53.14)<.01&&Math.abs(c.lng-8.21)<.01},null,{timeout:20000}) // der Flug kommt an, auch wenn 3D dabei neu aufbaut
   await mp.evaluate(()=>drawMap(false));await mp.waitForTimeout(500);await wx('7°')
   await mp.evaluate(()=>seek(.4));await wx('20°')
+  await mp.evaluate(()=>map.resize());await mp.waitForTimeout(800);await wx('20°') // Neuzeichnen ist kein Ortswechsel
   // Ortswechsel: Das Wetter folgt der Kartenmitte, auch wenn die Zeitachse gerade auf einem Weg stand
   await mp.evaluate(()=>map.jumpTo({center:[10.75,60.15]}));await wx('-3°');await mp.locator('.mx-wx3 .wx-snow').waitFor();assert.match(await mp.locator('.mx-wx3').innerText(),/Schneefall/)
   // Ein Ausfall an einem Ort sperrt den nächsten Ort nicht
