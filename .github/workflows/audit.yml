@@ -1,0 +1,26 @@
+name: Library audit
+# Eigener Ablauf neben ci.yml: Eine neu bekannte Lücke meldet sich per E-Mail, hält aber keine Veröffentlichung auf.
+on:
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+  push:
+    paths:
+      - backend/requirements.txt
+      - package-lock.json
+      - dist/maplibre-gl.js
+      - dist/mediabunny.js
+      - scripts/audit-libraries.cjs
+      - .github/workflows/audit.yml
+permissions:
+  contents: read
+jobs:
+  osv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node scripts/audit-libraries.cjs

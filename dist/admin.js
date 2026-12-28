@@ -318,6 +318,8 @@
  let since=seen()
  const fresh=()=>(state.errors||[]).filter(e=>Date.parse(e.first)>since)
  function markSeen(){const n=newest();if(n>seen())try{localStorage.setItem(SEEN,new Date(n).toISOString())}catch{}}
+ // Klartext für Gründe, die kein Programmfehler sind; der technische Name bleibt daneben stehen.
+ const errNames={NoWebGL:'Gerät ohne 3D-Grafik (WebGL 2 fehlt)',NetworkError:'Verbindung abgebrochen',QuotaExceededError:'Browserspeicher voll',AbortError:'Vorgang abgebrochen',UnknownError:'Unbekannter Grund',SlowRequest:'Langsame Antwort',QueryCanceled:'Datenbankabfrage abgebrochen',PoolTimeout:'Keine freie Datenbankverbindung'}
  function renderErrors(data){
   if(data)state.errors=data.errors||[]
   if(state.tab==='errors')markSeen();else since=seen()
@@ -331,7 +333,7 @@
     <div class="stack" style="gap:4px">
      <div class="row wrap gap">
       <span class="adm-badge ${e.kind==='api'?'adm-badge--danger':'adm-badge--sync'}">${e.kind==='api'?'Server':'Browser'}</span>
-      <strong>${esc(e.message)}</strong>
+      <strong>${esc(errNames[e.message]||e.message)}</strong>${errNames[e.message]?`<span class="adm-mono">${esc(e.message)}</span>`:''}
       ${Date.parse(e.first)>since?'<span class="adm-badge adm-badge--danger">Neu</span>':''}
       <span class="adm-chip">${e.count}×</span>
       ${e.release?`<span class="adm-chip">${esc(e.release)}</span>`:''}
