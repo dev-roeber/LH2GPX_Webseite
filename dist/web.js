@@ -519,7 +519,7 @@ let draft,watch=null,loc=null,auto=false
 const gpsOpts={enableHighAccuracy:true,maximumAge:2000,timeout:20000}
 function gpsError(e){say(e.code===1?'Standortfreigabe fehlt. Prüfe die Browser-Einstellungen.':'Kein GPS-Signal verfügbar.')}
 function locate(p){setData('loc',pointFeature(p));map.easeTo({center:ll(p),zoom:15,animate:cfg.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches,duration:600})}
-$('#locate').onclick=()=>{if(!navigator.geolocation)return say('Kein Standortzugriff.');navigator.geolocation.getCurrentPosition(p=>locate([p.coords.latitude,p.coords.longitude]),gpsError,gpsOpts)}
+$('#locate').onclick=()=>{if(!navigator.geolocation)return say('Kein Standortzugriff.');navigator.geolocation.getCurrentPosition(p=>{const at=[p.coords.latitude,p.coords.longitude];locate(at);if(typeof MX==='object')MX.here(at)},gpsError,gpsOpts)}
 function applyTheme(){document.documentElement.dataset.theme=cfg.theme||'system'}
 const TITLES={karte:'Karte',tage:'Deine Tage',reisen:'Deine Reisen',statistik:'Statistik',mehr:'Mehr'}
 function render(){

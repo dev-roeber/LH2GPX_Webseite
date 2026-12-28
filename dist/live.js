@@ -196,6 +196,7 @@ const Live=(()=>{
    hud.innerHTML='<div class="row spread"><span class="live-badge">LIVE</span><b class="grow"></b><button id="liveFollow" class="ui-btn ui-btn--secondary ui-btn--sm">'+icon('target')+'Folgen</button><button id="liveStop" class="ui-btn ui-btn--secondary ui-btn--sm" aria-label="Live beenden">'+icon('close')+'</button></div><div id="liveBody"></div>'
    $('#liveFollow').onclick=()=>{st.follow=!st.follow;paint()}
    $('#liveStop').onclick=end
+   Fold.add(hud,{key:'live',name:'Live-Anzeige',icon:'live'})
   }
   hud.querySelector('.live-badge').classList.toggle('on',!!(p&&Date.now()-p.time<120000))
   hud.querySelector('b.grow').textContent=p?.device||src?.name||''
