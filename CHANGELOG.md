@@ -5,6 +5,7 @@
 - Wetteranzeige, Regen, Schnee, Nebel, Wind und Tageslicht zeigen in 3D jetzt immer das aktuelle Wetter in der Kartenmitte. Verschiebst du die Karte an einen anderen Ort oder suchst einen, wechselt das Wetter mit, etwa von Regen auf Schnee.
 - Spielst du einen Weg ab oder verschiebst die Zeitachse, siehst du weiter das Wetter von damals. Verlässt die Karte den Weg, gilt wieder das aktuelle.
 - Der Knopf „Wetter“ in der Werkzeugleiste geht jetzt auch ohne ausgewählten Weg.
+- „Meine Position“ kommt in 3D jetzt immer an. Bisher konnte der Neuaufbau von Gelände und Licht den Kartenflug abbrechen.
 
 ## 28.12.2026 · Amtliche Wetterwarnungen
 

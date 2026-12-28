@@ -100,6 +100,7 @@ const server=createServer(async(req,res)=>{
    return r.every((a,i)=>r.slice(i+1).every(b=>a.left>=b.right||a.right<=b.left||a.top>=b.bottom||a.bottom<=b.top))})
   assert.equal(await mp.locator('#map .maplibregl-ctrl-top-right .maplibregl-ctrl-group').count(),2,'Kompass in 3D');await free()
   await mp.locator('#locate').click();await wx('7°');assert.match(await mp.locator('.mx-wx3').innerText(),/jetzt, hier/)
+  await mp.waitForFunction(()=>{const c=map.getCenter();return Math.abs(c.lat-53.14)<.01&&Math.abs(c.lng-8.21)<.01},null,{timeout:20000}) // der Flug kommt an, auch wenn 3D dabei neu aufbaut
   await mp.evaluate(()=>drawMap(false));await mp.waitForTimeout(500);await wx('7°')
   await mp.evaluate(()=>seek(.4));await wx('20°')
   // Ortswechsel: Das Wetter folgt der Kartenmitte, auch wenn die Zeitachse gerade auf einem Weg stand
