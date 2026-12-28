@@ -1,6 +1,35 @@
 # LH2GPX Web · Roadmap
 
-## Statusabgleich 23.12.2026
+## Statusabgleich 28.12.2026
+
+Geprüft am 28.12.2026, 20:10 MEZ gegen `main` und die Live-Seite, beide `d5afc8f`. Backend `4ad3f9e` ohne Rückstand, Schema 32 ([Nachweis](deploy/WEB1.md)). Die Kürzel stammen aus den Prüfungen vom 23. und 28.12. Seit dem 23.12. fertig und live:
+
+- [x] **Ortssuche** auf der Karte, weltweit (#183)
+- [x] **W1** geteilte Links als 3D-Flug mit Wetter und **W2** Beispieljahre für Gäste (#190)
+- [x] **W3** Lebensfilm über alle Jahre (#192)
+- [x] **W4** Rückblick „Heute vor einem Jahr“ (#188)
+- [x] **N1** Reisebuch als PDF (#191)
+- [x] **N4** Fehlergründe im Protokoll, **N6** Dateien aus dem Browserspeicher, **B9** wöchentliche Bibliotheksprüfung, **O2** Veröffentlichung ohne Fehlalarm (#189)
+- [x] **Fehlerrunden** nach Vollanalyse, zwei Gesamtprüfungen und Ausbau (#182, #184, #186, #187, #193)
+- [x] **Echte Gewässer im 3D-Relief** aus OpenStreetMap, Marsch unter 0 m bleibt Land (#195)
+- [x] **SEO:** Sprachvarianten und Anleitungen korrigiert (#185)
+- [x] **Eigene Fehlerseite** aktiv: unbekannte Adressen liefern `404.html` (seit 23.12., geprüft)
+
+Offene Vorschläge, gebaut wird nur nach Auswahl:
+
+- [ ] **N2** gemeinsame Reise
+- [ ] **N3** flache Karte ohne WebGL
+- [ ] **N7** Firefox in der CI
+- [ ] **N8** CSV-Import
+- [ ] **N9** geführter Umzug von Dawarich, OwnTracks und Overland (Dateien sind schon lesbar)
+- [ ] **N10** GPS-Ausreißer ausblenden
+- [ ] **N11** Tage je Land
+
+Größte offene Punkte: Abnahme mit echtem Konto und auf echten Geräten, Mail-Zugang für den Passwort-Reset, Benachrichtigung bei Fehlern außerhalb des Cockpits, vollständiges Staging.
+
+Ein offenes Kästchen weiter unten heißt nicht, dass nichts davon existiert. Die O- und R-Pakete sind Sammelpunkte und werden erst abgehakt, wenn alle Teile gebaut und abgenommen sind.
+
+## Statusabgleich 23.12.2026 (historisch)
 
 Geprüft am 23.12.2026, 00:25 MEZ gegen `main` und die Live-Seite, beide `7988379`, Schema 32 ([Nachweis](deploy/WEB1.md)). Seit dem 21.12. live:
 
@@ -12,9 +41,7 @@ Geprüft am 23.12.2026, 00:25 MEZ gegen `main` und die Live-Seite, beide `798837
 - **Backend:** Zwischenspeicher für Jahre und Statistik (#177, Migration 031), gespeicherte Privatzonen-Markierung und Importe in Blöcken mit Wiederaufnahme (#179, Migration 032), reparierte Anmeldesperre und begrenzte Downloads (#178), Sicherungsstatus und Hinweis auf neue Fehler im Cockpit (#177, #179).
 - **Fehlerkorrekturen** aus der Website-Prüfung (#175).
 
-Als Nächstes geplant: neue Gesamtanalyse. Größte offene Punkte: Abnahme auf echten Geräten und mit echtem Konto, Mail-Zugang für den Passwort-Reset, Freischaltung der eigenen Fehlerseite (`sudo bash deploy/enable-404.sh`), Benachrichtigung bei Fehlern außerhalb des Cockpits, vollständiges Staging.
-
-Ein offenes Kästchen unten heißt nicht, dass nichts davon existiert. Die O- und R-Pakete sind Sammelpunkte und werden erst abgehakt, wenn alle Teile gebaut und abgenommen sind.
+Damals offen: Abnahme auf echten Geräten und mit echtem Konto, Mail-Zugang für den Passwort-Reset, Freischaltung der eigenen Fehlerseite (`sudo bash deploy/enable-404.sh`), Benachrichtigung bei Fehlern außerhalb des Cockpits, vollständiges Staging.
 
 ## Statusabgleich 21.12.2026 (historisch)
 
@@ -369,7 +396,7 @@ Diese Punkte beschreiben den Branch vor Merge und Freigabe. Der oben genannte Be
 - [x] Migration 024 für die räumliche Prüfung von Privatzonen, mit Regressionstests am Äquator und Datumswechselmeridian.
 - [x] Live-Abfrage auf letzte Sequenz je Strecke umgestellt. Punkte gebündelt einfügen, NDJSON bei passendem Accept-Encoding komprimieren.
 - [x] Einstellungen je Schlüssel in Reihenfolge speichern, vorübergehende Fehler einmal wiederholen und Misserfolg anzeigen.
-- [x] Migration 024 produktiv (live ist Schema 32, 23.12.2026)
+- [x] Migration 024 produktiv (live ist Schema 32, 28.12.2026)
 - [ ] Auf Geräten ältere Caches nach Zonenänderungen kontrollieren.
 - [ ] Datenvolumen, Laufzeit und Speicher großer Konten nach dem Update erneut messen.
 - [ ] Reale Timeline-Dateien von Android und iOS sowie die Gerätekopplung mit Live-Versand, Widerruf, Offline-Abgleich und Privatzonen abnehmen.
