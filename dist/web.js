@@ -549,5 +549,9 @@ async function init(){
  await reload();session()
  if(await get('pendingInfo')||await get('job','journal'))say('Eine Importvorschau wartet unter „Importieren“.')
  }catch(e){if(!days.length){days=C.summary(demo).map(d=>({...d,...Engine.summarize(d.items.map(Engine.metrics))}));render()}say('Lokaler Speicher nicht verfügbar. '+e.message)}
- if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>say('Offline-Start hier nicht unterstützt.'))
+ // Selten bleibt eine neue Version trotz skipWaiting im Wartezustand hängen (Chromium). Eine Sekunde später noch einmal anstoßen.
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').then(reg=>{
+  const nudge=()=>setTimeout(()=>reg.waiting?.postMessage('skip'),1000),follow=()=>reg.installing?.addEventListener('statechange',nudge)
+  reg.addEventListener('updatefound',follow);follow();nudge()
+ }).catch(()=>say('Offline-Start hier nicht unterstützt.'))
 }
