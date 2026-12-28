@@ -79,13 +79,16 @@ if(require.main===module)(async()=>{
    await p.waitForFunction(()=>document.querySelectorAll('.st-line').length>=4)
    await p.locator('.st-goal-form input').fill('9000')
    // Laden Jahre genau beim Klicken nach, darf der Klick nicht verloren gehen.
-   await p.locator('.st-goal-form button').hover();await p.mouse.down();await p.evaluate(()=>{reload(true)});await p.waitForTimeout(400);await p.mouse.up()
+   await p.locator('.st-goal-form button').hover();await p.mouse.down();await p.evaluate(()=>{window.reloaded=reload(true)});await p.waitForTimeout(400);await p.mouse.up()
    await p.locator('.st-ring').waitFor();assert.match(await text(p,'.st-goal-row'),/von 9\.000 km/);assert.equal(await p.evaluate(()=>cfg.goalYear),9e6)
    // Die Fortschrittsleiste schiebt die Seite. Verschwindet sie beim Drücken, wartet sie, sonst träfe das Loslassen etwas anderes.
-   // In einem Zug messen, sonst baut das Neuladen von oben die Seite dazwischen neu auf.
+   // Erst das Neuladen von oben abwarten und am Rahmen messen: Die Karten darin gleiten nach jedem Aufbau noch 8 px ein.
    const bar=await p.evaluate(async()=>{
-    const n=()=>[...document.querySelectorAll('.ui-activity-dock .ui-prog__name')].filter(e=>e.textContent==='Probe').length,top=()=>document.querySelector('.st-goal-form').getBoundingClientRect().top,a=LH2GPXKit.activity.start('probe',{title:'Probe'}),was=top()
-    dispatchEvent(new Event('pointerdown'));a.remove();const held=n();dispatchEvent(new Event('pointerup'));await new Promise(ok=>setTimeout(ok));return {held,after:n(),moved:Math.round(top()-was),y:scrollY}})
+    await reloaded
+    // Chromium hielte den Inhalt auch selbst fest, Safari nicht: hier zählt nur unser Ausgleich.
+    document.documentElement.style.overflowAnchor='none'
+    const n=()=>[...document.querySelectorAll('.ui-activity-dock .ui-prog__name')].filter(e=>e.textContent==='Probe').length,top=()=>document.querySelector('main:not([hidden])').getBoundingClientRect().top,a=LH2GPXKit.activity.start('probe',{title:'Probe'}),was=top()
+    dispatchEvent(new Event('pointerdown'));a.remove();const held=n();dispatchEvent(new Event('pointerup'));await new Promise(ok=>setTimeout(ok));document.documentElement.style.overflowAnchor='';return {held,after:n(),moved:Math.round(top()-was),y:scrollY}})
    assert.ok(bar.held===1&&bar.after===0&&bar.moved===0&&bar.y>0,'Leiste wartet auf das Loslassen, der Inhalt bleibt stehen: '+JSON.stringify(bar))
    assert.ok(await p.locator('#stBest [data-open]').count()>=8)
    // Das Neuladen von eben baut die Seite noch einmal auf, die Jahreslinien kommen erst im nächsten Bild.
