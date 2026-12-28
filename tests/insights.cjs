@@ -88,7 +88,7 @@ if(require.main===module)(async()=>{
     // Chromium hielte den Inhalt auch selbst fest, Safari nicht: hier zählt nur unser Ausgleich.
     document.documentElement.style.overflowAnchor='none'
     const n=()=>[...document.querySelectorAll('.ui-activity-dock .ui-prog__name')].filter(e=>e.textContent==='Probe').length,top=()=>document.querySelector('main:not([hidden])').getBoundingClientRect().top,a=LH2GPXKit.activity.start('probe',{title:'Probe'}),was=top()
-    dispatchEvent(new Event('pointerdown'));a.remove();const held=n();dispatchEvent(new Event('pointerup'));await new Promise(ok=>setTimeout(ok));document.documentElement.style.overflowAnchor='';return {held,after:n(),moved:Math.round(top()-was),y:scrollY}})
+    dispatchEvent(new Event('pointerdown'));a.remove();const held=n();dispatchEvent(new Event('pointerup'));for(let i=0;i<20&&n();i++)await new Promise(ok=>setTimeout(ok,100));document.documentElement.style.overflowAnchor='';return {held,after:n(),moved:Math.round(top()-was),y:scrollY}})
    assert.ok(bar.held===1&&bar.after===0&&bar.moved===0&&bar.y>0,'Leiste wartet auf das Loslassen, der Inhalt bleibt stehen: '+JSON.stringify(bar))
    assert.ok(await p.locator('#stBest [data-open]').count()>=8)
    // Das Neuladen von eben baut die Seite noch einmal auf, die Jahreslinien kommen erst im nächsten Bild.

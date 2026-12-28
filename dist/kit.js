@@ -138,17 +138,19 @@
  }
  /* Die Leiste schiebt die Seite. Zwischen Drücken und Loslassen rutschte sonst der Knopf unter dem Finger weg,
     und der Klick ginge verloren: bis zum Loslassen warten. */
- let held=null
+ let held=null,rolling=0,waiting=[]
  if(typeof addEventListener==='function'&&typeof document!=='undefined'){
   addEventListener('pointerdown',()=>{held??=[]},true)
-  for(const t of ['pointerup','pointercancel'])addEventListener(t,()=>{const jobs=held;held=null;if(jobs?.length)setTimeout(()=>jobs.forEach(calm))},true)
+  for(const t of ['pointerup','pointercancel'])addEventListener(t,()=>{const jobs=held;held=null;if(jobs?.length)setTimeout(()=>jobs.forEach(calm),100)},true)
+  // Während die Seite scrollt, ebenfalls warten: Der Ausgleich unten bräche sanftes Scrollen mittendrin ab.
+  addEventListener('scroll',()=>{clearTimeout(rolling);rolling=setTimeout(()=>{rolling=0;const jobs=waiting;waiting=[];jobs.forEach(calm)},150)},{passive:true})
  }
  // Ist die Seite gescrollt, wandert die Scrollposition mit: Der sichtbare Inhalt bleibt stehen.
  const still=f=>{
   const m=document.querySelector('main:not([hidden])'),top=()=>m.getBoundingClientRect().top,from=m&&scrollY>0?top():null;f()
   if(from!=null){const by=top()-from;if(by)scrollBy({top:by,behavior:'instant'})}
  }
- const calm=f=>{if(held)held.push(f);else still(f)}
+ const calm=f=>{if(held)held.push(f);else if(rolling)waiting.push(f);else still(f)}
  const activity={
   start(id,opts={}){
    if(typeof document==='undefined')return {update(){},done(){},fail(){},remove(){}}
