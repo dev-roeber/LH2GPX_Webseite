@@ -110,10 +110,20 @@ const Radar=(()=>{
   const lauf=()=>snap(Date.now()-3*MIN)
   const id=(layer,b,t)=>layer+b.key+'|'+t+(t>=lauf()-STEP?'|'+lauf():'')
   const have=(b,t,layer='N')=>{const k=id(layer,b,t),f=store.get(k);if(f){store.delete(k);store.set(k,f)}return f}
-  function pump(){while(busy<6&&queue.length){busy++;queue.shift()().finally(()=>{busy--;pump()})}}
+  // Wartendes verwerfen, ohne dass jemand ewig darauf wartet.
+  const drop=()=>{for(const q of queue.splice(0)){pend.delete(q.k);q.done(null)}}
+  function pump(){while(busy<6&&queue.length){busy++;queue.shift().run().finally(()=>{busy--;pump()})}}
   const tool=document.createElement('canvas').getContext('2d',{willReadFrequently:true})
+  /* Beim Verlassen der Seite offene Abrufe selbst beenden, sonst meldet Safari jeden als Fehler. Bleibt die Seite doch offen, geht es nach zwei Sekunden weiter. */
+  const open=new Set();let leaving=0
+  const leave=()=>{leaving=Date.now()+2000;drop();for(const c of open)c.abort()}
+  addEventListener('beforeunload',leave);addEventListener('pagehide',leave);addEventListener('pageshow',()=>{leaving=0})
   async function grab(layer,b,t){
-   const r=await fetch(url(layer==='B'?'Blitzdichte':'Niederschlagsradar',b,t),{credentials:'omit',signal:AbortSignal.timeout?.(20000)})
+   const stop=new AbortController(),clock=setTimeout(()=>stop.abort(),20000);open.add(stop)
+   try{return await fetchOne(layer,b,t,stop)}finally{clearTimeout(clock);open.delete(stop)}
+  }
+  async function fetchOne(layer,b,t,stop){
+   const r=await fetch(url(layer==='B'?'Blitzdichte':'Niederschlagsradar',b,t),{credentials:'omit',signal:stop.signal})
    if(!r.ok||!/^image\//.test(r.headers.get('content-type')||''))throw Error('Radar '+r.status)
    const bm=await createImageBitmap(await r.blob());tool.canvas.width=b.w;tool.canvas.height=b.h;tool.drawImage(bm,0,0);bm.close?.()
    const d=tool.getImageData(0,0,b.w,b.h).data;return layer==='B'?{at:strikes(d,b.w)}:decode(d)
@@ -121,12 +131,12 @@ const Radar=(()=>{
   function load(b,t,layer='N',first){
    const k=id(layer,b,t),f=have(b,t,layer);if(f)return Promise.resolve(f)
    if(pend.has(k))return pend.get(k)
-   if(bad>Date.now())return Promise.resolve(null)
-   const p=new Promise(done=>queue[first?'unshift':'push'](async()=>{
+   if(bad>Date.now()||leaving>Date.now())return Promise.resolve(null)
+   const p=new Promise(done=>queue[first?'unshift':'push']({k,done,run:async()=>{
     if(box!==b||bad>Date.now()){pend.delete(k);done(null);return}
-    let f=null;try{f=await grab(layer,b,t);fails=0;lost=false}catch{if(layer==='B')f={at:[]};else if(++fails>3){bad=Date.now()+MIN;fails=0;lost=true}}
+    let f=null;try{f=await grab(layer,b,t);fails=0;lost=false}catch{if(leaving>Date.now());else if(layer==='B')f={at:[]};else if(++fails>3){bad=Date.now()+MIN;fails=0;lost=true}}
     if(f){f.size=(f.v?.length||400)*2;store.set(k,f);bytes+=f.size;for(const [q,g] of store){if(bytes<4e7||g===f)break;store.delete(q);bytes-=g.size}}
-    pend.delete(k);done(f)}))
+    pend.delete(k);done(f)}}))
    pend.set(k,p);pump();return p
   }
   /* Zeit: normal jetzt. Beim Abspielen oder Verschieben der Zeitachse die Zeit des Wegs. Am Regler die gewählte Zeit. */
@@ -135,7 +145,7 @@ const Radar=(()=>{
   const when=()=>at??anchor()
   const wanted=()=>{if(!o.on())return false;try{const b=map.getBounds();return b.getEast()>4&&b.getWest()<16.8&&b.getNorth()>46.4&&b.getSouth()<55.9}catch{return false}}
   const view=()=>{const c=map.getCenter().wrap(),e=map.getContainer();return frame(c.lng,c.lat,map.getZoom(),Math.max(e.clientWidth,e.clientHeight))}
-  function off(){pause();queue.length=0;pend.clear();if(map.getLayer(ID))map.removeLayer(ID);if(map.getSource(ID))map.removeSource(ID);shown=null;drawn='';box=null;hud()}
+  function off(){pause();drop();if(map.getLayer(ID))map.removeLayer(ID);if(map.getSource(ID))map.removeSource(ID);shown=null;drawn='';box=null;hud()}
   const ground=()=>['interpolate',['linear'],['zoom'],8,o.opacity(),14,o.opacity()*.6]
   function layer(){
    const c=[[box.x,box.y],[box.x+box.w*box.px,box.y],[box.x+box.w*box.px,box.y-box.h*box.px],[box.x,box.y-box.h*box.px]].map(p=>lngLat(...p)),s=map.getSource(ID)
@@ -225,7 +235,7 @@ const Radar=(()=>{
   async function update(){
    const my1=++seq
    if(!wanted()||when()==null){if(box||shown)off();return}
-   const b=view();if(box?.key!==b.key){box=b;queue.length=0;drawn=''}
+   const b=view();if(box?.key!==b.key){box=b;drop();drawn=''}
    const t=when(),now=live(),a=now?snap(t):Math.floor(t/GRID)*GRID,B=box
    const [f]=await Promise.all([load(B,a,'N',true),!now&&t>a?load(B,a+GRID,'N',true):0]);if(my1!==seq||box!==B)return
    if(!f){hud();if(lost)setTimeout(follow,MIN+500);return}
@@ -265,7 +275,7 @@ const Radar=(()=>{
   reset.onclick=()=>{now()}
   function now(p){if(p)pos=p;pause();at=null;force=true;drawn='';update()}
   // Bewegt die Karte oder die Zeitachse sich oft, reicht eine Prüfung alle 0,7 s.
-  function follow(){if(timer)return;timer=setTimeout(()=>{timer=0;last=performance.now();if(!halt)update();else if(view().key!==box?.key){box=view();queue.length=0;drawn='';load(box,Math.floor(at/GRID)*GRID,'N',true);fill(box)}},Math.max(120,700-(performance.now()-last)))}
+  function follow(){if(timer)return;timer=setTimeout(()=>{timer=0;last=performance.now();if(!halt)update();else if(view().key!==box?.key){box=view();drop();drawn='';load(box,Math.floor(at/GRID)*GRID,'N',true);fill(box)}},Math.max(120,700-(performance.now()-last)))}
   // Verschiebt oder spielt jemand die Zeitachse, gilt wieder die Zeit des Wegs.
   addEventListener('lh2gpx-seek',e=>{if(!(e.detail.f>0))return;force=false;if(halt)pause();at=null;follow()})
   map.on('moveend',follow)
