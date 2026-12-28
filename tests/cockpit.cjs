@@ -61,7 +61,7 @@ const server=createServer(async(q,r)=>{
   const url='http://127.0.0.1:'+server.address().port,wk=process.env.LH2GPX_BROWSER==='webkit'
   browser=await (wk?webkit:chromium).launch({executablePath:(wk?process.env.LH2GPX_WEBKIT:process.env.LH2GPX_CHROMIUM)||undefined,args:wk?[]:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
   const errors=[]
-  const open=async(path,w,scheme,extra={})=>{const p=await browser.newPage({viewport:{width:w,height:w<500?844:900},colorScheme:scheme,...extra});p.setDefaultTimeout(12000);p.on('pageerror',e=>errors.push(path+': '+e.message));p.on('dialog',d=>d.accept());await p.goto(url+path);return p}
+  const open=async(path,w,scheme,extra={})=>{const p=await browser.newPage({viewport:{width:w,height:w<500?844:900},colorScheme:scheme,...extra});p.setDefaultTimeout(30000);p.on('pageerror',e=>errors.push(path+': '+e.message));p.on('dialog',d=>d.accept());await p.goto(url+path);return p}
   const audited=async(p,name)=>{
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0,name+': kein seitliches Scrollen')
    await p.addScriptTag({content:axe})
@@ -146,11 +146,13 @@ const server=createServer(async(q,r)=>{
   assert.ok(!calls.some(c=>!c.startsWith('GET')),'nur Lesezugriffe: '+calls)
 
   /* ---------- Barrierefreiheit, ohne Bewegung ---------- */
-  await Promise.all([['/#mehr',390,'light','mehr-handy-hell'],['/#mehr',1280,'dark','mehr-desktop-dunkel'],['/admin.html',390,'dark','admin-handy-dunkel'],['/admin.html',1280,'light','admin-desktop-hell'],['/admin.html#traffic',390,'light','admin-verkehr-handy-hell'],['/admin.html#traffic',390,'dark','admin-verkehr-handy-dunkel'],['/admin.html#traffic',1280,'light','admin-verkehr-hell'],['/admin.html#traffic',1280,'dark','admin-verkehr-dunkel'],['/admin.html#users',390,'light','admin-konten'],['/admin.html#errors',1280,'dark','admin-fehler'],['/admin.html#audit',390,'light','admin-audit'],['/admin.html#security',1280,'light','admin-sitzungen']].map(async([path,w,s,name])=>{
+  // Höchstens vier Seiten zugleich: Elf auf einmal dauerten auf vollen CI-Rechnern länger als die Wartezeit.
+  const views=[['/#mehr',390,'light','mehr-handy-hell'],['/#mehr',1280,'dark','mehr-desktop-dunkel'],['/admin.html',390,'dark','admin-handy-dunkel'],['/admin.html',1280,'light','admin-desktop-hell'],['/admin.html#traffic',390,'light','admin-verkehr-handy-hell'],['/admin.html#traffic',390,'dark','admin-verkehr-handy-dunkel'],['/admin.html#traffic',1280,'light','admin-verkehr-hell'],['/admin.html#traffic',1280,'dark','admin-verkehr-dunkel'],['/admin.html#users',390,'light','admin-konten'],['/admin.html#errors',1280,'dark','admin-fehler'],['/admin.html#audit',390,'light','admin-audit'],['/admin.html#security',1280,'light','admin-sitzungen']]
+  await Promise.all([0,1,2,3].map(async()=>{for(let v;v=views.shift();){const [path,w,s,name]=v
    const q=await open(path,w,s,{reducedMotion:'reduce'})
    await q.locator(path.includes('admin')?'#adminApp':'#mdRemote progress').waitFor();await q.waitForTimeout(900)
    await audited(q,name);await q.close()
-  }))
+  }}))
   assert.deepEqual(errors,[])
   console.log('PASS: Mehr und Admin-Cockpit')
  }finally{await browser?.close();server.close()}
