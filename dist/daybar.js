@@ -16,6 +16,8 @@
  const below=()=>{const b=$('.mapbar'),low=el.offsetHeight?el:b;geo.style.setProperty('--mx-top',low.offsetTop+low.offsetHeight+10-64+'px')}
  const bars=new ResizeObserver(()=>{place();below()});bars.observe($('.mapbar'));bars.observe(el)
  Fold.add(el,{key:'days',name:'Tagesleiste',icon:'calendar'})
+ // Die Werkzeuge rollen in einer eigenen Spur, der Knopf zum Einklappen bleibt daneben stehen und verdeckt nichts.
+ const lane=document.createElement('div');lane.className='mb-lane';lane.append(...$('.mapbar').children);$('.mapbar').append(lane)
  Fold.add($('.mapbar'),{key:'tools',name:'Werkzeugleiste',icon:'layers'})
  let sig=''
  function render(){
