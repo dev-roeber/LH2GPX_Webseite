@@ -93,6 +93,17 @@ const server=createServer(async(req,res)=>{
    await mp.close()
   }))
   await mc.close()
-  console.log('PASS: smoke (no page errors, late mapx.js, header fits, landing, 320px)')
+  // Ohne WebGL 2 fehlt nur die Karte (Regression: Die ganze Seite startete nicht)
+  const plain=await chromium.launch({args:['--disable-3d-apis']})
+  try{
+   await Promise.all([['#karte','#side .list > *'],['#tage','#dayDetail h2'],['#statistik','#statLab'],['demo.html','.show-nomap'],['','#landing h1']].map(async([path,sel])=>{
+    const gp=await plain.newPage(),gerr=[];gp.on('pageerror',e=>gerr.push(e.message))
+    await gp.goto('http://127.0.0.1:'+server.address().port+'/'+path);await gp.locator(sel).first().waitFor({timeout:15000})
+    if(path==='#karte'){await gp.waitForFunction(()=>!document.querySelector('#mapNotice').hidden);assert.match(await gp.locator('#mapNotice').innerText(),/WebGL 2/)}
+    if(path==='demo.html'){const h=await gp.locator('h1').last().innerText();await gp.locator('#dots button').nth(5).click();assert.notEqual(await gp.locator('h1').last().innerText(),h,'demo text goes on')}
+    assert.deepEqual(gerr,[],'/'+path+' without WebGL: page errors')
+   }))
+  }finally{await plain.close()}
+  console.log('PASS: smoke (no page errors, late mapx.js, header fits, landing, 320px, no WebGL)')
  }catch(e){console.error(e);process.exitCode=1}finally{await browser?.close();server.close()}
 })()

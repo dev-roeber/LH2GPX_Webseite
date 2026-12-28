@@ -44,7 +44,7 @@ function render(s){
  const {map,ready}=ShowMap.create($('#map'),segs[0][0])
  const run=()=>{ShowMap.fit(map,segs,{pitch:45});setTimeout(()=>ShowMap.play(map,segs,{ms:9000,onTick:f=>{const e=$('#prog');if(e)e.style.width=f*100+'%'}}),1900)}
  ready.then(m=>{ShowMap.routes(m,[{segs,color:'#2f7d50'}]);run()})
- $('#replay').onclick=run
+ $('#replay').onclick=()=>ready.then(run)
 }
 function wrapped(s,until){
  const d=s.data,max=Math.max(1,...d.months)
