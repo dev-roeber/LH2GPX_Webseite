@@ -1,6 +1,20 @@
 # Web1 auf devroeber
 
-## Produktiver Release-Nachweis · 23.12.2026, 00:25 MEZ (`7988379`)
+## Produktiver Release-Nachweis · 28.12.2026, 18:15 MEZ (`4ad3f9e`)
+
+Nur lesend geprüft, nichts verändert.
+
+- **Website.** `/var/www/lh2gpx/current` zeigt auf `releases/4ad3f9ef66de4e4a533a2ef6ead1ae33aa9cf8e7` (Merge von PR #193), live seit 18:00 MEZ. Alle 115 HTML-, CSS-, JS- und JSON-Dateien aus `dist/` waren öffentlich bytegleich mit `main`.
+- **Backend.** API, Datenbank, Import, Export und Vorschau laufen seit 17:46 MEZ auf demselben Commit, `GET /api/v1/ready` intern 200.
+- **Ortssuche.** `lh2gpx-web1-places` läuft seit 23.12.2026 auf dem Image `8cc6785`. Das ist gewollt, `places.py` ist seitdem unverändert.
+- **Datenbank.** Migrationsstand 32 per SQL gelesen, seit dem 23.12. keine neue Migration.
+- **Sicherungen.** Dump vom 28.12.2026, 13:58 MEZ, WAL 17:20 MEZ, Basissicherung 27.12.2026, 03:10 MEZ. Kein neuer Wiederherstellungstest.
+- **Fehlerseite aktiv.** `deploy/enable-404.sh` lief am 23.12.2026, 06:40 MEZ. Eine unbekannte Adresse liefert Status 404 mit Inhalt. Caddyfile seitdem unverändert, SHA-256 `538e35a6…`.
+- **Fehler-Monitoring.** 13 aktive Gruppen in 7 Tagen, 3 davon neu seit dem 23.12. Keine Meldung seit dem Release um 17:46 MEZ, der Zeitraum ist zu kurz für eine Aussage.
+- **CI.** Die fünf Pflichtprüfungen sind auf `4ad3f9e` grün.
+- **Nicht geprüft.** Alles hinter der Anmeldung mit echtem Konto, echte Geräte.
+
+## Produktiver Release-Nachweis · 23.12.2026, 00:25 MEZ (`7988379`, historisch)
 
 Nur lesend geprüft, nichts verändert.
 

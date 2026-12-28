@@ -2,7 +2,7 @@
 
 Plan: [ATLAS-2-ROADMAP.md](ATLAS-2-ROADMAP.md) (PR 147). Hier steht nur, was wirklich gebaut und wie es geprüft ist.
 
-Stand 23.12.2026, 00:25 MEZ: Alles in dieser Tabelle ist live (`7988379`, PRs #147–#159, #161–#164, #166, #167, #170, #176). „Teilweise“ bleibt stehen, bis die offenen Punkte erledigt und auf echten Geräten abgenommen sind.
+Stand 28.12.2026, 18:15 MEZ: Alles in dieser Tabelle ist live (`4ad3f9e`). Seit dem 23.12. bauen Lebensfilm (#192), Reisebuch (#191), Rückblick (#188) und geteilte Links als 3D-Flug (#190) auf Atlas 2.0 auf. „Teilweise“ bleibt stehen, bis die offenen Punkte erledigt und auf echten Geräten abgenommen sind. Bekannt offen (Reliefs): Große Flächen unter 0 m wie die Wesermarsch erscheinen als Wasser.
 
 | Paket | Stand | Umgesetzt | Offen |
 |---|---|---|---|

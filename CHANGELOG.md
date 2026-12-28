@@ -1,5 +1,9 @@
 # Änderungen
 
+## 28.12.2026 · Dokumentation nach PR 182 bis 193
+
+- README, Roadmap, Betriebsnachweis und Atlas-Status beschreiben den Live-Stand `4ad3f9e` mit Schema 32. Fertige Vorschläge sind in der Roadmap abgehakt, offene aufgelistet. Keine Änderung an der App.
+
 ## 28.12.2026 · Fehlerrunde nach dem Ausbau
 
 - Behoben: Der Lebensfilm brach ab, wenn zwischen zwei Jahren ein Jahr ganz ohne Wege lag.
