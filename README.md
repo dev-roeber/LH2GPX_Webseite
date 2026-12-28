@@ -1,6 +1,6 @@
 # LH2GPX Web
 
-**Stand 28.12.2026, 18:15 MEZ (live geprüft):** Website und Backend laufen auf `4ad3f9e` (PR #193), Datenbankschema 32, alle Pflichtprüfungen auf `main` grün. Neu seit dem 23.12.: Ortssuche, Rückblick „Heute vor einem Jahr“, Lebensfilm über alle Jahre, Reisebuch als PDF, geteilte Links als 3D-Flug und Beispieljahre für Gäste. Atlas 2.0 ([Umsetzungsstand](docs/ATLAS-2-STATUS.md)) sowie O01–O04 sind umgesetzt, aber noch nicht vollständig abgenommen. Offenes steht unter [Stand und offene Punkte](#stand-und-offene-punkte-am-28122026).
+**Stand 28.12.2026, 20:10 MEZ (live geprüft):** Die Website läuft auf `d5afc8f` (PR #195), das Backend auf `4ad3f9e` (PR #193, seitdem unverändert), Datenbankschema 32, alle Pflichtprüfungen auf `main` grün. Neu seit dem 23.12.: Ortssuche, Rückblick „Heute vor einem Jahr“, Lebensfilm über alle Jahre, Reisebuch als PDF, geteilte Links als 3D-Flug und Beispieljahre für Gäste. Atlas 2.0 ([Umsetzungsstand](docs/ATLAS-2-STATUS.md)) sowie O01–O04 sind umgesetzt, aber noch nicht vollständig abgenommen. Offenes steht unter [Stand und offene Punkte](#stand-und-offene-punkte-am-28122026).
 
 [Website](https://lh2gpx.devroeber.de/) · [Datenschutz](https://lh2gpx.devroeber.de/datenschutz.html) · [Betrieb und Rollback](deploy/WEB1.md) · [Roadmap](ROADMAP.md) · [Server-Architektur](docs/SERVER-ARCHITECTURE-ROADMAP.md)
 
@@ -55,7 +55,7 @@ Designsystem „Gelände“ aus LH2GPX 2.0: Tokens in `dist/web.css` (Hell, Dunk
 - **Echtes Gelände** (Standard an, „Echtes Gelände in 3D-Ansichten“ im Kartenstil): Wenn online, zeichnet die Szene zuerst ein stilisiertes Relief und tauscht es dann im selben WebGL-Kontext gegen Höhen aus Terrarium-Kacheln (Mapzen Terrain über AWS S3) für den Ausschnitt der Strecke. Ohne Netz oder bei Fehlern bleibt das stilisierte Relief. Höhen sind für die Darstellung normiert und überhöht.
 - **Wetter** (Standard an, „Wetter in 3D-Ansichten“ im Kartenstil, `dist/weather3d.js`): Für Strecken mit Zeitstempel fragt die App das stündliche Wetter zur Mitte des Wegs bei Open-Meteo ab (Archiv bzw. Vorhersage bis 14 Tage, Koordinaten auf zwei Nachkommastellen gerundet) und zeigt Klar, Wolken, Nebel, Regen, Schnee oder Gewitter in der Szene mit Hinweis-Chip.
 - **Atlas 2.0** (PRs #147–#167, [Stand je Paket](docs/ATLAS-2-STATUS.md)): amtliches 1-m-Gelände (DGM1) und echte Dachformen (LoD2) für ein Harz-Gebiet um Braunlage sowie Oldenburg, Wesermarsch und Ammerland (348.575 Gebäude), überall sonst das weltweite Modell und OSM-Gebäude. Dazu Schatten nach Sonnenstand (`shade.js`), Kamerafahrt mit vier Kameras und Anflug vom Globus (`camera.js`), räumliches Wetter (`wxsky.js`), Werkzeug „Höhe & Schnitt“ und Film-Export als MP4 auf dem Gerät (`playback.js`, `flight.js`).
-- **Reliefs** (`relief.js`, `reliefview.js`, PR #168): fünf Oberflächen (Natur, Luftbild, Höhenstufen, Hangneigung, Papier), Bergschatten, Spur nach Tempo, Höhe oder Steigung, Großansicht und Bild speichern.
+- **Reliefs** (`relief.js`, `reliefview.js`, PR #168): fünf Oberflächen (Natur, Luftbild, Höhenstufen, Hangneigung, Papier), Meer, Flüsse und Seen aus OpenStreetMap (OpenFreeMap-Kacheln, ohne sie grob aus der Höhe geschätzt), Bergschatten, Spur nach Tempo, Höhe oder Steigung, Großansicht und Bild speichern.
 - **Bühnen** (`stage3d.js`, `login3d.js`): 3D-Grafiken für „Mehr“ und das Admin-Cockpit (PRs #160, #171), Anmeldeseite mit dem echten Stilfser Joch (PR #172).
 - **Kartenschalter „3D“** neigt und dreht die MapLibre-Karte; mit Online-Karte lädt er Höhenkacheln für Gelände, Schummerung, 3D-Gebäude und in Niedersachsen LGLN-Luftbilder. Die Karte startet standardmäßig in 3D (abschaltbar über den Schalter, wird gemerkt). Dazu hangfolgende Waldflächen aus OpenFreeMap-Landbedeckung (abschaltbar, nur Stufe „Alle“), Schummerung aus mehreren Richtungen und beleuchtete Fenster bei Nacht.
 - **Himmel, Nacht und Radar** (PR 103): automatische Nachtkarte, Jahreszeiten-Farben, Wolkendecke, Mond mit echter Phase, Polarlicht aus dem Kp-Index (GFZ Potsdam, CC BY 4.0, Server-Abruf), Sonnenlauf im Zeitraffer, Wetterleiste in der Zeitachse und DWD-Regenradar (Open Data, Quelle: Deutscher Wetterdienst; der Browser lädt direkt von maps.dwd.de).
@@ -102,7 +102,7 @@ Die [Betriebsanleitung](deploy/WEB1.md) beschreibt Voraussetzungen, Veröffentli
 
 ## Stand und offene Punkte am 28.12.2026
 
-Website und die fünf Web1-Container laufen auf `4ad3f9e`, Schema 32. Dazu kommt der kleine Container für die Ortssuche, der nur bei Änderungen an `places.py` neu gestellt wird. Alle 115 ausgelieferten HTML-, CSS-, JS- und JSON-Dateien stimmen mit `main` überein. Einzelheiten im [Betriebsnachweis](deploy/WEB1.md).
+Die Website läuft auf `d5afc8f`, die fünf Web1-Container auf `4ad3f9e`, Schema 32. Dazu kommt der kleine Container für die Ortssuche, der nur bei Änderungen an `places.py` neu gestellt wird. Alle 115 ausgelieferten HTML-, CSS-, JS- und JSON-Dateien stimmen mit `main` überein. Einzelheiten im [Betriebsnachweis](deploy/WEB1.md).
 
 Braucht Sebastian:
 
@@ -112,9 +112,8 @@ Braucht Sebastian:
 
 Offen im Code oder Betrieb:
 
-- 3D-Relief: Große Marsch- und Polderflächen unter 0 m (etwa die Wesermarsch) erscheinen als Wasser. Höhen allein reichen zur Unterscheidung nicht, dafür braucht es Gewässerdaten.
 - Weitere Vorschläge (N2, N3, N7–N11 und ältere) sind gesammelt, gebaut wird nur nach Auswahl. Übersicht in der [Roadmap](ROADMAP.md#statusabgleich-28122026).
-- Fehler-Monitoring: Das Cockpit meldet neue Fehler, eine Benachrichtigung nach außen (Mail, Push) gibt es nicht. In den 7 Tagen bis 28.12.2026, 18:15 MEZ waren 13 Gruppen aktiv, 3 davon neu seit dem 23.12. Seit dem Release von `4ad3f9e` um 17:46 MEZ kam keine Meldung dazu. Der Zeitraum ist zu kurz für eine Aussage.
+- Fehler-Monitoring: Das Cockpit meldet neue Fehler, eine Benachrichtigung nach außen (Mail, Push) gibt es nicht. In den 7 Tagen bis 28.12.2026, 18:15 MEZ waren 13 Gruppen aktiv, 3 davon neu seit dem 23.12. Seit dem Backend-Release um 17:46 MEZ kam bis 20:09 MEZ keine Meldung dazu. Der Zeitraum ist zu kurz für eine Aussage.
 - Vollständiges Staging (es gibt nur eine statische Vorschau), Magic Link, E-Mail-Bestätigung, TOTP, 7 Tage Bedenkzeit bei Kontolöschung.
 - Lizenzen von Open-Meteo und Kartendiensten vor Bezahlfunktionen klären. Kein Zahlungsanbieter angebunden, keine Lizenzdatei im Repo.
 - KI-Funktionen und esbuild-Bündelung sind bewusst zurückgestellt.

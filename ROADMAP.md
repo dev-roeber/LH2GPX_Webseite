@@ -2,7 +2,7 @@
 
 ## Statusabgleich 28.12.2026
 
-Geprüft am 28.12.2026, 18:15 MEZ gegen `main` und die Live-Seite, beide `4ad3f9e`, Schema 32 ([Nachweis](deploy/WEB1.md)). Die Kürzel stammen aus den Prüfungen vom 23. und 28.12. Seit dem 23.12. fertig und live:
+Geprüft am 28.12.2026, 20:10 MEZ gegen `main` und die Live-Seite, beide `d5afc8f`. Backend `4ad3f9e` ohne Rückstand, Schema 32 ([Nachweis](deploy/WEB1.md)). Die Kürzel stammen aus den Prüfungen vom 23. und 28.12. Seit dem 23.12. fertig und live:
 
 - [x] **Ortssuche** auf der Karte, weltweit (#183)
 - [x] **W1** geteilte Links als 3D-Flug mit Wetter und **W2** Beispieljahre für Gäste (#190)
@@ -11,6 +11,7 @@ Geprüft am 28.12.2026, 18:15 MEZ gegen `main` und die Live-Seite, beide `4ad3f9
 - [x] **N1** Reisebuch als PDF (#191)
 - [x] **N4** Fehlergründe im Protokoll, **N6** Dateien aus dem Browserspeicher, **B9** wöchentliche Bibliotheksprüfung, **O2** Veröffentlichung ohne Fehlalarm (#189)
 - [x] **Fehlerrunden** nach Vollanalyse, zwei Gesamtprüfungen und Ausbau (#182, #184, #186, #187, #193)
+- [x] **Echte Gewässer im 3D-Relief** aus OpenStreetMap, Marsch unter 0 m bleibt Land (#195)
 - [x] **SEO:** Sprachvarianten und Anleitungen korrigiert (#185)
 - [x] **Eigene Fehlerseite** aktiv: unbekannte Adressen liefern `404.html` (seit 23.12., geprüft)
 
@@ -24,7 +25,7 @@ Offene Vorschläge, gebaut wird nur nach Auswahl:
 - [ ] **N10** GPS-Ausreißer ausblenden
 - [ ] **N11** Tage je Land
 
-Größte offene Punkte: Abnahme mit echtem Konto und auf echten Geräten, Mail-Zugang für den Passwort-Reset, Marschflächen unter 0 m erscheinen im 3D-Relief als Wasser, Benachrichtigung bei Fehlern außerhalb des Cockpits, vollständiges Staging.
+Größte offene Punkte: Abnahme mit echtem Konto und auf echten Geräten, Mail-Zugang für den Passwort-Reset, Benachrichtigung bei Fehlern außerhalb des Cockpits, vollständiges Staging.
 
 Ein offenes Kästchen weiter unten heißt nicht, dass nichts davon existiert. Die O- und R-Pakete sind Sammelpunkte und werden erst abgehakt, wenn alle Teile gebaut und abgenommen sind.
 
