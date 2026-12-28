@@ -61,7 +61,10 @@ const server=createServer(async(q,r)=>{
   const url='http://127.0.0.1:'+server.address().port,wk=process.env.LH2GPX_BROWSER==='webkit'
   browser=await (wk?webkit:chromium).launch({executablePath:(wk?process.env.LH2GPX_WEBKIT:process.env.LH2GPX_CHROMIUM)||undefined,args:wk?[]:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
   const errors=[]
-  const open=async(path,w,scheme,extra={})=>{const p=await browser.newPage({viewport:{width:w,height:w<500?844:900},colorScheme:scheme,...extra});p.setDefaultTimeout(30000);p.on('pageerror',e=>errors.push(path+': '+e.message));p.on('dialog',d=>d.accept());await p.goto(url+path);return p}
+  const open=async(path,w,scheme,extra={})=>{const p=await browser.newPage({viewport:{width:w,height:w<500?844:900},colorScheme:scheme,...extra});p.setDefaultTimeout(30000);p.on('pageerror',e=>errors.push(path+': '+e.message));p.on('dialog',d=>d.accept())
+   // Ohne fremde Server: Ein kurzer Ausfall des Kartendienstes erscheint in WebKit sonst als Seitenfehler.
+   await p.route(u=>u.hostname!=='127.0.0.1',r=>r.abort())
+   await p.goto(url+path);return p}
   const audited=async(p,name)=>{
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0,name+': kein seitliches Scrollen')
    await p.addScriptTag({content:axe})
