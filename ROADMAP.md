@@ -2,7 +2,7 @@
 
 ## Statusabgleich 28.12.2026
 
-Geprüft am 28.12.2026, 20:10 MEZ gegen `main` und die Live-Seite, beide `d5afc8f`. Backend `4ad3f9e` ohne Rückstand, Schema 32 ([Nachweis](deploy/WEB1.md)). Die Kürzel stammen aus den Prüfungen vom 23. und 28.12. Seit dem 23.12. fertig und live:
+Geprüft am 28.12.2026, 21:52 MEZ gegen `main` und die Live-Seite, beide `c61f0e2`. Backend `4ad3f9e`, auf `main` fehlt ihm nur die ergänzte Dateiliste im Fehlerprotokoll, Schema 32 ([Nachweis](deploy/WEB1.md)). Die Kürzel stammen aus den Prüfungen vom 23. und 28.12. Seit dem 23.12. fertig und live:
 
 - [x] **Ortssuche** auf der Karte, weltweit (#183)
 - [x] **W1** geteilte Links als 3D-Flug mit Wetter und **W2** Beispieljahre für Gäste (#190)
@@ -12,6 +12,10 @@ Geprüft am 28.12.2026, 20:10 MEZ gegen `main` und die Live-Seite, beide `d5afc8
 - [x] **N4** Fehlergründe im Protokoll, **N6** Dateien aus dem Browserspeicher, **B9** wöchentliche Bibliotheksprüfung, **O2** Veröffentlichung ohne Fehlalarm (#189)
 - [x] **Fehlerrunden** nach Vollanalyse, zwei Gesamtprüfungen und Ausbau (#182, #184, #186, #187, #193)
 - [x] **Echte Gewässer im 3D-Relief** aus OpenStreetMap, Marsch unter 0 m bleibt Land (#195)
+- [x] **Karte aufgeräumt:** keine Überlappungen, alles einklappbar, Wetter an der eigenen Position (#196)
+- [x] **Regenradar** mit Vorhersage, Verlauf am Ort, Zugrichtung und Blitzen (#197)
+- [x] **Amtliche Wetterwarnungen** auf der Karte (#199)
+- [x] **Deploy-Timer** prüft alle 2 statt 10 Minuten (#198)
 - [x] **SEO:** Sprachvarianten und Anleitungen korrigiert (#185)
 - [x] **Eigene Fehlerseite** aktiv: unbekannte Adressen liefern `404.html` (seit 23.12., geprüft)
 
