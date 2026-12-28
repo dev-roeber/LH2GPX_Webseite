@@ -127,9 +127,11 @@ if(require.main===module)(async()=>{
     if(w<500){await p.locator(M+'[data-do=day]').click();await p.locator('.dy-head h2').waitFor();assert.equal(await p.evaluate(()=>selectedDay),day);await p.goBack()}
     else{await p.locator(M+'[data-do=film]').click();await p.locator('#flyBtn[aria-pressed=true]').waitFor({state:'attached'});assert.equal(await p.evaluate(()=>scope),day)}
     assert.equal(await p.locator('#memory').count(),0)
-    await p.reload();await p.waitForFunction(()=>Cloud.complete()&&new Set(days.map(d=>d.day.slice(0,4))).size===4);await p.waitForTimeout(300);assert.equal(await p.locator('#memory').count(),0,'heute erledigt')
-    await p.evaluate(()=>{localStorage.removeItem('lh2gpx-memory');Memory.update()});assert.equal(await p.locator('#memory').count(),1)
-    await p.evaluate(()=>{cfg.memory=false;Memory.update()});assert.equal(await p.locator('#memory').count(),0,'abgeschaltet');await p.close()}))
+    // Zweiter Besuch als neue Seite mit gleichem Speicher: Ein Neuladen bricht laufende Kartenbilder ab, WebKit meldet das als Seitenfehler.
+    const q=await open('/#karte',w,scheme,{reducedMotion:'reduce',storageState:await p.context().storageState()});await p.close()
+    await q.waitForFunction(()=>Cloud.complete()&&new Set(days.map(d=>d.day.slice(0,4))).size===4);await q.waitForTimeout(300);assert.equal(await q.locator('#memory').count(),0,'heute erledigt')
+    await q.evaluate(()=>{localStorage.removeItem('lh2gpx-memory');Memory.update()});assert.equal(await q.locator('#memory').count(),1)
+    await q.evaluate(()=>{cfg.memory=false;Memory.update()});assert.equal(await q.locator('#memory').count(),0,'abgeschaltet');await q.close()}))
   }
   const lab=async()=>{
    const p=await open('/tour.html',1280,'light')
