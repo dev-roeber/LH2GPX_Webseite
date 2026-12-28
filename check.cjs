@@ -760,3 +760,16 @@ test('SEO: Sitemap-Kanonicals stimmen und Sprachvarianten sind gegenseitig verkn
   }
  }
 })
+test('Geteilte Strecke: Lücken zählen nicht als Weg, Kamera schneidet, Tempo und Höhe bleiben ehrlich',()=>{
+ const vm=require('node:vm'),fs=require('node:fs'),ctx={module:{},ShowMap:{metres:require('./dist/camera.js').metres,tier:()=>2},Wx:require('./dist/weather3d.js')}
+ vm.runInNewContext(fs.readFileSync('dist/sharefly.js','utf8'),ctx);const F=ctx.module.exports
+ const seg=(lat,t,h)=>Array.from({length:11},(_,i)=>[lat+i*.001,8,t+i*60,h==null?null:h+i])
+ const w=F.measure([seg(53,0,5),seg(54,7200,50)])
+ assert.ok(Math.abs(w.total-2224)<5);assert.equal(w.jump.size,1);assert.ok(w.known&&w.lo===5&&w.hi===60)
+ assert.ok(Math.abs(w.speed(5)-6.7)<.2);assert.equal(F.frames(w,100).filter(x=>!x).length,1)
+ assert.equal(w.at(0).ele,5);assert.equal(w.at(1).p[0],54.01);assert.ok(w.at(.25).p[0]<53.01)
+ const flat=F.measure([seg(53,0,null)]);assert.equal(flat.known,false);assert.equal(flat.at(.5).ele,null)
+ assert.equal(F.weather(null),null)
+ const x=F.weather({at:[0,3600],light:['day','night'],weather_code:[3,63],temperature_2m:[9,4],cloud_cover:[90,90]})
+ assert.equal(x.at(0).light,'day');assert.equal(x.at(3500).light,'night');assert.equal(x.at(3500).kind,'rain');assert.equal(x.range().join(),'4,9')
+})

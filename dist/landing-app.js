@@ -47,7 +47,7 @@ const LandingApp=(()=>{
   win=root;box=q('#lpWinBody');acts=win.querySelector('.lp-win-acts');note=win.querySelector('.lp-win-note')
   document.documentElement.classList.add('lp-apped')
   // Beispieljahre statt der kleinen Beispielrunde der App. Nur im Speicher dieser Seite.
-  records=[];demo.splice(0,demo.length,...list);filter={};page=0;year='';firstFocus=true
+  records=[];demo.splice(0,demo.length,...list);sampled=true;filter={};page=0;year='';firstFocus=true
   box.innerHTML='<div id="lpRelief" hidden></div>';for(const id of ['karte','tage','statistik'])box.prepend(q('#'+id))
   render=()=>{if(cur)show(cur)}
   await recompute();scope=selectedDay=best('Radtour').day;selected=null

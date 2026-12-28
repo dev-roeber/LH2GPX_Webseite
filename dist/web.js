@@ -36,6 +36,23 @@ function makeDemo(){
  for(let [i,name] of [[0,'Talstation'],[160,'Grünsee'],[240,'Seekopf']])demo.push({...C.record('visit',[pts[i]],name,'Demo'),id:'demo'+i})
 }
 makeDemo()
+/* Ohne Konto oder mit leerem Konto: zwei erfundene Beispieljahre statt der einen Runde, nur im Speicher dieser Seite.
+   Auf der Landingpage erst beim Wechsel in die App. Klappt das Laden nicht, bleibt die Grünsee-Runde. */
+let sampled=false
+async function sampleYears(){
+ if(sampled||document.documentElement.classList.contains('landing-mode'))return
+ try{
+  if(typeof DemoYear==='undefined')await new Promise((ok,no)=>{const s=document.createElement('script');s.src='demo-year.js';s.onload=ok;s.onerror=()=>no(Error('Beispieldaten fehlen.'));document.head.append(s)})
+  const list=await DemoYear.load(C.record);if(!sampled){demo.splice(0,demo.length,...list);sampled=true}
+ }catch(e){console.warn(e)}
+}
+const SAMPLES=[['Stilfser Joch','Stilfser'],['Radtour ans Meer','Radtour'],['Golden Gate','Golden'],['Island','Südküste'],['Amalfiküste','Amalfi']]
+function sampleNote(name){
+ let n=$('#sampleNote');const on=!records.length&&sampled&&['tage','reisen','statistik'].includes(name)
+ if(!on){if(n)n.hidden=true;return}
+ if(!n){n=document.createElement('aside');n.id='sampleNote';n.className='sample-note';n.setAttribute('aria-label','Beispieldaten');n.innerHTML='<span><b>Beispieljahre.</b> Alle Tage hier sind erfunden, die Wege und Höhen echt.</span>'+(Cloud.state()==='account'?'<button type="button" class="ui-btn ui-btn--primary ui-btn--sm" data-action="import">Daten importieren</button>':'<a class="ui-btn ui-btn--primary ui-btn--sm" href="login.html?next=%2F%23mehr">Eigene Wege ansehen</a>')}
+ n.hidden=false;$('#'+name).before(n)
+}
 const current=()=>records.length?records:demo
 Cloud.onupdate=()=>{if(typeof DaysPage==='object')DaysPage.hold();return reload(true)}
 async function recompute(version=reloadVersion){const next=await cachedDays(current());if(version!==reloadVersion)return;days=next;if(!days.some(d=>d.day===selectedDay))selectedDay=days[0]?.day}
@@ -44,6 +61,7 @@ async function reload(keepHeight=false){
  const version=++reloadVersion
  if(keepHeight!==true)heightView.clear()
  const next=await Cloud.records().catch(e=>{if(version===reloadVersion)say(e.message);return []})
+ if(!next.length&&!Cloud.failed())await sampleYears() // Bei einem Ausfall keine erfundenen Jahre: die könnte man für eigene halten.
  const history=await get('history')
  if(version!==reloadVersion)return
  records=next.map(r=>heightView.get(r.id)||r)
@@ -53,7 +71,7 @@ async function reload(keepHeight=false){
  if(version!==reloadVersion)return
  if(trip)selected=Trips.record(trip)
  // Erster Start: auf heute fokussieren (sonst den letzten Tag mit Daten) und hinfliegen.
- if(!firstFocus){firstFocus=true;const t=new Date(),k=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'),ds=dated();const d=ds.find(x=>x.day===k)||ds.reduce((a,b)=>!a||b.day>a.day?b:a,null);if(d){scope=d.day;flyNext=true}}
+ if(!firstFocus){firstFocus=true;const t=new Date(),k=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'),ds=dated();const d=ds.find(x=>x.day===k)||ds.reduce((a,b)=>!a||b.day>a.day?b:a,null);const first=!records.length&&sampled&&DemoYear.best(demo,'Stilfser');if(first)scope=first.day;else if(d)scope=d.day;if(scope)flyNext=true}
  // Nicht zwischen Drücken und Loslassen neu aufbauen, sonst geht der Klick verloren (höchstens 5 s warten).
  if(pressing)await Promise.race([pressing,new Promise(ok=>setTimeout(ok,5000))])
  if(version===reloadVersion)render()}
@@ -226,17 +244,18 @@ function numbers(ds){return '<div class="numbers">'+[[dist(sum(ds,'m')),'Strecke
 // Wer angemeldet ist, soll die Beispieldaten nicht für seine eigenen halten.
 function intro(){
  if(Cloud.failed())return '<h2>Webkonto nicht erreichbar.</h2><p>Deine Daten lassen sich gerade nicht laden. Bis dahin siehst du ein Beispiel.</p><button class="ui-btn ui-btn--primary" id="cloudRetry">Erneut laden</button>'
- const text=Cloud.state()==='account'?'Dein Webkonto ist noch leer. Lade deine Google-Zeitachse, GPX-, FIT- oder KML-Datei hoch, dann erscheinen hier deine eigenen Wege.':'Melde dich an und lade deine Google-Zeitachse, GPX-, FIT- oder KML-Datei in dein Webkonto.'
+ const text=Cloud.state()==='account'?'Dein Webkonto ist noch leer. Lade deine Google-Zeitachse, GPX-, FIT- oder KML-Datei hoch, dann erscheinen hier deine eigenen Wege.':'Melde dich an und lade deine Google-Zeitachse, GPX-, FIT- oder KML-Datei in dein Webkonto.'+(sampled?' Bis dahin probierst du alles mit zwei erfundenen Jahren auf echten Wegen aus.':'')
  return '<h2>Deine Wege.<br>In 3D.</h2><p>'+text+'</p><button class="ui-btn ui-btn--primary" data-action="import">Daten importieren</button>'
 }
 function side(){
  const ds=scope?.includes('..')?Trips.inside(scope):scope?days.filter(d=>d.day===scope):period(),shownItems=active.filter(r=>!tiny(r)),hidden=active.length-shownItems.length
- $('#side').innerHTML=(!records.length?'<div class="hero"><div class="relief"><canvas data-scene="side" aria-hidden="true"></canvas></div><span class="tag">Beispieldaten</span>'+intro()+'</div>':'<div class="tag">Webkonto</div><h2>'+(scope?date(scope):'Meine Wege')+'</h2>'+(scope?'':periodBar())+'<p>'+(scope?'Ausgewählter Tag':periodNote(ds))+'</p><div class="relief-card"><div class="relief"><canvas data-scene="side" aria-hidden="true"></canvas></div><button type="button" class="rv-open" data-relief-big hidden aria-label="Relief in der Großansicht öffnen" title="Großansicht">'+icon('fit')+'</button><div class="caption"><b data-scene-name></b><span>'+icon('cube')+'3D · ziehen</span></div></div>')+
+ $('#side').innerHTML=(!records.length?'<div class="hero"><div class="relief"><canvas data-scene="side" aria-hidden="true"></canvas></div><span class="tag">Beispieldaten</span>'+intro()+'</div>'+(sampled?'<div class="sample-picks" role="group" aria-label="Beispieltage">'+SAMPLES.map(([t,n])=>{const r=DemoYear.best(demo,n);return r?'<button type="button" class="seg" data-sample="'+esc(r.id)+'" aria-pressed="'+(scope===r.day)+'">'+t+'</button>':''}).join('')+'<a class="seg" href="#reisen">Alle Reisen</a><a class="seg" href="#statistik">Statistik</a></div>'+(scope?'':periodBar()):''):'<div class="tag">Webkonto</div><h2>'+(scope?date(scope):'Meine Wege')+'</h2>'+(scope?'':periodBar())+'<p>'+(scope?'Ausgewählter Tag':periodNote(ds))+'</p><div class="relief-card"><div class="relief"><canvas data-scene="side" aria-hidden="true"></canvas></div><button type="button" class="rv-open" data-relief-big hidden aria-label="Relief in der Großansicht öffnen" title="Großansicht">'+icon('fit')+'</button><div class="caption"><b data-scene-name></b><span>'+icon('cube')+'3D · ziehen</span></div></div>')+
  (scope?'<button id="unscope" class="ui-btn ui-btn--secondary ui-btn--block">Alle Tage auf der Karte</button>':'')+numbers(ds)+
  (records.length&&!cfg.online?'<button class="ui-btn ui-btn--secondary ui-btn--block" id="tiles">Hintergrundkarte wählen</button>':'')+
  '<div class="row spread"><h3>Wege & Orte</h3><button class="ui-btn ui-btn--secondary ui-btn--sm" id="mapFilters">Filter</button><button class="ui-btn ui-btn--secondary ui-btn--sm" id="exportMap">GPX</button><button class="ui-btn ui-btn--secondary ui-btn--sm" data-share>Teilen</button></div><div class="list">'+(shownItems.length?list(shownItems.slice(0,visibleCount)):'<div class="ui-empty"><strong class="ui-empty__title">Keine Einträge</strong><p>In diesem Zeitraum gibt es nichts. Wähle oben einen anderen Zeitraum.</p></div>')+'</div>'+(shownItems.length>visibleCount?'<button id="loadMore" class="ui-btn ui-btn--secondary ui-btn--block">Weitere '+Math.min(50,shownItems.length-visibleCount)+' anzeigen'+(shownItems.length-visibleCount>50?' · noch '+(shownItems.length-visibleCount):'')+'</button>':'')+(hidden?'<small class="hint">'+hidden+' Zeitachsenpfade unter 20 m ausgeblendet (auf der Karte sichtbar).</small>':'')+
  '<div class="row wrap gap"><a href="#tage">Tage öffnen</a><a href="tour.html">3D-Streckenlabor</a></div>'
  wire($('#side'));$('#mapFilters').onclick=mapFilterDialog;$('#exportMap').onclick=()=>exportDialog(active)
+ for(const b of all('[data-sample]'))b.onclick=()=>pick(demo.find(r=>r.id===b.dataset.sample))
  if($('#unscope'))$('#unscope').onclick=()=>{scope=null;selected=null;drawMap()}
  if($('#tiles'))$('#tiles').onclick=styles
  if($('#cloudRetry'))$('#cloudRetry').onclick=e=>{e.currentTarget.disabled=true;Cloud.clear();reload()}
@@ -505,7 +524,7 @@ const TITLES={karte:'Karte',tage:'Deine Tage',reisen:'Deine Reisen',statistik:'S
 function render(){
  releaseImages();revisionMap++
  stop();let name=location.hash.slice(1);if(name.startsWith('reise='))name='reisen';if(!Object.hasOwn(TITLES,name))name='karte'
- if(!document.documentElement.classList.contains('landing-mode'))document.title=TITLES[name]+' · LH2GPX';if(name!=='reisen')Trips.leave()
+ if(!document.documentElement.classList.contains('landing-mode'))document.title=TITLES[name]+' · LH2GPX';sampleNote(name);if(name!=='reisen')Trips.leave()
  all('main').forEach(el=>el.hidden=el.id!==name)
  all('nav a').forEach(a=>{const active=a.hash==='#'+(name==='reisen'?'tage':name);a.classList.toggle('active',active);if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})
  if(cfg.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches)$('#'+name).animate([{opacity:.78,transform:'translateX('+(name==='karte'?0:(+document.documentElement.style.getPropertyValue('--dir')||0)*16)+'px)'},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.16,1,.3,1)'})
@@ -517,7 +536,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-action="import"
   location.href='freigaben.html'+(track?'#'+encodeURIComponent(track):'')
  }
  if(cfg.haptic&&e.target.closest('button'))navigator.vibrate?.(10)})
-window.onhashchange=()=>{scrollTo(0,0);render()}
+window.onhashchange=()=>{scrollTo(0,0);if(!records.length&&!sampled&&!Cloud.failed()&&!document.documentElement.classList.contains('landing-mode'))reload();else render()}
 async function init(){
  try{await openDB();Object.assign(cfg,await get('settings'))
  try{

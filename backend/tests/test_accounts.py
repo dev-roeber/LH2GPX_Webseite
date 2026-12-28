@@ -378,6 +378,21 @@ def test_shares(client, monkeypatch):
     assert client.get(url, headers={"X-Share-Password": "wrong"}).status_code == 404
     assert client.get(url, headers={"X-Share-Password": "test-only-password"}).json()["data"] == preview["data"]
     assert client.delete(api+"shares/"+protected["id"]).is_success
+    # Weather is asked for only with consent, frozen into the snapshot and part of the checked revision.
+    from app import shares as module
+    asked = []
+
+    async def sky(groups):
+        asked.append(groups)
+        return {"at": [0], "light": ["day"], "weather_code": [61]}
+    monkeypatch.setattr(module, "along", sky)
+    wet = client.post(api+"shares", json={**body, "weather": True, "preview": True}).json()
+    assert wet["data"]["weather"]["weather_code"] == [61] and wet["revision"] != preview["revision"]
+    assert len(asked) == 1 and asked[0][0][0][0] > 53.1025  # only the visible part leaves the server
+    assert client.post(api+"shares", json={**body, "revision": wet["revision"]}).status_code == 412
+    made = client.post(api+"shares", json={**body, "weather": True, "revision": wet["revision"]}).json()
+    assert client.get(api+"public/shares/"+made["token"]).json()["data"] == wet["data"]
+    assert client.delete(api+"shares/"+made["id"]).is_success
     share = client.post(api+"shares",json={"kind":"track","track":uid,"days":7,"title":"Runde"}).json()
     year = client.post(api+"shares",json={"kind":"wrapped","year":2026}).json()
     assert client.post(api+"shares",json={"kind":"wrapped","year":2020}).status_code==404

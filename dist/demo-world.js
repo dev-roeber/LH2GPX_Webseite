@@ -50,16 +50,17 @@ const DemoWorld=(()=>{
     map.addLayer({id:'lp-sat',type:'raster',source:'lp-sat',layout:{visibility:'none'},paint:{'raster-opacity':.95,'raster-saturation':-.1,'raster-fade-duration':300}},before)}
   }catch(e){console.warn(e)}
  }
- // Wetter, Himmel, Licht, Satellit und Gelände für einen Ort setzen. key: WxFx-Vorschau; L: {sun,sat,dem,snow,vis,temp}; pts: Strecke für die Tinte
+ // Wetter, Himmel, Licht, Satellit und Gelände für einen Ort setzen. key: WxFx-Vorschau oder echte Werte aus Wx.pick (geteilte Links), null = kein Wetter; L: {sun,sat,dem,snow,vis,temp,sky,dark}; pts: Strecke für die Tinte
  function weather(m,key,L={},pts=null,calm=false,color){
   setup(m);const sun=L.sun??30
   try{map.setLayoutProperty('lp-sat','visibility',L.sat?'visible':'none')}catch{}
-  try{map.setTerrain(L.dem&&tier()>0&&map.getSource('lp-dem')?{source:'lp-dem',exaggeration:1.25}:null)}catch{}
-  const w=key?WxFx.preset(key):null;if(w){if(L.temp!=null)w.temp=L.temp;if(L.snow)w.snowDepth=L.snow;if(L.vis){w.vis=L.vis;if(L.vis>1200)w.fog=false}}
-  const k=sun<-4?'night':key==='heat'?'hot':key==='clear'||L.sat&&!['storm','blizzard','fog'].includes(key)?'day':key?'grey':'night'
+  // Nur bei Änderung: setTerrain baut sonst mitten in der Fahrt das Gelände neu auf.
+  const dem=!!L.dem&&tier()>0&&!!map.getSource('lp-dem'),had=map.getTerrain?.();if(dem?had?.source!=='lp-dem':had)try{map.setTerrain(dem?{source:'lp-dem',exaggeration:1.25}:null)}catch{}
+  const w=!key?null:typeof key==='object'?{...key}:WxFx.preset(key);if(w){if(L.temp!=null)w.temp=L.temp;if(L.snow)w.snowDepth=L.snow;if(L.vis){w.vis=L.vis;if(L.vis>1200)w.fog=false}}
+  const k=L.sky||(sun<-4?'night':key==='heat'?'hot':key==='clear'||L.sat&&!['storm','blizzard','fog'].includes(key)?'day':key?'grey':'night')
   try{map.setSky(SKY[k])}catch{}
   try{map.setLight({anchor:'map',position:[1.4,210,Math.max(20,90-Math.max(sun,8))],color:sun<-4?'#9fb4ff':sun<15?'#ffd2a0':'#fff',intensity:sun<-4?.25:k==='grey'?.3:.45})}catch{}
-  if(tier()>0&&typeof WxFx==='object'){fx||=WxFx.create(map,{tier,still:()=>calm||held,deep:tier()>1});fx.set(w,{amount:'mid',flashes:!calm,dark:true,sunAlt:sun})}
+  if(tier()>0&&typeof WxFx==='object'){fx||=WxFx.create(map,{tier,still:()=>calm||held,deep:tier()>1});fx.set(w,{amount:'mid',flashes:!calm,dark:L.dark??true,sunAlt:sun})}
   // Wie stark verdeckt das Wetter die Karte? Danach richtet sich die Tinte über dem Wetter.
   const veil=!w||tier()<1?0:w.fog?.95:w.kind==='snow'?.85:w.kind==='storm'||w.precip>5||w.gale?.8:w.kind==='rain'?.65:w.drizzle||w.shower?.45:0
   ShowMap.ink(map,veil,pts,color)
