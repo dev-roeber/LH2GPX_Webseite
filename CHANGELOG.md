@@ -1,5 +1,13 @@
 # Änderungen
 
+## 28.12.2026 · Orte, Grenzen und Wasser klar erkennbar
+
+- Ortsnamen, Landes- und Ländergrenzen, Flüsse und Ufer liegen jetzt über Geländeschatten, Regenradar, Warnflächen und Abdunklung, aber unter den Wegen. Sie sind größer, kräftiger und auf hellen wie dunklen Karten gleich aufgebaut.
+- Die Nachtkarte trennt Land und Wasser deutlich: Wasser ist blau statt fast schwarz.
+- Nacht, Regen, Schnee, Nebel und Gewitter dunkeln die Karte nur noch begrenzt ab und lassen ihr mehr Farbe.
+- Die Geländeschattierung wird beim Herauszoomen schwächer und deckt die Karte nicht mehr zu.
+- Satellit zeigt jetzt auch Orte und Grenzen. In Straßenkarte und Topografie stehen die Ortsnamen in 3D aufrecht über dem Gelände.
+
 ## 28.12.2026 · Amtliche Wetterwarnungen
 
 - Die Karte färbt Gebiete, für die der Deutsche Wetterdienst gerade warnt: Gelb, Orange, Rot und Dunkelrot nach Warnstufe, Hitze und UV in Violett. Vorabinformationen, spätere und nur in Höhenlagen geltende Warnungen sind blasser. Beim Hineinzoomen bleibt fast nur der Rand, damit Karte und Weg lesbar bleiben.
