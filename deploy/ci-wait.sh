@@ -21,5 +21,5 @@ print(int((d.datetime.now(d.timezone.utc)-d.datetime.fromisoformat(t)).total_sec
  (( age < 900 )) && state=running
 fi
 [[ "$state" = running ]] || exit 0
-echo "Tests for $sha still running; next check in 10 minutes"
+echo "Tests for $sha still running; next check with the next timer run"
 exit 1
