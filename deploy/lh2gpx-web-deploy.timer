@@ -2,9 +2,10 @@
 Description=Check GitHub for tested LH2GPX Web releases
 
 [Timer]
-OnCalendar=*:0/10
+OnCalendar=*:0/2
 Persistent=true
-RandomizedDelaySec=30s
+AccuracySec=5s
+RandomizedDelaySec=10s
 Unit=lh2gpx-web-deploy.service
 
 [Install]

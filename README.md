@@ -120,7 +120,7 @@ Offen im Code oder Betrieb:
 
 Betrieb:
 
-- `main` ist geschützt: Die fünf Prüfungen `api`, `postgis`, `checks`, `lighthouse` und `mobile` müssen grün sein (für Admins nicht erzwungen). Danach geht `main` automatisch live, der Timer prüft alle 10 Minuten.
+- `main` ist geschützt: Die fünf Prüfungen `api`, `postgis`, `checks`, `lighthouse` und `mobile` müssen grün sein (für Admins nicht erzwungen). Danach geht `main` automatisch live, der Timer prüft alle 2 Minuten.
 - Backend-Releases werden getrennt gebaut und aktiviert, nur vom aktuellen main-Stand. Migrationen vorher von Hand.
 - Caddy-Änderungen und neue Kartenquellen in der CSP brauchen ein sudo-Skript des Betreibers (`deploy/apply-csp-*.sh`, `deploy/enable-*.sh`).
 - GPS im Browser zeichnet nur im sichtbaren Tab auf. In automatisierten Browsern bleibt die Karte flach.
