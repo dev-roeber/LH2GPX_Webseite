@@ -74,12 +74,18 @@ function sky(url){
    assert.match(await text(),/am Weg|Kartenmitte/)
    await page.evaluate(()=>{map.jumpTo({center:[8,53],zoom:10});MX.here([53,8])})
    await page.waitForFunction(()=>/Regen jetzt/.test(document.querySelector('.rd-head').textContent)&&/bei dir/.test(document.querySelector('.rd-foot').textContent))
+   // Schnell weg und zurück: verworfene Abrufe werden nachgeholt
+   await page.evaluate(async()=>{map.jumpTo({center:[13,50]});await new Promise(ok=>setTimeout(ok,760));map.jumpTo({center:[11,48.5]});await new Promise(ok=>setTimeout(ok,760));map.jumpTo({center:[13,50]})})
+   await page.waitForFunction(()=>!document.querySelector('.rd-wait'),null,{timeout:20000})
    // Ganz Deutschland
    await page.evaluate(()=>map.jumpTo({center:[10,51],zoom:5.5}));await page.waitForFunction(()=>MX.radar.state.box?.key==='de'&&!!map.getLayer('radar'))
    // Einklappen: nur der runde Knopf bleibt
    await page.locator('.mx-radar .mx-fold').click();assert.ok((await page.locator('.mx-radar').boundingBox()).width<=46,name+': eingeklappt');await page.locator('.mx-radar .mx-fold').click();assert.ok(await page.locator('.rd-play').isVisible())
    // Ausschalten räumt auf
    await page.evaluate(()=>{cfg.radar=false;MX.radar.refresh()});await page.waitForFunction(()=>!map.getLayer('radar')&&document.querySelector('.mx-radar').hidden)
+   // Verlassen der Seite bricht offene Abrufe ab und zählt nicht als Ausfall
+   const stay=await page.evaluate(async()=>{cfg.radar=true;map.jumpTo({center:[11,49],zoom:10});MX.radar.refresh();await new Promise(ok=>setTimeout(ok,60));dispatchEvent(new Event('beforeunload'));await new Promise(ok=>setTimeout(ok,2300));MX.radar.refresh();return !document.querySelector('.rd-head').textContent.includes('nicht erreichbar')});assert.ok(stay)
+   await page.waitForFunction(()=>!!map.getLayer('radar')&&MX.radar.state.shown);await page.evaluate(()=>{cfg.radar=false;MX.radar.refresh()})
    // Ausfall des Wetterdienstes: ruhiger Hinweis, keine Endlosabrufe
    down=true;asked.length=0;await page.evaluate(()=>{cfg.radar=true;map.jumpTo({center:[12,50],zoom:10});MX.radar.refresh()})
    await page.waitForTimeout(3000);assert.ok(asked.length<=20,name+': '+asked.length+' Abrufe bei Ausfall')

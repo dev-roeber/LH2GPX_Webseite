@@ -23,6 +23,7 @@
 - Alles auf der Karte lässt sich einklappen: Werkzeugleiste, Tagesleiste, Wetter, die Knöpfe rechts und die Live-Anzeige haben jetzt einen Minus-Knopf. Übrig bleibt ein runder Knopf mit Symbol. Die Wahl bleibt auf dem Gerät gespeichert.
 - „Meine Position“ holt in 3D auch das Wetter und das Tageslicht von hier und jetzt. Beim nächsten Weg, Tag oder Zeitpunkt gilt wieder das Wetter des Wegs.
 - Behoben: In 3D lag der Kompass hinter dem Positionsknopf, und bei minimierter Zeitachse verdeckte die Höhenanzeige die Legende. Das Info-Symbol für die Kartenquellen sitzt wieder mittig und ist im dunklen Design hell.
+- Behoben: Die Beispieljahre konnten beim Anmelden doppelt geladen werden und einen Fehler auslösen.
 
 ## 28.12.2026 · Echte Gewässer im 3D-Relief
 

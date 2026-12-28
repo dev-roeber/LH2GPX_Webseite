@@ -39,10 +39,13 @@ makeDemo()
 /* Ohne Konto oder mit leerem Konto: zwei erfundene Beispieljahre statt der einen Runde, nur im Speicher dieser Seite.
    Auf der Landingpage erst beim Wechsel in die App. Klappt das Laden nicht, bleibt die Grünsee-Runde. */
 let sampled=false
+// Nur einmal laden, auch wenn Karte und Landingpage gleichzeitig danach fragen. Nach einem Fehler ist ein neuer Versuch möglich.
+let demoYear=null
+const loadDemoYear=()=>typeof DemoYear!=='undefined'?Promise.resolve():demoYear??=new Promise((ok,no)=>{const s=document.createElement('script');s.src='demo-year.js';s.onload=ok;s.onerror=()=>{demoYear=null;s.remove();no(Error('Beispieldaten fehlen.'))};document.head.append(s)})
 async function sampleYears(){
  if(sampled||document.documentElement.classList.contains('landing-mode'))return
  try{
-  if(typeof DemoYear==='undefined')await new Promise((ok,no)=>{const s=document.createElement('script');s.src='demo-year.js';s.onload=ok;s.onerror=()=>no(Error('Beispieldaten fehlen.'));document.head.append(s)})
+  await loadDemoYear()
   const list=await DemoYear.load(C.record);if(!sampled){demo.splice(0,demo.length,...list);sampled=true}
  }catch(e){console.warn(e)}
 }
