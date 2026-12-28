@@ -445,14 +445,27 @@ const Scene3D=(()=>{
     nahtlos austauschen. Rückgabe ist ein Stellvertreter, der Einstellungen über den Austausch hinweg behält.
     opts.dem: Funktion oder Boolean, ob Kacheln geladen werden dürfen. */
  const demCache=new Map()
+ /* Höhen bis 0 m sind nur als große zusammenhängende Fläche Wasser. An flachen Küsten liegen im Höhenmodell viele
+    kleine Senken unter 0 m an Land, die sonst als Pfützen erscheinen. Rückgabe: 1 je Wasserpunkt, null ohne Wasser. */
+ function sea(h,N,least=.02){
+  const mark=new Uint8Array(h.length),out=new Uint8Array(h.length);let any=false
+  for(let s=0;s<h.length;s++){if(mark[s]||!(h[s]<=0))continue
+   const part=[s];mark[s]=1
+   for(let i=0;i<part.length;i++){const k=part[i],x=k%N;for(const q of [x?k-1:-1,x<N-1?k+1:-1,k-N,k+N])if(q>=0&&q<h.length&&!mark[q]&&h[q]<=0){mark[q]=1;part.push(q)}}
+   if(part.length>=h.length*least){any=true;for(const k of part)out[k]=1}}
+  return any?out:null
+ }
  function demFor(key,geo,size=97){
   const had=demCache.get(key);if(had?.size===size)return had
   const job=DEM.surface(geo,size).then(grid=>{
+   const wet=sea(grid,size);if(wet)for(let k=0;k<grid.length;k++)if(!wet[k]&&grid[k]<0)grid[k]=0
    let lo=Infinity,hi=-Infinity;for(const h of grid){if(h<lo)lo=h;if(h>hi)hi=h}
    const range=Math.max(1,hi-lo)
    if(!isFinite(lo)||hi-lo<.5)throw Error('Keine Höhenunterschiede.')
-   const n=Float32Array.from(grid,h=>(h-lo)/range),relief=Math.min(1,Math.max(.12,range/1400))
-   const water=lo<=0?.015+(-lo/range)*relief*.55+.0015:-1
+   const relief=Math.min(1,Math.max(.12,range/1400)),water=wet?.015+(-lo/range)*relief*.55+.0015:-1
+   // Der Wasserspiegel liegt eine Spur über 0 m: Flaches Land bleibt knapp darüber trocken. Direkt am Ufer gelten die echten Höhen, sonst wird die Küste zackig.
+   const dry=.002*range/(relief*.55),shore=k=>{const x=k%size;for(let r=k-2*size;r<=k+2*size;r+=size)for(let d=-2;d<3;d++)if(x+d>=0&&x+d<size&&wet[r+d])return true;return false}
+   const n=Float32Array.from(grid,(h,k)=>((wet&&h<dry&&!shore(k)?dry:h)-lo)/range)
    return {heights:n,hn:size,relief,water,lo,hi,res:grid.res,regional:grid.regional}
   });job.size=size
   job.catch(()=>demCache.delete(key))
@@ -480,5 +493,5 @@ const Scene3D=(()=>{
   }).catch(()=>proxy.onFail?.())
   return proxy
  }
- return {mount:mountReal,mountStylized:mount,sweep,gc,live,prepare,LIGHTS,demFor}
+ return {mount:mountReal,mountStylized:mount,sweep,gc,live,prepare,LIGHTS,demFor,sea}
 })()

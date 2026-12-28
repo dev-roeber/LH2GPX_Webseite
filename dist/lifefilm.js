@@ -184,14 +184,15 @@ void main(){float s=length(vec2(max(max(-v_at.x,v_at.x-v_at.z),0.0),v_at.y))/v_w
   return layer
  }
 
- /* ---------- Titel und Zahlen: ein Maler für Wiedergabe und Film ---------- */
+ /* ---------- Titel und Zahlen: ein Maler für Wiedergabe und Film ----------
+    Ein Jahr ohne Wege behält die Farbe des Jahres davor. */
  function months(p){
   const [y0,m0]=p.ways[0].day.split('-').map(Number),at=d=>{const [y,m]=d.split('-').map(Number);return (y-y0)*12+m-m0},list=Array.from({length:at(p.ways.at(-1).day)+1},(_,i)=>({y:y0+Math.floor((m0-1+i)/12),mo:(m0-1+i)%12,m:0,a:null,b:0}))
   for(const w of p.ways){const x=list[at(w.day)];x.m+=w.m;x.a??=w.t0;x.b=w.t1}
   const max=Math.max(...list.map(x=>x.m),1);for(const x of list)x.h=Math.sqrt(x.m/max);return list
  }
  function painter(p,{sample,foot=0,credit=''}){
-  const bars=months(p),sans='"DM Sans",system-ui,sans-serif',rgb=(c,a=1)=>'rgba('+c.join(',')+','+a+')',tone=y=>color(p.years.indexOf(String(y)),p.years.length),span=p.years.length>1?p.years[0]+' bis '+p.years.at(-1):p.years[0]
+  const bars=months(p),sans='"DM Sans",system-ui,sans-serif',rgb=(c,a=1)=>'rgba('+c.join(',')+','+a+')',tone=y=>color(Math.max(0,p.years.findLastIndex(v=>v<=String(y))),p.years.length),span=p.years.length>1?p.years[0]+' bis '+p.years.at(-1):p.years[0]
   return (g,W,H,t,fs,low=foot)=>{
    const s=state(p,t),shot=p.shots[s.shot],x=fs*1.3,font=(z,b)=>g.font=(b?'700 ':'')+Math.round(z)+'px '+sans
    const fit=(txt,z,b,max)=>{font(z,b);while(g.measureText(txt).width>max&&z>fs*.7){z*=.94;font(z,b)}return z}
@@ -354,6 +355,6 @@ void main(){float s=length(vec2(max(max(-v_at.x,v_at.x-v_at.z),0.0),v_at.y))/v_w
   }
   my.play=play;my.pause=pause;my.seek=seek;my.record=(v,p=script())=>record(p,my.p.shots,v)
  }
- return {open,ways,plan,state,director,color,get ui(){return ui}}
+ return {open,ways,plan,state,director,color,painter,get ui(){return ui}}
 })()
 if(typeof module!=='undefined')module.exports=LifeFilm

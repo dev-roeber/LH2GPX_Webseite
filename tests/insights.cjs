@@ -81,6 +81,10 @@ if(require.main===module)(async()=>{
    // Laden Jahre genau beim Klicken nach, darf der Klick nicht verloren gehen.
    await p.locator('.st-goal-form button').hover();await p.mouse.down();await p.evaluate(()=>{reload(true)});await p.waitForTimeout(400);await p.mouse.up()
    await p.locator('.st-ring').waitFor();assert.match(await text(p,'.st-goal-row'),/von 9\.000 km/);assert.equal(await p.evaluate(()=>cfg.goalYear),9e6)
+   // Die Fortschrittsleiste schiebt die Seite. Verschwindet sie beim Drücken, wartet sie, sonst träfe das Loslassen etwas anderes.
+   await p.evaluate(()=>{const a=LH2GPXKit.activity.start('probe',{title:'Probe'});dispatchEvent(new Event('pointerdown'));a.remove()});const probe=()=>p.evaluate(()=>[...document.querySelectorAll('.ui-activity-dock .ui-prog__name')].filter(e=>e.textContent==='Probe').length)
+   const at=()=>p.evaluate(()=>document.querySelector('.st-goal-form').getBoundingClientRect().top),was=await at()
+   assert.equal(await probe(),1,'Leiste bleibt bis zum Loslassen');await p.evaluate(()=>dispatchEvent(new Event('pointerup')));await p.waitForFunction(()=>![...document.querySelectorAll('.ui-activity-dock .ui-prog__name')].some(e=>e.textContent==='Probe'));assert.ok(Math.abs(await at()-was)<2,'Inhalt bleibt stehen')
    assert.ok(await p.locator('#stBest [data-open]').count()>=8)
    // Das Neuladen von eben baut die Seite noch einmal auf, die Jahreslinien kommen erst im nächsten Bild.
    await p.waitForFunction(()=>document.querySelectorAll('.st-line').length>=4)

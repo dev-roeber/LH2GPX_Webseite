@@ -1,5 +1,12 @@
 # Änderungen
 
+## 28.12.2026 · Fehlerrunde nach dem Ausbau
+
+- Behoben: Der Lebensfilm brach ab, wenn zwischen zwei Jahren ein Jahr ganz ohne Wege lag.
+- Behoben: Verschwand die Fortschrittsleiste genau beim Klicken, rutschte die Seite, und der Klick ging verloren (etwa beim Speichern des Jahresziels). Sie wartet jetzt bis zum Loslassen.
+- Behoben: 3D-Reliefs zeigten an flachen Küsten wie Dubai Wasserflecken an Land. Wasser ist jetzt nur noch, was als große Fläche auf oder unter 0 m liegt.
+- Behoben: Im Reisebuch stand die Höhenquelle manchmal doppelt.
+
 ## 28.12.2026 · Reisebuch zum Drucken
 
 - Jede erkannte Reise wird auf Wunsch ein PDF: Titelseite mit 3D-Relief, Überblick mit Weg und Strecke je Tag, danach je Reisetag Relief, Zahlen, Höhenprofil, Wetter, Orte und Fotos. Zu finden auf der Seite einer Reise unter „Reisebuch (PDF)“.

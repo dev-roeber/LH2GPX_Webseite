@@ -104,7 +104,7 @@ const Book=(()=>{
 
   /* Quellen klein auf einer eigenen Schlussseite */
   sheet();pdf.text(M,M+8,'Über dieses Buch',{size:14,bold:true});y=M+17
-  for(const s of ['Erstellt mit LH2GPX am '+date(new Date().toISOString().slice(0,10))+' aus aufgezeichneten Wegen. Strecken, Höhen und Zeiten sind Messwerte des Geräts und können abweichen.',...credits])for(const l of pdf.wrap(s,9.5,false,I)){pdf.text(M,y,l,{size:9.5,color:SOFT});y+=5}
+  for(const s of ['Erstellt mit LH2GPX am '+date(new Date().toISOString().slice(0,10))+' aus aufgezeichneten Wegen. Strecken, Höhen und Zeiten sind Messwerte des Geräts und können abweichen.',...[...credits].filter((s,_,a)=>!a.some(q=>q!==s&&q.startsWith(s)))])for(const l of pdf.wrap(s,9.5,false,I)){pdf.text(M,y,l,{size:9.5,color:SOFT});y+=5}
   stop();return {blob:pdf.blob(),pages:pdf.pages}
  }
 

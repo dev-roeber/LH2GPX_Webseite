@@ -817,3 +817,18 @@ test('Lebensfilm: jedes Jahr kommt vor, Reisen nach Entfernung, Zahlen und Zeite
  const zone=L.ways([day('2026-01-01',53)],{hidden:p=>p[0]>53.005&&p[0]<53.01})[0];assert.equal(zone.lines.length,2);assert.ok(zone.lines.flat().every(p=>p[0]<=53.005||p[0]>=53.01))
  assert.ok(L.ways(ds,{budget:400}).reduce((s,w)=>s+w.lines.reduce((a,l)=>a+l.length-1,0),0)<=400);assert.equal(L.plan({ways:[]}),null);assert.ok(L.plan({ways:ways.slice(0,1)}).secs>0)
 })
+
+test('Lebensfilm: ein Jahr ganz ohne Wege bricht das Zeichnen nicht ab',()=>{
+ const vm=require('node:vm'),fs=require('node:fs'),ctx={module:{exports:{}},require:n=>require('./dist/'+n),cfg:{unit:'km'},num:n=>String(Math.round(n))};vm.runInNewContext(fs.readFileSync('dist/lifefilm.js','utf8'),ctx);const L=ctx.module.exports
+ const day=d=>{const t=Date.parse(d+'T08:00Z');return {day:d,items:[{kind:'track',m:2224,start:t,pts:Array.from({length:21},(_,i)=>[53+i*.001,8,t+i*6e4,null])}]}}
+ const p=L.plan({ways:L.ways([day('2018-05-01'),day('2021-05-01'),day('2024-02-01')]),home:()=>[53,8],secs:35}),fills=new Set()
+ const g=new Proxy({},{get:(o,k)=>k==='measureText'?t=>({width:String(t).length*8}):k==='createLinearGradient'?()=>({addColorStop(){}}):()=>{},set:(o,k,v)=>{if(k==='fillStyle')fills.add(v);return true}}),paint=L.painter(p,{})
+ for(let t=0;t<=p.secs;t+=.5)paint(g,390,844,t,14)
+ assert.ok(![...fills].some(f=>/NaN|undefined/.test(f)))
+})
+
+test('Relief: Wasser nur als große Fläche, kleine Senken unter 0 m bleiben Land',()=>{
+ const vm=require('node:vm'),fs=require('node:fs'),ctx={window:{},document:{addEventListener(){}},addEventListener(){},matchMedia:()=>({matches:false,addEventListener(){}}),console};vm.runInNewContext(fs.readFileSync('dist/scene3d.js','utf8')+'\n;globalThis.out=Scene3D',ctx);const {sea}=ctx.out,N=50
+ const land=new Float32Array(N*N).fill(4);for(const k of [60,61,777,1500])land[k]=-3;assert.equal(sea(land,N),null,'Senken an Land')
+ const coast=land.slice();for(let y=0;y<N;y++)for(let x=40;x<N;x++)coast[y*N+x]=0;const wet=sea(coast,N);assert.equal(wet.reduce((a,b)=>a+b,0),500);assert.equal(wet[61],0);assert.equal(wet[45],1)
+})
