@@ -3,8 +3,12 @@
 const {chromium,devices}=require(process.env.LH2GPX_PLAYWRIGHT||'playwright')
 const {createServer}=require('node:http'),{readFile}=require('node:fs/promises'),{resolve,extname,sep}=require('node:path'),assert=require('node:assert/strict')
 const root=resolve('dist'),mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.webp':'image/webp','.woff':'font/woff'}
+// Geteilte Strecke mit Höhen, einer großen Lücke und eingefrorenem Wetter
+const way=(lat,t)=>Array.from({length:60},(_,i)=>[lat+i*.0006,10.45,t+i*30,1500+i*10]),two=v=>[v,v]
+const shared={kind:'track',title:'Bergtour',expires:'2099-01-01T00:00:00Z',data:{day:'2026-08-15',segments:[way(46.5,0),way(46.7,3600)],metres:7900,seconds:5400,climb:1180,weather:{at:[0,3600],light:['day','night'],temperature_2m:[9,4],precipitation:[0,2],wind_speed_10m:two(22),wind_gusts_10m:two(30),wind_direction_10m:two(240),cloud_cover:two(90),visibility:two(12000),snowfall:two(0),snow_depth:two(0),weather_code:[3,63]}}}
 const server=createServer(async(req,res)=>{
  const u=new URL(req.url,'http://localhost')
+ if(u.pathname.startsWith('/api/v1/public/shares/')){res.setHeader('content-type','application/json');return res.end(JSON.stringify(shared))}
  if(/^\/(api|auth)\//.test(u.pathname)){res.statusCode=401;res.setHeader('content-type','application/json');return res.end('{}')}
  if(u.pathname==='/mapx.js')await new Promise(ok=>setTimeout(ok,1500))
  try{const p=resolve(root,'.'+u.pathname.replace(/\/$/,'/index.html'));if(!p.startsWith(root+sep))throw 0
@@ -83,6 +87,19 @@ const server=createServer(async(req,res)=>{
    assert.deepEqual(lerr,[],name+': landing page errors')
    await lc.close()
   }
+  // Gast: zwei Beispieljahre in der ganzen App. Teilen: Flug mit Höhe und Wetter, auch ohne WebGL lesbar.
+  {const c=await browser.newContext({viewport:{width:1280,height:800}}),p=await c.newPage(),err=[],base='http://127.0.0.1:'+server.address().port;p.on('pageerror',e=>err.push(e.message))
+   await p.goto(base+'/#karte');await p.locator('[data-sample][aria-pressed=true]').waitFor({timeout:20000});assert.ok(await p.evaluate(()=>days.length>300&&!records.length))
+   await p.locator('[data-sample]').nth(1).click();await p.waitForFunction(()=>selected?.name.startsWith('Radtour'))
+   for(const [h,sel] of [['reisen','.tp-card'],['statistik','.st-big'],['tage','.dy-head h2']]){await p.evaluate(x=>{location.hash=x},h);await p.locator(sel).first().waitFor();assert.ok(await p.locator('#sampleNote').isVisible(),h+': sample note')}
+   await p.goto(base+'/share.html#'+'A'.repeat(32));await p.locator('.fly-hud').waitFor({timeout:20000})
+   const vals=()=>p.locator('.fly-vals').innerText(),seek=v=>p.locator('.fly-hud input').evaluate((e,v)=>{e.value=v;e.oninput()},v)
+   await seek(100);assert.match(await vals(),/km · 1\.\d+ m · \d+ km\/h/);assert.match(await p.locator('.fly-wx').innerText(),/9 °C · Bedeckt/)
+   await seek(990);assert.match(await p.locator('.fly-wx').innerText(),/4 °C · Regen/);assert.match(await p.locator('#step').innerText(),/4 bis 9 °C[\s\S]*Open-Meteo/)
+   await p.locator('[data-f=big]').click();await p.keyboard.press('Escape');assert.equal(await p.locator('[data-f=big]').getAttribute('aria-pressed'),'false')
+   assert.deepEqual(err,[],'guest and share: page errors');await c.close()
+   const d=await browser.newContext(),n=await d.newPage();await n.addInitScript(()=>{const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,...a){return /webgl/.test(t)?null:g.call(this,t,...a)}})
+   await n.goto(base+'/share.html#'+'A'.repeat(32));await n.locator('.fly-flat').waitFor({timeout:20000});assert.match(await n.locator('#step').innerText(),/Bergtour[\s\S]*7,9 km/);await d.close()}
   // 320 px: keine Seite darf seitlich überlaufen
   const mc=await browser.newContext({viewport:{width:320,height:568}})
   await Promise.all(['login.html','en.html','gps-heatmap-3d.html','json-zu-gpx.html','google-zeitachse-exportieren.html','datenschutz.html','impressum.html','404.html','demo.html','share.html','#karte'].map(async path=>{

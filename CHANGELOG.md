@@ -1,5 +1,11 @@
 # Änderungen
 
+## 28.12.2026 · Geteilte Links als Flug, Beispieljahre für Gäste
+
+- Geteilte Strecken öffnen als Flug: Anflug vom Globus, echtes Gelände, Satellitenbild in den Bergen, Höhenprofil zum Ziehen, vier Kameras, Großansicht. Schon verschickte Links profitieren sofort. Ohne WebGL erscheint die Strecke als Zeichnung.
+- Beim Teilen wählbar: das Wetter des Tages. Der Server fragt es einmal ab und speichert es im Link. Werte und Licht sind grob gerundet, Uhrzeiten stehen nicht im Link.
+- Ohne Konto zeigt die App zwei erfundene Beispieljahre auf echten Wegen statt einer einzigen Runde: Karte, Tage, Reisen, Statistik und 3D-Seite.
+
 ## 23.12.2026 · Ortssuche auf der Karte
 
 - Neues Werkzeug „Ort suchen“ in der Kartenleiste: 82.000 Städte, Berge, Pässe, Inseln, Flughäfen und Sehenswürdigkeiten weltweit (`dist/places.json`, erzeugt mit `tools/places.py` aus GeoNames), dazu eigene Orte und Koordinaten. Das geht auch ohne Konto.

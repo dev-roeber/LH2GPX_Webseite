@@ -11,13 +11,19 @@ async function load(){
  try{tracks=[];const seen=new Set();for(;;){const page=(await api('tracks?offset='+tracks.length)).filter(t=>!seen.has(t[0]));page.forEach(t=>seen.add(t[0]));tracks.push(...page);if(page.length<100||tracks.length>=5000)break}}catch(e){say(e===401?'Bitte zuerst anmelden.':'Der Dienst ist gerade nicht erreichbar.');$('#form').hidden=true;if(e===401)location.href='login.html?next='+encodeURIComponent('/freigaben.html');return}
  const years=[...new Set(tracks.map(t=>new Date(t[1]).getFullYear()))]
  $('#what').innerHTML=years.map(y=>'<option value="y'+y+'">Jahresrückblick '+y+'</option>').join('')+tracks.map(t=>'<option value="t'+t[0]+'">Strecke vom '+day(t[1])+' ('+t[2]+' Punkte)</option>').join('')
- $('#period').hidden=!$('#what').value.startsWith('t')
+ forTrack()
  if(!tracks.length){$('#form').hidden=true;say('Noch keine Strecken im Webkonto.')}
  const list=await api('shares')
  $('#list').innerHTML=list.length?list.map(s=>'<li><span><b>'+esc(s.title||(s.kind==='wrapped'?'Rückblick '+s.year:'Strecke'))+'</b><br><small>bis '+day(s.expires)+'</small></span><button type="button" class="ui-btn ui-btn--secondary" data-id="'+s.id+'">Zurückziehen</button></li>').join(''):'<li class="ui-empty"><strong class="ui-empty__title">Keine aktiven Links</strong><p>Teile eine Strecke oder deinen Rückblick über „Teilen“ in Karte oder Tage.</p></li>'
 }
 $('#list').onclick=async e=>{const b=e.target.closest('button[data-id]');if(!b)return;b.disabled=true;try{await api('shares/'+b.dataset.id,{method:'DELETE'});say('Link zurückgezogen. Er funktioniert ab sofort nicht mehr.')}catch{say('Zurückziehen fehlgeschlagen.')}load()}
-let revision,previewWindow,previewData
+function forTrack(){const t=$('#what').value.startsWith('t');for(const id of ['#period','#wxRow','#wxNote'])$(id).hidden=!t}
+// Wer dem Wetter in der Karte schon zugestimmt hat, bekommt den Haken gesetzt. Sonst bleibt er aus. Eine eigene Wahl gilt weiter.
+const WX='lh2gpx-share-wx',keep=v=>{try{if(v===undefined)return localStorage.getItem(WX);localStorage.setItem(WX,v?'1':'0')}catch{return null}}
+if(keep()!=null)$('#shareWx').checked=keep()==='1'
+else try{const r=indexedDB.open('lh2gpx-web-v1');r.onupgradeneeded=()=>r.transaction.abort();r.onerror=e=>e.preventDefault();r.onsuccess=()=>{const db=r.result;if(!db.objectStoreNames.contains('prefs'))return db.close();const q=db.transaction('prefs').objectStore('prefs').get('settings');q.onsuccess=()=>{if(q.result?.wxConsent&&!previewWindow)$('#shareWx').checked=true;db.close()}}}catch{}
+$('#shareWx').onchange=e=>keep(e.target.checked)
+let revision,previewWindow,previewData,wantsWx=false
 function invalidate(){
  revision=null
  previewData=null
@@ -25,7 +31,7 @@ function invalidate(){
 }
 $('#form').oninput=()=>{
  invalidate()
- $('#period').hidden=!$('#what').value.startsWith('t')
+ forTrack()
 
  previewWindow=null
 }
@@ -34,7 +40,7 @@ window.addEventListener('message',e=>{
  previewWindow.postMessage(previewData,location.origin)
  revision=previewData.revision
  $('#publish').disabled=false
- say('Prüfe die Vorschau, bevor du den Link erstellst.')
+ say((wantsWx&&!previewData.data.weather?'Für diesen Tag gibt es gerade kein Wetter, die Strecke erscheint ohne. ':'')+'Prüfe die Vorschau, bevor du den Link erstellst.')
 })
 $('#form').onsubmit=async e=>{
  e.preventDefault()
@@ -43,6 +49,7 @@ $('#form').onsubmit=async e=>{
  if(v[0]==='y')body.year=+v.slice(1)
  else{
   body.track=v.slice(1)
+  body.weather=$('#shareWx').checked
   const start=$('#firstDay').value,end=$('#lastDay').value
   if(start||end){
    body.first_day=start||end
@@ -58,7 +65,7 @@ $('#form').onsubmit=async e=>{
    previewWindow=win
    const snapshot=await api('shares',{method:'POST',body:JSON.stringify({...body,preview:true})})
    if(win!==previewWindow||win.closed){win.close();return}
-   previewData=snapshot
+    previewData=snapshot;wantsWx=!!body.weather
    win.location.replace('share.html#preview')
    return
   }

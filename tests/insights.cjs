@@ -121,8 +121,8 @@ if(require.main===module)(async()=>{
    await p.locator('#spots button',{hasText:'Höchster Punkt'}).click();assert.ok(+await p.locator('#position').inputValue()>0)
    await p.locator('#cine').click();assert.ok(await p.evaluate(()=>document.body.classList.contains('lab-wide')));await p.keyboard.press('Escape');assert.equal(await p.evaluate(()=>document.body.classList.contains('lab-wide')),false)
    await p.close()
-   // Ohne Konto: Beispieltour und keine Abfrage der Wege
-   const q=await open('/tour.html',390,'light',{},false);await q.locator('#waysNote a').waitFor();assert.match(await text(q,'#kind'),/Beispieltour/i);assert.equal(await q.locator('#shelf').isVisible(),false);await q.close()
+   // Ohne Konto: Beispieljahre im Regal, der Bergtag offen, keine Abfrage der Wege
+   const q=await open('/tour.html',390,'light',{},false);await q.locator('#waysHint a').waitFor();await q.locator('#shelf [aria-pressed=true]').waitFor();assert.match(await text(q,'#kind'),/Beispieltour/i);assert.match(await text(q,'#trailname'),/Stilfser Joch/);assert.ok(await q.locator('#shelf button').count()>20);await q.close()
   }
   const still=async([path,w,s,name,ready])=>{
    const p=await open(path,w,s,{reducedMotion:'reduce'});await p.locator(ready).first().waitFor();await p.waitForTimeout(900)

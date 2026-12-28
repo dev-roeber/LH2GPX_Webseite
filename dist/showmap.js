@@ -11,7 +11,7 @@ const ShowMap=(()=>{
  function create(el,center,o={}){
   const dk=o.dark??dark()
   const map=new maplibregl.Map({container:el,locale:{'Map.Title':'Karte. Pfeiltasten verschieben, Plus und Minus zoomen'},style:'https://tiles.openfreemap.org/styles/'+(dk?'dark':'liberty'),center:[center[1],center[0]],zoom:12.5,pitch:0,attributionControl:false,maxPitch:75,pixelRatio:tier()<2?Math.min(devicePixelRatio||1,1.5):undefined})
-  if(typeof CamGuard!=='undefined')CamGuard.install(map)
+  map.__dark=dk;if(typeof CamGuard!=='undefined')CamGuard.install(map)
   map.on('style.load',()=>{if(map.getLayer('landcover_wood')&&map.getPaintProperty('landcover_wood','fill-pattern')==='wood-pattern')try{map.setPaintProperty('landcover_wood','fill-pattern',undefined)}catch{};if(!map.hasImage('wood-pattern'))try{map.addImage('wood-pattern',{width:1,height:1,data:new Uint8Array(4)})}catch{}})
   map.addControl(new maplibregl.AttributionControl({compact:true}),'bottom-right')
   map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'top-right')
@@ -106,5 +106,6 @@ function routes(map,list){
  const fit=(map,segs,o={})=>map.fitBounds(bounds(segs),{padding:50,duration:calm()?0:1800,pitch:0,bearing:0,...o})
  const km=m=>(m/1000).toLocaleString('de-DE',{maximumFractionDigits:1})+' km'
  const dur=s=>{const h=Math.floor(s/3600),m=Math.round(s%3600/60);return h?h+' h '+m+' min':m+' min'}
- return {create,routes,names,ink,heat,play,stop,fly,fit,metres,km,dur,COLORS,calm,sky,tier}
+ const isDark=map=>!!map.__dark
+ return {create,isDark,routes,names,ink,heat,play,stop,fly,fit,metres,km,dur,COLORS,calm,sky,tier}
 })()

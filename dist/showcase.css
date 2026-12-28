@@ -64,3 +64,24 @@ body.show{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font-
 /* Fehlerseite */
 .nf svg{width:100%;max-width:420px}.nf-way,.nf-lost{fill:none;stroke:var(--accent);stroke-width:6;stroke-linecap:round}.nf-way{stroke-dasharray:1;animation:nf-draw 1.8s ease both}.nf-lost{stroke-width:4;stroke-dasharray:.1 11;opacity:.6}.nf-start{fill:var(--surface);stroke:var(--accent);stroke-width:4}.nf text{font-size:40px;font-weight:700;fill:var(--accent)}
 @keyframes nf-draw{from{stroke-dashoffset:1}}@media(prefers-reduced-motion:reduce){.nf-way{animation:none}}
+
+/* Geteilte Strecke als Flug (sharefly.js) */
+.fly-page .show-step{display:grid;gap:10px}.fly-page .show-wx b{font-size:20px;white-space:nowrap}
+.fly #map{border-radius:inherit}
+.fly .mx-wx3-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.fly .sm-ink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.fly .sm-inked .mx-wx3-fx{-webkit-mask-image:radial-gradient(circle 140px at var(--hx,50%) var(--hy,50%),rgba(0,0,0,.35),rgba(0,0,0,.35) 40%,#000);mask-image:radial-gradient(circle 140px at var(--hx,50%) var(--hy,50%),rgba(0,0,0,.35),rgba(0,0,0,.35) 40%,#000)}
+.fly-wx{position:absolute;z-index:4;left:12px;top:54px;max-width:calc(100% - 80px);padding:6px 12px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-size:13px;font-weight:700}
+.fly-hud{position:absolute;z-index:4;left:12px;right:12px;bottom:12px;max-width:760px;margin-inline:auto;padding:10px 12px;border-radius:18px;background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:var(--shadow-3);display:grid;gap:8px}
+.fly-line-box{position:relative;min-height:28px}.fly-line-box svg{display:block;width:100%;height:52px}
+.fly-line-box svg+input{position:absolute;inset:auto 0 -6px}.fly-line-box input{display:block;width:100%;margin:0;min-height:28px}
+.fly-area{fill:var(--line)}.fly-area.on{fill:color-mix(in srgb,var(--accent) 35%,transparent)}.fly-line{fill:none;stroke:var(--accent);stroke-width:2;vector-effect:non-scaling-stroke}
+.fly-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.fly-vals{flex:1;min-width:130px;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.fly-opts{display:flex;gap:6px;align-items:center}.fly-opts select{font:inherit;font-size:14px;min-height:36px;padding:0 8px;border-radius:var(--r-control);border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.show-map.fly #map .maplibregl-ctrl-bottom-right{bottom:auto;top:110px;right:0}
+.show-main.fly-page .show-nums{grid-template-columns:repeat(2,1fr)}
+.fly-flat{position:absolute;inset:0;width:100%;height:100%;padding:24px;box-sizing:border-box}.fly-flat path{fill:none;stroke:var(--accent);stroke-width:3;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.fly-nogl{position:absolute;left:12px;right:12px;bottom:12px;margin:0;font-size:13px;color:var(--ink-2)}
+.fly-big{position:fixed!important;inset:0;z-index:50;border-radius:0!important;border:0!important}.fly-lock{overflow:hidden}
+#map.space{background:radial-gradient(1px 1px at 12% 18%,#fff,transparent),radial-gradient(1px 1px at 78% 12%,#cfe3ff,transparent),radial-gradient(1.5px 1.5px at 88% 62%,#fff,transparent),radial-gradient(1px 1px at 24% 74%,#dce8ff,transparent),radial-gradient(circle at 50% 55%,#12305a 0,#050b18 62%)!important}
+@media(max-width:860px){.show-main.fly-page{grid-template-rows:72dvh auto}.fly-page .show-map{min-height:72dvh}.fly-hud{left:8px;right:8px;bottom:8px;padding:8px 10px}}

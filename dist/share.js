@@ -38,13 +38,13 @@ async function load(password){
 function render(s){
  const until=s.expires?'Link gültig bis '+new Date(s.expires).toLocaleDateString('de-DE'):'Private Vorschau · Noch nicht veröffentlicht'
  if(s.kind==='wrapped')return wrapped(s,until)
- const d=s.data,segs=d.segments
+ $('.show-main').classList.add('fly-page')
+ const d=s.data,segs=d.segments,fly=ShareFly.mount($('.show-map'),segs,{weather:d.weather}),{way,wx}=fly
  $('#privacy').textContent='Geteilt wurde nur dieser Ausschnitt: ohne Anfang und Ende der Strecke, ohne Privatzonen und ohne Uhrzeiten. '+$('#privacy').textContent
- $('#step').innerHTML='<div class="show-step"><span class="tag">Geteilte Strecke</span><h1>'+esc(s.title||'Eine Strecke')+'</h1><p>'+date(d.day)+'</p><div class="show-nums"><div><b>'+ShowMap.km(d.metres)+'</b><small>Strecke</small></div><div><b>'+ShowMap.dur(d.seconds)+'</b><small>Dauer</small></div><div><b>'+d.climb+' m</b><small>Anstieg</small></div></div><div class="show-bar"><i id="prog"></i></div><div class="show-ctrl"><button type="button" id="replay">Nochmal abspielen</button></div><p class="show-note">'+until+'</p></div>'
- const {map,ready}=ShowMap.create($('#map'),segs[0][0])
- const run=()=>{ShowMap.fit(map,segs,{pitch:45});setTimeout(()=>ShowMap.play(map,segs,{ms:9000,onTick:f=>{const e=$('#prog');if(e)e.style.width=f*100+'%'}}),1900)}
- ready.then(m=>{ShowMap.routes(m,[{segs,color:'#2f7d50'}]);run()})
- $('#replay').onclick=run
+ const cell=(v,n)=>'<div><b>'+v+'</b><small>'+n+'</small></div>',t=wx?.range(),kinds=wx?[...new Set(d.weather.at.map(x=>wx.at(x).label.split(' · ')[0]))].slice(0,3):[]
+ $('#step').innerHTML='<div class="show-step"><span class="tag">Geteilte Strecke</span><h1>'+esc(s.title||'Eine Strecke')+'</h1><p>'+date(d.day)+'</p><div class="show-nums">'+cell(ShowMap.km(d.metres),'Strecke')+cell(ShowMap.dur(d.seconds),'Dauer')+(way.known?cell(d.climb+' m','Anstieg')+cell(Math.round(way.hi).toLocaleString('de-DE')+' m','Höchster Punkt'):'')+'</div>'
+  +(wx?'<div class="show-wx">'+(t?'<b>'+(t[0]===t[1]?t[0]:t[0]+' bis '+t[1])+' °C</b>':'')+'<span>'+esc(kinds.join(', '))+'</span></div><p class="show-note">Wetter dieses Tages: Modellwerte von <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, beim Teilen gespeichert. Das Licht zeigt nur grob Tag, Dämmerung oder Nacht.</p>':'')
+  +'<p class="show-note">'+until+'</p></div>'
 }
 function wrapped(s,until){
  const d=s.data,max=Math.max(1,...d.months)

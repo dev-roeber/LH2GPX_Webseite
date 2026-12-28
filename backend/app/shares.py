@@ -3,7 +3,9 @@
 A share stores a frozen snapshot: privacy zones are already removed by
 web1.legs(), the first and last TRIM metres are cut so start and end (often
 home) are not revealed, timestamps become offsets from the start and only the
-date stays. The review holds numbers only, never coordinates."""
+date stays. With the owner's consent the day's weather is frozen into the snapshot,
+so that visitors never ask a weather service. The review holds numbers only,
+never coordinates."""
 import asyncio
 import hashlib
 import hmac
@@ -23,6 +25,7 @@ from pydantic import BaseModel, Field, SecretStr
 from .accounts import peer
 from .dedup import lock_account
 from .stats import compute, zone
+from .weather import along
 
 TRIM = 300
 MAX_POINTS = 4000
@@ -41,6 +44,7 @@ class Create(BaseModel):
     days: Literal[1, 7, 30, 365] = 30
     title: str = Field(default="", max_length=80)
     tz: str = Field(default="UTC", max_length=64)
+    weather: bool = False
 
 
 def metres(a, b):
@@ -68,9 +72,14 @@ def trim(groups, cut=TRIM):
     return [seg for _, seg in sorted(out.items()) if len(seg) > 1]
 
 
+def visible(groups):
+    """The part of a route that a share may show."""
+    return trim([[p for p in seg if p[0] is not None] for seg in groups])
+
+
 def snapshot(groups, tz="UTC"):
     """groups: [[lat, lon, epoch_ms, height], ...] per segment, privacy-filtered."""
-    groups = trim([[p for p in seg if p[0] is not None] for seg in groups])
+    groups = visible(groups)
     if not groups:
         return None
     count = sum(map(len, groups))
@@ -143,7 +152,9 @@ def routes(connect, account, guard, key):
             tz = ZoneInfo(body.tz)
             bounds = (datetime.combine(body.first_day, day_time.min, tz).timestamp()*1000,
                       datetime.combine(body.last_day+timedelta(days=1), day_time.min, tz).timestamp()*1000)
-        async with await connect() as db:
+
+        async def load(db):
+            """Locks the account, then builds the payload. Returns it with the owner and the visible route."""
             uid, _ = await account(request, db)
             await db.execute("SET LOCAL statement_timeout='15s'")
             # Serialize the snapshot and insert with zone creation. Otherwise a
@@ -152,13 +163,13 @@ def routes(connect, account, guard, key):
             await db.execute("SELECT web1.expire_shares()")
             if (await (await db.execute("SELECT count(*) FROM web1.shares")).fetchone())[0] >= 50:
                 raise HTTPException(409)
+            groups = []
             if body.kind == "track":
                 rows = await (await db.execute("""SELECT reason,ST_Y(geom),ST_X(geom),
                    extract(epoch FROM stamp)*1000,height FROM web1.legs(%s)
                    ORDER BY n,seqno LIMIT 50001""", (body.track,))).fetchall()
                 if len(rows) > 50000:
                     raise HTTPException(413)
-                groups = []
                 split = True
                 for reason, y, x, t, h in rows:
                     if bounds and not bounds[0] <= float(t) < bounds[1]:
@@ -173,6 +184,18 @@ def routes(connect, account, guard, key):
                 payload = review(await compute(db, body.year, body.tz))
             if not payload:
                 raise HTTPException(404)
+            return uid, payload, groups
+
+        weather = None
+        if body.weather and body.kind == "track":
+            # The weather service may take seconds: ask it between two transactions, never while the account is locked.
+            async with await connect() as db:
+                groups = (await load(db))[2]
+            weather = await along(visible(groups))
+        async with await connect() as db:
+            uid, payload, _ = await load(db)
+            if weather:
+                payload["weather"] = weather
             snapshot_data = dict(kind=body.kind, title=body.title.strip(), data=payload)
             revision = hashlib.sha256(json.dumps(snapshot_data, sort_keys=True).encode()).hexdigest()
             if body.preview:
