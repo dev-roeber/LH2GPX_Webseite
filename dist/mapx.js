@@ -374,12 +374,11 @@ const MX=(()=>{
    if(!runnerOn){runner.addTo(map);runnerOn=true}
    runner.getElement().classList.toggle('moving',playing)
   }else if(runnerOn){runner.remove();runnerOn=false}
-  if(playing||f>0&&f!==wxHere?.f)leaveHere()
-  if(!wxHere)wxFollow(a);wx3Follow(a);radarFollow()
+  wxSought(f);cardSync(a);wx3Follow();radarFollow()
  }
  const _seek=seek;seek=function(f){_seek(f);onSeek(f)}
  const _setup=setupReplay;setupReplay=function(r){cache.r=null;_setup(r);syncMini?.();if(cache.r!==replay)build()}
- const _draw=drawMap;drawMap=async function(...a){hideDeco();const out=await _draw.apply(this,a);if(wxHere&&(scope!==wxHere.scope||selected?.id!==wxHere.id)){leaveHere();replay?onSeek(percent):wx3Follow()}applyHeat();if(heat&&opt('heatMode')==='3d')hexUpdate(true);return out}
+ const _draw=drawMap;drawMap=async function(...a){hideDeco();const out=await _draw.apply(this,a);applyHeat();if(heat&&opt('heatMode')==='3d')hexUpdate(true);return out}
  let heatFeats=[]
  const _heatData=heatData;heatData=function(){heatFeats=_heatData();return heatFeats}
 
@@ -547,7 +546,7 @@ const MX=(()=>{
  function lightNow(){
   const m=opt('light')
   if(lapse)return sun(lapse.t,lapse.lat,lapse.lon)
-  if(wxHere&&m==='auto'&&!wx3?.preview)return sun(Date.now(),wxHere.p[0],wxHere.p[1])
+  if(m==='auto'&&opt('wx3d')&&!wx3?.preview&&!wxWay())return sun(Date.now(),...wxNow())
   if(wx3?.preview&&wx3.night)return {alt:-14,az:30}
   if(m==='now'||m==='hour'){const c=map.getCenter(),t=new Date();if(m==='hour'){const h=+opt('lightHour'),d=replay?.pts?.[0]?.[2]??selected?.pts?.[0]?.[2];if(d!=null)t.setTime(d);t.setHours(Math.floor(h),Math.round(h%1*60),0,0)}
    return sun(t.getTime(),c.lat,c.wrap().lng)}
@@ -589,7 +588,7 @@ const MX=(()=>{
  const KC={clear:'#f6c445',cloud:'#a9b4bf',fog:'#c9cfd2',rain:'#4f8fd8',snow:'#e8eef6',storm:'#5b4a8a'}
  function wxStrip(){
   let el=$('#wxStrip');const tb=$('#timeBody');if(!tb)return
-  const ok=tilted&&wx3H&&!wx3?.preview&&replay&&series&&!Array.isArray(series)
+  const ok=tilted&&wx3H&&!wx3?.preview&&wxWay()
   const tm=a=>a?.time??a?.p?.[2]??null,t0=ok?tm(series.at(0)):null,t1=ok?tm(series.at(1)):null
   if(!ok||t0==null||t1==null||t1-t0<12e5){if(el)el.hidden=true;return}
   const key=t0+'|'+t1+'|'+wx3H.t[0];if(el&&el.dataset.key===key){el.hidden=false;return}
@@ -639,7 +638,7 @@ const MX=(()=>{
    const hx=Math.min(1,(dk?.6:.5)*({low:.6,mid:1,high:1.5}[opt('hill')]||1)*exScale)
    // Weit herausgezoomt ist jeder Hang nur wenige Pixel breit. Volle Stärke würde die Karte dort mit Schatten zudecken.
    map.setPaintProperty('hill3d','hillshade-exaggeration',zoomed(6,hx*.25,9,hx*.45,12.5,hx));map.setPaintProperty('hill3d','hillshade-shadow-color',dk?'rgba(0,0,0,.7)':'rgba(11,32,20,.62)');map.setPaintProperty('hill3d','hillshade-highlight-color',s.alt<-4?'rgba(150,180,205,.14)':snowy()?'rgba(255,255,255,.55)':s.alt<12?'rgba(255,217,168,.35)':'rgba(255,248,232,.4)');map.setPaintProperty('hill3d','hillshade-illumination-direction',s.az);map.setPaintProperty('hill3d','hillshade-illumination-anchor','map');try{map.setPaintProperty('hill3d','hillshade-method','multidirectional')}catch{}}
-   if(terrainOn){try{map.setTerrain({source:'dem3d',exaggeration:exagNow()});if(map.getPitch?.()>1)map.jumpTo({pitch:map.getPitch()})}catch(e){console.warn(e)}}
+   if(terrainOn){try{map.setTerrain({source:'dem3d',exaggeration:exagNow()});if(map.getPitch?.()>1&&!map.isMoving())map.jumpTo({pitch:map.getPitch()})}catch(e){console.warn(e)}}
    dop20(opt('dop'))
    if(opt('buildings')){
     ensureOfm()
@@ -713,7 +712,7 @@ const MX=(()=>{
   if(!map.getLayer('dop3d'))map.addLayer({id:'dop3d',type:'raster',source:'dop20',minzoom:12,paint:{'raster-opacity':['interpolate',['linear'],['zoom'],12,0,13.2,1],'raster-fade-duration':200}},at)
  }
  /* ---------- Echtes Wetter im 3D-Modus ---------- */
- let wxHere=null,wx3Moon=null,wx3=null,wx3H=null,wx3Key='',wx3Job=0,wx3E=null,wx3Open=false,wx3L=null
+ let wx3Moon=null,wx3=null,wx3H=null,wx3Key='',wx3Job=0,wx3E=null,wx3Open=false,wx3L=null
  const wx3Chip=document.createElement('button');wx3Chip.type='button';wx3Chip.className='mx-wx3';wx3Chip.hidden=true;wx3Chip.setAttribute('aria-expanded','false');$('#geo').append(wx3Chip)
  // Einklappen: Der Knopf liegt neben der Anzeige, weil sie selbst schon ein Knopf ist. Eingeklappt bleibt das Wettersymbol.
  const wxFold=document.createElement('button');wxFold.type='button';wxFold.className='mx-fold mx-wxfold';wxFold.hidden=true;wxFold.innerHTML=icon('minus');wxFold.title=wxFold.ariaLabel='Wetter einklappen';wx3Chip.after(wxFold)
@@ -726,39 +725,57 @@ const MX=(()=>{
  let wx3Rot=0
  map.on('rotate',()=>{if(!wx3Open||wx3Rot)return;wx3Rot=requestAnimationFrame(()=>{wx3Rot=0;const g=wx3Chip.querySelector('.wx-wind g');if(g&&wx3)g.style.transform='rotate('+(wx3.dir+180-map.getBearing())+'deg)'})})
  map.on('moveend',()=>{if(tilted&&opt('dop')&&cfg.online)dop20(true)})
- /* „Meine Position“: Wetter und Licht gelten für hier und jetzt, bis ein anderer Weg, Tag oder Zeitpunkt gewählt wird. */
- function here(p){
-  wxHere={p,f:percent,scope,id:selected?.id};wx3Bad=0
-  if(tilted)apply3D();wx3Update();if(wxState)hereCard();radar.now(p);warn.now(p)
+ /* Wetter und Tageslicht gelten für jetzt in der Kartenmitte und folgen jedem Ortswechsel, wie Regenradar und Warnungen.
+    Nur beim Abspielen oder Verschieben der Zeitachse zeigt die Karte das Wetter von damals am Streckenpunkt,
+    bis die Karte den Weg verlässt. „Meine Position“ nimmt den genauen Ort statt der Kartenmitte. */
+ let wxPos=null,wxHere=0,wxLeft=false,wxSeek=0,wxArea=null
+ const wxWay=()=>!wxLeft&&!!replay&&!!series&&!Array.isArray(series)&&(playing||percent>0)&&!root.classList.contains('is-live')
+ function wxCenter(){const c=map.getCenter().wrap();return [c.lat,c.lng]}
+ const wxNow=()=>wxPos||wxCenter()
+ function here(p){wxPos=p;wxHere=Date.now();wxLeft=true;wxSeek=percent;wx3Bad=0;if(tilted)apply3D();wx3Update();cardSync();radar.now(p);warn.now(p)}
+ function wxSought(f){if(playing||f>0&&f!==wxSeek){wxPos=null;wxLeft=false}wxSeek=f}
+ function wxMoved(){
+  if($('#geo').classList.contains('cine-on')||playing)return
+  const c=wxCenter()
+  // Der Flug zur eigenen Position beendet eine laufende Bewegung noch am alten Ort: Erst nach der Ankunft zählt Wegschieben.
+  if(wxPos){if(C.meters(c,wxPos)<=2000)wxHere=0;else if(Date.now()-wxHere>4000)wxPos=null}
+  if(wxWay()){
+   if(wxArea?.r!==replay){const a=[90,180,-90,-180];for(const p of replay.pts){a[0]=Math.min(a[0],p[0]);a[1]=Math.min(a[1],p[1]);a[2]=Math.max(a[2],p[0]);a[3]=Math.max(a[3],p[1])}wxArea={r:replay,a}}
+   const [s,w,n,e]=wxArea.a,y=.05+(n-s)*.1,x=.08+(e-w)*.1
+   if(c[0]>=s-y&&c[0]<=n+y&&c[1]>=w-x&&c[1]<=e+x)return
+   wxLeft=true;if(tilted)apply3D();radarFollow()
+  }
+  wx3Follow();cardSync()
  }
- function leaveHere(){if(!wxHere)return;wxHere=null;if(wxState)wxState.t=0;if(tilted)apply3D()}
- setInterval(()=>{if(wxHere&&!document.hidden){wx3Update();if(wxState)hereCard()}},6e5)
- function wx3Point(){if(wxHere)return {p:wxHere.p,t:Date.now()}
-  const a=replay&&series&&!Array.isArray(series)?series.at(percent):null,p=a?.p||selected?.pts?.find(q=>q[2]!=null)||selected?.pts?.[0];return p?{p,t:a?.time??p[2]??(selected?.day&&selected.day!=='Undatiert'?Date.parse(selected.day+'T12:00Z'):null)}:null}
+ map.on('moveend',wxMoved)
+ setInterval(()=>{if(!wxWay()&&!document.hidden){wx3Update();cardSync()}},6e5)
+ // Die Kartenmitte zählt auf etwa 5 km genau: Feiner löst das Wettermodell nicht auf, und kleine Verschiebungen brauchen keine neue Abfrage.
+ function wx3Point(){
+  if(wxWay()){const a=series.at(percent),p=a?.p||replay.pts[0],t=a?.time??p[2];if(t!=null)return {p,t}}
+  return {p:wxPos||wxCenter().map(v=>Math.round(v*20)/20),t:Date.now(),now:true}}
  async function wx3Update(ask){
   if(!tilted||!opt('wx3d'))return wx3Off()
   const q=wx3Point(),pv=opt('wxPreview')
   if(pv&&pv!=='real'){wx3H=null;wx3Key='pv:'+pv;wx3=WxFx.preset(pv,q?.t??Date.now());apply3D();wx3Paint();return}
-  if(!q||q.t==null){wx3Off();if(ask)say('Für echtes Wetter wähle einen datierten Weg oder eine Vorschau unter Kartenstil → 3D.');return}
-  const key=q.p[0].toFixed(2)+','+q.p[1].toFixed(2)+','+Math.round(q.t/6e5);if(key===wx3Key&&wx3&&!wx3.preview)return
+  const key=q.p[0].toFixed(2)+','+q.p[1].toFixed(2)+','+Math.round(q.t/6e5)+(q.now?wxPos?'h':'m':'');if(key===wx3Key&&wx3&&!wx3.preview)return
   if(!navigator.onLine)return wx3Fail('Offline, kein Wetter')
   if(!ask&&wx3Bad>Date.now())return
-  if(!cfg.wxConsent&&!ask){wx3Chip.hidden=false;wx3Chip.dataset.ask='1';wx3Chip.setAttribute('aria-expanded','false');wx3Chip.innerHTML='<span class="wx3-row">'+wxIcon('cloud')+'<span><b>Echtes Wetter zum Weg</b><small>Tippen, um es in 3D zu zeigen</small></span></span>';return}
+  if(!cfg.wxConsent&&!ask){wx3Chip.hidden=false;wx3Chip.dataset.ask='1';wx3Chip.setAttribute('aria-expanded','false');wx3Chip.innerHTML='<span class="wx3-row">'+wxIcon('cloud')+'<span><b>Echtes Wetter an diesem Ort</b><small>Tippen, um es in 3D zu zeigen</small></span></span>';return}
   if(!cfg.wxConsent&&!await consent())return
   delete wx3Chip.dataset.ask
   const job=++wx3Job
   try{const h=await Wx.day(q.p[0],q.p[1],q.t),w=Wx.pick(h,q.t);if(job!==wx3Job||!tilted)return
-   const big=!wx3||wx3.kind!==w.kind||wx3.gale!==w.gale;wx3Key=key;wx3=w;wx3H=h;if(big)apply3D();else skyTo(sky(lightNow()));wx3Paint()}
+   const dusk=lightNow().alt<-4,big=!wx3||wx3.kind!==w.kind||wx3.gale!==w.gale||dusk!==wx3Dusk;wx3Dusk=dusk;wx3Key=key;wx3=w;wx3H=h;if(big)apply3D();else skyTo(sky(lightNow()));wx3Paint()}
   catch(e){if(job!==wx3Job)return;wx3Bad=Date.now()+6e4;wx3Fail('Wetter gerade nicht abrufbar')}
  }
  // Ohne Daten bleibt der Himmel neutral. Das Wetter vom vorigen Ort stehen zu lassen wäre falsch.
  function wx3Fail(t){wx3Off();wx3Chip.hidden=false;wx3Chip.dataset.ask='1';wx3Chip.setAttribute('aria-expanded','false');wx3Chip.innerHTML='<span class="wx3-row">'+wxIcon('cloud')+'<span><b>'+t+'</b><small>Tippen für neuen Versuch</small></span></span>'}
- let wx3T=0,wx3Bad=0
+ let wx3T=0,wx3Bad=0,wx3Dusk=null
  function wx3Follow(){if(!tilted||!opt('wx3d')||wx3T)return;wx3T=setTimeout(()=>{wx3T=0;wx3Update()},250)}
  /* Regenradar: Daten, Zeichnung und Leiste in radar.js. Es zeigt jetzt; nur beim Abspielen oder Verschieben der Zeitachse die Zeit des Wegs. */
  const radar=Radar.create({map,host:$('#geo'),icon,before,calm,ready,
   on:()=>opt('radar')&&cfg.online&&navigator.onLine,
-  track(){if(root.classList.contains('is-live')||!replay||!series||Array.isArray(series)||!(playing||percent>0))return null;const a=series.at(percent);return a?.time??a?.p?.[2]??null},point:()=>series.at(percent)?.p,
+  track(){if(!wxWay())return null;const a=series.at(percent);return a?.time??a?.p?.[2]??null},point:()=>series.at(percent)?.p,
   opacity:()=>opt('radarOpacity'),bolts:()=>opt('radarBolts'),fine:()=>typeof Tier!=='object'||Tier.level()>1,place:()=>radarPos()})
  Fold.add(radar.el,{key:'radar',name:'Regenradar',icon:'drop'})
  const radarFollow=()=>radar.follow(),radarPos=()=>{radar.el.style.top=wx3Chip.hidden?'':wx3Chip.offsetTop+wx3Chip.offsetHeight+8+'px'}
@@ -783,7 +800,7 @@ const MX=(()=>{
   const no=k=>!!w.miss?.includes(k)
   const bar=(l,v)=>v==null?'':'<span class="wx3-bar"><small>'+l+'</small><i style="--v:'+Math.round(v)+'%"></i></span>'
   const warn=w.thunder?'Gewitter':w.gale?(w.gust>=118?'Orkanböen':w.gust>=103?'Schwere Sturmböen':'Sturmböen')+' bis '+f0(w.gust)+' km/h':''
-  wx3Chip.innerHTML='<span class="wx3-row">'+wxIcon(w.kind,s.alt<-2)+'<span><b>'+(w.temp!=null?f0(w.temp)+'° ':'')+w.label+'</b><small>'+(w.precip>0?f1(w.precip)+' mm/h · ':'')+(no('wind')?'Wind unbekannt':w.compass+' '+f0(w.wind)+' km/h')+(w.gust>w.wind+8?', Böen '+f0(w.gust):'')+' · '+(w.preview?'Vorschau':wxHere?'jetzt, hier':hh(w.time)+' Uhr')+'</small></span>'+(warn?'<em class="wx3-warn">'+warn+'</em>':'')+'</span>'+
+  wx3Chip.innerHTML='<span class="wx3-row">'+wxIcon(w.kind,s.alt<-2)+'<span><b>'+(w.temp!=null?f0(w.temp)+'° ':'')+w.label+'</b><small>'+(w.precip>0?f1(w.precip)+' mm/h · ':'')+(no('wind')?'Wind unbekannt':w.compass+' '+f0(w.wind)+' km/h')+(w.gust>w.wind+8?', Böen '+f0(w.gust):'')+' · '+(w.preview?'Vorschau':q.now?(wxPos?'jetzt, hier':'jetzt, Kartenmitte'):hh(w.time)+' Uhr')+'</small></span>'+(warn?'<em class="wx3-warn">'+warn+'</em>':'')+'</span>'+
    (wx3Open?'<span class="wx3-card">'+wsvg(w.dir+180,map.getBearing())+'<span class="wx3-grid">'+
     (no('wind')?'':'<span><small>Wind</small><b>Bft '+w.bft+'</b><small>'+w.bftLabel+'</small></span>')+
     (no('wind')?'':'<span><small>Böen</small><b>'+f0(w.gust)+' km/h</b><small>Bft '+w.gustBft+'</small></span>')+
@@ -872,14 +889,14 @@ const MX=(()=>{
  function consent(){
   if(opt('wxConsent'))return Promise.resolve(true)
   return new Promise(ok=>{
-   show('Wetter anzeigen?','<div class="mx-consent">'+wxIcon('cloud')+'<p>Für das Wetter am Weg oder an deiner Position fragt unser Server bei <b>Open-Meteo</b> stündliche Modellwerte ab. Übertragen werden nur der Ort (auf etwa 1 km gerundet) und das Datum. Deine IP-Adresse sieht Open-Meteo nicht.</p><p class="muted">Du kannst das jederzeit unter Kartenstil → Wetter wieder abschalten.</p><div class="row wrap"><button class="ui-btn ui-btn--primary" id="wxYes">Erlauben</button><button id="wxNo">Abbrechen</button></div></div>')
+   show('Wetter anzeigen?','<div class="mx-consent">'+wxIcon('cloud')+'<p>Für das Wetter an deinem Weg, an deiner Position und im Kartenausschnitt fragt unser Server bei <b>Open-Meteo</b> stündliche Modellwerte ab. Übertragen werden nur der Ort (auf etwa 1 km gerundet) und das Datum. Deine IP-Adresse sieht Open-Meteo nicht.</p><p class="muted">Du kannst das jederzeit unter Kartenstil → Wetter wieder abschalten.</p><div class="row wrap"><button class="ui-btn ui-btn--primary" id="wxYes">Erlauben</button><button id="wxNo">Abbrechen</button></div></div>')
    let done=false;const fin=v=>{if(done)return;done=true;ok(v)}
    $('#wxYes').onclick=async()=>{cfg.wxConsent=true;await save();$('#modal').close();fin(true)}
    $('#wxNo').onclick=()=>{$('#modal').close();fin(false)}
    setTimeout(()=>$('#modal').addEventListener('close',()=>fin(false),{once:true}),0)
   })
  }
- const card=document.createElement('section');card.id='wxCard';card.className='mx-wx';card.hidden=true;card.setAttribute('aria-live','polite');card.setAttribute('aria-label','Wetter am Streckenpunkt');$('#geo').append(card)
+ const card=document.createElement('section');card.id='wxCard';card.className='mx-wx';card.hidden=true;card.setAttribute('aria-live','polite');card.setAttribute('aria-label','Wetter');$('#geo').append(card)
  let wxState=null
  async function load(p){const t=p[2]??Date.parse(selected?.day+'T12:00Z');return {h:await Wx.day(p[0],p[1],t),t,p}}
  function hourIdx(h,t){let i=0,b=Infinity;h.t.forEach((x,k)=>{const d=Math.abs(x-t);if(d<b){b=d;i=k}});return i}
@@ -889,15 +906,18 @@ const MX=(()=>{
   card.innerHTML='<button class="icon mx-x" aria-label="Wetter schließen">'+icon('close')+'</button>'+
    '<div class="wx-head">'+wxIcon(w.kind,night)+'<div><b class="wx-temp">'+f0(w.temp)+'°</b><span>'+w.label+(h.apparent_temperature?' · gefühlt '+f0(h.apparent_temperature[i])+'°':'')+'</span><small>'+date(new Date(h.t[i]).toISOString().slice(0,10))+' · '+hh(h.t[i])+' Uhr</small></div></div>'+
    '<div class="wx-grid"><span title="Wind">'+'<svg class="wx-arrow" viewBox="0 0 24 24" style="--r:'+((w.dir+180)%360)+'deg" aria-hidden="true"><path d="M12 3l5 16-5-4-5 4Z" fill="currentColor"/></svg>'+f0(w.wind)+' km/h '+dirName(w.dir)+'</span><span>'+icon('drop')+f1(w.precip)+' mm</span>'+(h.relative_humidity_2m?'<span>'+icon('drop')+f0(h.relative_humidity_2m[i])+' % Feuchte</span>':'')+'<span>'+icon('cloud')+f0(w.cloud)+' % Wolken</span></div>'+
-   chart(h,i)+'<small class="wx-src">Modellwerte · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>'+(replay?' · folgt der Zeitachse':'')+'</small>'
+   chart(h,i)+'<small class="wx-src">Modellwerte · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>'+(wxState.now?wxPos?' · jetzt an deiner Position':' · jetzt in der Kartenmitte':' · folgt der Zeitachse')+'</small>'
   card.querySelector('.mx-x').onclick=closeCard
   card.dataset.kind=w.kind;card.classList.toggle('night',night)
  }
  function closeCard(){card.hidden=true;wxState=null;$('#sky')?.setAttribute('aria-pressed','false')}
  let wxBusy=0
- async function hereCard(){
-  const job=++wxBusy;try{const s=await load([...wxHere.p,Date.now()]);if(job===wxBusy&&wxState&&wxHere){wxState=s;paintCard()}}
-  catch{if(job===wxBusy&&wxHere){closeCard();say('Wetter an deiner Position gerade nicht abrufbar.')}}
+ // Die Wetterkarte folgt wie die 3D-Karte dem Ausschnitt oder beim Abspielen dem Weg.
+ async function cardSync(a){
+  if(!wxState)return
+  if(wxWay()){if(wxState.now)wxState.t=0;return wxFollow(a||series.at(percent))}
+  const job=++wxBusy,q=wx3Point();try{const s=await load([...q.p,q.t]);if(job===wxBusy&&wxState){wxState={...s,now:true};paintCard()}}
+  catch{if(job===wxBusy){closeCard();say('Wetter an diesem Ort gerade nicht abrufbar.')}}
  }
  async function wxFollow(a){
   if(!wxState||!a?.p)return
@@ -911,17 +931,17 @@ const MX=(()=>{
  }
  async function weather(d,onMap=false){
   if(onMap&&!card.hidden){closeCard();return}
-  if(!d)return say('Dafür wird ein datierter Weg benötigt.')
-  const r=onMap?selected:d.items.find(r=>r.kind==='track')||d.items[0]
-  if(!r||d.day==='Undatiert')return say('Dafür wird ein datierter Weg benötigt.')
-  const p=onMap&&replay?.id===r.id?series.at(percent).p:r.pts[0]
+  if(!onMap&&(!d||d.day==='Undatiert'))return say('Dafür wird ein datierter Weg benötigt.')
+  const q=onMap&&wx3Point(),r=!onMap&&(d.items.find(r=>r.kind==='track')||d.items[0])
+  if(!onMap&&!r)return say('Dafür wird ein datierter Weg benötigt.')
+  const p=onMap?[q.p[0],q.p[1],q.t]:r.pts[0]
   if(!p)return say('In einer GPS-Lücke ist kein Wetterpunkt verfügbar.')
   if(!navigator.onLine)return say('Für Wetter wird eine Internetverbindung benötigt.')
   if(!await consent())return
   try{
    if(onMap){
     card.hidden=false;card.innerHTML='<div class="wx-load"><span class="spin"></span>Wetter wird geladen …</div>';$('#sky')?.setAttribute('aria-pressed','true')
-    wxState=await load(p);paintCard();return
+    wxState={...await load(p),now:!!q.now};paintCard();return
    }
    const {h}=await load(p),T=h.temperature_2m.filter(Number.isFinite),P=(h.precipitation||[]).reduce((a,b)=>a+(+b||0),0),W=Math.max(...(h.wind_speed_10m||[0]).map(v=>+v||0))
    const mid=Wx.pick(h,h.t[12]??h.t[0])
@@ -931,8 +951,8 @@ const MX=(()=>{
     '<small class="wx-src">Stündliche Modellwerte · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · Ortszeit</small></div>')
   }catch{if(onMap)closeCard();say('Wetter für diesen Ort und Tag nicht verfügbar.')}
  }
- $('#style').insertAdjacentHTML('afterend','<button id="sky" data-icon="cloud" aria-pressed="false" title="Wetter am Streckenpunkt" aria-label="Wetter am Streckenpunkt">'+icon('cloud')+'Wetter</button>')
- $('#sky').onclick=()=>{const d=selected&&days.find(x=>x.day===selected.day);d?weather(d,true):say('Wähle zuerst einen Weg.')}
+ $('#style').insertAdjacentHTML('afterend','<button id="sky" data-icon="cloud" aria-pressed="false" title="Wetter im Kartenausschnitt" aria-label="Wetter im Kartenausschnitt">'+icon('cloud')+'Wetter</button>')
+ $('#sky').onclick=()=>weather(null,true)
 
  /* ---------- Fotos aus der App am Aufnahmeort (geclustert, nach Zeitraum/Tag gefiltert) ---------- */
  let photoMarks=[],photoList=[],photoEpoch=0,photoLoaded=false,photoBlobUrl='',photoModalEpoch=0
@@ -1066,7 +1086,7 @@ const MX=(()=>{
    rng('pitch','Neigung',30,85,1,FMT.pitch,'Feinabstimmung für den schrägen Blickwinkel.')+'</div>'+
    '<h3 class="sub">Gelände</h3><div class="settings-list">'+sw('realTerrain','Echtes Gelände','Berge und Täler in ihrer echten Höhe.',cfg.realTerrain!==false)+rng('exag','Höhen verstärken',0,3,.1,FMT.exag,'Nur Darstellung, gemessene Höhen bleiben gleich. 1× ist naturgetreu, 0× flach.')+'<button class="ui-btn ui-btn--sm" id="mxExag1">Naturgetreu (1×)</button>'+(typeof Region3D==='object'?sw('fineTerrain','Amtliches Gelände','Oldenburg, Wesermarsch, Ammerland und Braunlage im Harz: Höhen aus dem 1-Meter-Modell des LGLN statt des weltweiten Modells.',opt('fineTerrain')!==false,!cfg.online):'')+seg('hill','Schattierung',[['off','Aus'],['low','Leicht'],['mid','Normal'],['high','Kräftig']],'Schatten an Hängen, damit man die Form der Landschaft sieht.')+sw('dop','Luftbilder Niedersachsen','Echte Fotos aus der Luft (20 cm genau), ab nahem Zoom. Quelle: LGLN.',opt('dop'),!cfg.online)+'</div>'+
    '<h3 class="sub">Gebäude und Natur</h3><div class="settings-list">'+sw('buildings','3D-Gebäude','Häuser stehen in ihrer echten Höhe auf der Karte.',opt('buildings'),!cfg.online)+seg('bStyle','Gebäudefarbe',[['natur','Natur'],['hell','Hell'],['glas','Glas'],['hoehe','Nach Höhe']],'„Nach Höhe“ färbt hohe Gebäude kräftiger.')+rng('bOpacity','Durchsichtigkeit der Gebäude',.4,1,.05,FMT.bOpacity,'Weniger Deckkraft lässt deinen Weg zwischen den Häusern durchscheinen.')+sw('forest','Waldflächen','Wälder folgen dem Gelände und färben sich nach Jahreszeit und Schnee (nur bei Effekte „Alle“).',opt('forest'),!cfg.online)+sw('water','Wasser mit Wellen','Seen und Flüsse glänzen in der Sonne, Wellen folgen dem Wind.',opt('water'),!cfg.online)+'</div>'+
-   '<h3 class="sub">Licht und Himmel</h3><div class="settings-list">'+seg('light','Tageszeit',[['auto','Echt'],['now','Jetzt'],['morning','Morgen'],['day','Mittag'],['golden','Abend'],['night','Nacht'],['hour','Uhrzeit']],'„Echt“ nimmt den Sonnenstand zur Zeit deines Wegs, „Jetzt“ den von diesem Moment.')+'<div id="mxHour"'+(opt('light')==='hour'?'':' hidden')+'>'+rng('lightHour','Uhrzeit',0,23.75,.25,FMT.lightHour,'Am Tag deines Wegs, sonst heute. Zeitzone dieses Geräts: '+esc(Intl.DateTimeFormat().resolvedOptions().timeZone||'lokal')+'.')+'</div>'+seg('shadow','Schatten',[['off','Aus'],['low','Leicht'],['mid','Normal'],['high','Stark']],'Berge und Häuser werfen Schatten passend zum Sonnenstand. Angenähert, ohne Bäume.')+seg('haze','Dunst',[['off','Aus'],['low','Leicht'],['mid','Normal'],['high','Stark']],'Leichter Nebel am Horizont, wie bei weiter Sicht in der Natur.')+sw('lights','Stadtlichter','Nachts leuchten Straßen, Orte und Fenster.',opt('lights'),!cfg.online)+'</div><button class="ui-btn mx-wide" id="mxLapse">'+icon('sun')+'Sonnenlauf abspielen</button><p class="muted mx-note">Zeigt den Tag deines Wegs im Zeitraffer: vom Morgengrauen über den Sonnenuntergang bis in die Nacht.</p>'+
+   '<h3 class="sub">Licht und Himmel</h3><div class="settings-list">'+seg('light','Tageszeit',[['auto','Echt'],['now','Jetzt'],['morning','Morgen'],['day','Mittag'],['golden','Abend'],['night','Nacht'],['hour','Uhrzeit']],'„Echt“ nimmt den Sonnenstand von jetzt im Kartenausschnitt und beim Abspielen den zur Zeit deines Wegs, „Jetzt“ den von diesem Moment.')+'<div id="mxHour"'+(opt('light')==='hour'?'':' hidden')+'>'+rng('lightHour','Uhrzeit',0,23.75,.25,FMT.lightHour,'Am Tag deines Wegs, sonst heute. Zeitzone dieses Geräts: '+esc(Intl.DateTimeFormat().resolvedOptions().timeZone||'lokal')+'.')+'</div>'+seg('shadow','Schatten',[['off','Aus'],['low','Leicht'],['mid','Normal'],['high','Stark']],'Berge und Häuser werfen Schatten passend zum Sonnenstand. Angenähert, ohne Bäume.')+seg('haze','Dunst',[['off','Aus'],['low','Leicht'],['mid','Normal'],['high','Stark']],'Leichter Nebel am Horizont, wie bei weiter Sicht in der Natur.')+sw('lights','Stadtlichter','Nachts leuchten Straßen, Orte und Fenster.',opt('lights'),!cfg.online)+'</div><button class="ui-btn mx-wide" id="mxLapse">'+icon('sun')+'Sonnenlauf abspielen</button><p class="muted mx-note">Zeigt den Tag deines Wegs im Zeitraffer: vom Morgengrauen über den Sonnenuntergang bis in die Nacht.</p>'+
    '<h3 class="sub">Kameraflug</h3><div class="settings-list">'+seg('flyLen','Dauer',[['short','Kurz'],['mid','Normal'],['long','Lang']],'Wie lange der Flug über deinen Weg dauert (Knopf „Flug“).')+seg('flyDist','Abstand',[['near','Nah'],['mid','Mittel'],['far','Weit']],'Wie nah die Kamera deinem Weg folgt.')+'</div>'+
    (()=>{const c=map.getCenter?.(),cov=typeof Region3D==='object'&&Region3D.coverage?Region3D.coverage(c?.lng,c?.lat):null;if(!cov)return ''
     const row=(k,s,badge)=>s?'<div class="setting"><span><b>'+k+(badge?' <small class="ui-badge">'+esc(badge)+'</small>':'')+'</b><small>'+esc(s.label)+' · '+esc(s.provider)+' ('+esc(s.license)+')</small></span><a class="ui-btn ui-btn--ghost" href="'+esc(s.url)+'" target="_blank" rel="noopener">Quelle</a></div>':''
@@ -1090,7 +1110,7 @@ const MX=(()=>{
    rng('heatRadius','Größe der Flecken',.5,2,.1,FMT.heatRadius,'Größer verbindet nahe Orte zu einer Fläche.')+rng('heatIntensity','Stärke',.4,2.5,.1,FMT.heatIntensity,'Höher lässt auch seltene Orte kräftiger leuchten.')+'</div>'+
    '<h3 class="sub">Berechnung</h3><div class="settings-list">'+seg('density','Zählen nach',[['Punkten','Punkten'],['Dauer','Zeit'],['Wegen','Wegen']],'„Zeit“: wo du lange warst. „Wegen“: wie oft du vorbeigekommen bist. „Punkten“: jede GPS-Messung zählt.')+'</div></section>'+
   '<section class="mx-pane" data-pane="wetter"><div class="mx-hero mx-hero-wx" aria-hidden="true">'+wxIcon('clear')+wxIcon('rain')+wxIcon('snow')+'</div>'+
-   '<h3 class="sub">Wetter in der 3D-Karte</h3><div class="settings-list">'+sw('wx3d','Wetter zeigen','Regen, Schnee, Sturm, Gewitter, Nebel und Wind so, wie es an deinem Weg zu dieser Zeit war.',opt('wx3d'))+'<label class="setting"><span><b>Wetterlage</b><small>„Echt“ zeigt das Wetter deines Wegs. Die anderen Lagen kannst du zum Ausprobieren ansehen.</small></span><select class="mx-select" data-sel="wxPreview">'+[['real','Echt (Ort und Zeit des Wegs)'],...Object.entries(WxFx.PRESETS).map(([k,p])=>[k,'Vorschau: '+p.label])].map(([v,l])=>'<option value="'+v+'"'+(opt('wxPreview')===v?' selected':'')+'>'+l+'</option>').join('')+'</select></label>'+seg('wxFx','Stärke',[['low','Dezent'],['mid','Normal'],['high','Kräftig']],'Wie dicht Regen, Schnee und Wind dargestellt werden.')+sw('wxFlash','Blitze','Helle Blitze bei Gewitter. Bei „Bewegung reduzieren“ immer aus.',opt('wxFlash'))+sw('wxRun','Wetter bewegen','Ausgeschaltet bleibt das Wetter als ruhiges Bild stehen.',opt('wxRun'))+sw('wxDeep','Räumliches Wetter','Regen, Schnee und Wolken stehen in der Landschaft und drehen sich mit der Karte. Wolkenform und Höhe sind gestaltet, die Menge stammt aus den Wetterdaten.',opt('wxDeep'))+sw('wxRain','Regen und Schnee','Niederschlag samt Hagel zeigen.',opt('wxRain'))+sw('wxWind','Wind','Schlieren und fliegendes Laub bei Sturm.',opt('wxWind'))+sw('wxClouds','Wolken','Wolken und ihre Schatten am Boden.',opt('wxClouds'))+sw('wxFog','Nebel','Dunst und Nebelbänke.',opt('wxFog'))+sw('wxSky','Himmel','Sterne, Mond, Polarlicht und Regenbogen.',opt('wxSky'))+'</div>'+
+   '<h3 class="sub">Wetter in der 3D-Karte</h3><div class="settings-list">'+sw('wx3d','Wetter zeigen','Regen, Schnee, Sturm, Gewitter, Nebel und Wind so, wie es gerade im Kartenausschnitt ist. Spielst du einen Weg ab, siehst du das Wetter von damals.',opt('wx3d'))+'<label class="setting"><span><b>Wetterlage</b><small>„Echt“ zeigt das Wetter deines Wegs. Die anderen Lagen kannst du zum Ausprobieren ansehen.</small></span><select class="mx-select" data-sel="wxPreview">'+[['real','Echt (Ort und Zeit des Wegs)'],...Object.entries(WxFx.PRESETS).map(([k,p])=>[k,'Vorschau: '+p.label])].map(([v,l])=>'<option value="'+v+'"'+(opt('wxPreview')===v?' selected':'')+'>'+l+'</option>').join('')+'</select></label>'+seg('wxFx','Stärke',[['low','Dezent'],['mid','Normal'],['high','Kräftig']],'Wie dicht Regen, Schnee und Wind dargestellt werden.')+sw('wxFlash','Blitze','Helle Blitze bei Gewitter. Bei „Bewegung reduzieren“ immer aus.',opt('wxFlash'))+sw('wxRun','Wetter bewegen','Ausgeschaltet bleibt das Wetter als ruhiges Bild stehen.',opt('wxRun'))+sw('wxDeep','Räumliches Wetter','Regen, Schnee und Wolken stehen in der Landschaft und drehen sich mit der Karte. Wolkenform und Höhe sind gestaltet, die Menge stammt aus den Wetterdaten.',opt('wxDeep'))+sw('wxRain','Regen und Schnee','Niederschlag samt Hagel zeigen.',opt('wxRain'))+sw('wxWind','Wind','Schlieren und fliegendes Laub bei Sturm.',opt('wxWind'))+sw('wxClouds','Wolken','Wolken und ihre Schatten am Boden.',opt('wxClouds'))+sw('wxFog','Nebel','Dunst und Nebelbänke.',opt('wxFog'))+sw('wxSky','Himmel','Sterne, Mond, Polarlicht und Regenbogen.',opt('wxSky'))+'</div>'+
    '<h3 class="sub">Weitere Wetteranzeigen</h3><div class="settings-list">'+sw('radar','Regenradar','Zeigt, wo es gerade regnet, mit Vorhersage für 2 Stunden. Spielst du einen Weg der letzten 3 Tage ab, siehst du den Regen von damals. Nur in Deutschland und nahe der Grenze.',opt('radar'),!cfg.online)+rng('radarOpacity','Deckkraft des Radars',.3,1,.05,FMT.radarOpacity,'Niedriger lässt die Karte unter dem Regen besser erkennen.')+sw('radarBolts','Blitze im Radar','Gemessene Blitze der letzten 15 Minuten als kleine gelbe Zeichen.',opt('radarBolts'))+sw('warnings','Wetterwarnungen','Färbt die Gebiete, für die der Deutsche Wetterdienst gerade warnt, und nennt die Warnung für deinen Ort oder die Kartenmitte. Nur in Deutschland und an seiner Küste.',opt('warnings'),!cfg.online)+sw('wxConsent','Wetter am Weg erlauben','Erlaubt das Abrufen echter Wetterdaten. Nötig für Wetterkarte und echtes Wetter in 3D.',opt('wxConsent'))+sw('weather3d','Wetter in Reliefs und Touren','Regen, Schnee und Wolken auch in den kleinen 3D-Modellen deiner Wege.',cfg.weather3d!==false)+'</div><p class="muted mx-note">Das Wetter kommt von Open-Meteo, der Kp-Index für Polarlichter vom GFZ Potsdam. Beide sehen nur unseren Server: den Ort auf etwa 1 km gerundet und das Datum. Regenradar und Warnungen lädt dein Browser direkt beim Deutschen Wetterdienst.</p></section>'+
   '<small class="privacy">'+icon('lock')+'<span>Bei Online-Karten sieht der Anbieter (OpenFreeMap, OSM, EOX oder OpenTopoMap) den Kartenausschnitt und deine IP-Adresse. Für Höhenlinien und 3D-Gelände lädt die Karte Daten von Amazon S3, für Luftbilder in Niedersachsen vom LGLN. „Nur lokale Spuren“ kommt ohne diese Dienste aus.</span></small>')
   const showTab=k=>{tab=k;for(const b of all('[data-tab]'))b.setAttribute('aria-selected',b.dataset.tab===k);for(const p of all('[data-pane]'))p.hidden=p.dataset.pane!==k
