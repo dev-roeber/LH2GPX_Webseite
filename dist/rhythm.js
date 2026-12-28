@@ -70,6 +70,17 @@ const Rhythm=(()=>{
   const c=curve(ds,y,now),sum=c.at(-1)||0,n=(Date.UTC(+y+1,0,1)-Date.UTC(+y,0,1))/DAY,run=now?.startsWith(y+'-')?Math.min(n,(ms(now)-Date.UTC(+y,0,1))/DAY+1):n,left=n-run
   return {sum,part:target?sum/target:0,left,open:left>0,forecast:left>0?sum/run*n:sum,need:left>0&&target>sum?(target-sum)/left:0,hit:target?c.findIndex(v=>v>=target):-1}
  }
- return {day,week,streaks,curve,records,rank,goal,home,minute,iso,ms}
+ /* Rückblick für heute: Tage mit Weg am gleichen Datum in früheren Jahren, jüngster zuerst. Gibt es keinen, der nächste
+    höchstens drei Tage daneben (near), außer er wurde schon gezeigt (seen). ago = Abstand in Jahren. */
+ function memories(ds,now,seen=[]){
+  const y=+now.slice(0,4),by=new Map(ds.filter(d=>dated(d)&&d.m>=300&&d.items.some(r=>r.kind==='track'&&r.pts.length>1)).map(d=>[d.day,d]))
+  const same=[...by.values()].filter(d=>+d.day.slice(0,4)<y&&d.day.slice(5)===now.slice(5)).sort((a,b)=>b.day.localeCompare(a.day)).map(d=>({d,ago:y-d.day.slice(0,4),near:false}))
+  if(same.length)return same
+  const first=[...by.keys()].sort()[0]
+  for(let ago=1;first&&y-ago>=+first.slice(0,4)-1;ago++){const t=ms((y-ago)+now.slice(4))||ms((y-ago)+'-02-28')
+   for(const k of [1,-1,2,-2,3,-3]){const d=by.get(iso(t+k*DAY));if(d&&!seen.includes(d.day))return [{d,ago,near:true}]}}
+  return []
+ }
+ return {day,week,memories,streaks,curve,records,rank,goal,home,minute,iso,ms}
 })()
 if(typeof module==='object')module.exports=Rhythm

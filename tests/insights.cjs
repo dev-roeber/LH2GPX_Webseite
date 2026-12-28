@@ -41,12 +41,12 @@ if(require.main===module)(async()=>{
   const open=async(path,w,scheme,extra={},acct=true,before=()=>{})=>{const p=await browser.newPage({viewport:{width:w,height:w<500?844:900},colorScheme:scheme,...extra});p.setDefaultTimeout(60000);p.on('pageerror',e=>errors.push(path+': '+e.message))
    if(!net)await p.route(u=>u.hostname!=='127.0.0.1',r=>r.abort())
    await p.addInitScript(a=>{localStorage.setItem('lh2gpx-fx','2');if(a)localStorage.setItem('lh2gpx-acct','1')},acct);await before(p);await p.goto(url+path);return p}
-  const audited=async(p,name)=>{
+  const audited=async(p,name,part)=>{
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0,name+': kein seitliches Scrollen')
    // Vom Seitenanfang aus messen: die feste Kopfzeile verdeckt sonst je nach Scrollstand Knöpfe zur Hälfte.
    await p.evaluate(()=>scrollTo(0,0))
    await p.addScriptTag({content:axe})
-   const r=await p.evaluate(()=>axe.run({runOnly:['wcag2a','wcag2aa','wcag21aa','wcag22aa']}))
+   const r=await p.evaluate(part=>axe.run(part||document,{runOnly:['wcag2a','wcag2aa','wcag21aa','wcag22aa']}),part)
    const bad=r.violations.map(v=>v.id+' '+v.nodes.slice(0,3).map(n=>n.target.join(' ')+' '+(n.any[0]?.message||'').slice(0,140)).join(' | '));if(bad.length)faults.push(name+': '+bad.join(' ; '))
    if(shots)await p.screenshot({path:resolve(shots,name+'.png')})
   }
@@ -112,6 +112,28 @@ if(require.main===module)(async()=>{
     await p.waitForFunction(()=>days!==before&&scope?.includes('..')&&selected?.id.startsWith('trip:'));await p.goBack();await p.locator('[data-do=film]').click();await p.locator('#flyBtn[aria-pressed=true]').waitFor({state:'attached'});await p.evaluate(()=>{location.hash='reise=2001-01-01..2001-01-04'})
     await p.locator('h1',{hasText:'Reise nicht gefunden'}).waitFor();await p.close()}
   }
+  // Rückblick auf der Karte: Inhalt, ansehen, danach für heute weg, Film, Abschalten
+  const memory=async()=>{
+   const M='#memory ';await Promise.all([[390,'light'],[1280,'dark']].map(async([w,scheme])=>{
+    // Ohne Service Worker: In WebKit laufen Anfragen sonst an den nachgestellten Antworten vorbei, sobald er übernimmt.
+    const p=await open('/#karte',w,scheme,{reducedMotion:'reduce',serviceWorkers:'block'},true,p=>Promise.all([
+     p.route(u=>u.pathname==='/api/v1/weather/day',r=>{const d=new URL(r.request().url()).searchParams.get('day'),v=x=>Array(24).fill(x);return r.fulfill({json:{time:v(0).map((_,i)=>d+'T'+String(i).padStart(2,'0')+':00'),temperature_2m:v(-2),weather_code:v(73),precipitation:v(1),cloud_cover:v(90),wind_speed_10m:v(9)}})}),
+     p.route(u=>u.pathname==='/api/v1/photos'&&u.search.includes('day='),r=>r.fulfill({json:[{id:'p1'}]})),p.route(u=>u.pathname==='/api/v1/photos/p1',async r=>r.fulfill({body:await readFile(resolve(root,'sample.webp')),contentType:'image/webp'}))]))
+    await p.locator(M+'.mem-photo').waitFor();await p.locator(M+'.mem-wx b').waitFor();assert.match(await text(p,M+'h2'),/^(Heute|Um diese Zeit) vor /);assert.match(await text(p,M+'p'),/\d{4} · .*km/)
+    // Rechts und unten nichts verdecken: Karte liegt über Zeitachse und Leiste.
+    assert.ok(await p.evaluate(()=>{const a=document.querySelector('#memory').getBoundingClientRect(),b=document.querySelector('#player');return b.hidden||a.bottom<=b.getBoundingClientRect().top}),'Zeitachse bleibt frei')
+    // Nur die Rückblick-Karte: Ortsmarken darunter lassen sich mit der Landkarte verschieben.
+    await audited(p,'rueckblick-'+w,'#memory')
+    const day=await p.evaluate(()=>{reload(true);return Rhythm.memories(days,new Date().toLocaleDateString('sv'))[0].d.day});await p.waitForTimeout(300);assert.equal(await p.locator('#memory').count(),1,'bleibt beim Nachladen')
+    if(w<500){await p.locator(M+'[data-do=day]').click();await p.locator('.dy-head h2').waitFor();assert.equal(await p.evaluate(()=>selectedDay),day);await p.goBack()}
+    else{await p.locator(M+'[data-do=film]').click();await p.locator('#flyBtn[aria-pressed=true]').waitFor({state:'attached'});assert.equal(await p.evaluate(()=>scope),day)}
+    assert.equal(await p.locator('#memory').count(),0)
+    // Zweiter Besuch als neue Seite mit gleichem Speicher: Ein Neuladen bricht laufende Kartenbilder ab, WebKit meldet das als Seitenfehler.
+    const q=await open('/#karte',w,scheme,{reducedMotion:'reduce',storageState:await p.context().storageState()});await p.close()
+    await q.waitForFunction(()=>Cloud.complete()&&new Set(days.map(d=>d.day.slice(0,4))).size===4);await q.waitForTimeout(300);assert.equal(await q.locator('#memory').count(),0,'heute erledigt')
+    await q.evaluate(()=>{localStorage.removeItem('lh2gpx-memory');Memory.update()});assert.equal(await q.locator('#memory').count(),1)
+    await q.evaluate(()=>{cfg.memory=false;Memory.update()});assert.equal(await q.locator('#memory').count(),0,'abgeschaltet');await q.close()}))
+  }
   const lab=async()=>{
    const p=await open('/tour.html',1280,'light')
    await p.locator('#shelf [aria-pressed=true]').waitFor();assert.match(await text(p,'#kind'),/Webkonto/i)
@@ -140,6 +162,7 @@ if(require.main===module)(async()=>{
   }
   const D='#dayDetail .rv',S='.st-curves svg',L='#shelf [aria-pressed=true]'
   await Promise.all([days(),stats(),trips(),lab()])
+  await memory()
   await Promise.all([['/#tage',390,'light','tage-handy-hell',D],['/#tage',1280,'dark','tage-desktop-dunkel',D],['/#statistik',390,'dark','statistik-handy-dunkel',S]].map(still))
   await Promise.all([['/#statistik',1280,'light','statistik-desktop-hell',S],['/tour.html',390,'dark','3d-handy-dunkel',L],['/tour.html',1280,'light','3d-desktop-hell',L]].map(still))
   assert.deepEqual([errors,faults],[[],[]])

@@ -706,6 +706,15 @@ test('Rhythm: Serien, Jahreskurve, Jahresziel, Rekorde und Wochenuhr',()=>{
  const r=R.records(ds,'UTC','2026-01-10');assert.equal(Math.round(r.early.v),480);assert.equal(r.late.day,'2026-01-05');assert.equal(r.streak.v,2)
  assert.equal(R.streaks([], '2026-01-10').best,null);assert.equal(R.rank(ds[0],ds),null)
 })
+test('Rückblick: gleiches Datum, sonst höchstens drei Tage daneben',()=>{
+ const R=require('./dist/rhythm.js'),day=(d,m=5000,pts=2)=>({day:d,m,items:[{kind:'track',pts:Array(pts)}]}),pick=(ds,now,seen)=>R.memories(ds,now,seen).map(x=>[x.d.day,x.ago,x.near])
+ const ds=[day('2026-12-28'),day('2025-12-27'),day('2025-12-28'),day('2023-12-28'),day('2024-12-28',100),{day:'Undatiert',m:9999,items:[]}]
+ assert.deepEqual(pick(ds,'2026-12-28'),[['2025-12-28',1,false],['2023-12-28',3,false]])
+ assert.deepEqual(pick(ds,'2026-12-29'),[['2025-12-28',1,true]]);assert.deepEqual(pick(ds,'2026-12-29',['2025-12-28']),[['2025-12-27',1,true]])
+ assert.deepEqual(pick(ds,'2026-06-01'),[]);assert.deepEqual(pick([],'2026-06-01'),[]);assert.deepEqual(pick([day('2025-12-28',5000,1)],'2026-12-28'),[])
+ assert.deepEqual(pick([day('2025-12-30')],'2027-01-01'),[['2025-12-30',1,true]],'über den Jahreswechsel')
+ assert.deepEqual(pick([day('2027-02-28')],'2028-02-29'),[['2027-02-28',1,true]],'29. Februar');assert.deepEqual(pick([day('2024-02-29')],'2028-02-29'),[['2024-02-29',4,false]])
+})
 test('Jede Skriptdatei ist im Fehlerprotokoll und offline bekannt',()=>{
  const fs=require('node:fs'),js=fs.readdirSync('dist').filter(f=>f.endsWith('.js')&&f!=='sw.js'),page=fs.readFileSync('dist/index.html','utf8'),sw=fs.readFileSync('dist/sw.js','utf8')
  for(const file of ['dist/report.js','backend/app/errors.py']){const known=new Set(fs.readFileSync(file,'utf8').match(/[\w.-]+\.js\b/g));assert.deepEqual(js.filter(f=>!known.has(f)),[],file)}

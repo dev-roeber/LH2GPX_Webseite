@@ -1,5 +1,12 @@
 # Änderungen
 
+## 28.12.2026 · Heute vor einem Jahr
+
+- Beim Öffnen der Karte zeigt eine kleine 3D-Szene, wo du am gleichen Datum in einem früheren Jahr warst: mit dem Wetter von damals und einem Foto des Tages. Gibt es mehrere Jahre, wählst du zwischen ihnen. Gibt es das Datum nicht, kommt ein Tag bis zu drei Tage daneben („Um diese Zeit vor einem Jahr“).
+- „Ansehen“ öffnet den Tag, „Film“ fliegt den längsten Weg ab. Danach oder nach dem Schließen ist der Rückblick für heute erledigt. Abschalten unter „Mehr“ → „Darstellung“.
+- Privatzonen bleiben verborgen, denn die Wege kommen schon bereinigt vom Server.
+- Behoben: Nach einer Veröffentlichung übernahm die neue Version im Speicher des Browsers selten erst sehr spät.
+
 ## 28.12.2026 · Geteilte Links als Flug, Beispieljahre für Gäste
 
 - Geteilte Strecken öffnen als Flug: Anflug vom Globus, echtes Gelände, Satellitenbild in den Bergen, Höhenprofil zum Ziehen, vier Kameras, Großansicht. Schon verschickte Links profitieren sofort. Ohne WebGL erscheint die Strecke als Zeichnung.
