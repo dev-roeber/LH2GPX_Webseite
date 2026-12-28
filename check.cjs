@@ -721,6 +721,20 @@ test('Jede Skriptdatei ist im Fehlerprotokoll und offline bekannt',()=>{
  const used=[...page.matchAll(/(?:src|href)="([\w.-]+\.(?:js|css))"/g)].map(m=>m[1]);assert.deepEqual(used.filter(f=>!sw.includes("'"+f+"'")),[],'sw.js')
 })
 
+test('Fehlerprotokoll nennt den Grund, nie den Text',()=>{
+ const on={},sent=[],context={location:{protocol:'https:',href:'https://x.test/',origin:'https://x.test'},URL,addEventListener:(k,f)=>{on[k]=f},fetch:(u,o)=>{sent.push(JSON.parse(o.body));return Promise.resolve()}}
+ require('node:vm').runInNewContext(require('node:fs').readFileSync('dist/report.js','utf8'),context)
+ const err=(name,message='geheim 53.1')=>Object.assign(Error(message),{name})
+ on['lh2gpx-error']({detail:err('GPUInitializationError')});on.unhandledrejection({reason:err('TypeError','Failed to fetch')});on.unhandledrejection({reason:err('Geheim')})
+ on.error({message:'x',error:err('QuotaExceededError'),filename:'https://x.test/web.js?t=1',lineno:3,colno:4})
+ assert.deepEqual(sent.map(s=>[s.message,s.place]),[['NoWebGL','unknown'],['NetworkError','unknown'],['UnknownError','unknown'],['QuotaExceededError','web.js:3:4']])
+ assert.ok(!JSON.stringify(sent).includes('geheim'))
+ const api=require('node:fs').readFileSync('backend/app/errors.py','utf8');for(const s of sent)if(s.message!=='UnknownError')assert.ok(api.includes('"'+s.message+'"'),s.message)
+})
+test('Bibliotheksprüfung kennt Backend, Werkzeuge und mitgelieferte Dateien',()=>{
+ const list=require('./scripts/audit-libraries.cjs').libraries();for(const n of ['fastapi','pillow','playwright','maplibre-gl','mediabunny'])assert.match(list.find(l=>l.name===n)?.version||'',/^\d+\.\d+/,n)
+})
+
 test('Weicher Seitenwechsel nur zu Seiten, die ihn erlauben',()=>{
  const fs=require('node:fs'),hard=new RegExp(/HARD=\/(.+)\/$/m.exec(fs.readFileSync('dist/motion.js','utf8'))[1])
  for(const f of fs.readdirSync('dist').filter(f=>f.endsWith('.html')))assert.equal(hard.test('/'+f),!fs.readFileSync('dist/'+f,'utf8').includes('showcase.css'),f)

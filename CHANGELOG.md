@@ -6,6 +6,14 @@
 - „Ansehen“ öffnet den Tag, „Film“ fliegt den längsten Weg ab. Danach oder nach dem Schließen ist der Rückblick für heute erledigt. Abschalten unter „Mehr“ → „Darstellung“.
 - Privatzonen bleiben verborgen, denn die Wege kommen schon bereinigt vom Server.
 
+## 28.12.2026 · Schneller Start, ruhiger Betrieb
+
+- Schneller Start bei jedem Besuch: Statt rund 65 Dateien fragt der Browser nur noch nach der Seite, der Version und dem Karten-Worker. Alles andere kommt aus dem Speicher, eine neue Version ist trotzdem beim ersten Aufruf da.
+- Behoben: Ein Aufruf ohne Netz mit Adresse wie `/#karte` startete nicht.
+- Fehlerprotokoll nennt den Grund: Geräte ohne 3D-Grafik (`NoWebGL`), abgebrochene Verbindungen und voller Browserspeicher sind eigene Gruppen statt „UnknownError“. Fehlertexte werden weiterhin nie übertragen.
+- Veröffentlichung ohne Fehlalarm: `deploy/ci-wait.sh` überspringt die Runde, solange die Tests laufen. Fehlgeschlagene Tests bleiben ein Fehler.
+- Bibliotheken werden jeden Montag gegen die Schwachstellen-Datenbank OSV geprüft (`scripts/audit-libraries.cjs`, `.github/workflows/audit.yml`), auch MapLibre und mediabunny in `dist/`.
+
 ## 28.12.2026 · Zweite Prüfung: Import, Anmeldung, Ausfälle
 
 - Import liest jetzt auch Dateien mit BOM oder in UTF-16, GPX ohne Zeitzone (gilt laut Standard als UTC), einzelne GeoJSON-Features sowie Exporte aus Dawarich, Overland und OwnTracks. Sekunden statt Millisekunden landen nicht mehr im Jahr 1970.

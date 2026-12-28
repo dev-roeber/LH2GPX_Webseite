@@ -3,6 +3,8 @@ Description=Publish tested LH2GPX Web main release
 
 [Service]
 Type=oneshot
+# Skips the round while the tests of the newest commit are still running (no failed state).
+ExecCondition=%h/.local/libexec/lh2gpx-web/ci-wait.sh
 ExecStart=/usr/local/libexec/lh2gpx-web/publish.sh
 TimeoutStartSec=10min
 NoNewPrivileges=true
