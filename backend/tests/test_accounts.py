@@ -585,6 +585,7 @@ def test_error_metadata():
     from app.errors import category, client_place, release_id
     assert category("TypeError: password=private token abc") == "TypeError"
     assert category("arbitrary secret or coordinate") == "UnknownError"
+    assert category("NoWebGL") == "NoWebGL"
     assert client_place("web.js:42:2") == "web.js:42:2"
     assert client_place("https://example.test/secret?token=abc") == "unknown"
     assert client_place("private_file.js:42:2") == "unknown"
