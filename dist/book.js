@@ -19,7 +19,7 @@ const Book=(()=>{
   try{
    const dem=cfg.realTerrain!==false&&navigator.onLine;sc=Scene3D.mount(cv,j.pts,{cuts:j.cuts,key:j.pts,dem,interactive:true,noIntro:true,orbit:false,detail:128});if(!sc||sc.kind!=='webgl')return null
    if(dem)await Promise.race([new Promise(ok=>{if(sc.real)ok();sc.onReal=sc.onFail=ok}),wait(15000)]);if(!alive())return null
-   if(sc.real)credit('Höhen: Mapzen Terrain'+(sc.info.regional?', LGLN (dl-de/by-2-0)':''))
+   if(sc.real)credit('Höhen: Mapzen Terrain'+(sc.info.regional?', LGLN (dl-de/by-2-0)':''));if(sc.info.osm)credit('Gewässer: © OpenStreetMap-Mitwirkende (ODbL), OpenMapTiles')
    await Promise.race([new Promise(ok=>ReliefView.dress(sc,t=>{if(/geladen/.test(t))return;if(t.includes('©'))credit(t);ok()},1024)),wait(15000)])
    sc.setOrbit(false);sc.setProgress(1);if(wx)sc.setWeather(wx);if(zoom!==1)sc.zoom(zoom)
    // Licht, Luftbild und Abstand gleiten je Bild ein Stück: ein paar Bilder rechnen, dann aufnehmen.
