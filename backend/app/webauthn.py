@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import json
 import struct
+from functools import wraps
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import hashes
@@ -166,6 +167,22 @@ def raw_rs_to_der(r: int, s: int) -> bytes:
     return encode_dss_signature(r, s)
 
 
+# What malformed input from the browser side raises while it is taken apart.
+MALFORMED = (AttributeError, IndexError, KeyError, RecursionError, TypeError, struct.error)
+
+
+def strict(check):
+    """Turn malformed input into the ValueError that the routes answer, instead of an internal error."""
+    @wraps(check)
+    def run(*args, **kwargs):
+        try:
+            return check(*args, **kwargs)
+        except MALFORMED as exc:
+            raise ValueError("Malformed credential") from exc
+    return run
+
+
+@strict
 def verify_registration(credential: dict, expected_challenge: str, expected_origin: str, rp_id: str) -> dict:
     """Verify navigator.credentials.create() payload and return credential metadata."""
     response = credential.get("response") or {}
@@ -201,6 +218,7 @@ def verify_registration(credential: dict, expected_challenge: str, expected_orig
     }
 
 
+@strict
 def verify_authentication(
     credential: dict,
     expected_challenge: str,

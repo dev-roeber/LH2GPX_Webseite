@@ -82,7 +82,7 @@
   const res=await fetch(path,{credentials:'same-origin',cache:'no-store',...opts,headers:{'X-Web1':'1',...(opts.headers||{})}})
   if(res.status===204)return null
   const data=await res.json().catch(()=>({}))
-  if(!res.ok)throw Object.assign(Error(fmtErr(data.detail||data.error,'Anfrage fehlgeschlagen ('+res.status+')')),{status:res.status})
+  if(!res.ok)throw Object.assign(Error(LH2GPXKit.statusText(res.status,opts.method,path)),{status:res.status})
   return data
  }
 

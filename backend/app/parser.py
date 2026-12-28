@@ -1,12 +1,18 @@
 import gzip
+import re
 import shutil
+import zlib
 from datetime import datetime, timedelta, timezone
 from tempfile import TemporaryFile
+from xml.etree.ElementTree import ParseError
 from zipfile import BadZipFile, ZipFile
 
 import fitdecode
 import ijson
+from defusedxml import DefusedXmlException
 from defusedxml.ElementTree import iterparse
+
+from .dedup import plausible
 
 
 class Rejected(ValueError):
@@ -15,6 +21,11 @@ class Rejected(ValueError):
     def __init__(self, code):
         super().__init__(code)
         self.code = code
+
+
+# What a damaged or truncated file raises while it is read.
+BROKEN = (DefusedXmlException, ParseError, ijson.JSONError, UnicodeDecodeError, EOFError, BadZipFile,
+          gzip.BadGzipFile, zlib.error)
 
 
 class Extras:
@@ -29,29 +40,43 @@ class Extras:
         self.events.append(event)
 
 
-def stamp(when):
-    if when is None or when == "":
+def stamp(when, utc=False):
+    """Time from ISO text, epoch milliseconds or epoch seconds. `utc`: a missing zone means UTC, as GPX defines."""
+    when = "" if when is None else str(when).strip()
+    if not when:
         return None
-    if str(when).isdigit():
-        when = datetime.fromtimestamp(int(when)/1000, timezone.utc)
+    if re.fullmatch(r"[0-9]+([.][0-9]+)?", when):
+        # Below 1e11 (March 1973 in milliseconds) the number can only be seconds.
+        value = float(when)
+        when = datetime.fromtimestamp(value if value < 1e11 else value/1000, timezone.utc)
     else:
-        when = datetime.fromisoformat(str(when))
+        when = datetime.fromisoformat(when)
     if not when.tzinfo:
+        if not utc:
+            raise ValueError
+        when = when.replace(tzinfo=timezone.utc)
+    if not plausible(when):
         raise ValueError
     return when
 
 
-def point(lat, lon, when, altitude=None, segment=0):
+def height(value):
+    """A missing or impossible altitude never costs the position."""
+    try:
+        value = float(value)
+    except (TypeError, ValueError):
+        return None
+    return value if -12000 <= value <= 100000 else None
+
+
+def point(lat, lon, when, altitude=None, segment=0, utc=False):
     lat, lon = float(lat), float(lon)
     if not (-90 <= lat <= 90 and -180 <= lon <= 180):
         raise ValueError
-    when = stamp(when)
+    when = stamp(when, utc)
     if when is None:
         raise ValueError
-    altitude = None if altitude is None else float(altitude)
-    if altitude is not None and not -12000 <= altitude <= 100000:
-        raise ValueError
-    return when, lon, lat, altitude, segment
+    return when, lon, lat, height(altitude), segment
 
 
 def place(v):
@@ -78,7 +103,7 @@ def place(v):
     return (lat, lon) if -90 <= lat <= 90 and -180 <= lon <= 180 else None
 
 
-SCALARS = {"timestamp","timestampMs","time","lat","latitude","latitudeE7","latE7","lngE7",
+SCALARS = {"timestamp","timestampMs","time","tst","alt","lat","latitude","latitudeE7","latE7","lngE7",
            "longitudeE7","longitude","lng","lon","point","altitude","LatLng","latLng","startTime",
            "endTime","durationMinutesOffsetFromStartTime","startTimestamp","endTimestamp",
            "startTimestampMs","endTimestampMs","name","address","semanticType","type","activityType",
@@ -120,9 +145,10 @@ def fit(stream, extras):
         raise Rejected("corrupt") from None
 
 
-def geojson(stream, limit, extras):
-    """GeoJSON FeatureCollection. Lines need times: properties.coordTimes / times (one per
-    point, as written by togeojson and many apps) or a 4th coordinate as epoch seconds."""
+def geojson(stream, limit, extras, items):
+    """GeoJSON features. Lines need times: properties.coordTimes / times / coordinateProperties.times
+    (one per point, as written by togeojson and many apps) or a 4th coordinate as epoch seconds.
+    A nameless point with `timestamp` is a measurement (Dawarich, Overland), any other point a stay."""
     extras.sources.add("gpx")
     segment = 0
     with TemporaryFile() as copy:
@@ -130,15 +156,25 @@ def geojson(stream, limit, extras):
         if copy.tell() > limit:
             raise Rejected("zip")
         copy.seek(0)
-        for feature in ijson.items(copy, "features.item", use_float=True):
+        for feature in ijson.items(copy, items, use_float=True):
+            if not isinstance(feature, dict):
+                extras.skipped += 1
+                continue
             geometry, props = feature.get("geometry") or {}, feature.get("properties") or {}
             kind, coords = geometry.get("type"), geometry.get("coordinates") or []
-            times = props.get("coordTimes", props.get("times"))
+            nested = props.get("coordinateProperties")
+            times = props.get("coordTimes", props.get("times", nested.get("times") if isinstance(nested, dict) else None))
             when = props.get("time", props.get("timestamp", props.get("date")))
+            if kind == "Point" and props.get("timestamp") and not props.get("name"):
+                try:
+                    yield point(coords[1], coords[0], when, coords[2] if len(coords) > 2 else props.get("altitude"), utc=True)
+                except (TypeError, ValueError, OverflowError, IndexError):
+                    extras.skipped += 1
+                continue
             if kind == "Point":
                 try:
                     where = place({"lat": coords[1], "lon": coords[0]})
-                    first_ = stamp(when)
+                    first_ = stamp(when, True)
                 except (TypeError, ValueError, OverflowError, IndexError):
                     where = None
                 if where:
@@ -154,7 +190,7 @@ def geojson(stream, limit, extras):
                 for i, c in enumerate(line):
                     try:
                         t = stamps[i] if i < len(stamps) else datetime.fromtimestamp(float(c[3]), timezone.utc).isoformat()
-                        yield point(c[1], c[0], t, c[2] if len(c) > 2 else None, segment)
+                        yield point(c[1], c[0], t, c[2] if len(c) > 2 else None, segment, True)
                     except (TypeError, ValueError, OverflowError, IndexError):
                         extras.skipped += 1
 
@@ -204,10 +240,25 @@ def semantic(item, extras):
         return
 
 
+def features(head):
+    """Where a GeoJSON file keeps its features (ijson prefix), None for other JSON."""
+    if b'"FeatureCollection"' in head:
+        return "features.item"
+    if re.match(rb'[^{]*{\s*"type"\s*:\s*"Feature"', head):
+        return ""
+    if re.match(rb'[^{]*{\s*"locations"\s*:\s*\[\s*{', head) and b'"Feature"' in head:
+        return "locations.item"  # Overland
+    return None
+
+
 def parse(stream, limit, nested=False, extras=None):
     extras = extras if extras is not None else Extras()
     head = stream.read(1024)
-    first = head.lstrip()[:2]
+    # Windows programs often write a byte order mark. The XML reader knows it, the JSON reader does not.
+    bom = 3 if head.startswith(b"\xef\xbb\xbf") else 0
+    first = head[bom:].lstrip()[:2]
+    if head[:2] in (b"\xff\xfe", b"\xfe\xff") and b"<" in head[2:4]:
+        first = b"<"
     stream.seek(0)
     if first == b"PK":
         if nested:
@@ -225,10 +276,16 @@ def parse(stream, limit, nested=False, extras=None):
             for index, f in enumerate(files):
                 if f.flag_bits & 1 or f.file_size > 200 * max(1, f.compress_size):
                     raise Rejected("zip")
-                with archive.open(f) as entry:
-                    for stamp_, x, y, z, segment in parse(entry, limit, True, extras):
-                        # 20000 files x 100000 segments stays below the int4 limit of segment_no.
-                        yield stamp_, x, y, z, index*100000 + min(segment, 99999)
+                try:
+                    with archive.open(f) as entry:
+                        for stamp_, x, y, z, segment in parse(entry, limit, True, extras):
+                            # 20000 files x 100000 segments stays below the int4 limit of segment_no.
+                            yield stamp_, x, y, z, index*100000 + min(segment, 99999)
+                except (*BROKEN, Rejected) as error:
+                    # One damaged file must not cost the thousands around it.
+                    if len(files) == 1 or isinstance(error, Rejected) and error.code != "corrupt":
+                        raise
+                    extras.skipped += 1
     elif head[:2] == b"\x1f\x8b":
         # Single gzip member (Strava: *.gpx.gz, *.tcx.gz, *.fit.gz). Size-capped against bombs.
         with TemporaryFile() as plain:
@@ -256,7 +313,7 @@ def parse(stream, limit, nested=False, extras=None):
                 lat, lon = el.findtext("{*}Position/{*}LatitudeDegrees"), el.findtext("{*}Position/{*}LongitudeDegrees")
                 if lat is not None and lon is not None:
                     try:
-                        yield point(lat, lon, el.findtext("{*}Time"), el.findtext("{*}AltitudeMeters"), segment)
+                        yield point(lat, lon, el.findtext("{*}Time"), el.findtext("{*}AltitudeMeters"), segment, True)
                     except (TypeError, ValueError, OverflowError):
                         extras.skipped += 1
                 el.clear()
@@ -268,7 +325,7 @@ def parse(stream, limit, nested=False, extras=None):
                 for when, coord in zip(kml_when, kml_coords, strict=False):
                     try:
                         lon, lat, *alt = (coord or "").split()
-                        yield point(lat, lon, when, alt[0] if alt else None, segment)
+                        yield point(lat, lon, when, alt[0] if alt else None, segment, True)
                     except (TypeError, ValueError, OverflowError):
                         extras.skipped += 1
                 extras.skipped += abs(len(kml_when)-len(kml_coords))
@@ -282,7 +339,7 @@ def parse(stream, limit, nested=False, extras=None):
                     try:
                         lon, lat, *_ = coords.strip().split(",")
                         where = place({"lat": lat, "lon": lon})
-                        first_, last_ = stamp(when), stamp(end)
+                        first_, last_ = stamp(when, True), stamp(end, True)
                     except (TypeError, ValueError, OverflowError):
                         where = None
                     if where:
@@ -292,14 +349,14 @@ def parse(stream, limit, nested=False, extras=None):
                 el.clear()
             if tag in ("trkpt","rtept"):
                 try:
-                    yield point(el.get("lat"), el.get("lon"), el.findtext("{*}time"), el.findtext("{*}ele"), segment)
+                    yield point(el.get("lat"), el.get("lon"), el.findtext("{*}time"), el.findtext("{*}ele"), segment, True)
                 except (TypeError, ValueError, OverflowError):
                     extras.skipped += 1
                 el.clear()
             elif tag == "wpt":
                 where = place({"lat": el.get("lat"), "lon": el.get("lon")})
                 try:
-                    when = stamp(el.findtext("{*}time"))
+                    when = stamp(el.findtext("{*}time"), True)
                 except (TypeError, ValueError, OverflowError):
                     when = None
                 if where:
@@ -307,9 +364,11 @@ def parse(stream, limit, nested=False, extras=None):
                 else:
                     extras.skipped += 1
                 el.clear()
-    elif first[:1] in (b"{", b"[") and b'"FeatureCollection"' in head and b'"coordinates"' in head:
-        yield from geojson(stream, limit, extras)
+    elif first[:1] == b"{" and (items := features(head)) is not None:
+        stream.seek(bom)
+        yield from geojson(stream, limit, extras, items)
     elif first[:1] in (b"{", b"["):
+        stream.seek(bom)
         stack, key = [], None
         for prefix, event, value in ijson.parse(stream):
             if event == "start_map":
@@ -327,7 +386,7 @@ def parse(stream, limit, nested=False, extras=None):
                 if stack and own in CHILDREN:
                     stack[-1][own] = item
                 semantic(item, extras)
-                when = item.get("timestamp", item.get("timestampMs",item.get("time")))
+                when = item.get("timestamp", item.get("timestampMs", item.get("time", item.get("tst"))))
                 if not when and "durationMinutesOffsetFromStartTime" in item and stack and "startTime" in stack[-1]:
                     try:
                         start = datetime.fromisoformat(stack[-1]["startTime"])
@@ -345,7 +404,7 @@ def parse(stream, limit, nested=False, extras=None):
                         yield point(*where, when, item.get("altitude"))
                     elif "lat" in item or "latitude" in item:
                         yield point(item.get("lat",item.get("latitude")),
-                                    item.get("lon",item.get("lng",item.get("longitude"))), when, item.get("altitude"))
+                                    item.get("lon",item.get("lng",item.get("longitude"))), when, item.get("altitude", item.get("alt")))
                     elif any(isinstance(item.get(k), str) for k in ("point","LatLng","latLng")):
                         where = place(item)
                         if not where:

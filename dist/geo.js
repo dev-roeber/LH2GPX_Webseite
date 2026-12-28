@@ -75,6 +75,13 @@ async function drawMap(fit=true){
  const epoch=++revisionMap,notice=$('#mapNotice')
  const text=notice.querySelector('span'),retry=notice.querySelector('button')
  notice.hidden=retry.hidden=true
+ if(mapOff){
+  active=chosen();if(!active.includes(selected))selected=active.find(r=>r.kind==='track'&&r.pts.length>1)||active[0]
+  origin=selected?.pts[0][1]??0;$('#player').hidden=true;side()
+  text.textContent='Dieser Browser kann die Karte nicht zeichnen, dafür braucht er WebGL 2. Schalte die Grafikbeschleunigung ein oder nimm einen aktuellen Browser. Tage, Reisen, Statistik, Import und Export funktionieren trotzdem.'
+  notice.hidden=false
+  return
+ }
  const timer=setTimeout(()=>{
   if(epoch!==revisionMap)return
   text.textContent='Karte wird geladen …'

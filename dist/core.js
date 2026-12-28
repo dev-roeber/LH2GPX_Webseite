@@ -6,6 +6,8 @@ function time(v){
  const t=typeof v==='number'||/^\d+$/.test(v)?+v:Date.parse(v)
  return Number.isFinite(t)&&Math.abs(t)<8640000000000000?t:null
 }
+// GPX times are UTC, also when a program leaves out the zone.
+const utc=v=>/T[\d:.]+$/.test(v||'')?v+'Z':v
 const valid=(lat,lon)=>Number.isFinite(lat)&&Number.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180
 function meters(a,b){
  const r=Math.PI/180
@@ -71,7 +73,7 @@ function gpx(text){
  function parse(p){
   const lat=+(p.getAttribute('lat')?.trim()||NaN),lon=+(p.getAttribute('lon')?.trim()||NaN),e=value(p,'ele')
   if(!valid(lat,lon))throw Error('Ungültige GPS-Koordinaten.')
-  return [lat,lon,time(value(p,'time')),e&&Number.isFinite(+e)?+e:null]
+  return [lat,lon,time(utc(value(p,'time'))),e&&Number.isFinite(+e)?+e:null]
  }
  for(let el of doc.documentElement.children){
   const name=value(el,'name')

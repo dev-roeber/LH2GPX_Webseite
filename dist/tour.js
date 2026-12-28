@@ -294,7 +294,7 @@ let member=false;try{member=localStorage.getItem('lh2gpx-acct')==='1'}catch{}
 // Ohne Konto füllen die Beispieljahre das Regal: erfundene Tage, echte Wege und Höhen.
 const guest=()=>{const hint='Beispieljahre: Die Tage sind erfunden, Wege und Höhen echt. Angemeldet wählst du hier deine eigenen Wege. <a href="login.html?next=%2Ftour.html">Anmelden</a>'
  $('#waysHint').innerHTML=hint;$('#waysHint').hidden=false;$('#waysNote').textContent=''
- DemoYear.load(Core.record).then(l=>{const recs=l.map(Engine.metrics);sample=DemoYear.best(recs,'Stilfser');fill(recs,true)}).catch(e=>console.warn(e))}
+ DemoYear.load(Core.record).then(l=>{const recs=l.map(Engine.metrics);sample=DemoYear.best(recs,'Stilfser');$('#waysSort').value='hi';fill(recs,true)}).catch(e=>console.warn(e))}
 select(0)
 if(!member)guest()
 else{

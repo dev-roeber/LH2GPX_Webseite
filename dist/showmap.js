@@ -10,7 +10,13 @@ const ShowMap=(()=>{
  const sky=(dk=dark())=>dk?{'sky-color':'#0b1622','horizon-color':'#23384a','fog-color':'#0e1a24','sky-horizon-blend':.6,'horizon-fog-blend':.7,'fog-ground-blend':.35,'atmosphere-blend':['interpolate',['linear'],['zoom'],0,1,6,1,9,0]}:{'sky-color':'#7fb5e6','horizon-color':'#eaf1ee','fog-color':'#eef2ec','sky-horizon-blend':.55,'horizon-fog-blend':.65,'fog-ground-blend':.4,'atmosphere-blend':['interpolate',['linear'],['zoom'],0,1,6,1,9,0]}
  function create(el,center,o={}){
   const dk=o.dark??dark()
-  const map=new maplibregl.Map({container:el,locale:{'Map.Title':'Karte. Pfeiltasten verschieben, Plus und Minus zoomen'},style:'https://tiles.openfreemap.org/styles/'+(dk?'dark':'liberty'),center:[center[1],center[0]],zoom:12.5,pitch:0,attributionControl:false,maxPitch:75,pixelRatio:tier()<2?Math.min(devicePixelRatio||1,1.5):undefined})
+  let map
+  try{map=new maplibregl.Map({container:el,locale:{'Map.Title':'Karte. Pfeiltasten verschieben, Plus und Minus zoomen'},style:'https://tiles.openfreemap.org/styles/'+(dk?'dark':'liberty'),center:[center[1],center[0]],zoom:12.5,pitch:0,attributionControl:false,maxPitch:75,pixelRatio:tier()<2?Math.min(devicePixelRatio||1,1.5):undefined})}
+  catch(e){
+   // Ohne WebGL 2 bleibt der Text der Seite nutzbar: kein Bild, „ready“ bleibt offen, die Helfer unten tun nichts.
+   console.warn(e);el.innerHTML='<p class="show-nomap">Dieser Browser kann die Karte nicht zeichnen, dafür braucht er WebGL 2.</p>'
+   return {map:null,ready:new Promise(()=>{})}
+  }
   map.__dark=dk;if(typeof CamGuard!=='undefined')CamGuard.install(map)
   map.on('style.load',()=>{if(map.getLayer('landcover_wood')&&map.getPaintProperty('landcover_wood','fill-pattern')==='wood-pattern')try{map.setPaintProperty('landcover_wood','fill-pattern',undefined)}catch{};if(!map.hasImage('wood-pattern'))try{map.addImage('wood-pattern',{width:1,height:1,data:new Uint8Array(4)})}catch{}})
   map.addControl(new maplibregl.AttributionControl({compact:true}),'bottom-right')
@@ -64,6 +70,7 @@ function routes(map,list){
  let job=0
  // Spielt die Strecke ab: Linie wächst, optional folgt die Kamera.
  function play(map,segs,{ms=6000,follow=false,onTick}={}){
+  if(!map)return Promise.resolve()
   const id=++job,pts=segs.flat(),along=[0]
   for(let i=1;i<pts.length;i++)along.push(along[i-1]+metres(pts[i-1],pts[i]))
   const total=along.at(-1)||1,src=map.getSource('run')
@@ -101,9 +108,9 @@ function routes(map,list){
   st.level=Math.max(0,Math.min(1,level));if(pts!==undefined){st.pts=pts?pts.map(p=>[p[1],p[0]]):null;st.color=color}
   host.classList.toggle('sm-inked',st.level>0);st.draw()
  }
- function stop(map){job++;map.__run=null;map.getSource('run')?.setData(empty());map.getSource('trail')?.setData(empty())}
- const fly=(map,o)=>calm()?map.jumpTo(o):map.flyTo({...o,duration:2200,essential:true})
- const fit=(map,segs,o={})=>map.fitBounds(bounds(segs),{padding:50,duration:calm()?0:1800,pitch:0,bearing:0,...o})
+ function stop(map){job++;if(!map)return;map.__run=null;map.getSource('run')?.setData(empty());map.getSource('trail')?.setData(empty())}
+ const fly=(map,o)=>!map?null:calm()?map.jumpTo(o):map.flyTo({...o,duration:2200,essential:true})
+ const fit=(map,segs,o={})=>map?.fitBounds(bounds(segs),{padding:50,duration:calm()?0:1800,pitch:0,bearing:0,...o})
  const km=m=>(m/1000).toLocaleString('de-DE',{maximumFractionDigits:1})+' km'
  const dur=s=>{const h=Math.floor(s/3600),m=Math.round(s%3600/60);return h?h+' h '+m+' min':m+' min'}
  const isDark=map=>!!map.__dark

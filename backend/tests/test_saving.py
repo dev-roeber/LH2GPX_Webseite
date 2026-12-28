@@ -31,6 +31,8 @@ def test_merge_visits():
     assert out["total"] == 2 and out["seconds"] == 7200 and out["first"] == T
     assert out["visits"][1]["name"] == "Café" and out["visits"][1]["points"] == 5
     assert [(d["seconds"], d["name"]) for d in out["days"]] == [(0, None), (7200, "Café")] and out["day_count"] == 2
+    far = [(datetime(y, 1, 1, tzinfo=timezone.utc), datetime(y, 12, 31, 23, tzinfo=timezone.utc), 2, None) for y in (1, 9999)]
+    assert merge_visits(rows+far) == out
     assert merge_visits([]) == dict(total=0, seconds=0, first=None, visits=[], day_count=0, days=[])
     # Two nights in Berlin: three local days, together exactly as long as the stay.
     late = T.replace(hour=20, minute=0)

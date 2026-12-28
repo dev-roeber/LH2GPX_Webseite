@@ -8,22 +8,24 @@ from fastapi import APIRouter, HTTPException, Request
 
 from .yearcache import Cache, versions
 
-# Rows: local day, metres, seconds, climb, points, source, track. Covers the year before for comparisons.
+# Rows: local day, metres, seconds, climb, points, source, track, descent. Tracks are cut at every local midnight
+# anyway, so rows of single years add up to the same result as one query over all of them.
+# OFFSET 0 keeps the planner from copying the distance and zone checks into every sum below (four times the work).
 DAYS = """
 WITH p AS (
  SELECT track_id,segment_no,seq,recorded_at,position,coalesce(altitude_m,estimate) alt,
   lag(recorded_at) OVER w pt,lag(seq) OVER w ps,lag(position) OVER w pp,lag(coalesce(altitude_m,estimate)) OVER w pa
- FROM web1.visible WHERE recorded_at>=make_timestamptz(%(a)s-1,1,1,0,0,0,%(tz)s::text)
+ FROM web1.visible WHERE recorded_at>=make_timestamptz(%(a)s,1,1,0,0,0,%(tz)s::text)
   AND recorded_at<make_timestamptz(%(b)s,1,1,0,0,0,%(tz)s::text)
  WINDOW w AS (PARTITION BY track_id,segment_no ORDER BY seq)
 ), d AS (
- SELECT *,ST_Distance(pp::geography,position::geography) metres,extract(epoch FROM recorded_at-pt) secs FROM p
+ SELECT *,ST_Distance(pp::geography,position::geography) metres,extract(epoch FROM recorded_at-pt) secs FROM p OFFSET 0
 ), b AS (
  SELECT track_id,(recorded_at AT TIME ZONE %(tz)s::text)::date AS on_day,metres,secs,alt,pa,
   CASE WHEN pt IS NULL OR seq<>ps+1 OR secs<0 OR secs>300 OR metres/greatest(secs,1)>1200/3.6
   OR (recorded_at AT TIME ZONE %(tz)s::text)::date<>(pt AT TIME ZONE %(tz)s::text)::date
   OR EXISTS(SELECT FROM web1.zones z WHERE ST_DWithin(z.center,ST_MakeLine(pp,position)::geography,z.radius))
-  THEN 0 ELSE 1 END ok FROM d
+  THEN 0 ELSE 1 END ok FROM d OFFSET 0
 )
 SELECT on_day,sum(metres*ok),sum(secs*ok),sum(CASE WHEN ok=1 AND alt>pa THEN alt-pa ELSE 0 END),count(*),
  coalesce(i.source,'tracker'),b.track_id,sum(CASE WHEN ok=1 AND alt<pa THEN pa-alt ELSE 0 END)
@@ -83,6 +85,11 @@ async def name_places(db, places):
         p = wanted[i-1]
         prefix = SEMANTIC.get((p["name"] or "").upper(), "")
         p["name"] = f"{prefix} · {label}" if prefix else label
+
+
+def named(places):
+    """False while names may still arrive from the geocoder."""
+    return all(p["name"] and p["name"].upper() != p["name"] for p in places)
 
 
 def zone(tz):
@@ -185,14 +192,40 @@ def summarize(rows, year, events=(), today=None):
         days=legacy, wrapped=dict(active_days=len(this), longest_day=longest.isoformat() if longest else None))
 
 
-async def compute(db, year, tz, today=None):
+YEARS = """SELECT extract(year FROM min(recorded_at) AT TIME ZONE %(tz)s::text)::int,
+ extract(year FROM max(recorded_at) AT TIME ZONE %(tz)s::text)::int FROM web1.points"""
+
+
+async def day_rows(db, uid, year, tz, base, marks):
+    """Rows of DAYS for a year and the one before, or for all years. Finished years come from memory:
+    live tracking only changes the current one."""
+    if year == 0:
+        first, last = await (await db.execute(YEARS, {"tz": tz})).fetchone()
+        wanted = range(first, last+1) if first is not None else range(0)
+    else:
+        wanted = range(year-1, year+1)
+    parts = {y: ROWS.get((str(uid), y, tz), (base, marks.get(y))) for y in wanted}
+    missing = [y for y in wanted if parts[y] is None]
+    if missing:
+        fresh = {y: [] for y in range(missing[0], missing[-1]+1)}
+        for row in await (await db.execute(DAYS, {"a": missing[0], "b": missing[-1]+1, "tz": tz})).fetchall():
+            fresh[row[0].year].append(row)
+        for y, rows in fresh.items():
+            parts[y] = rows
+            ROWS.put((str(uid), y, tz), (base, marks.get(y)), rows, len(rows)+1)
+    return [row for y in wanted for row in parts[y]]
+
+
+async def compute(db, uid, year, tz, today=None):
     await db.execute("SET LOCAL statement_timeout='30s'")
-    rows = await (await db.execute(DAYS, {**span(year), "tz": tz})).fetchall()
+    base, marks = await versions(db)
+    rows = await day_rows(db, uid, year, tz, base, marks)
     events = await (await db.execute(EVENTS, {**span(year), "tz": tz})).fetchall()
     return summarize(rows, year, events, today)
 
 
 CACHE = Cache(400)  # entries
+ROWS = Cache(60_000)  # rows of day_rows, about 12 MB
 
 
 async def cached(db, uid, year, tz):
@@ -204,10 +237,8 @@ async def cached(db, uid, year, tz):
     result = CACHE.get(key, version)
     if result:
         return result
-    result = await report(db, year, tz)
-    # Names of places may still arrive from the geocoder.
-    named = all(p["name"] and p["name"].upper() != p["name"] for p in result["places"])
-    CACHE.put(key, version, result, 1, 86400 if named else 60)
+    result = await report(db, uid, year, tz)
+    CACHE.put(key, version, result, 1, 86400 if named(result["places"]) else 60)
     return result
 
 
@@ -227,14 +258,21 @@ def stats_routes(connect, account):
     return router
 
 
-async def report(db, year, tz):
+async def report(db, uid, year, tz):
     """Full yearly statistics as the website shows them; also served to the iOS app."""
-    result = await compute(db, year, tz, datetime.now(ZoneInfo(tz)).date())
+    result = await compute(db, uid, year, tz, datetime.now(ZoneInfo(tz)).date())
     result["zone"] = tz
     result["photos"] = (await (await db.execute(PHOTOS, {**span(year), "tz": tz})).fetchone())[0]
     result["regions"] = await (await db.execute(REGIONS, {**span(year), "tz": tz})).fetchall()
-    keys = ("name", "lat", "lon", "visits", "hours", "first", "last")
-    result["places"] = [dict(zip(keys, row, strict=True))
-                        for row in await (await db.execute(PLACES, {**span(year), "tz": tz})).fetchall()]
-    await name_places(db, result["places"])
+    # Points never change the stays, so the clustering survives live tracking.
+    base, _ = await versions(db)
+    key = (str(uid), "places", year, tz)
+    places = ROWS.get(key, base)
+    if places is None:
+        keys = ("name", "lat", "lon", "visits", "hours", "first", "last")
+        places = [dict(zip(keys, row, strict=True))
+                  for row in await (await db.execute(PLACES, {**span(year), "tz": tz})).fetchall()]
+        await name_places(db, places)
+        ROWS.put(key, base, places, len(places)+1, 86400 if named(places) else 60)
+    result["places"] = places
     return result

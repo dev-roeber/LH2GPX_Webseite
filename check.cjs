@@ -178,7 +178,7 @@ test('Design-Tokens zentral und Komponenten nur mit Tokens',()=>{
  assert.doesNotMatch(fs.readFileSync('dist/web.css','utf8'),/^:root\{/m)
  assert.equal((c.replace(/#000|#fff/g,'').match(/#[0-9a-f]{3,8}\b/gi)||[]).length,0)
  for(const f of fs.readdirSync('dist').filter(f=>f.endsWith('.html')))if(fs.readFileSync('dist/'+f,'utf8').includes('href="web.css"'))assert.match(fs.readFileSync('dist/'+f,'utf8'),/tokens\.css.*components\.css.*web\.css/,f)
- const K=require('./dist/kit.js');assert.deepEqual(Object.keys(K).sort(),['activity','btn','empty','errText','error','progress','sheet','skeleton','toast'])
+ const K=require('./dist/kit.js');assert.deepEqual(Object.keys(K).sort(),['activity','btn','empty','errText','error','progress','sheet','skeleton','statusText','toast'])
  assert.match(K.errText('invalid_credentials'),/Passwort/)
 })
 
@@ -392,6 +392,26 @@ test('Ein später Webabruf ersetzt nach einer Zonenänderung keine aktuellen Dat
  await stale
  assert.equal(await cloud.records(),current)
  assert.equal(calls,2)
+})
+
+test('Kurze Ausfälle des Webkontos werden überbrückt, ein kaputtes Jahr reißt die anderen nicht mit',async()=>{
+ const vm=require('node:vm'),fs=require('node:fs'),code=fs.readFileSync('dist/cloud.js','utf8')+'\nCloud'
+ const run=answer=>vm.runInNewContext(code,{fetch:async url=>answer(url.replace('/api/v1/','').split('?')[0]),AbortSignal,setTimeout:f=>setTimeout(f)})
+ const seen={}
+ let cloud=run(path=>{
+  seen[path]=(seen[path]||0)+1
+  if(path==='records')return seen[path]<3?new Response('',{status:502}):Response.json([[2026],[2025],[2024]])
+  return path.endsWith('2025')?new Response('',{status:422}):Response.json({tracks:[],events:[]})
+ })
+ await cloud.records()
+ await new Promise(ok=>setTimeout(ok,30))
+ assert.deepEqual(seen,{records:3,'records/2026':1,'records/2025':1,'records/2024':1})
+ assert.equal(cloud.failed(),false)
+ let calls=0
+ cloud=run(()=>{calls++;return new Response('',{status:503})})
+ await assert.rejects(cloud.records(),/503/)
+ assert.equal(calls,5)
+ assert.equal(cloud.failed(),true)
 })
 
 // World/3D views can reach the poles. Expanding the visible area must not

@@ -9,10 +9,8 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from defusedxml import DefusedXmlException
-from ijson import JSONError
-from xml.etree.ElementTree import ParseError
 
-from .parser import Extras, Rejected, parse
+from .parser import BROKEN, Extras, Rejected, parse
 from .elevation import sample
 from .quality import Quality
 
@@ -23,7 +21,7 @@ def reason(error):
         return error.code
     if isinstance(error, DefusedXmlException):
         return "format"
-    if isinstance(error, (JSONError, ParseError, UnicodeDecodeError, EOFError)):
+    if isinstance(error, BROKEN):
         return "corrupt"
     return "internal"
 

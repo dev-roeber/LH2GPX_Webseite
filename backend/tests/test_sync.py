@@ -68,6 +68,10 @@ def test_sync(client, monkeypatch):
                       json={"start": 0, "points": fixes(0, 3)}).json() == {"track": up["track"], "stored": 0}
     assert client.put("/api/v1/sync/tracks/"+client_id, headers=app,
                       json={"start": 3, "points": fixes(3, 2)}).json()["stored"] == 2
+    # A fix without a satellite time never blocks the rest of the batch.
+    odd = [{**fixes(9, 1)[0], "time": t} for t in ("0001-01-01T00:00:00Z", "2999-01-01T00:00:00Z")]
+    assert client.put("/api/v1/sync/tracks/"+client_id, headers=app,
+                      json={"start": 5, "points": odd}).json()["stored"] == 0
     conflict = fixes(0, 3)
     conflict[0]["lat"] += 0.01
     assert client.put("/api/v1/sync/tracks/"+client_id+"?strict=true", headers=app,

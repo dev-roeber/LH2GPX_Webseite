@@ -3,18 +3,30 @@
 // Loads simplified stretches year by year; full resolution only on demand.
 const Cloud=(()=>{
  const opts={headers:{'X-Web1':'1'},cache:'no-store',redirect:'error'}
- let pending=null,loaded=null,state='unknown',zone='',generation=0
+ let pending=null,loaded=null,state='unknown',zone='',generation=0,failed=false
+ // Während eines Releases ist der Dienst rund 40 s weg: kurze Ausfälle überbrücken, statt Beispieldaten zu zeigen.
+ const PAUSES=[1000,4000,12000,25000]
  const tz=()=>typeof cfg!=='undefined'&&cfg.timezone==='local'?Intl.DateTimeFormat().resolvedOptions().timeZone:'UTC'
  function valid(version){
   if(version!==generation)throw new Error('Daten wurden inzwischen geändert. Bitte erneut laden.')
  }
  async function getWithSize(path,timeout=90000,version=generation,extSignal=null){
+  for(let i=0;;i++){
+   try{return await request(path,timeout,version,extSignal)}
+   catch(e){
+    const brief=e.brief||e instanceof TypeError&&(typeof navigator==='undefined'||navigator.onLine!==false)
+    if(!brief||i>=PAUSES.length||extSignal?.aborted)throw e instanceof TypeError?Object.assign(Error('Das Webkonto ist gerade nicht erreichbar.'),{brief:true}):e
+    await new Promise(ok=>setTimeout(ok,PAUSES[i]));valid(version)
+   }
+  }
+ }
+ async function request(path,timeout,version,extSignal){
   const toSig=AbortSignal.timeout(timeout)
   const signal=extSignal&&typeof AbortSignal.any==='function'?AbortSignal.any([toSig,extSignal]):(extSignal||toSig)
   const res=await fetch('/api/v1/'+path,{...opts,signal})
   valid(version)
   if(res.status===401){state='guest';if(typeof LH2GPX!=='undefined'&&LH2GPX.user)setTimeout(retry);throw Object.assign(Error('Bitte im Webkonto anmelden.'),{guest:true})}
-  if(!res.ok)throw Error('Webkonto-Daten konnten nicht geladen werden ('+res.status+').')
+  if(!res.ok)throw Object.assign(Error('Webkonto-Daten konnten nicht geladen werden ('+res.status+').'),{brief:[502,503,504].includes(res.status)})
   const text=await res.text()
   valid(version)
   const data=JSON.parse(text)
@@ -63,7 +75,8 @@ const Cloud=(()=>{
    meta:[['Jahre',years.length],['Zeitzone',zone]]
   }):null
   const out=[]
-  let trackCount=0,eventCount=0,pointCount=0,totalBytes=0
+  let trackCount=0,eventCount=0,pointCount=0,totalBytes=0,shown=false
+  const missing=[]
   try{
    for(const [i,[year]] of years.entries()){
     const elapsed=Math.max(1,Date.now()-started)
@@ -80,7 +93,14 @@ const Cloud=(()=>{
       ...(totalBytes?[['Tempo',fmtRate(totalBytes,elapsed)]]:[])
      ]
     })
-    const {data,bytes}=await getWithSize('records/'+year+'?tz='+encodeURIComponent(zone))
+    let got
+    try{got=await getWithSize('records/'+year+'?tz='+encodeURIComponent(zone))}
+    catch(e){ // Ein kaputtes Jahr darf nicht alle anderen mitreißen. Ist der Dienst ganz weg, hilft Weitermachen nicht.
+     if(e.guest||e.brief||version!==generation)throw e
+     missing.push([year,e]);if(missing.length===years.length)throw e
+     continue
+    }
+    const {data,bytes}=got
     totalBytes+=bytes
     for(const row of data.tracks){
      out.push(track(row));trackCount++
@@ -104,10 +124,14 @@ const Cloud=(()=>{
       ['Tempo',fmtRate(totalBytes,elapsedAfter)+' · '+fmtNum(ptsRate)+' Pkt/s']
      ]
     })
-    if(i===0&&years.length>1)first(out.slice())
+    if(!shown&&years.length>1){shown=true;first(out.slice())}
    }
    const totalMs=Math.max(1,Date.now()-started)
-   act?.done('Alle Webkonto-Daten synchronisiert.',[
+   if(missing.length){
+    const list=missing.map(([y])=>y||'ohne Datum').join(', ')
+    act?.fail('Nicht geladen: '+list+'. '+missing[0][1].message)
+    if(typeof say==='function')say('Diese Jahre fehlen gerade: '+list+'. Bitte Seite später neu laden.')
+   }else act?.done('Alle Webkonto-Daten synchronisiert.',[
     ['Jahre',years.length],
     ['Strecken',fmtNum(trackCount)],
     ['Punkte',fmtNum(pointCount)],
@@ -127,13 +151,14 @@ const Cloud=(()=>{
   if(zone!==tz()){api.clear();zone=tz()}
   if(loaded)return Promise.resolve(loaded)
   const version=generation
+  failed=false
   pending??=new Promise((ok,no)=>{
    let sent=false
    fetchAll(part=>{valid(version);sent=true;ok(part)},version).then(all=>{valid(version);loaded=all;if(sent)Cloud.onupdate?.();else ok(all)})
     .catch(e=>{if(version!==generation){ok([]);return}pending=null
      // Neuestes Jahr wird schon angezeigt: fehlende ältere Jahre nicht still verschlucken.
      if(sent){if(typeof say==='function')say('Ältere Jahre konnten nicht geladen werden. '+e.message+' Bitte Seite neu laden.');return}
-     if(e.guest)ok([]);else no(e)})
+     if(e.guest)ok([]);else{failed=true;no(e)}})
   })
   return pending
  }
@@ -143,7 +168,7 @@ const Cloud=(()=>{
   const pts=await get('tracks/'+encodeURIComponent(c.track)+'/points?segment='+c.segment+'&first='+c.first+'&last='+c.last,90000,generation,signal)
   return {...r,pts,packed:false}
  }
- const api={records,full,clear:()=>{generation++;pending=loaded=null},onupdate:null,state:()=>state}
+ const api={records,full,clear:()=>{generation++;pending=loaded=null},onupdate:null,state:()=>state,failed:()=>failed}
  /* Anmeldung erst nach dem ersten Abruf erkannt (401 vorher): einmal neu laden statt leer bleiben */
  if(typeof document!=='undefined')document.addEventListener('lh2gpx:account',e=>{
   if(state==='guest'&&e.detail?.user)retry()

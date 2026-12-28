@@ -46,7 +46,7 @@ const Year3D=(()=>{
 
  let st=null
  function open(year){
-  if(typeof maplibregl!=='object')return say('Die 3D-Karte ist nicht verfügbar.')
+  if(typeof maplibregl!=='object'||mapOff)return say('Die 3D-Karte ist nicht verfügbar.')
   const d=collect(year)
   if(!d.lines.length)return say('Für '+(year||'diesen Zeitraum')+' gibt es keine GPS-Wege.')
   close()
@@ -73,8 +73,10 @@ const Year3D=(()=>{
    map.addLayer({id:'y-all',type:'line',source:'y-all',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':dark()?'#8dffc9':'#0c7a47','line-width':['interpolate',['linear'],['zoom'],0,1,12,3],'line-opacity':1,'line-opacity-transition':{duration:800}}})
    if(T>1)map.addLayer({id:'y-run-glow',type:'line',source:'y-run',layout:{'line-cap':'round','line-join':'round'},paint:{'line-width':22,'line-blur':10,'line-gradient':['interpolate',['linear'],['line-progress'],0,'rgba(240,96,32,0)',1,'rgba(255,122,61,.6)']}})
    map.addLayer({id:'y-run',type:'line',source:'y-run',layout:{'line-cap':'round','line-join':'round'},paint:{'line-width':6,'line-gradient':['interpolate',['linear'],['line-progress'],0,'rgba(232,80,20,.15)',.85,'#ff8a3d',1,'#ffd27a']}})
-   go(0)
+   st.ready=true;go(Math.max(0,st.i))
   })
+  map.on('error',()=>{if(st?.map===map&&!st.ready)cap('Rückblick','Kartendienst nicht erreichbar','Bitte später erneut versuchen.')})
+  cap('Rückblick','Karte wird geladen …','')
   el.addEventListener('click',e=>{const b=e.target.closest('[data-y]'),di=e.target.closest('[data-i]');if(di)return go(+di.dataset.i);if(!b)return
    const a=b.dataset.y;if(a==='close')close();else if(a==='next')go(Math.min(st.i+1,st.steps.length-1));else if(a==='prev')go(Math.max(0,st.i-1));else if(a==='play'){st.playing=!st.playing;b.textContent=st.playing?'Pause':'Abspielen';if(st.playing)go(st.i>=st.steps.length-1?0:st.i+1)}else if(a==='video')video()})
   el.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='ArrowRight')go(Math.min(st.i+1,st.steps.length-1));if(e.key==='ArrowLeft')go(Math.max(0,st.i-1))})
@@ -84,6 +86,7 @@ const Year3D=(()=>{
  const pad=n=>innerWidth<560?{top:180,bottom:100,left:24,right:24}:{top:n+60,bottom:n,left:n,right:n}
  function go(i){
   if(!st)return
+  if(!st.ready){st.i=i;return} // Knöpfe vor dem Laden der Karte: „style.load“ beginnt mit diesem Schritt
   const {map,d,steps}=st;st.i=i;const job=++st.job;clearTimeout(st.timer);st.halt?.()
   st.el.querySelectorAll('[data-i]').forEach(x=>x.classList.toggle('on',+x.dataset.i===i))
   const s=steps[i],ms=calm()?0:1,Y=st.year||'Alle Jahre',all=bounds(d.lines)
@@ -109,7 +112,7 @@ const Year3D=(()=>{
  }
  // Video: Story einmal in Echtzeit abspielen und Bild für Bild (30 fps) mit Titel als MP4 kodieren.
  async function video(){
-  if(!st||st.rec)return
+  if(!st?.ready||st.rec)return
   const b=st.el.querySelector('[data-y="video"]');b.disabled=true;b.textContent='Aufnahme …'
   try{
    const M=await import('./mediabunny.js'),src=st.map.getCanvas(),sc=Math.min(1,1280/Math.max(src.width,src.height))

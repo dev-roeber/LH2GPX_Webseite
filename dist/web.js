@@ -50,7 +50,7 @@ const SAMPLES=[['Stilfser Joch','Stilfser'],['Radtour ans Meer','Radtour'],['Gol
 function sampleNote(name){
  let n=$('#sampleNote');const on=!records.length&&sampled&&['tage','reisen','statistik'].includes(name)
  if(!on){if(n)n.hidden=true;return}
- if(!n){n=document.createElement('aside');n.id='sampleNote';n.className='sample-note';n.setAttribute('aria-label','Beispieldaten');n.innerHTML='<span><b>Beispieljahre.</b> Alle Tage hier sind erfunden, die Wege und Höhen echt.</span><a class="ui-btn ui-btn--primary ui-btn--sm" href="login.html?next=%2F%23mehr">Eigene Wege ansehen</a>'}
+ if(!n){n=document.createElement('aside');n.id='sampleNote';n.className='sample-note';n.setAttribute('aria-label','Beispieldaten');n.innerHTML='<span><b>Beispieljahre.</b> Alle Tage hier sind erfunden, die Wege und Höhen echt.</span>'+(Cloud.state()==='account'?'<button type="button" class="ui-btn ui-btn--primary ui-btn--sm" data-action="import">Daten importieren</button>':'<a class="ui-btn ui-btn--primary ui-btn--sm" href="login.html?next=%2F%23mehr">Eigene Wege ansehen</a>')}
  n.hidden=false;$('#'+name).before(n)
 }
 const current=()=>records.length?records:demo
@@ -61,7 +61,7 @@ async function reload(keepHeight=false){
  const version=++reloadVersion
  if(keepHeight!==true)heightView.clear()
  const next=await Cloud.records().catch(e=>{if(version===reloadVersion)say(e.message);return []})
- if(!next.length)await sampleYears()
+ if(!next.length&&!Cloud.failed())await sampleYears() // Bei einem Ausfall keine erfundenen Jahre: die könnte man für eigene halten.
  const history=await get('history')
  if(version!==reloadVersion)return
  records=next.map(r=>heightView.get(r.id)||r)
@@ -80,11 +80,26 @@ addEventListener('pointerdown',()=>{pressing=new Promise(ok=>{const up=()=>{for(
 let firstFocus=false,flyNext=false
 const ll=p=>[p[1],p[0]],emptyFC={type:'FeatureCollection',features:[]},trackIndex=new Map()
 let viewSet=false,popup=null,liveParts=[],tileFail=false
-const map=new maplibregl.Map({container:'map',
- transformRequest:url=>url.startsWith(location.origin+'/api/v1/map/')?{url,headers:{'X-Web1':'1'},credentials:'same-origin'}:{url},
- style:{version:8,sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#e7efe4'}}]},center:[10,51],zoom:4,minZoom:1,maxZoom:18,maxPitch:76,attributionControl:false,pixelRatio:typeof Tier==='object'?Tier.pixelRatio():undefined,maxTileCacheSize:typeof Tier==='object'?(Tier.level()===0?32:Tier.level()===1?64:140):(matchMedia('(pointer:coarse)').matches?64:140),dragRotate:false,pitchWithRotate:false,locale:{'Map.Title':'Karte. Pfeiltasten verschieben, Plus und Minus zoomen','NavigationControl.ZoomIn':'Vergrößern','NavigationControl.ZoomOut':'Verkleinern'}})
+// Ohne WebGL 2 (alte Geräte, abgeschaltete Grafikbeschleunigung) wirft MapLibre beim Anlegen. Dann tritt ein
+// Platzhalter an die Stelle der Karte: Liste, Tage, Statistik, Import und Export laufen weiter, „ready“ bleibt offen.
+let mapOff=false
+function noMap(){
+ mapOff=true;document.documentElement.classList.add('no-map')
+ const el=document.createElement('div'),off=()=>false,part=new Proxy({},{get:()=>off}),center=()=>new maplibregl.LngLat(10,51)
+ const known={getContainer:()=>document.querySelector('#map'),getCanvas:()=>el,getCanvasContainer:()=>el,getCenter:center,unproject:center,
+  getZoom:()=>4,getMinZoom:()=>1,getMaxZoom:()=>18,getBearing:()=>0,getPitch:()=>0,getPixelRatio:()=>1,project:()=>({x:0,y:0}),
+  getBounds:()=>new maplibregl.LngLatBounds([5,47],[15,55]),getStyle:()=>({sources:{},layers:[]}),getPadding:()=>({top:0,left:0,right:0,bottom:0}),
+  queryRenderedFeatures:()=>[],querySourceFeatures:()=>[]}
+ for(const k of ['touchZoomRotate','touchPitch','dragRotate','dragPan','scrollZoom','keyboard'])known[k]=part
+ const map=new Proxy(known,{get:(o,k)=>k in o?o[k]:typeof k!=='string'||k==='then'?undefined:/^(get|query|has|is|loaded|are|cameraFor)/.test(k)?()=>undefined:()=>map})
+ return map
+}
+function createMap(){try{return new maplibregl.Map({container:'map',
+  transformRequest:url=>url.startsWith(location.origin+'/api/v1/map/')?{url,headers:{'X-Web1':'1'},credentials:'same-origin'}:{url},
+  style:{version:8,sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#e7efe4'}}]},center:[10,51],zoom:4,minZoom:1,maxZoom:18,maxPitch:76,attributionControl:false,pixelRatio:typeof Tier==='object'?Tier.pixelRatio():undefined,maxTileCacheSize:typeof Tier==='object'?(Tier.level()===0?32:Tier.level()===1?64:140):(matchMedia('(pointer:coarse)').matches?64:140),dragRotate:false,pitchWithRotate:false,locale:{'Map.Title':'Karte. Pfeiltasten verschieben, Plus und Minus zoomen','NavigationControl.ZoomIn':'Vergrößern','NavigationControl.ZoomOut':'Verkleinern'}})}catch(e){console.warn(e);return noMap()}}
+const map=createMap()
 map.touchZoomRotate.disableRotation()
-CamGuard.install(map)
+if(!mapOff)CamGuard.install(map)
 map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right')
 map.addControl(new maplibregl.AttributionControl({compact:true}),'bottom-right')
 // MapLibre opens the compact attribution until the first drag. On phones the
@@ -95,7 +110,7 @@ const setData=(id,f)=>map.getSource(id)?.setData(Array.isArray(f)?{type:'Feature
 const pointFeature=p=>({type:'Feature',properties:{},geometry:{type:'Point',coordinates:ll(p)}})
 const setMarker=p=>setData('replay',pointFeature(p)),clearMarker=()=>setData('replay',[])
 const drawLive=()=>setData('live',{type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:liveParts}})
-function showPopup(p,html){popup?.remove();popup=new maplibregl.Popup({maxWidth:'260px'}).setLngLat(ll(p)).setHTML(html).addTo(map);return popup}
+function showPopup(p,html){if(mapOff)return null;popup?.remove();popup=new maplibregl.Popup({maxWidth:'260px'}).setLngLat(ll(p)).setHTML(html).addTo(map);return popup}
 function clearOverlays(){if(typeof clearAccountHeat==='function')clearAccountHeat();for(const id of ['tracks','pts','heat','replay'])setData(id,[])}
 function initLayers(){
  for(const id of ['tracks','pts','heat','replay','live','loc'])map.addSource(id,{type:'geojson',data:emptyFC})
@@ -226,9 +241,15 @@ function list(items){
 }
 function wire(el){el.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>detail(days.flatMap(d=>d.items).find(r=>r.id===b.dataset.key)||current().find(r=>r.id===b.dataset.key)))}
 function numbers(ds){return '<div class="numbers">'+[[dist(sum(ds,'m')),'Strecke'],[ds.some(d=>d.ele!==false)?num(sum(ds,'up'),0)+' m':'–','Aufstieg'],[ds.length,ds.length===1?'Tag':'Tage'],[sum(ds,'visits'),'Aufenthalte']].map(([n,k])=>'<div><strong>'+n+'</strong><small>'+k+'</small></div>').join('')+'</div>'}
+// Wer angemeldet ist, soll die Beispieldaten nicht für seine eigenen halten.
+function intro(){
+ if(Cloud.failed())return '<h2>Webkonto nicht erreichbar.</h2><p>Deine Daten lassen sich gerade nicht laden. Bis dahin siehst du ein Beispiel.</p><button class="ui-btn ui-btn--primary" id="cloudRetry">Erneut laden</button>'
+ const text=Cloud.state()==='account'?'Dein Webkonto ist noch leer. Lade deine Google-Zeitachse, GPX-, FIT- oder KML-Datei hoch, dann erscheinen hier deine eigenen Wege.':'Melde dich an und lade deine Google-Zeitachse, GPX-, FIT- oder KML-Datei in dein Webkonto.'+(sampled?' Bis dahin probierst du alles mit zwei erfundenen Jahren auf echten Wegen aus.':'')
+ return '<h2>Deine Wege.<br>In 3D.</h2><p>'+text+'</p><button class="ui-btn ui-btn--primary" data-action="import">Daten importieren</button>'
+}
 function side(){
  const ds=scope?.includes('..')?Trips.inside(scope):scope?days.filter(d=>d.day===scope):period(),shownItems=active.filter(r=>!tiny(r)),hidden=active.length-shownItems.length
- $('#side').innerHTML=(!records.length?'<div class="hero"><div class="relief"><canvas data-scene="side" aria-hidden="true"></canvas></div><span class="tag">Beispieldaten</span><h2>Deine Wege.<br>In 3D.</h2><p>'+(sampled?'Zwei erfundene Jahre auf echten Wegen, zum Ausprobieren: spring zu einem Tag, starte den Flug oder öffne Tage, Reisen und Statistik.':'Eine Beispielrunde zum Ausprobieren.')+' Mit Konto siehst du hier deine Google-Zeitachse, GPX-, FIT- oder KML-Dateien.</p><button class="ui-btn ui-btn--primary" data-action="import">Daten importieren</button></div>'+(sampled?'<div class="sample-picks" role="group" aria-label="Beispieltage">'+SAMPLES.map(([t,n])=>{const r=DemoYear.best(demo,n);return r?'<button type="button" class="seg" data-sample="'+esc(r.id)+'" aria-pressed="'+(scope===r.day)+'">'+t+'</button>':''}).join('')+'<a class="seg" href="#reisen">Alle Reisen</a><a class="seg" href="#statistik">Statistik</a></div>'+(scope?'':periodBar()):''):'<div class="tag">Webkonto</div><h2>'+(scope?date(scope):'Meine Wege')+'</h2>'+(scope?'':periodBar())+'<p>'+(scope?'Ausgewählter Tag':periodNote(ds))+'</p><div class="relief-card"><div class="relief"><canvas data-scene="side" aria-hidden="true"></canvas></div><button type="button" class="rv-open" data-relief-big hidden aria-label="Relief in der Großansicht öffnen" title="Großansicht">'+icon('fit')+'</button><div class="caption"><b data-scene-name></b><span>'+icon('cube')+'3D · ziehen</span></div></div>')+
+ $('#side').innerHTML=(!records.length?'<div class="hero"><div class="relief"><canvas data-scene="side" aria-hidden="true"></canvas></div><span class="tag">Beispieldaten</span>'+intro()+'</div>'+(sampled?'<div class="sample-picks" role="group" aria-label="Beispieltage">'+SAMPLES.map(([t,n])=>{const r=DemoYear.best(demo,n);return r?'<button type="button" class="seg" data-sample="'+esc(r.id)+'" aria-pressed="'+(scope===r.day)+'">'+t+'</button>':''}).join('')+'<a class="seg" href="#reisen">Alle Reisen</a><a class="seg" href="#statistik">Statistik</a></div>'+(scope?'':periodBar()):''):'<div class="tag">Webkonto</div><h2>'+(scope?date(scope):'Meine Wege')+'</h2>'+(scope?'':periodBar())+'<p>'+(scope?'Ausgewählter Tag':periodNote(ds))+'</p><div class="relief-card"><div class="relief"><canvas data-scene="side" aria-hidden="true"></canvas></div><button type="button" class="rv-open" data-relief-big hidden aria-label="Relief in der Großansicht öffnen" title="Großansicht">'+icon('fit')+'</button><div class="caption"><b data-scene-name></b><span>'+icon('cube')+'3D · ziehen</span></div></div>')+
  (scope?'<button id="unscope" class="ui-btn ui-btn--secondary ui-btn--block">Alle Tage auf der Karte</button>':'')+numbers(ds)+
  (records.length&&!cfg.online?'<button class="ui-btn ui-btn--secondary ui-btn--block" id="tiles">Hintergrundkarte wählen</button>':'')+
  '<div class="row spread"><h3>Wege & Orte</h3><button class="ui-btn ui-btn--secondary ui-btn--sm" id="mapFilters">Filter</button><button class="ui-btn ui-btn--secondary ui-btn--sm" id="exportMap">GPX</button><button class="ui-btn ui-btn--secondary ui-btn--sm" data-share>Teilen</button></div><div class="list">'+(shownItems.length?list(shownItems.slice(0,visibleCount)):'<div class="ui-empty"><strong class="ui-empty__title">Keine Einträge</strong><p>In diesem Zeitraum gibt es nichts. Wähle oben einen anderen Zeitraum.</p></div>')+'</div>'+(shownItems.length>visibleCount?'<button id="loadMore" class="ui-btn ui-btn--secondary ui-btn--block">Weitere '+Math.min(50,shownItems.length-visibleCount)+' anzeigen'+(shownItems.length-visibleCount>50?' · noch '+(shownItems.length-visibleCount):'')+'</button>':'')+(hidden?'<small class="hint">'+hidden+' Zeitachsenpfade unter 20 m ausgeblendet (auf der Karte sichtbar).</small>':'')+
@@ -237,6 +258,7 @@ function side(){
  for(const b of all('[data-sample]'))b.onclick=()=>pick(demo.find(r=>r.id===b.dataset.sample))
  if($('#unscope'))$('#unscope').onclick=()=>{scope=null;selected=null;drawMap()}
  if($('#tiles'))$('#tiles').onclick=styles
+ if($('#cloudRetry'))$('#cloudRetry').onclick=e=>{e.currentTarget.disabled=true;Cloud.clear();reload()}
  if($('#loadMore'))$('#loadMore').onclick=()=>{visibleCount+=50;side()}
  for(const b of all('[data-range]'))b.onclick=()=>setRange(b.dataset.range)
  if($('#rangeCustom'))$('#rangeCustom').onclick=rangeDialog
@@ -514,7 +536,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-action="import"
   location.href='freigaben.html'+(track?'#'+encodeURIComponent(track):'')
  }
  if(cfg.haptic&&e.target.closest('button'))navigator.vibrate?.(10)})
-window.onhashchange=()=>{scrollTo(0,0);if(!records.length&&!sampled&&!document.documentElement.classList.contains('landing-mode'))reload();else render()}
+window.onhashchange=()=>{scrollTo(0,0);if(!records.length&&!sampled&&!Cloud.failed()&&!document.documentElement.classList.contains('landing-mode'))reload();else render()}
 async function init(){
  try{await openDB();Object.assign(cfg,await get('settings'))
  try{

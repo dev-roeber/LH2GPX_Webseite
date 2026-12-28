@@ -623,6 +623,7 @@ label.row>span{display:flex;flex-direction:column}
 
 #mapNotice{position:absolute;z-index:610;inset:40% auto auto 50%;transform:translateX(-50%);width:max-content;max-width:90%;display:grid;gap:var(--s2);padding:var(--s3) var(--s4);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow-2);overflow-wrap:anywhere}
 #mapNotice[hidden]{display:none}
+.no-map #geo>:not(#mapNotice,#map){display:none!important}
 
 /* Atlas — map-first workspace. Layout only; the established IDs and events stay intact. */
 body{background:radial-gradient(ellipse at 92% 0%,color-mix(in srgb,var(--accent) 10%,transparent),transparent 42%),var(--bg)}

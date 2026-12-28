@@ -5,6 +5,14 @@ All callers hold the same transaction-scoped PostgreSQL advisory lock from befor
 the lookup through insert and quota accounting. The lock is also shared by track
 deletion. Never use a process-local lock or a range scan of a whole time window.
 """
+from datetime import datetime, timedelta, timezone
+
+EARLIEST = datetime(1971, 1, 2, tzinfo=timezone.utc)
+
+
+def plausible(when):
+    """Receivers without a fix report 1970 or years like 0001. Nothing can be recorded in the future either."""
+    return EARLIEST <= when <= datetime.now(timezone.utc)+timedelta(days=1)
 
 
 async def lock_account(db, uid):
@@ -24,8 +32,9 @@ def distinct_fixes(indexed):
 
 
 async def unseen_fixes(db, uid, indexed):
-    """Find only submitted keys, not all stored points between two timestamps."""
-    candidates = distinct_fixes(indexed)
+    """Find only submitted keys, not all stored points between two timestamps.
+    Fixes with an impossible time are dropped, so that one of them never blocks a whole batch."""
+    candidates = distinct_fixes((i, fix) for i, fix in indexed if plausible(fix.time))
     if not candidates:
         return []
     present = {n for (n,) in await (await db.execute("""

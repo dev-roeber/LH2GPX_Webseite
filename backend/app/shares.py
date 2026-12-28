@@ -181,7 +181,7 @@ def routes(connect, account, guard, key):
                     groups[-1].append([y, x, float(t), h])
                 payload = snapshot(groups, body.tz)
             else:
-                payload = review(await compute(db, body.year, body.tz))
+                payload = review(await compute(db, uid, body.year, body.tz))
             if not payload:
                 raise HTTPException(404)
             return uid, payload, groups

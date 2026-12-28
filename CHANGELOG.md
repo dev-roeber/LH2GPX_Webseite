@@ -6,6 +6,23 @@
 - Beim Teilen wählbar: das Wetter des Tages. Der Server fragt es einmal ab und speichert es im Link. Werte und Licht sind grob gerundet, Uhrzeiten stehen nicht im Link.
 - Ohne Konto zeigt die App zwei erfundene Beispieljahre auf echten Wegen statt einer einzigen Runde: Karte, Tage, Reisen, Statistik und 3D-Seite.
 
+## 28.12.2026 · Zweite Prüfung: Import, Anmeldung, Ausfälle
+
+- Import liest jetzt auch Dateien mit BOM oder in UTF-16, GPX ohne Zeitzone (gilt laut Standard als UTC), einzelne GeoJSON-Features sowie Exporte aus Dawarich, Overland und OwnTracks. Sekunden statt Millisekunden landen nicht mehr im Jahr 1970.
+- Eine leere oder unsinnige Höhe kostet nicht mehr den ganzen Punkt. Eine beschädigte Datei in einem ZIP bricht nicht mehr den ganzen Import ab, und beschädigte Dateien melden „beschädigt“ statt „interner Fehler“.
+- Unmögliche Zeiten (Jahr 0001, 1970 ohne Satellitenzeit, Zukunft) werden übersprungen, auch bei Punkten vom Gerät. Vorher zeigte ein einziger solcher Punkt das ganze Konto als Beispieldaten, und „Wann war ich hier?“ brach ab.
+- Kurze Ausfälle des Webkontos, etwa während eines Releases, werden überbrückt. Dauert es länger, steht „Webkonto nicht erreichbar“ mit „Erneut laden“ da, statt still Beispieldaten zu zeigen. Ein kaputtes Jahr reißt die anderen nicht mehr mit.
+- Zeitraum ohne Weg: Das Relief zeigt den eigenen längsten Weg mit Datum statt der Beispielroute. Ein leeres Webkonto wird nicht mehr zur Anmeldung aufgefordert.
+- Konto und Verwaltung nennen den Grund eines Fehlers (falsches Passwort, zu viele Versuche) statt nur einer Nummer.
+- Passwort ändern: Falsche Versuche mit dem alten Passwort werden gebremst. Kaputte Passkey-Antworten und ungültige Zeichen ergeben eine klare Absage statt eines Serverfehlers.
+- Reisen mit vielen Daten: Die Seite blockiert nur noch rund 0,1 s statt 2 s.
+
+## 28.12.2026 · Prüfung von Website und Backend
+
+- Ohne WebGL 2 (alte Geräte, abgeschaltete Grafikbeschleunigung) startete die ganze Seite nicht. Jetzt fehlt nur die Karte, mit einem Hinweis. Liste, Tage, Reisen, Statistik, Import und Export laufen weiter, ebenso die Demo-Seite und geteilte Strecken.
+- Statistik über alle Jahre: Die Datenbank berechnete Entfernungen und Privatzonen je Punkt viermal, und jeder neue Live-Punkt verwarf das Ergebnis aller Jahre. Jetzt wird einmal gerechnet, und abgeschlossene Jahre sowie Lieblingsorte bleiben im Speicher.
+- „Jahr in 3D“ und „Nochmal abspielen“ bei geteilten Strecken: Knöpfe vor dem Laden der Karte werfen keinen Fehler mehr. Ist der Kartendienst nicht erreichbar, steht das im Bild.
+
 ## 23.12.2026 · Ortssuche auf der Karte
 
 - Neues Werkzeug „Ort suchen“ in der Kartenleiste: 82.000 Städte, Berge, Pässe, Inseln, Flughäfen und Sehenswürdigkeiten weltweit (`dist/places.json`, erzeugt mit `tools/places.py` aus GeoNames), dazu eigene Orte und Koordinaten. Das geht auch ohne Konto.

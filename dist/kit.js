@@ -191,7 +191,18 @@
   }
   return map[key]||(raw.includes(' ')?raw:fallback)
  }
- const api={btn,toast,empty,error,skeleton,sheet,progress,activity,errText}
+ // Der Dienst nennt nur den Status. Welche Aktion gemeint war, weiß die Seite.
+ const REASONS=[
+  [/^PATCH .*\/account\/profile/,{400:'invalid_email',409:'email_taken'}],
+  [/^POST .*\/account\/password/,{400:'Das neue Passwort braucht 10 bis 128 Zeichen. Ohne E-Mail-Adresse im Profil lässt sich kein Passwort anlegen.',401:'Das aktuelle Passwort stimmt nicht.'}],
+  [/^DELETE .*\/account\/identities/,{409:'last_login_method'}],
+  [/^POST .*\/passkey\/register\/verify/,{400:'Der Passkey konnte nicht geprüft werden. Bitte versuche es erneut.',401:'invalid_challenge',409:'Dieser Passkey ist bereits eingerichtet.'}],
+  [/^POST .*\/admin\/users/,{400:'Bitte prüfe E-Mail-Adresse, Rolle und Passwort (10 bis 128 Zeichen).',409:'email_taken'}],
+  [/^PATCH .*\/admin\/users/,{409:'Das geht nicht: Das eigene Konto bleibt aktiv und Admin, und das Kontingent darf nicht unter dem belegten Speicher liegen.'}],
+  [/^DELETE .*\/admin\/users/,{409:'Das eigene Admin-Konto lässt sich hier nicht löschen.'}]]
+ const STATUS={400:'bad_request',401:'not_authenticated',403:'forbidden',404:'not_found',409:'conflict',413:'quota_exceeded',422:'bad_request',429:'rate_limited'}
+ const statusText=(status,method,path)=>errText(REASONS.find(([r])=>r.test((method||'GET')+' '+path))?.[1][status]||STATUS[status]||(status>=500?'database_unavailable':''),'Anfrage fehlgeschlagen ('+status+')')
+ const api={btn,toast,empty,error,skeleton,sheet,progress,activity,errText,statusText}
  if(typeof module==='object'&&module.exports)module.exports=api;else root.LH2GPXKit=api
 })(typeof self!=='undefined'?self:globalThis)
 /* Skip-Link: springt zum sichtbaren <main> (index.html hat mehrere, nur eins sichtbar) */

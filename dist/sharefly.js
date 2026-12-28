@@ -50,7 +50,7 @@ const ShareFly=(()=>{
 
  function mount(box,segs,data={}){
   const way=measure(segs),wx=weather(data.weather),first=wx?.at(0),el=box.querySelector('#map')
-  let made;try{made=ShowMap.create(el,segs[0][0],{dark:first?.light==='night'||undefined})}catch(e){console.warn(e);flat(el,segs);return {way,wx,map:null}}
+  let made;try{made=ShowMap.create(el,segs[0][0],{dark:first?.light==='night'||undefined});if(!made.map)throw Error('Keine Karte')}catch(e){console.warn(e);flat(el,segs);return {way,wx,map:null}}
   const {map,ready}=made,mountains=way.known&&way.hi-way.lo>300
   let sat=mountains&&tier()>0,style='follow',cams=[],player=null,look='',landed=false,ended=false,round=false
   const hud=document.createElement('section');hud.className='fly-hud';hud.setAttribute('aria-label','Flug über die Strecke')

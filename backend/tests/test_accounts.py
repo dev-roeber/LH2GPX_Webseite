@@ -661,6 +661,20 @@ def test_oidc_binding_and_explicit_link(client, monkeypatch):
     assert all(set(item) == {"provider","email","created_at","last_used_at"} for item in export["identities"])
 
 
+@pytest.mark.skipif(not os.getenv("WEB1_TEST_DB"), reason="requires disposable PostGIS")
+def test_password_change_stops_guessing(client):
+    client.headers.update({"Origin": accounts.ORIGIN, "X-Web1": "1"})
+    assert client.post("/auth/register", json={"email": os.urandom(8).hex()+"@example.org",
+                                               "password": "test-only-password"}).status_code == 201
+
+    def change(old):
+        return client.post("/api/v1/account/password",
+                           json={"current_password": old, "new_password": "another-test-password"}).status_code
+
+    assert [change("wrong-password") for _ in range(6)] == [401]*5+[429]
+    assert change("test-only-password") == 429
+
+
 def test_year_cache():
     from app.yearcache import Cache
     cache = Cache(100)
@@ -689,3 +703,40 @@ def test_admin_sees_new_errors(client):
                          password=Path(os.environ["WEB1_PASSWORD"]).read_text().strip()) as db:
         db.execute("UPDATE web1.accounts SET role='admin' WHERE email=%s", (email,))
     assert client.get("/auth/me").json()["newest_error"].startswith("20")
+
+
+@pytest.mark.skipif(not os.getenv("WEB1_TEST_DB"), reason="requires disposable PostGIS")
+def test_stats_of_all_years_reuse_finished_years(client):
+    from uuid import uuid4
+    from app import stats
+    client.headers.update({"Origin": accounts.ORIGIN, "X-Web1": "1"})
+    assert client.post("/auth/register", json={"email": os.urandom(8).hex()+"@example.org",
+                                               "password": "test-only-password"}).status_code == 201
+    pairing = client.post("/api/v1/devices/pairings").json()
+    token = client.post("/api/v1/devices/claim", json={"code": pairing["code"], "name": "Test"}).json()["token"]
+    slot = client.post(f"/api/v1/devices/pairings/{pairing['id']}/confirm").json()["slot"]
+    assert client.post(f"/api/v1/devices/{slot}/tracking?enabled=true").status_code == 200
+
+    def record(*days):
+        for day in days:
+            points = [dict(lat=53+i/1000, lon=8, time=f"{day}T{h}:{m}:00Z")
+                      for i, (h, m) in enumerate((("22", "58"), ("22", "59"), ("23", "01"), ("23", "02")))]
+            assert client.post("/api/v1/live/ingest", headers={"Authorization": "Bearer "+token},
+                               json=dict(batch=str(uuid4()), consent=True, points=points)).status_code == 200
+
+    def total(cold=False):
+        if cold:
+            stats.ROWS.items.clear()
+            stats.CACHE.items.clear()
+        return client.get("/api/v1/stats/0", params={"tz": "Europe/Berlin"}).json()
+
+    # 31 December: local midnight of Berlin (23:00 UTC) lies between the points, so both years get a part.
+    record("2023-06-01", "2024-12-31")
+    first = total()
+    assert set(first["years"]) == {"2023", "2024", "2025"} and first["years"]["2024"] == first["years"]["2025"]
+    record("2026-05-01")
+    second = total()
+    assert second["years"].items() > first["years"].items() and second["points"] == 12
+    assert second == total(cold=True)
+    year = client.get("/api/v1/stats/2025", params={"tz": "Europe/Berlin"}).json()
+    assert year["metres"] == first["years"]["2025"] and year["delta_metres"] == 0
