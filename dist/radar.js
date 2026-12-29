@@ -144,8 +144,7 @@ const Radar=(()=>{
   addEventListener('beforeunload',leave);addEventListener('pagehide',leave);addEventListener('pageshow',()=>{leaving=0})
   async function grab(layer,b,t){
    const stop=new AbortController(),clock=setTimeout(()=>stop.abort(),20000);open.add(stop)
-   // Das Zeitlimit gilt auch für das Entpacken des Bildes: Sonst hielte ein hängendes Bild seinen Platz in der Warteschlange für immer.
-   try{return await Promise.race([fetchOne(layer,b,t,stop),new Promise((_,no)=>stop.signal.addEventListener('abort',()=>no(Error('Radar abgebrochen')),{once:true}))])}finally{clearTimeout(clock);open.delete(stop)}
+   try{return await fetchOne(layer,b,t,stop)}finally{clearTimeout(clock);open.delete(stop)}
   }
   async function pixels(address,stop,w,h){
    const r=await fetch(address,{credentials:'omit',signal:stop.signal});if(!r.ok||!/^image\//.test(r.headers.get('content-type')||''))throw Error('Radar '+r.status)

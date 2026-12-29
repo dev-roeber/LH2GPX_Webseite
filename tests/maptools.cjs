@@ -38,6 +38,8 @@ const pages=[{title:'Schloss Rastede',extract:'Das Schloss <img src=x onerror="w
    const jump=(c,z)=>page.evaluate(([center,zoom])=>{map.stop();map.jumpTo({center,zoom,pitch:0,bearing:0})},[c,z]),inside=async sel=>{await page.evaluate(()=>scrollTo(0,0));const b=await page.locator(sel).boundingBox(),v=page.viewportSize();assert.ok(b.x>=0&&b.x+b.width<=v.width&&b.y>=0&&b.y+b.height<=v.height,name+': '+sel+' passt ins Bild '+JSON.stringify(b))}
    /* Messen: drei Punkte, einer zurück, ohne Netz nur Entfernungen */
    await jump([8,47],13);await tool('measure');const text=()=>page.locator('[data-rt-text]').innerText()
+   // Zwei schnelle Tipps: Der erste Abruf wird verworfen, der zweite braucht dieselbe Höhenkachel
+   await page.evaluate(()=>Promise.all([ReliefTool.add([47.2,8.3]),ReliefTool.add([47.201,8.301])]));assert.match(await text(),/bergauf/,name+': zwei schnelle Tipps');await page.locator('[data-rt="new"]').click()
    for(const p of [[47,8],[47,8.01],[47.005,8.01]])await page.evaluate(p=>ReliefTool.add(p),p)
    await page.waitForFunction(()=>/über 3 Punkte.*bergauf/.test(document.querySelector('[data-rt-text]').textContent),null,{timeout:15000})
    const d=await page.evaluate(()=>({x:ReliefTool.data.x.at(-1),n:ReliefTool.data.list.length,corner:ReliefTool.data.list.some(p=>p[0]===47&&Math.abs(p[1]-8.01)<1e-9),h:[ReliefTool.data.ground[0],ReliefTool.data.ground.at(-1)]}))
