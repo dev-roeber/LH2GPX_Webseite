@@ -112,7 +112,7 @@ const Radar=(()=>{
  /* ---------- Karte und Anzeige ---------- */
  function create(o){
   const {map,host,icon}=o,store=new Map(),pend=new Map(),flows=new Map()
-  let bytes=0,bad=0,fails=0,seq=0,at=null,force=false,halt=null,busy=0,box=null,cv=null,ctx=null,img=null,out=null,shown=null,pos=null,timer=0,last=0,drawn='',lost=false,credit=false
+  let bytes=0,bad=0,fails=0,seq=0,at=null,force=false,halt=null,busy=0,box=null,cv=null,ctx=null,img=null,out=null,shown=null,pos=null,timer=0,last=0,drawn='',lost=false,credit=false,again=0
   const queue=[]
   /* Laden: höchstens sechs Bilder zugleich. Vorhersagen gelten nur für ihren Messlauf und werden danach neu geholt. */
   const lauf=()=>snap(Date.now()-3*MIN)
@@ -275,7 +275,7 @@ const Radar=(()=>{
    const my1=++seq
    times()
    if(!wanted()){if(box||shown)off();return}
-   const b=view();if(box?.key!==b.key){if(!!box?.eu!==!!b.eu)fails=bad=0;box=b;drop();drawn='';if(b.eu&&at!=null&&(at>end()||at<eu.times[0]))at=null}
+   const b=view();if(box?.key!==b.key){if(!!box?.eu!==!!b.eu)fails=bad=0;again=0;box=b;drop();drawn='';if(b.eu&&at!=null&&(at>end()||at<eu.times[0]))at=null}
    times();if(when()==null){off();return}
    const t=when(),now=live(),a=now?newest():Math.floor(t/GRID)*GRID,B=box
    const [f]=await Promise.all([load(B,a,'N',true),!now&&t>a?load(B,a+GRID,'N',true):0]);if(my1!==seq||box!==B)return
@@ -289,7 +289,9 @@ const Radar=(()=>{
    const mid=span().mid,all=!body.hidden||!!halt
    if(!all&&(b.far||b.eu||at!=null||o.track()!=null&&!force))return
    const l=steps().filter(t=>(all||t>mid)&&!have(b,t)).sort((p,q)=>Math.abs(p-mid)-Math.abs(q-mid))
-   let n=0;const tell=()=>{if(box===b&&(++n%6===0||n>=l.length))hud()}
+   // Fehlt danach noch ein Bild, wird es gleich noch einmal geholt, höchstens dreimal hintereinander. Sonst bliebe die Lücke bis zur nächsten Minute.
+   let n=0;const tell=()=>{if(box!==b)return;++n;if(n%6===0||n>=l.length)hud()
+    if(n>=l.length){if(l.every(t=>have(b,t)||!avail(b,t)))again=0;else if(bad<Date.now()&&++again<4)follow()}}
    for(const t of l)load(b,t).then(tell)
    const q=boltAt(when()??0);if(q!=null&&!have(b,q,'B'))load(b,q,'B').then(()=>{if(box===b&&!halt){drawn='';draw(when())}})
    if(all&&o.bolts())for(const t of new Set(steps().map(boltAt)))if(t!=null)load(b,t,'B')
