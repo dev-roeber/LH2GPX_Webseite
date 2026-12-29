@@ -26,12 +26,15 @@ Object.assign(paths,{
  gear:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 10h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.6 1Z',
  flag:'M5 21V4m0 0h11l-2 4 2 4H5',
  minus:'M5 12h14',
+ image:'M4 5h16v14H4ZM4 16l5-5 4 4 3-3 4 4M15 9h.01',
+ swap:'m8 7-5 5 5 5M16 7l5 5-5 5',
+ info:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 11v5M12 8v.01',
  alert:'M12 4 2.8 20h18.4ZM12 10v4.5M12 17.2v.01',
  chev:'m6 9 6 6 6-6'
 })
 const MX=(()=>{
  const OFM='https://tiles.openfreemap.org/',OFM_ATTR='<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> · Daten © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
- const D={appPhotos:true,density:'Punkten',trackMode:'solid',allColorMode:'vivid',trackWidth:1,trackOpacity:.94,trackCasing:true,trackFocus:'low',corridorWidth:false,arrows:true,glow:true,googleLines:false,heatMode:'2d',heatPalette:'glut',heatRadius:1,heatIntensity:1,buildings:true,exag:1.4,pitch:62,camPreset:'oblique',light:'auto',lightHour:15,shadow:'mid',wxConsent:false,fx:'2',fxManual:'2',hill:'mid',haze:'mid',bStyle:'natur',bOpacity:.93,flyLen:'mid',flyDist:'mid',wx3d:true,tilt3d:true,dop:true,wxFx:'mid',wxDeep:true,wxRain:true,wxWind:true,wxClouds:true,wxFog:true,wxSky:true,wxRun:true,forest:true,water:true,lights:true,wxFlash:true,wxPreview:'real',autoNight:true,seasons:true,keepMap:true,radar:true,warnings:true,radarBolts:true,radarOpacity:.85}
+ const D={appPhotos:true,density:'Punkten',trackMode:'solid',allColorMode:'vivid',trackWidth:1,trackOpacity:.94,trackCasing:true,trackFocus:'low',corridorWidth:false,arrows:true,glow:true,googleLines:false,heatMode:'2d',heatPalette:'glut',heatRadius:1,heatIntensity:1,buildings:true,exag:1.4,pitch:62,camPreset:'oblique',light:'auto',lightHour:15,shadow:'mid',wxConsent:false,fx:'2',fxManual:'2',hill:'mid',haze:'mid',bStyle:'natur',bOpacity:.93,flyLen:'mid',flyDist:'mid',wx3d:true,tilt3d:true,dop:true,wxFx:'mid',wxDeep:true,wxRain:true,wxWind:true,wxClouds:true,wxFog:true,wxSky:true,wxRun:true,forest:true,water:true,lights:true,wxFlash:true,wxPreview:'real',autoNight:true,seasons:true,keepMap:true,safeColors:false,slope:false,radar:true,warnings:true,radarBolts:true,radarOpacity:.85}
  const CAM_PRESETS={flat:{pitch:0,zoomDelta:0,label:'Flach'},bird:{pitch:35,zoomDelta:-.4,label:'Vogel'},oblique:{pitch:60,zoomDelta:0,label:'Schräg'},chase:{pitch:72,zoomDelta:.5,label:'Verfolger'}}
  const opt=k=>cfg[k]??D[k],rad=Math.PI/180,root=document.documentElement
  const calm=()=>!cfg.motion||matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.webdriver
@@ -58,6 +61,14 @@ const MX=(()=>{
   grade:['#00a6ff','#00f5d4','#00ff7b','#ffd000','#ff1e42'],
   time:['#b53bff','#00e5ff','#a3ff00','#ffea00']
  }
+ /* Zweite Farbreihe für Farbsehschwäche: Helligkeit steigt gleichmäßig, Gegensätze laufen über Blau und Orange statt Rot und Grün. */
+ const RAMP_SAFE={
+  speed:['#1b2f9c','#3f8fd2','#f0b429','#fff15c'],
+  ele:['#1b2f9c','#3f8fd2','#f0b429','#fff15c'],
+  grade:['#0b4fb3','#6fb1e8','#f2f2f2','#f5a742','#a84300'],
+  time:['#3b0f8f','#2f7fb8','#63c7a0','#ffe45c']
+ }
+ const ramp=m=>(opt('safeColors')?RAMP_SAFE:RAMP)[m]
  const stops=(cols,from=0)=>cols.flatMap((c,i)=>[from+(1-from)*i/(cols.length-1),c])
  const grad=cols=>'linear-gradient(90deg,'+cols.join(',')+')'
 
@@ -177,7 +188,7 @@ const MX=(()=>{
  }
  setInterval(()=>{if(cfg.online&&chosen()==='vector'&&opt('autoNight')&&!document.hidden&&base()!==baseKey.split('|')[0])mapBase()},120000)
  function mapBase(force){
-  const key=[base(),darkBase(),cfg.online,cfg.lines,cfg.area,!records.length&&!draft].join('|')
+  const key=[base(),darkBase(),cfg.online,cfg.lines,opt('slope'),cfg.area,!records.length&&!draft].join('|')
   if(!force&&key===baseKey&&map.getStyle?.()?.layers?.some(l=>l.id.startsWith('base-'))){ready.then(()=>{paintTracks();seasons();radar.moved();warn.moved();radarFollow()});return}
   const ep=++baseEpoch
   ready.then(async()=>{
@@ -197,6 +208,7 @@ const MX=(()=>{
     if(ep!==baseEpoch)return
     if(cfg.online&&!map.getLayer('base-n-shore')&&(L==='sat'||L==='osm'||L==='topo')){glyphs();guide()}
     if(cfg.online&&cfg.lines){map.addSource('base-lines',DEM.contours({dark:darkBase()}));map.addLayer({id:'base-lines',type:'raster',source:'base-lines'},before())}
+    if(cfg.online&&opt('slope')){map.addSource('base-steep',DEM.steep());map.addLayer({id:'base-steep',type:'raster',source:'base-steep',minzoom:10,paint:{'raster-opacity':.62,'raster-fade-duration':200}},before())}
    }catch(e){console.warn(e)}
    paintTracks();apply3D();seasons();radar.moved();radar.rebuild();warn.rebuild()
   })
@@ -284,19 +296,27 @@ const MX=(()=>{
  const zw=(a,b,c)=>['interpolate',['linear'],['zoom'],4,a,10,b,16,c]
  const DAY_COLS=['#ff4d00','#0077ff','#00b85c','#a200ff','#ff9500','#00b8d4','#ff006e','#4c3aff']
  const DAY_COLS_DK=['#ff621f','#26a9ff','#00ff87','#cf5cff','#ffd000','#00f0ff','#ff3b9a','#7c6bff']
+ const DAY_SAFE=['#0072b2','#e69f00','#009e73','#cc79a7','#56b4e9','#d55e00','#5b3fa8','#7a6a00']
+ const DAY_SAFE_DK=['#56b4e9','#e69f00','#2fd6a3','#e79ac6','#f0e442','#ff8a2b','#b9a5ff','#ffffff']
+ // Farben je Fortbewegung, gleich für Karte und Legende: Zu Fuß, Rad, Auto, ÖPNV, Flug
+ const actCols=dk=>opt('safeColors')?dk?['#2fd6a3','#56b4e9','#ff8a2b','#e79ac6','#f0e442']:['#009e73','#0072b2','#d55e00','#cc79a7','#3d3d3d']:dk?['#00ff87','#00d4ff','#ff6b00','#d05cff','#ff3b9a']:['#00b85c','#0088ff','#ff4d00','#a200ff','#ff006e']
+ // Beim Jahresvergleich (maptools.js) treten die eigenen Wege zurück, dort zeichnet der Regler je Seite ein Jahr.
+ const WAYS=['trk','trk-casing','trk-halo','trk-glow','trk-hover','trk-hit','pts','prog','prog-glow','trail','trail-glow','trk-dash','trk-arrows','selseg','selseg-glow','account-vectors','account-vectors-casing'];let waysOff=false
+ const showWays=v=>{for(const id of WAYS)if(map.getLayer(id))map.setLayoutProperty(id,'visibility',v?'visible':'none')}
+ function hideWays(on){waysOff=on;if(!on)showWays(true);paintTracks()}
  let waysDown=false // Serverkacheln der Wege fehlen gerade: dann zeichnet die Karte ihre eigenen, ausgedünnten Wege
  function paintTracks(){
   if(!map.getLayer('trk-glow'))return
   const sel=['==',['get','sel'],1],w=+opt('trackWidth')||1,seg=opt('trackMode')!=='solid'&&cache.seg,cw=!!opt('corridorWidth')
   const dk=darkBase(),op=Math.max(.2,Math.min(1,Number(opt('trackOpacity'))||.94)),casingOn=opt('trackCasing')!==false
-  const colMode=opt('allColorMode')||'vivid'
-  const baseCol=valid(cfg.trackColor)&&colMode==='custom'?cfg.trackColor:dk?'#00f5b8':'#ff4d00'
+  const colMode=opt('allColorMode')||'vivid',safe=opt('safeColors'),act=actCols(dk)
+  const baseCol=valid(cfg.trackColor)&&colMode==='custom'?cfg.trackColor:safe?dk?'#4fa8ff':'#e07b00':dk?'#00f5b8':'#ff4d00'
   const otherCol=colMode==='activity'
-   ?['match',['get','cat'],'walk',dk?'#00ff87':'#00b85c','bike',dk?'#00d4ff':'#0088ff','car',dk?'#ff6b00':'#ff4d00','transit',dk?'#d05cff':'#a200ff','air',dk?'#ff3b9a':'#ff006e',baseCol]
+   ?['match',['get','cat'],...['walk','bike','car','transit','air'].flatMap((k,i)=>[k,act[i]]),baseCol]
    :colMode==='day'
-    ?['match',['get','dcol'],...(dk?DAY_COLS_DK:DAY_COLS).flatMap((c,i)=>[i,c]),baseCol]
+    ?['match',['get','dcol'],...(safe?dk?DAY_SAFE_DK:DAY_SAFE:dk?DAY_COLS_DK:DAY_COLS).flatMap((c,i)=>[i,c]),baseCol]
     :baseCol
-  const selCol=dk?'#00ff87':'#00b85c',halo=dk?'#040a07':'#ffffff'
+  const selCol=safe?dk?'#ffe14d':'#0057d9':dk?'#00ff87':'#00b85c',halo=dk?'#040a07':'#ffffff'
   // Wege, die schon als Serverkacheln in voller Genauigkeit daliegen, zeichnet die Karte nicht noch einmal ausgedünnt darüber.
   const tiles=!!map.getLayer('account-vectors')&&!cw&&!waysDown,twice=['all',['==',['get','srv'],1],['!',sel]]
   const otherW=cw?['*',zw(2.2*w,3.6*w,5.6*w),['to-number',['get','cw'],1]]:zw(2.2*w,3.6*w,5.6*w)
@@ -342,8 +362,8 @@ const MX=(()=>{
    map.setPaintProperty('account-vectors-casing','line-width',zw(4.0*w,6.0*w,8.6*w))
    map.setPaintProperty('account-vectors-casing','line-opacity',casingOn&&!heat?Math.min(1,op*(dk?.85:.92)):0)
   }
-  const ramp=RAMP[opt('trackMode')]||RAMP.speed
-  const rampExpr=['interpolate',['linear'],['to-number',['get','s'],0],...stops(ramp)]
+  const cols=ramp(opt('trackMode'))||ramp('speed')
+  const rampExpr=['interpolate',['linear'],['to-number',['get','s'],0],...stops(cols)]
   map.setPaintProperty('selseg','line-color',rampExpr)
   map.setPaintProperty('selseg','line-width',zw(4.2*w,6.4*w,9.2*w))
   map.setPaintProperty('selseg','line-opacity',heat?.14:1)
@@ -357,6 +377,7 @@ const MX=(()=>{
   map.setLayoutProperty('trk-arrows','visibility',opt('arrows')&&!heat?'visible':'none')
   map.setLayoutProperty('trk-dash','visibility',opt('googleLines')&&!heat?'visible':'none')
   map.setPaintProperty('prog','line-color',dk?'#ffffff':'#064e3b');map.setPaintProperty('prog-glow','line-color',dk?'#ffffff':selCol)
+  if(waysOff)showWays(false)
   legend()
  }
 
@@ -492,13 +513,13 @@ const MX=(()=>{
   let html=''
   if(heat){const p=PAL[opt('heatPalette')]||PAL.glut;html='<b>'+(opt('heatMode')==='3d'?'3D-Säulen':'Heatmap')+' · '+esc(cfg.density||'Punkten')+'</b><i style="background:'+grad(p[1].slice(1))+'"></i><span><small>selten</small><small>häufig</small></span>'}
   else if(cache.seg){const m=opt('trackMode'),u=m==='speed'?' km/h':m==='ele'?' m':m==='grade'?' %':'',f=v=>m==='time'?'':(m==='grade'&&v>0?'+':m==='grade'&&v<0?'−':'')+num(m==='grade'?Math.abs(v):v,0)+u
-   html='<b>'+({speed:'Tempo',ele:'Höhe',grade:'Steigung',time:'Zeitverlauf'}[m])+'</b><i style="background:'+grad(RAMP[m])+'"></i><span><small>'+(m==='time'?'Start':f(cache.lo))+'</small><small>'+(m==='time'?'Ziel':f(cache.hi))+'</small></span>'}
+   html='<b>'+({speed:'Tempo',ele:'Höhe',grade:'Steigung',time:'Zeitverlauf'}[m])+'</b><i style="background:'+grad(ramp(m))+'"></i><span><small>'+(m==='time'?'Start':f(cache.lo))+'</small><small>'+(m==='time'?'Ziel':f(cache.hi))+'</small></span>'}
   else if(!heat&&opt('allColorMode')==='activity'){
-   const dk=darkBase()
-   const items=[['Zu Fuß',dk?'#4ade80':'#16a34a'],['Rad',dk?'#38bdf8':'#0284c7'],['Auto',dk?'#fb923c':'#ea580c'],['ÖPNV',dk?'#c084fc':'#9333ea'],['Flug',dk?'#f472b6':'#db2777']]
+   const act=actCols(darkBase()),items=['Zu Fuß','Rad','Auto','ÖPNV','Flug'].map((l,i)=>[l,act[i]])
    html='<b>Aktivitäten</b><span style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">'+items.map(([l,c])=>'<small style="display:inline-flex;align-items:center;gap:4px"><i style="width:9px;height:9px;border-radius:50%;background:'+c+';display:inline-block"></i>'+l+'</small>').join('')+'</span>'
   }
   if(!heat&&window.lhDash&&opt('googleLines'))html+='<small class="mx-dash"><i aria-hidden="true"></i>Gestrichelt: grobe Fahrt laut Google, ohne GPS-Punkte</small>'
+  if(opt('slope')&&cfg.online)html+='<small class="mx-steep">Hangneigung, sichtbar ab nahem Zoom<span>'+DEM.STEEP.map(([d,c])=>'<span><i style="background:'+c+'"></i>ab '+d+'°</span>').join('')+'</span></small>'
   if(html&&!html.startsWith('<b>'))html='<b>Legende</b>'+html
   lg.hidden=!html;place();if(html){lg.innerHTML=html+'<button class="icon mx-lg-set" aria-label="Darstellung anpassen" title="Darstellung anpassen">'+icon('gear')+'</button>';lg.querySelector('button').onclick=()=>styles(heat?'heat':'wege')
    const head=lg.querySelector('b');head.tabIndex=0;head.setAttribute('role','button');lg.classList.toggle('compact',legendMini());head.setAttribute('aria-expanded',String(!legendMini()));head.title=legendMini()?'Legende ausklappen':'Legende einklappen'
@@ -525,7 +546,7 @@ const MX=(()=>{
  sceneHud.className='mx-scenehud'
  sceneHud.setAttribute('aria-label','3D-Kartenstatus')
  sceneHud.hidden=true
- sceneHud.innerHTML='<button type="button" class="mx-scenehud-toggle" aria-controls="sceneHudBody"><i aria-hidden="true"></i><strong class="mx-scenehud-height">– <small>m</small></strong><span class="mx-scenehud-kicker">3D-Gelände</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><div class="mx-scenehud-body" id="sceneHudBody"><span class="mx-scenehud-source">Geländehöhe wird geladen</span><button type="button" class="mx-scenehud-view" aria-label="Kameraperspektive wechseln">Perspektive <b>60°</b></button><button type="button" class="mx-scenehud-view" id="reliefOpen">Höhe &amp; Schnitt</button></div>'
+ sceneHud.innerHTML='<button type="button" class="mx-scenehud-toggle" aria-controls="sceneHudBody"><i aria-hidden="true"></i><strong class="mx-scenehud-height">– <small>m</small></strong><span class="mx-scenehud-kicker">3D-Gelände</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><div class="mx-scenehud-body" id="sceneHudBody"><span class="mx-scenehud-source">Geländehöhe wird geladen</span><button type="button" class="mx-scenehud-view" aria-label="Kameraperspektive wechseln">Perspektive <b>60°</b></button><button type="button" class="mx-scenehud-view" id="reliefOpen">Messen &amp; Höhe</button></div>'
  // Auf kleinen Bildschirmen beginnt das Feld als schmale Zeile. Die eigene Wahl gilt je Gerät.
  const HUD='lh2gpx-hud3d',hudOpen=v=>{sceneHud.classList.toggle('compact',!v);sceneHud.querySelector('.mx-scenehud-toggle').setAttribute('aria-expanded',String(v))}
  {let v=null;try{v=localStorage.getItem(HUD)}catch{};hudOpen(v?v==='open':innerWidth>840&&innerHeight>560)}
@@ -828,7 +849,7 @@ const MX=(()=>{
  const radar=Radar.create({map,host:$('#geo'),icon,before,calm,ready,
   on:()=>opt('radar')&&cfg.online&&navigator.onLine,
   track(){if(!wxWay())return null;const a=series.at(percent);return a?.time??a?.p?.[2]??null},point:()=>series.at(percent)?.p,
-  opacity:()=>opt('radarOpacity'),bolts:()=>opt('radarBolts'),fine:()=>typeof Tier!=='object'||Tier.level()>1,place:()=>radarPos()})
+  opacity:()=>opt('radarOpacity'),bolts:()=>opt('radarBolts'),safe:()=>opt('safeColors'),fine:()=>typeof Tier!=='object'||Tier.level()>1,place:()=>radarPos()})
  Fold.add(radar.el,{key:'radar',name:'Regenradar',icon:'drop'})
  const radarFollow=()=>radar.follow(),radarPos=()=>{radar.el.style.top=wx3Chip.hidden?'':wx3Chip.offsetTop+wx3Chip.offsetHeight+8+'px'}
  new ResizeObserver(radarPos).observe(wx3Chip)
@@ -1126,7 +1147,7 @@ const MX=(()=>{
   const TABS=[['karte','Karte','layers'],['3d','3D','cube'],['wege','Wege','route'],['heat','Heatmap','heat'],['wetter','Wetter','cloud']]
   show('Kartenstil','<div class="mx-tabs" role="tablist">'+TABS.map(([k,l,i])=>'<button role="tab" data-tab="'+k+'" aria-selected="'+(tab===k)+'">'+icon(i)+'<span>'+l+'</span></button>').join('')+'<span class="mx-tab-ink" aria-hidden="true"></span></div>'+
   '<section class="mx-pane" data-pane="karte"><h3 class="sub">Hintergrund</h3><p class="muted mx-note">Die Karte unter deinen Wegen. Tippe auf einen Stil, um ihn zu wählen.</p><div class="style-grid" role="radiogroup" aria-label="Hintergrundkarte">'+BASES.map(card).join('')+'</div>'+
-   '<h3 class="sub">Zusätzlich anzeigen</h3><div class="settings-list">'+sw('autoNight','Nachts automatisch dunkel','Nach Sonnenuntergang wird „Modern“ von selbst zur dunklen Nachtkarte, morgens wieder hell.',opt('autoNight'),!cfg.online)+sw('seasons','Jahreszeiten','Wiesen und Wälder färben sich passend zum Monat deines Wegs: frisch im Frühling, bunt im Herbst, blass im Winter und weiß, wo gerade Schnee liegt.',opt('seasons'),!cfg.online)+sw('lines','Höhenlinien','Linien gleicher Höhe, wie auf Wanderkarten. Ab mittlerem Zoom, nur mit Internet.',cfg.lines,!cfg.online)+'</div>'+
+   '<h3 class="sub">Zusätzlich anzeigen</h3><div class="settings-list">'+sw('autoNight','Nachts automatisch dunkel','Nach Sonnenuntergang wird „Modern“ von selbst zur dunklen Nachtkarte, morgens wieder hell.',opt('autoNight'),!cfg.online)+sw('seasons','Jahreszeiten','Wiesen und Wälder färben sich passend zum Monat deines Wegs: frisch im Frühling, bunt im Herbst, blass im Winter und weiß, wo gerade Schnee liegt.',opt('seasons'),!cfg.online)+sw('lines','Höhenlinien','Linien gleicher Höhe, wie auf Wanderkarten. Ab mittlerem Zoom, nur mit Internet.',cfg.lines,!cfg.online)+sw('slope','Steilheit der Hänge','Färbt Hänge ab 15° nach ihrer Neigung, ab nahem Zoom. Hilft beim Planen von Wanderungen. Kleine Steilstufen fehlen im Höhenmodell. Kein Ersatz für den Lawinenlagebericht.',opt('slope'),!cfg.online)+sw('safeColors','Farben für Farbsehschwäche','Wege, Tempo und Regenradar in Farben, die sich auch bei Rot-Grün-Schwäche unterscheiden. Eigene Wegfarben bleiben.',opt('safeColors'))+'</div>'+
    '<h3 class="sub">Ohne Internet</h3><div class="settings-list">'+sw('keepMap','Zuletzt angesehene Karten behalten','Kartenteile, die du dir angesehen hast, bleiben auf diesem Gerät und sind auch ohne Netz da. Ausschalten löscht sie.',opt('keepMap'))+'</div><h3 class="sub">Offline-Gebiete</h3><p class="muted mx-note">Speichert den gerade sichtbaren Kartenausschnitt, damit du ihn ohne Internet ansehen kannst.</p><div class="stack">'+cfg.areas.map((a,i)=>'<div class="row"><button class="ui-btn grow" data-area="'+i+'">'+esc(a.name)+'</button><button data-rm="'+i+'" class="ui-btn icon" aria-label="Gebiet entfernen">'+icon('close')+'</button></div>').join('')+'<button class="ui-btn mx-wide" id="area">'+icon('plus')+'Sichtbaren Ausschnitt sichern</button></div></section>'+
   '<section class="mx-pane" data-pane="3d"><div class="mx-hero mx-hero-3d" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>'+
    '<button class="ui-btn ui-btn--primary mx-wide" id="mx3d">'+icon('cube')+(tilted?'3D-Karte ausschalten':'3D-Karte einschalten')+'</button>'+
@@ -1172,7 +1193,8 @@ const MX=(()=>{
   requestAnimationFrame(()=>showTab(tab));showTab(tab)
   const after=k=>{
    if(k==='light'&&$('#mxHour'))$('#mxHour').hidden=opt('light')!=='hour'
-   if(k==='lines'||k==='autoNight')mapBase()
+   if(k==='lines'||k==='slope'||k==='autoNight')mapBase()
+   else if(k==='safeColors'){segments();paintTracks();radar.recolor()}
    else if(k==='radar'||k==='radarBolts'||k==='radarOpacity')radar.refresh()
    else if(k==='warnings')warn.refresh()
    else if(k==='keepMap')keepMap()
@@ -1207,7 +1229,7 @@ const MX=(()=>{
    else if(k==='wxConsent'&&!cfg.wxConsent)closeCard()
   }
   const set=async(k,v)=>{cfg[k]=v;await save();after(k)}
-  const pick=async k=>{if(k==='local'){cfg.online=false;cfg.lines=false}else{cfg.online=true;cfg.layer=k}cfg.area=undefined;await save();for(const b of all('[data-base]'))b.setAttribute('aria-checked',b.dataset.base===k);for(const k2 of ['lines','buildings','autoNight','seasons']){const el=$('[data-mx="'+k2+'"]');if(el)el.disabled=!cfg.online}const ln=$('[data-mx="lines"]');if(ln)ln.checked=!!cfg.lines;mapBase()}
+  const pick=async k=>{if(k==='local'){cfg.online=false;cfg.lines=false}else{cfg.online=true;cfg.layer=k}cfg.area=undefined;await save();for(const b of all('[data-base]'))b.setAttribute('aria-checked',b.dataset.base===k);for(const k2 of ['lines','slope','buildings','autoNight','seasons']){const el=$('[data-mx="'+k2+'"]');if(el)el.disabled=!cfg.online}const ln=$('[data-mx="lines"]');if(ln)ln.checked=!!cfg.lines;mapBase()}
   for(const el of all('[data-scene-preset]')){el.disabled=!cfg.online;el.onclick=()=>applyScene(el.dataset.scenePreset)}
   if($('#mxExag1'))$('#mxExag1').onclick=async()=>{cfg.exag=1;await save();apply3D();const r=$('[data-rng="exag"]'),o=$('[data-out="exag"]');if(r)r.value=1;if(o)o.textContent=FMT.exag(1)}
   for(const el of all('[data-base]'))el.onclick=()=>pick(el.dataset.base)
@@ -1235,7 +1257,7 @@ const MX=(()=>{
  syncMini=()=>setMini(!!cfg.timeMini,false)
  const ft=$('#foldTime');ft.setAttribute('aria-expanded','false');ft.setAttribute('aria-label','Zeitachse ausklappen');$('#timeBody').hidden=true
 
- return {here,mapBase,paintTracks(){paintTracks();paintPhotos()},styles,weather,apply3D,setTilt,applyPreset,opt,sunLapse,seasons(){seasonKey='';seasons()},snowTest(w){wx3=w;seasons()},refreshPhotos:()=>appPhotos(true),wxAdvance:dt=>wx3E?.advance(dt),wxRelease:()=>wx3E?.release(),photosFor,radar,warn}
+ return {here,mapBase,ofmStyle,deLabel,hideWays,base,isTilted:()=>tilted,paintTracks(){paintTracks();paintPhotos()},styles,weather,apply3D,setTilt,applyPreset,opt,sunLapse,seasons(){seasonKey='';seasons()},snowTest(w){wx3=w;seasons()},refreshPhotos:()=>appPhotos(true),wxAdvance:dt=>wx3E?.advance(dt),wxRelease:()=>wx3E?.release(),photosFor,radar,warn}
 })()
 function mapBase(){MX.mapBase()}
 function paintTracks(){MX.paintTracks()}

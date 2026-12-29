@@ -58,6 +58,7 @@
 .mx-legend i{display:block;height:10px;border-radius:6px;box-shadow:inset 0 0 0 1px #0002}
 .mx-legend .mx-dash{display:flex;gap:8px;align-items:center;margin-top:8px;line-height:1.3}
 .mx-legend .mx-dash i{flex:0 0 26px;height:0;border-radius:0;box-shadow:none;border-top:3px dashed #4379a3}
+.mx-legend .mx-steep{display:block;margin-top:8px;line-height:1.3}.mx-legend .mx-steep span{justify-content:flex-start;gap:4px 10px;flex-wrap:wrap}.mx-legend .mx-steep span span{align-items:center;gap:4px}.mx-legend .mx-steep i{width:12px;height:12px;border-radius:3px}.mx-legend.compact .mx-steep{display:none}
 .mx-legend span{display:flex;justify-content:space-between;color:var(--chrome-muted);margin-top:3px}
 .mx-legend .mx-lg-set{position:absolute;top:6px;right:6px;width:28px;height:28px;min-height:0;padding:0;border:0;background:transparent;color:var(--chrome-muted)}
 .mx-legend .mx-lg-set svg{width:16px;height:16px}
@@ -261,13 +262,10 @@ html[data-theme=dark] .mx-hero{background:linear-gradient(180deg,#0c1a24,#24413a
 .mt-dot--a{background:var(--accent-2)}.mt-dot--b{background:var(--heat)}
 .mt-vs{color:var(--ink-2);font-size:var(--fs-xs)}
 .mt-lasso{position:absolute;z-index:690;border:2px dashed var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent);pointer-events:none;border-radius:4px}
-.mt-split{position:absolute;inset:0;z-index:680;pointer-events:none}
-.mt-split__pane{position:absolute;inset:0;pointer-events:none}
-.mt-divider{position:absolute;top:0;bottom:0;left:50%;width:4px;margin-left:-2px;background:var(--surface);box-shadow:var(--shadow-2);cursor:ew-resize;pointer-events:auto;touch-action:none;display:grid;place-items:center}
-.mt-divider span{width:34px;height:34px;border-radius:50%;background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:var(--shadow-2);display:grid;place-items:center;font-weight:700}
-.mt-split__tag{position:absolute;bottom:20px;padding:6px 12px;border-radius:var(--r-pill);background:var(--surface);border:1px solid var(--line);font-size:var(--fs-xs);font-weight:700;color:var(--ink);box-shadow:var(--shadow-1)}
-.mt-split__tag--a{left:16px}.mt-split__tag--b{right:16px}
-.mt-split__close{position:absolute;top:72px;right:16px;pointer-events:auto;z-index:710}
+.mt-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:var(--s2)}
+.mt-tile{display:flex;align-items:center;gap:12px;min-height:64px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-control);background:var(--surface-2);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.mt-tile svg{flex:none;width:24px;height:24px;color:var(--accent)}.mt-tile span{display:grid;gap:2px}.mt-tile b{font-size:var(--fs-s)}.mt-tile small{color:var(--ink-2);font-size:12.5px;line-height:1.35;font-weight:400}
+.mt-tile:hover,.mt-tile[aria-pressed=true]{border-color:var(--accent)}.mt-tile[aria-pressed=true]{background:var(--accent-soft)}
 
 /* 3D-Gelände: Zeile links über dem Player, aufklappbar. Lässt Weg, Kartenknöpfe und Quellenangabe frei. */
 .mx-scenehud{position:absolute;z-index:610;left:16px;bottom:calc(var(--player-h,0px) + var(--legend-h,0px) + 24px);width:max-content;max-width:min(300px,calc(100% - 66px));border-radius:22px;background:color-mix(in srgb,var(--chrome) 86%,transparent);backdrop-filter:blur(20px) saturate(1.45);-webkit-backdrop-filter:blur(20px) saturate(1.45);color:var(--chrome-ink);animation:mx-scene-in .42s cubic-bezier(.2,.8,.2,1) both}

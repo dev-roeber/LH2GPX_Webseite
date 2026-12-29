@@ -1,6 +1,6 @@
 'use strict'
 /* LH2GPX · Kartenwerkzeuge (O06 Welle 2):
-   Jahr-Vergleich (Überlagerung & Split-Screen), Ebenen-Transparenzregler,
+   Werkzeugliste, Jahr-Vergleich (Überlagerung, Regler in maptools.js), Ebenen-Transparenzregler,
    Ortssuche, Gebietsauswahl (Rechteck) und favorisierte Kartenansichten.
    Global als window.MapTools, in Node per module.exports für Unit-Tests. */
 ;(root=>{
@@ -86,7 +86,7 @@
  }
 
  /* ---------- Browser-UI ---------- */
- let cmpActive=null,splitState=null,lassoActive=false
+ let cmpActive=null,lassoActive=false
  const kmFmt=m=>(Number(m||0)/1000).toLocaleString('de-DE',{maximumFractionDigits:1})+' km'
  const numFmt=n=>Number(n||0).toLocaleString('de-DE')
 
@@ -108,8 +108,8 @@
  }
  function startOverlay(yearA,yearB){
   if(typeof map==='undefined'||typeof records==='undefined')return
-  clearSplit();clearCompare()
-  const fcA=toFC(records,yearA),fcB=toFC(records,yearB)
+  if(extra)use('stop');clearCompare()
+  const fcA=toFC(current(),yearA),fcB=toFC(current(),yearB)
   map.addSource('cmp-a',{type:'geojson',data:fcA})
   map.addSource('cmp-b',{type:'geojson',data:fcB})
   map.addLayer({id:'cmp-a-line',type:'line',source:'cmp-a',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#2f7d50','line-width':3.2,'line-opacity':.9}})
@@ -121,56 +121,39 @@
   pill.querySelector('button').onclick=clearCompare
   document.querySelector('#geo')?.append(pill)
  }
- function clearSplit(){
-  if(!splitState)return
-  try{splitState.syncOff?.();splitState.mapB?.remove()}catch{}
-  splitState.wrap?.remove()
-  splitState=null
+ /* Werkzeuge, die erst beim Öffnen geladen werden (maptools.js): Vergleichsregler, Kartenbild, Freiflug, Wissen zum Ort.
+    So wächst der Start der Karte nicht mit jeder neuen Funktion. */
+ let extra=null
+ const tools=()=>extra||=new Promise((ok,no)=>{
+  const css=document.createElement('link');css.rel='stylesheet';css.href='maptools.css'
+  const js=document.createElement('script');js.src='maptools.js';js.onload=()=>ok(MapExtra);js.onerror=()=>{js.remove();css.remove();no(Error('maptools.js'))}
+  document.head.append(css,js)}).catch(e=>{extra=null;throw e})
+ const use=(name,...a)=>tools().then(t=>t[name](...a)).catch(e=>{console.warn(e);say(e.message==='maptools.js'?'Das Werkzeug ließ sich nicht laden. Prüfe die Verbindung.':'Das Werkzeug hat gerade nicht funktioniert.')})
+ const TOOLS=[
+  ['measure','route','Messen','Punkte antippen: Entfernung, Höhenunterschied und Höhenprofil.'],
+  ['slider','layers','Vergleichsregler','Zwei Kartenstile oder zwei Jahre, dazwischen ein Schieber.'],
+  ['shot','image','Kartenbild speichern','Der Ausschnitt samt 3D als Bild, ohne Bedienknöpfe.'],
+  ['slope','mountain','Steilheit','Hänge nach Neigung einfärben, ab nahem Zoom.'],
+  ['fly','plane','Freiflug','Mit Tastatur oder Gamepad frei über das Gelände fliegen.'],
+  ['wiki','info','Wissen zum Ort','Kurzinfos aus Wikipedia rund um die Kartenmitte.']]
+ async function runTool(k){
+  document.querySelector('#modal')?.close()
+  if(k==='measure'){if(extra)use('stop');if(!ReliefTool.active())ReliefTool.open()}
+  else if(k==='slope'){cfg.slope=!cfg.slope;await save();MX.mapBase();say(!cfg.slope?'Steilheit ausgeblendet.':!cfg.online?'Die Steilheit braucht eine Online-Karte.':map.getZoom()<10?'Zoome näher heran, dann erscheinen die Farben.':'Hänge ab 15° sind eingefärbt.')}
+  else{if(ReliefTool.active())ReliefTool.close();const c=map.getCenter().wrap();use(k,...(k==='wiki'?[{lat:c.lat,lon:c.lng}]:[]))}
  }
- function startSplit(yearA,yearB){
-  if(typeof map==='undefined'||typeof maplibregl==='undefined'||typeof records==='undefined')return
-  clearCompare();clearSplit()
-  const geo=document.querySelector('#geo');if(!geo)return
-  const wrap=document.createElement('div');wrap.className='mt-split'
-  const pane=document.createElement('div');pane.className='mt-split__pane'
-  const divider=document.createElement('div');divider.className='mt-divider';divider.setAttribute('role','slider');divider.setAttribute('aria-label','Split-Screen Trenner');divider.setAttribute('aria-valuemin','10');divider.setAttribute('aria-valuemax','90');divider.setAttribute('aria-valuenow','50');divider.tabIndex=0
-  divider.innerHTML='<span>↔</span>'
-  const badgeA=document.createElement('div');badgeA.className='mt-split__tag mt-split__tag--a';badgeA.textContent='Links · '+yearA
-  const badgeB=document.createElement('div');badgeB.className='mt-split__tag mt-split__tag--b';badgeB.textContent='Rechts · '+yearB
-  const closeBtn=document.createElement('button');closeBtn.type='button';closeBtn.className='ui-btn ui-btn--secondary ui-btn--sm mt-split__close';closeBtn.textContent='Split-Screen beenden'
-  closeBtn.onclick=()=>{clearSplit();clearCompare()}
-  wrap.append(pane,divider,badgeA,badgeB,closeBtn)
-  geo.append(wrap)
-  startOverlay(yearA,yearB)
-  if(map.getLayer('cmp-b-line'))map.setLayoutProperty('cmp-b-line','visibility','none')
-  const mapB=new maplibregl.Map({
-   container:pane,interactive:false,attributionControl:false,
-   style:map.getStyle(),center:map.getCenter(),zoom:map.getZoom(),pitch:map.getPitch(),bearing:map.getBearing()
+ /* Antippen eines Ortsnamens: erst ein kleines Fenster, Wikipedia wird nur nach einem weiteren Tipp gefragt. */
+ function placeTap(){
+  if(typeof map==='undefined'||typeof mapOff!=='undefined'&&mapOff)return
+  map.on('click',e=>{
+   if(e.defaultPrevented)return
+   const near=[[e.point.x-6,e.point.y-6],[e.point.x+6,e.point.y+6]],ids=map.getStyle().layers.filter(l=>l.type==='symbol'&&/^base-n-.*-name$/.test(l.id)).map(l=>l.id),own=['trk-hit','selseg','trk-dash','account-vectors'].filter(l=>map.getLayer(l))
+   if(!ids.length||own.length&&map.queryRenderedFeatures(near,{layers:own}).length)return
+   const f=map.queryRenderedFeatures(near,{layers:ids}).find(f=>f.sourceLayer!=='waterway');if(!f)return
+   const p=f.properties,name=p['name:de']||p['name:latin']||p.name;if(!name)return
+   const at=f.geometry.type==='Point'?f.geometry.coordinates:[e.lngLat.lng,e.lngLat.lat],wide=['country','state','province'].includes(p.class)||f.sourceLayer==='water_name'
+   use('wiki',{lat:at[1],lon:at[0],name,wide,ask:true})
   })
-  mapB.on('load',()=>{
-   for(const id of ['cmp-a-line','cmp-b-line','trk','trk-casing','trk-halo','trk-glow','trk-dash','trk-hover','trk-hit','selseg','account-vectors','account-vectors-casing'])if(mapB.getLayer(id))try{mapB.removeLayer(id)}catch{}
-   for(const id of ['cmp-a','cmp-b'])if(mapB.getSource(id))try{mapB.removeSource(id)}catch{}
-   mapB.addSource('split-b',{type:'geojson',data:toFC(records,yearB)})
-   mapB.addLayer({id:'split-b-casing',type:'line',source:'split-b',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffffff','line-width':6.4,'line-opacity':.92}})
-   mapB.addLayer({id:'split-b-line',type:'line',source:'split-b',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#d2491a','line-width':4.0,'line-opacity':.96}})
-  })
-  const sync=()=>{mapB.jumpTo({center:map.getCenter(),zoom:map.getZoom(),pitch:map.getPitch(),bearing:map.getBearing()})}
-  map.on('move',sync)
-  let pct=50
-  const applyPct=v=>{
-   pct=Math.max(10,Math.min(90,v))
-   pane.style.clipPath='inset(0 0 0 '+pct+'%)'
-   divider.style.left=pct+'%'
-   divider.setAttribute('aria-valuenow',String(Math.round(pct)))
-  }
-  applyPct(50)
-  let drag=false
-  const movePtr=e=>{if(!drag)return;const r=wrap.getBoundingClientRect();if(r.width>0)applyPct(((e.clientX-r.left)/r.width)*100)}
-  divider.addEventListener('pointerdown',e=>{drag=true;divider.setPointerCapture?.(e.pointerId)})
-  divider.addEventListener('pointermove',movePtr)
-  divider.addEventListener('pointerup',()=>{drag=false})
-  divider.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')applyPct(pct-5);else if(e.key==='ArrowRight')applyPct(pct+5)})
-  splitState={wrap,mapB,syncOff:()=>map.off('move',sync)}
  }
  function applyOpacity(kind,val){
   if(typeof map==='undefined'||typeof cfg==='undefined')return
@@ -206,7 +189,7 @@
   let p0=null
   const cleanup=()=>{
    lassoActive=false;box.remove();pill.remove();canvas.style.cursor='';map.dragPan.enable()
-   canvas.removeEventListener('pointerdown',down);addEventListener('pointermove',move);addEventListener('pointerup',up)
+   canvas.removeEventListener('pointerdown',down);removeEventListener('pointermove',move);removeEventListener('pointerup',up)
   }
   pill.querySelector('button').onclick=cleanup
   const down=e=>{
@@ -227,27 +210,29 @@
    cleanup()
    if(x2-x1<12||y2-y1<12)return
    const sw=map.unproject([x1,y2]),ne=map.unproject([x2,y1])
-   const res=filterByBounds(typeof records!=='undefined'?records:[],{west:sw.lng,south:sw.lat,east:ne.lng,north:ne.lat})
+   const res=filterByBounds(typeof records!=='undefined'?current():[],{west:sw.lng,south:sw.lat,east:ne.lng,north:ne.lat})
    open('gebiet',res)
   }
   canvas.addEventListener('pointerdown',down)
   addEventListener('pointermove',move)
   addEventListener('pointerup',up)
  }
- function open(initialTab='vergleich',areaResult=null){
+ function open(initialTab='werkzeuge',areaResult=null){
   if(typeof show!=='function'||typeof records==='undefined')return
-  const ys=years(records)
+  const ys=years(current())
   const yB=ys[0]||new Date().getFullYear(),yA=ys[1]||yB
   const views=Array.isArray(cfg?.mapViews)?cfg.mapViews:[]
   const html='<div class="mt-wrap">'
    +'<div class="mt-tabs" role="tablist">'
+   +'<button type="button" role="tab" data-mt-tab="werkzeuge" aria-selected="'+(initialTab==='werkzeuge')+'">Werkzeuge</button>'
    +'<button type="button" role="tab" data-mt-tab="vergleich" aria-selected="'+(initialTab==='vergleich')+'">Vergleich</button>'
    +'<button type="button" role="tab" data-mt-tab="ebenen" aria-selected="'+(initialTab==='ebenen')+'">Ebenen</button>'
    +'<button type="button" role="tab" data-mt-tab="gebiet" aria-selected="'+(initialTab==='gebiet')+'">Orte &amp; Gebiet</button>'
    +'<button type="button" role="tab" data-mt-tab="ansichten" aria-selected="'+(initialTab==='ansichten')+'">Ansichten ('+views.length+')</button>'
    +'</div>'
+   +'<section class="mt-pane" data-mt-pane="werkzeuge"'+(initialTab==='werkzeuge'?'':' hidden')+'><div class="mt-tiles">'+TOOLS.map(([k,i,t,d])=>'<button type="button" class="mt-tile" data-mt-tool="'+k+'"'+(k==='slope'?' aria-pressed="'+!!cfg.slope+'"':'')+'>'+icon(i)+'<span><b>'+t+'</b><small>'+d+'</small></span></button>').join('')+'</div></section>'
    +'<section class="mt-pane" data-mt-pane="vergleich"'+(initialTab==='vergleich'?'':' hidden')+'>'
-   +(ys.length?'<div class="mt-grid2"><label>Jahr A (Smaragd)<select id="mtYearA">'+ys.map(y=>'<option value="'+y+'"'+(y===yA?' selected':'')+'>'+y+'</option>').join('')+'</select></label><label>Jahr B (Terrakotta)<select id="mtYearB">'+ys.map(y=>'<option value="'+y+'"'+(y===yB?' selected':'')+'>'+y+'</option>').join('')+'</select></label></div><div id="mtCmpStats" class="mt-kpis"></div><div class="row wrap gap"><button type="button" class="ui-btn ui-btn--primary" id="mtOverlay">Auf Karte überlagern</button><button type="button" class="ui-btn ui-btn--secondary" id="mtSplit">Split-Screen öffnen</button><button type="button" class="ui-btn ui-btn--ghost" id="mtCmpClear">Zurücksetzen</button></div>':'<p class="muted">Lade mindestens ein Jahr aus deinem Webkonto, um Jahre zu vergleichen.</p>')
+   +(ys.length?'<div class="mt-grid2"><label>Jahr A (Smaragd)<select id="mtYearA">'+ys.map(y=>'<option value="'+y+'"'+(y===yA?' selected':'')+'>'+y+'</option>').join('')+'</select></label><label>Jahr B (Terrakotta)<select id="mtYearB">'+ys.map(y=>'<option value="'+y+'"'+(y===yB?' selected':'')+'>'+y+'</option>').join('')+'</select></label></div><div id="mtCmpStats" class="mt-kpis"></div><div class="row wrap gap"><button type="button" class="ui-btn ui-btn--primary" id="mtOverlay">Auf Karte überlagern</button><button type="button" class="ui-btn ui-btn--secondary" id="mtSplit">Mit Regler vergleichen</button><button type="button" class="ui-btn ui-btn--ghost" id="mtCmpClear">Zurücksetzen</button></div>':'<p class="muted">Lade mindestens ein Jahr aus deinem Webkonto, um Jahre zu vergleichen.</p>')
    +'</section>'
    +'<section class="mt-pane" data-mt-pane="ebenen"'+(initialTab==='ebenen'?'':' hidden')+'>'
    +'<div class="mt-sliders">'
@@ -274,10 +259,11 @@
     body.querySelectorAll('[data-mt-pane]').forEach(p=>{p.hidden=p.dataset.mtPane!==t})
    }
   })
+  for(const b of body.querySelectorAll('[data-mt-tool]'))b.onclick=()=>runTool(b.dataset.mtTool)
   const renderCmp=()=>{
    const selA=body.querySelector('#mtYearA'),selB=body.querySelector('#mtYearB'),box=body.querySelector('#mtCmpStats')
    if(!selA||!selB||!box)return
-   const c=compareYears(records,Number(selA.value),Number(selB.value))
+   const c=compareYears(current(),Number(selA.value),Number(selB.value))
    const sign=c.deltaMetres>=0?'+':''
    box.innerHTML='<div class="mt-kpi"><span>'+c.a.year+'</span><b>'+kmFmt(c.a.metres)+'</b><small>'+numFmt(c.a.tracks)+' Strecken</small></div>'
     +'<div class="mt-kpi"><span>'+c.b.year+'</span><b>'+kmFmt(c.b.metres)+'</b><small>'+numFmt(c.b.tracks)+' Strecken</small></div>'
@@ -291,10 +277,10 @@
    document.querySelector('#modal')?.close()
   })
   body.querySelector('#mtSplit')?.addEventListener('click',()=>{
-   startSplit(Number(body.querySelector('#mtYearA').value),Number(body.querySelector('#mtYearB').value))
+   clearCompare();use('slider',{mode:'year',a:Number(body.querySelector('#mtYearA').value),b:Number(body.querySelector('#mtYearB').value)})
    document.querySelector('#modal')?.close()
   })
-  body.querySelector('#mtCmpClear')?.addEventListener('click',()=>{clearSplit();clearCompare();if(typeof say==='function')say('Vergleich beendet.')})
+  body.querySelector('#mtCmpClear')?.addEventListener('click',()=>{if(extra)use('stop');clearCompare();if(typeof say==='function')say('Vergleich beendet.')})
   const bindOp=(id,valId,kind)=>{
    const inp=body.querySelector('#'+id),out=body.querySelector('#'+valId)
    inp?.addEventListener('input',()=>{const v=Number(inp.value);if(out)out.textContent=Math.round(v*100)+' %';applyOpacity(kind,v)})
@@ -303,7 +289,7 @@
   const renderPlaces=()=>{
    const q=body.querySelector('#mtPlaceQuery')?.value||'',list=body.querySelector('#mtPlaceList')
    if(!list)return
-   const found=searchPlaces(records,q)
+   const found=searchPlaces(current(),q)
    if(!found.length){list.innerHTML='<p class="muted">Keine benannten Orte gefunden.</p>';return}
    list.innerHTML=found.map((p,i)=>'<div class="line spread"><span><b>'+esc(p.name)+'</b><small class="muted"> · '+p.count+'×</small></span><button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-mt-place="'+i+'">Anfliegen</button></div>').join('')
    list.querySelectorAll('[data-mt-place]').forEach(b=>b.onclick=()=>{
@@ -357,8 +343,10 @@
 
  if(typeof document!=='undefined'){
   document.addEventListener('click',e=>{if(e.target.closest('#mapTools'))open()})
+  addEventListener('hashchange',()=>{if(extra)use('stop')})
+  placeTap()
  }
- const api={years,yearSummary,compareYears,filterByBounds,searchPlaces,buildView,open,clearCompare,clearSplit,startLasso}
+ const api={years,yearSummary,compareYears,filterByBounds,searchPlaces,buildView,toFC,use,open,clearCompare,startLasso}
  if(typeof module!=='undefined'&&module.exports)module.exports=api
  else root.MapTools=api
 })(typeof window!=='undefined'?window:globalThis)

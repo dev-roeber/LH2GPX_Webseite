@@ -928,3 +928,30 @@ test('GitHub führt jede Browserprüfung aus',()=>{
  assert.deepEqual(run('chromium'),all)
  assert.deepEqual(run('webkit'),all.filter(t=>fs.readFileSync('tests/'+t+'.cjs','utf8').includes('LH2GPX_BROWSER')))
 })
+test('Kartenwerkzeuge: Farbreihen für Farbsehschwäche, Steilheit und Freiflug rechnen richtig', () => {
+ const vm = require('node:vm'), fs = require('node:fs'), R = require('./dist/radar.js')
+ // Rot-Grün-Schwäche nachgestellt (Viénot 1999): Benachbarte Regenstufen bleiben unterscheidbar, Regen und Starkregen deutlich.
+ const lin = v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4
+ const lab = c => {const [r, g, b] = [1, 3, 5].map(i => lin(parseInt(c.slice(i, i + 2), 16))), m = .29275 * r + .70725 * g, k = -.02234 * r + .02234 * g + b
+  const f = t => t > .008856 ? Math.cbrt(Math.max(0, t)) : 7.787 * t + 16 / 116, X = f((.4124 + .3576) * m / .95047 + .1805 * k / .95047), Y = f(.9278 * m + .0722 * k), Z = f(.1385 * m / 1.08883 + .9505 * k / 1.08883)
+  return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)]}
+ const far = (a, b) => Math.hypot(...lab(a).map((v, i) => v - lab(b)[i]))
+ assert.equal(R.SAFE.length, R.MM.length)
+ for (let i = 1; i < 14; i++) assert.ok(far(R.SAFE[i - 1], R.SAFE[i]) > 5, 'Regenstufen ' + i + ': ' + far(R.SAFE[i - 1], R.SAFE[i]))
+ assert.ok(far(R.SAFE[4], R.SAFE[9]) > 60)
+ const dem = vm.runInNewContext(fs.readFileSync('dist/terrain.js', 'utf8') + ';DEM', {}), n = 8, h = new Float32Array(64)
+ for (let i = 0; i < 64; i++) h[i] = (i % 8) * 10
+ assert.ok([...dem.slopes(h, 10, 1, n)].every(v => Math.abs(v - 45) < .01), '10 m Anstieg auf 10 m sind 45°, auch am Rand')
+ assert.ok([...dem.slopes(h.fill(7), 10, 2, n)].every(v => v === 0))
+ for (let i = 1; i < 4; i++) assert.ok(lab(dem.STEEP[i - 1][1])[0] - lab(dem.STEEP[i][1])[0] > 12, 'Steilheit wird stufenweise dunkler')
+ const ctx = {eox: '', credits: '', addEventListener() {}}, X = vm.runInNewContext(fs.readFileSync('dist/maptools.js', 'utf8') + ';MapExtra', ctx)
+ let cam = {lat: 53, lng: 8, zoom: 14, pitch: 60, bearing: 90}; const v = {}
+ for (let i = 0; i < 60; i++) cam = X.step(cam, v, {go: 1}, 1 / 60, 800, false)
+ assert.ok(cam.lng > 8.005 && Math.abs(cam.lat - 53) < 1e-6 && cam.zoom === 14, 'Blick nach Osten: vorwärts heißt nach Osten ' + JSON.stringify(cam))
+ for (let i = 0; i < 200; i++) cam = X.step(cam, v, {}, 1 / 60, 800, false)
+ assert.ok(Object.values(v).every(x => x === 0), 'läuft aus und steht dann')
+ for (let i = 0; i < 900; i++) cam = X.step(cam, v, {up: -1, tilt: 1}, 1 / 60, 800, false)
+ assert.equal(cam.zoom, 18); assert.equal(cam.pitch, 80)
+ const w = X.read({query: {pages: [{title: 'Neustadt', extract: 'x', pageprops: {disambiguation: ''}}, {title: 'Rastede', extract: ' Ort. ', coordinates: [{lat: 53.24, lon: 8.2}]}, {title: 'Leer', missing: true}]}}, {lat: 53.25, lon: 8.2})
+ assert.equal(w.length, 1); assert.equal(w[0].text, 'Ort.'); assert.ok(w[0].far > 1000 && w[0].far < 1200)
+})
