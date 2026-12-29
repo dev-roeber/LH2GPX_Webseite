@@ -12,17 +12,26 @@ function clearAccountVectors(){
  if(map.getLayer('account-vectors-casing'))map.removeLayer('account-vectors-casing')
  if(map.getSource('account-vectors'))map.removeSource('account-vectors')
 }
+// Der Stand der Daten steckt in der Kacheladresse: Nach einem Import zeigt der Browser nie alte Kacheln aus seinem Speicher.
+const dataTag=(r,sep)=>{const v=(r.headers.get('ETag')||'').match(/-v(\d+)-/)?.[1];return v?sep+'v='+v:''}
 async function accountVectors(epoch){
  clearAccountVectors()
  if(heat||scope||mapFilter.kind!=='all'||mapFilter.source!=='all'||
     active.some(r=>!r.cloud)||active.reduce((n,r)=>n+(r.count||0),0)<100000)return false
- const y=cfg.range&&/^\d{4}$/.test(String(cfg.range))?('?year='+encodeURIComponent(cfg.range)):''
+ // Nur der gewählte Zeitraum: Die Tage der Liste geben ihn vor, sonst lägen alle Wege des Kontos auf der Karte.
+ let y=''
+ if((cfg.range||'30')!=='all'){
+  const from=Math.min(...active.map(r=>r.start).filter(Number.isFinite)),to=Math.max(...active.map(r=>r.end??r.start).filter(Number.isFinite))
+  if(!(from<=to))return false
+  y='?start='+encodeURIComponent(new Date(from).toISOString())+'&end='+encodeURIComponent(new Date(to+1000).toISOString())
+ }
  const base=location.origin+'/api/v1/map/vectors/'
  try{
   const probe=await fetch(base+'0/0/0.mvt'+y,{headers:{'X-Web1':'1'},cache:'no-store',signal:AbortSignal.timeout(6000)})
   if(!probe.ok||!probe.headers.get('Content-Type')?.includes('mapbox-vector-tile')||epoch!==revisionMap)return false
+  const q=y+dataTag(probe,y?'&':'?')
   const beforeId=map.getLayer('trk-casing')?'trk-casing':map.getLayer('trk-halo')?'trk-halo':undefined
-  map.addSource('account-vectors',{type:'vector',tiles:[base+'{z}/{x}/{y}.mvt'+y],maxzoom:18})
+  map.addSource('account-vectors',{type:'vector',tiles:[base+'{z}/{x}/{y}.mvt'+q],maxzoom:15})
   map.addLayer({id:'account-vectors-casing',type:'line',source:'account-vectors','source-layer':'tracks',
    layout:{'line-cap':'round','line-join':'round'},
    paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],3,3.8,10,5.8,15,8.2],'line-opacity':0.88}},beforeId)
@@ -47,7 +56,7 @@ async function accountHeat(epoch){
  try{
   const probe=await fetch(base+'0/0/0',{headers:{'X-Web1':'1'},cache:'no-store',signal:AbortSignal.timeout(6000)})
   if(!probe.ok||!probe.headers.get('Content-Type')?.includes('mapbox-vector-tile')||epoch!==revisionMap)return false
-  map.addSource('account-heat',{type:'vector',tiles:[base+'{z}/{x}/{y}'],maxzoom:18})
+  map.addSource('account-heat',{type:'vector',tiles:[base+'{z}/{x}/{y}'+dataTag(probe,'?')],maxzoom:18})
   map.addLayer({id:'account-heat',type:'heatmap',source:'account-heat','source-layer':'heat',
    paint:{'heatmap-weight':['to-number',['get','weight'],1]}},'heat')
   return true
@@ -150,7 +159,8 @@ async function renderMapData(epoch,fit){
 }
 function cluster(){
  clearPins()
- if(!viewSet)return
+ // Auf der Heatmap verdecken die Kreise genau die heißen Stellen.
+ if(!viewSet||heat)return
  const cells=new Map(),b=padded(map.getBounds(),.1)
  let near=visits
  if(visitIndex){

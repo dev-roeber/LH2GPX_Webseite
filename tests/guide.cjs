@@ -16,6 +16,7 @@ const style={version:8,glyphs:F+'fonts/{fontstack}/{range}.pbf',sources:{openmap
  {id:'boundary_state',type:'line',...src,'source-layer':'boundary'},
  {id:'place_city',type:'symbol',...src,'source-layer':'place',layout:{'text-field':['get','name']}},
  {id:'highway_name',type:'symbol',...src,'source-layer':'transportation_name',layout:{'text-field':['get','name']}}]}
+let satDown=true,satLost=0,satOk=0;const PNG=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==','base64')
 const cors={'access-control-allow-origin':'*'}
 ;(async()=>{
  let browser
@@ -28,6 +29,7 @@ const cors={'access-control-allow-origin':'*'}
    if(u.startsWith(F+'styles/'))return r.fulfill({json:style,headers:cors})
    if(u===F+'planet')return r.fulfill({json:{tilejson:'3.0.0',tiles:[F+'t/{z}/{x}/{y}.pbf'],minzoom:0,maxzoom:14},headers:cors})
    if(u.startsWith(F))return r.fulfill({status:200,body:'',headers:cors})
+   if(/maps\.eox\.at/.test(u)){if(satDown){satLost++;return r.abort()}satOk++;return r.fulfill({body:PNG,contentType:'image/png',headers:cors})}
    return r.abort()})
   await page.goto('http://127.0.0.1:'+server.address().port+'/#karte')
   await page.waitForFunction(()=>typeof MX==='object'&&typeof map==='object'&&!!selected&&!!map.getLayer('trk-casing'),null,{timeout:20000})
@@ -52,6 +54,15 @@ const cors={'access-control-allow-origin':'*'}
    const v=k=>+f.match(new RegExp(k+'\\(([\\d.]+)'))[1]
    assert.ok(v('brightness')>=.86&&v('saturate')>=.75&&v('contrast')>=.95,kind+': '+f)
   }
+  // Fehlende Kacheln holt die Karte nach einer Störung von selbst nach, ohne abzustürzen.
+  await page.evaluate(()=>{cfg.layer='sat';MX.setTilt(false);MX.mapBase(true)})
+  await page.waitForTimeout(1500);assert.ok(satLost>0,'Störung hat Kacheln getroffen');satDown=false;satOk=0
+  await page.evaluate(()=>dispatchEvent(new Event('online')))
+  for(let i=0;i<40&&!satOk;i++)await page.waitForTimeout(250);assert.ok(satOk>0,'fehlende Kacheln werden nachgeladen')
+  await page.waitForTimeout(800)
+  assert.equal(await page.evaluate(()=>Object.entries(map.style.tileManagers).filter(([id])=>id.startsWith('base-')&&map.getSource(id).type==='raster').every(([,m])=>m._inViewTiles.getAllTiles().every(t=>!t.hasData()||t.texture))),true,'jede gezeichnete Kachel hat ein Bild')
+  // Der gewählte Weg liegt über parallelen anderen Wegen.
+  assert.deepEqual(await page.evaluate(()=>map.getLayoutProperty('trk','line-sort-key')),['get','sel'])
   assert.deepEqual(errors,[])
   console.log('Orientierung auf der Karte: ok')
  }finally{await browser?.close();server.close()}

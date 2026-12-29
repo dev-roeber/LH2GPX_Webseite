@@ -1,5 +1,16 @@
 # Änderungen
 
+## 29.12.2026 · Feinschliff der gesamten Karte
+
+- Fehlende Kartenteile holt die Karte nach einer Störung von selbst nach, statt dauerhaft Lücken zu zeigen. Eine Meldung kommt erst, wenn auch der zweite Versuch scheitert.
+- Serverkacheln für sehr viele Wege: Linien laufen lückenlos über Kachelgrenzen, und es gibt keine erfundenen geraden Striche mehr, wo ein Weg den Ausschnitt verlässt und wiederkommt, pausiert oder ausgeblendet ist.
+- Bei großen Konten zeigt die Karte nur noch die Wege des gewählten Zeitraums. Nach einem Import sind keine veralteten Kacheln mehr zu sehen, auch nicht in der Heatmap.
+- Der gewählte Weg liegt immer über parallelen anderen Wegen. In der Heatmap verdecken keine Ortsnadeln mehr das Bild.
+- Tageswetter richtet sich nach dem Kalendertag vor Ort im Browser statt nach UTC. „-0“ gibt es nicht mehr.
+- Nachtkarte: Wälder und Parks behalten auch mit Jahreszeiten und Schnee ihre dunklen Farben. Landesgrenzen blenden beim Herauszoomen weich aus.
+- 3D: Wettereffekte verdecken die Zoomknöpfe und die Quellenangabe nicht mehr.
+- Live: „Folgen“ behält deine Zoomstufe und endet, sobald du die Karte verschiebst.
+
 ## 28.12.2026 · Orte, Grenzen und Wasser klar erkennbar
 
 - Ortsnamen, Landes- und Ländergrenzen, Flüsse und Ufer liegen jetzt über Geländeschatten, Regenradar, Warnflächen und Abdunklung, aber unter den Wegen. Sie sind größer, kräftiger und auf hellen wie dunklen Karten gleich aufgebaut.

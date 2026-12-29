@@ -1,4 +1,6 @@
+import math
 import os
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from fastapi.testclient import TestClient
@@ -27,6 +29,58 @@ def test_vector_simplify_tolerance():
     assert vector_simplify_tolerance(15) == 0.0
 
 
+def lines(tile):
+    """Lines of a vector tile as lists of (x, y) in tile units of 0..4096."""
+    def fields(data):
+        i = 0
+
+        def varint():
+            nonlocal i
+            value = shift = 0
+            while True:
+                byte = data[i]
+                i += 1
+                value |= (byte & 127) << shift
+                shift += 7
+                if byte < 128:
+                    return value
+        while i < len(data):
+            tag = varint()
+            if tag & 7 == 2:
+                size = varint()
+                i += size
+                yield tag >> 3, data[i-size:i]
+            else:
+                yield tag >> 3, varint()
+
+    def numbers(data):
+        value = shift = 0
+        for byte in data:
+            value |= (byte & 127) << shift
+            shift += 7
+            if byte < 128:
+                yield value
+                value = shift = 0
+    out = []
+    for _, layer in fields(tile):
+        for name, feature in fields(layer):
+            if name != 2:
+                continue
+            for part, data in fields(feature):
+                if part != 4:
+                    continue
+                nums, x, y = numbers(data), 0, 0
+                for command in nums:
+                    if command & 7 == 1:
+                        out.append([])
+                    for _ in range(command >> 3):
+                        dx, dy = next(nums), next(nums)
+                        x += (dx >> 1) ^ -(dx & 1)
+                        y += (dy >> 1) ^ -(dy & 1)
+                        out[-1].append((x, y))
+    return out
+
+
 @DB
 def test_vector_tiles_privacy_and_etag(client, monkeypatch):
     async def verify(token, since):
@@ -48,8 +102,8 @@ def test_vector_tiles_privacy_and_etag(client, monkeypatch):
     app_hdr = {"Authorization": "Bearer " + token}
     pts = [
         {"lat": 53.140, "lon": 8.210, "time": "2026-06-01T10:00:00Z"},
-        {"lat": 53.080, "lon": 8.800, "time": "2026-06-01T10:30:00Z"},
-        {"lat": 53.550, "lon": 9.990, "time": "2026-06-01T11:30:00Z"},
+        {"lat": 53.080, "lon": 8.800, "time": "2026-06-01T10:04:00Z"},
+        {"lat": 53.550, "lon": 9.990, "time": "2026-06-01T10:08:00Z"},
     ]
     assert client.put("/api/v1/sync/tracks/12345678-0000-0000-0000-0000000000b1",
                       headers=app_hdr, json={"start": 0, "points": pts}).status_code == 200
@@ -68,3 +122,47 @@ def test_vector_tiles_privacy_and_etag(client, monkeypatch):
     # Different year returns empty MVT.
     r_empty = client.get("/api/v1/map/vectors/6/33/20.mvt?year=2025")
     assert r_empty.status_code == 200 and r_empty.content == b""
+
+
+@DB
+def test_vector_lines_reach_borders_and_never_jump(client, monkeypatch):
+    async def verify(token, since):
+        return "password", "borders", os.urandom(32)
+    monkeypatch.setattr(accounts, "identity", verify)
+    client.headers.update({"Origin": accounts.ORIGIN, "X-Web1": "1"})
+    client.post("/api/v1/auth/challenge")
+    assert client.post("/api/v1/auth/link", json={"confirm": True}).status_code == 200
+    pair = client.post("/api/v1/devices/pairings").json()
+    token = client.post("/api/v1/devices/claim", json={"code": pair["code"], "name": "mvt"}).json()["token"]
+    client.post("/api/v1/devices/pairings/" + pair["id"] + "/confirm")
+    assert client.post("/api/v1/devices/1/sync?enabled=true").status_code == 200
+
+    # Tile 14/8565/5359: x 8.19580..8.21777 east. The way enters at the bottom from the west, leaves to the
+    # west again, comes back further north 40 s later and stops there for an hour before it goes on.
+    n = 2**14
+    west, east = 8565/n*360-180, 8566/n*360-180
+    north, south = (math.degrees(math.atan(math.sinh(math.pi*(1-2*y/n)))) for y in (5359, 5360))
+    width, height = east-west, north-south
+    way = [(-.5, .2, 0), (.5, .2, 10), (-.5, .3, 20), (-.5, .7, 30), (.5, .8, 40), (.6, .8, 3700), (1.5, .8, 3710)]
+    pts = [{"lat": south+b*height, "lon": west+a*width,
+            "time": (datetime(2026, 6, 1, 10, tzinfo=timezone.utc)+timedelta(seconds=t)).isoformat()} for a, b, t in way]
+    sent = client.put("/api/v1/sync/tracks/12345678-0000-0000-0000-0000000000b2",
+                      headers={"Authorization": "Bearer " + token}, json={"start": 0, "points": pts})
+    assert sent.status_code == 200
+    r = client.get("/api/v1/map/vectors/14/8565/5359.mvt")
+    assert r.status_code == 200
+    found = sorted(lines(r.content), key=lambda way: -way[0][1])
+    # In and out at the bottom, in again further up, out to the east. Each part ends in the tile margin.
+    edges = [sorted({p[0] for p in way}) for way in found]
+    assert len(found) == 3, found
+    assert edges[0][0] < 0 and 2000 < edges[0][-1] < 2100
+    assert edges[1][0] < 0 and 2000 < edges[1][-1] < 2100
+    assert 2400 < edges[2][0] < 2500 and edges[2][-1] > 4096
+    # No straight line from the exit to the next entry, and none across the stop of an hour.
+    assert max(y for _, y in found[1]) < min(y for _, y in found[0])
+
+    # The heat tiles carry a validator with the state of the data as well.
+    heat = client.get("/api/v1/map/tiles/14/8565/5359")
+    assert heat.status_code == 200 and "-v" in heat.headers["etag"]
+    assert client.get("/api/v1/map/tiles/14/8565/5359",
+                      headers={"If-None-Match": heat.headers["etag"]}).status_code == 304

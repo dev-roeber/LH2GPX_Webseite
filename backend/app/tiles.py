@@ -26,6 +26,66 @@ def vector_simplify_tolerance(z: int) -> float:
     return 0.0
 
 
+MAX_TILE = 512*1024
+
+# Lines of one tile. Only the points near the tile are read, then each run is extended by the point just
+# before and just after it, so lines reach the tile border and never jump from an exit to the next entry.
+# Same breaks as in the browser (Engine.gap): over 300 s, clock not advancing. Also at hidden points
+# (privacy zones) and at the date line.
+VECTORS = """
+WITH bounds AS MATERIALIZED (
+    SELECT box, ST_Transform(ST_Expand(box, (ST_XMax(box)-ST_XMin(box))*64.0/4096), 4326) AS near_box
+    FROM (SELECT ST_TileEnvelope(%(z)s, %(x)s, %(y)s) AS box) t
+), near AS MATERIALIZED (
+    SELECT track_id, segment_no, seq, recorded_at, position,
+           lag(seq) OVER w AS pseq, lag(recorded_at) OVER w AS ptime, lag(position) OVER w AS ppos,
+           lead(seq) OVER w AS nseq
+    FROM web1.visible, bounds
+    WHERE position && near_box AND recorded_at >= %(first)s AND recorded_at < %(last)s
+    WINDOW w AS (PARTITION BY track_id, segment_no ORDER BY seq)
+), known AS MATERIALIZED (
+    SELECT n.*, e.seq AS eseq, e.recorded_at AS etime, e.position AS epos, e.hidden AS ehidden
+    FROM near n LEFT JOIN LATERAL (
+        SELECT seq, recorded_at, position, hidden FROM web1.points q
+        WHERE n.pseq IS DISTINCT FROM n.seq-1
+          AND q.track_id=n.track_id AND q.segment_no=n.segment_no AND q.seq<n.seq ORDER BY seq DESC LIMIT 1) e ON true
+), exits AS (
+    SELECT n.track_id, n.segment_no, p.*, n.recorded_at AS ptime, n.position AS ppos
+    FROM near n CROSS JOIN LATERAL (
+        SELECT seq, recorded_at, position, hidden FROM web1.points q
+        WHERE q.track_id=n.track_id AND q.segment_no=n.segment_no AND q.seq>n.seq ORDER BY seq LIMIT 1) p
+    WHERE n.nseq IS DISTINCT FROM n.seq+1 AND p.seq IS DISTINCT FROM n.nseq
+), steps AS (
+    SELECT track_id, segment_no, seq, 0 AS kind, recorded_at, position,
+           CASE WHEN pseq=seq-1 THEN ptime WHEN NOT ehidden THEN etime END AS ptime,
+           CASE WHEN pseq=seq-1 THEN ppos ELSE epos END AS ppos
+    FROM known
+    UNION ALL
+    SELECT track_id, segment_no, seq, 1, recorded_at, position, ptime, ppos FROM exits
+    WHERE NOT hidden AND recorded_at >= %(first)s AND recorded_at < %(last)s
+    UNION ALL
+    SELECT track_id, segment_no, eseq, 2, etime, epos, NULL, NULL FROM known
+    WHERE NOT ehidden AND eseq IS DISTINCT FROM pseq AND etime >= %(first)s AND etime < %(last)s
+), runs AS (
+    SELECT *, count(*) FILTER (WHERE (recorded_at>ptime AND recorded_at<=ptime+interval '300 s'
+               AND abs(ST_X(position)-ST_X(ppos))<180) IS NOT TRUE)
+           OVER (PARTITION BY track_id, segment_no ORDER BY seq, kind) AS run
+    FROM steps
+), lines AS (
+    SELECT track_id::text AS track_id, segment_no,
+           extract(year FROM min(recorded_at) AT TIME ZONE 'UTC')::int AS year, count(*)::int AS pts,
+           ST_MakeLine(ST_Transform(position, 3857) ORDER BY seq, kind) AS geom
+    FROM runs GROUP BY runs.track_id, segment_no, run HAVING count(*) >= 2
+), mvt AS (
+    SELECT track_id, segment_no, year, pts,
+           ST_AsMVTGeom(CASE WHEN %(tol)s > 0 THEN ST_Simplify(geom, %(tol)s, true) ELSE geom END,
+                        box, 4096, 64, true) AS geom
+    FROM lines, bounds WHERE ST_Intersects(geom, box)
+)
+SELECT coalesce(ST_AsMVT(mvt, 'tracks', 4096, 'geom'), ''::bytea) FROM mvt WHERE geom IS NOT NULL
+"""
+
+
 def tile_routes(connect, account):
     router = APIRouter(prefix="/api/v1/map")
     cache = OrderedDict()
@@ -43,15 +103,20 @@ def tile_routes(connect, account):
             version = await (await db.execute("SELECT version FROM web1.map_version")).fetchone()
             params = (z,x,y,period.start,period.end)
             key = (uid,version,params)
+            tag = hashlib.blake2s(repr(key).encode(), digest_size=12).hexdigest()
+            headers = {"ETag": f'W/"h{tag}-v{version[0] if version else 0}-"', "Cache-Control": "private, max-age=300",
+                       "Vary": "Cookie"}
+            if request.headers.get("if-none-match") == headers["ETag"]:
+                return Response(status_code=304, headers=headers)
             if key not in cache:
                 payload = (await (await db.execute("SELECT web1.tile(%s,%s,%s,%s,%s)",params)).fetchone())[0]
-                if len(payload)>512*1024:
+                if len(payload)>MAX_TILE:
                     raise HTTPException(413)
                 cache[key] = payload
                 if len(cache)>64:
                     cache.popitem(last=False)
             cache.move_to_end(key)
-            return Response(cache[key],media_type="application/vnd.mapbox-vector-tile")
+            return Response(cache[key],media_type="application/vnd.mapbox-vector-tile",headers=headers)
 
     @router.get("/vectors/{z}/{x}/{y}.mvt")
     async def vectors(
@@ -82,46 +147,20 @@ def tile_routes(connect, account):
             # does, and HTTP validators must distinguish the same start with a
             # different end. Bind the validator to the account too: tenant-local
             # map versions can match across accounts while their data differs.
-            etag = f'W/"u{user_tag}-v{ver}-{z}-{x}-{y}-{year or 0}-{int(p_start.timestamp()) if year is None and start else 0}-{int(p_end.timestamp()) if year is None and end else 0}"'
+            etag = f'W/"s2-u{user_tag}-v{ver}-{z}-{x}-{y}-{year or 0}-{int(p_start.timestamp()) if year is None and start else 0}-{int(p_end.timestamp()) if year is None and end else 0}"'
             headers = {"ETag": etag, "Cache-Control": "private, max-age=300", "Vary": "Cookie"}
             if request.headers.get("if-none-match") == etag:
                 return Response(status_code=304, headers=headers)
             key = (uid, ver, z, x, y, p_start, p_end)
             if key not in vec_cache:
-                row = await (await db.execute("""
-                    WITH tile AS (
-                        SELECT ST_TileEnvelope(%s, %s, %s) AS box
-                    ), bounds AS (
-                        SELECT box,
-                               ST_Expand(box, (ST_XMax(box) - ST_XMin(box)) * 64.0 / 4096) AS query_box
-                        FROM tile
-                    ),
-                    lines AS (
-                        SELECT track_id::text AS track_id,
-                               segment_no,
-                               extract(year FROM min(recorded_at) AT TIME ZONE 'UTC')::int AS year,
-                               count(*)::int AS pts,
-                               ST_MakeLine(ST_Transform(position, 3857) ORDER BY seq) AS geom
-                        FROM web1.visible, bounds
-                        WHERE position && ST_Transform(bounds.query_box, 4326)
-                          AND recorded_at >= %s AND recorded_at < %s
-                        GROUP BY track_id, segment_no
-                        HAVING count(*) >= 2
-                    ),
-                    mvt AS (
-                        SELECT track_id, segment_no, year, pts,
-                               ST_AsMVTGeom(
-                                   CASE WHEN %s > 0 THEN ST_SimplifyPreserveTopology(geom, %s) ELSE geom END,
-                                   bounds.box, 4096, 64, true
-                               ) AS geom
-                        FROM lines, bounds
-                        WHERE ST_Intersects(geom, bounds.box)
-                    )
-                    SELECT coalesce(ST_AsMVT(mvt, 'tracks', 4096, 'geom'), ''::bytea)
-                    FROM mvt WHERE geom IS NOT NULL
-                """, (z, x, y, p_start, p_end, tol, tol))).fetchone()
-                payload = bytes(row[0]) if row and row[0] else b""
-                if len(payload) > 512 * 1024:
+                # A very dense tile is drawn coarser instead of failing.
+                for tolerance in (tol, max(tol, 1.0)*4, max(tol, 1.0)*16):
+                    row = await (await db.execute(VECTORS, dict(
+                        z=z, x=x, y=y, first=p_start, last=p_end, tol=tolerance))).fetchone()
+                    payload = bytes(row[0]) if row and row[0] else b""
+                    if len(payload) <= MAX_TILE:
+                        break
+                else:
                     raise HTTPException(413)
                 vec_cache[key] = payload
                 if len(vec_cache) > 128:

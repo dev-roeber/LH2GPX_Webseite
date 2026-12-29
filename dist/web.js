@@ -22,7 +22,7 @@ function openDB(){return new Promise((ok,no)=>{const r=indexedDB.open('lh2gpx-we
 function tx(names,write,fn){return new Promise((ok,no)=>{const t=db.transaction(names,write?'readwrite':'readonly')
  t.onabort=()=>no(t.error||Error('Speichern abgebrochen.'));let out;try{out=fn(n=>t.objectStore(n))}catch(e){t.abort();no(e);return}t.oncomplete=()=>ok(out?.result)})}
 const get=(k,s='prefs')=>tx(s,false,o=>o(s).get(k)),put=(k,v,s='prefs')=>tx(s,true,o=>o(s).put(v,k)),readAll=s=>tx(s,false,o=>o(s).getAll()),save=()=>put('settings',cfg)
-const num=(n,d=1)=>n.toLocaleString('de-DE',{maximumFractionDigits:d}),dist=m=>num(m/(cfg.unit==='mi'?1609.344:1000),2)+' '+cfg.unit, date=s=>s?.includes('..')?s.split('..').map(date).join(' – '):/^\d{4}-/.test(s)?new Date(s+'T12:00Z').toLocaleDateString('de-DE',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):s,clock=t=>t!=null?cfg.timezone==='local'?new Date(t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit',timeZoneName:'short'}):new Date(t).toISOString().slice(11,16)+' UTC':'Ohne Zeit',sum=(list,key)=>list.reduce((v,r)=>v+r[key],0)
+const num=(n,d=1)=>n.toLocaleString('de-DE',{maximumFractionDigits:d}).replace(/^-(0(,0*)?)$/,'$1'),dist=m=>num(m/(cfg.unit==='mi'?1609.344:1000),2)+' '+cfg.unit, date=s=>s?.includes('..')?s.split('..').map(date).join(' – '):/^\d{4}-/.test(s)?new Date(s+'T12:00Z').toLocaleDateString('de-DE',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):s,clock=t=>t!=null?cfg.timezone==='local'?new Date(t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit',timeZoneName:'short'}):new Date(t).toISOString().slice(11,16)+' UTC':'Ohne Zeit',sum=(list,key)=>list.reduce((v,r)=>v+r[key],0)
 const demo=[]
 function makeDemo(){
  const path=[[.32,.16],[.27,.23],[.25,.31],[.29,.36],[.23,.4],[.27,.51],[.31,.57],[.28,.6],[.34,.66],[.44,.68],[.48,.75],[.56,.74],[.62,.81],[.71,.78],[.72,.72],[.78,.66],[.7,.58],[.72,.51],[.63,.47],[.65,.39],[.57,.35],[.54,.27],[.46,.26],[.41,.2],[.32,.16]]
@@ -82,7 +82,7 @@ let pressing=null
 addEventListener('pointerdown',()=>{pressing=new Promise(ok=>{const up=()=>{for(const t of ['pointerup','pointercancel'])removeEventListener(t,up,true);pressing=null;setTimeout(ok)};for(const t of ['pointerup','pointercancel'])addEventListener(t,up,true)})},true)
 let firstFocus=false,flyNext=false
 const ll=p=>[p[1],p[0]],emptyFC={type:'FeatureCollection',features:[]},trackIndex=new Map()
-let viewSet=false,popup=null,liveParts=[],tileFail=false
+let viewSet=false,popup=null,liveParts=[]
 // Ohne WebGL 2 (alte Geräte, abgeschaltete Grafikbeschleunigung) wirft MapLibre beim Anlegen. Dann tritt ein
 // Platzhalter an die Stelle der Karte: Liste, Tage, Statistik, Import und Export laufen weiter, „ready“ bleibt offen.
 let mapOff=false
@@ -120,7 +120,7 @@ function initLayers(){
  const round={'line-cap':'round','line-join':'round'}
  map.addLayer({id:'heat',type:'heatmap',source:'heat',paint:{'heatmap-weight':['to-number',['get','w'],1],'heatmap-intensity':['interpolate',['linear'],['zoom'],0,.6,15,2.2],'heatmap-radius':['interpolate',['linear'],['zoom'],0,5,9,14,15,30],'heatmap-opacity':.85,'heatmap-color':['interpolate',['linear'],['heatmap-density'],0,'rgba(47,199,230,0)',.2,'rgba(47,199,230,.5)',.45,'#35e08a',.7,'#e6e035',.88,'#f49a39',1,'#e4452f']}})
  map.addLayer({id:'trk-halo',type:'line',source:'tracks',filter:['==',['get','sel'],1],layout:round,paint:{'line-color':'#ffffff','line-width':9}})
- map.addLayer({id:'trk',type:'line',source:'tracks',filter:['==',['get','dash'],0],layout:round,paint:{'line-color':'#4379a3','line-width':3}})
+ map.addLayer({id:'trk',type:'line',source:'tracks',filter:['==',['get','dash'],0],layout:{...round,'line-sort-key':['get','sel']},paint:{'line-color':'#4379a3','line-width':3}})
  map.addLayer({id:'trk-dash',type:'line',source:'tracks',filter:['==',['get','dash'],1],layout:{'line-join':'round',visibility:cfg.googleLines?'visible':'none'},paint:{'line-color':'#4379a3','line-width':3,'line-dasharray':[2,2.5]}})
  map.addLayer({id:'pts',type:'circle',source:'pts',paint:{'circle-radius':3,'circle-color':'#0c6341'}})
  map.addLayer({id:'live',type:'line',source:'live',layout:round,paint:{'line-color':'#db492c','line-width':5}})
@@ -131,7 +131,6 @@ function initLayers(){
  drawLive()
 }
 const ready=new Promise(ok=>map.once('load',()=>{initLayers();ok()}))
-map.on('error',e=>{if(String(e.sourceId||'').startsWith('base-')&&!tileFail){tileFail=true;say('Kartendienst nicht erreichbar. Andere Ebene wählen.')}})
 let heat=false,bounds,active=[],timer=0,marker,percent=0,rate=1,playing=false,series=[],shown,visits=[],visibleCount=30
 function latlon(p){return [p[0],p[1]]}
 const MODES={walking:'Zu Fuß',on_foot:'Zu Fuß',walk:'Zu Fuß',running:'Laufen',hiking:'Wandern',cycling:'Fahrrad',on_bicycle:'Fahrrad',in_passenger_vehicle:'Auto',in_vehicle:'Fahrzeug',driving:'Auto',in_car:'Auto',in_taxi:'Taxi',motorcycling:'Motorrad',in_bus:'Bus',in_train:'Zug',in_subway:'U-Bahn',in_tram:'Straßenbahn',in_ferry:'Fähre',boating:'Boot',sailing:'Segeln',kayaking:'Kajak',flying:'Flug',in_cable_car:'Seilbahn',in_gondola_lift:'Gondel',skiing:'Ski',snowboarding:'Snowboard',skating:'Skaten',swimming:'Schwimmen',horseback_riding:'Reiten',in_wheelchair:'Rollstuhl',still:'Stillstand',unknown_activity_type:'Unbekannt',unknown:'Unbekannt',zu_fuß:'Zu Fuß'}

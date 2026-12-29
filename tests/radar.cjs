@@ -50,8 +50,9 @@ function sky(url){
    assert.ok(ask()<=30,name+': '+ask()+' Radarbilder für die erste Ansicht')
    // Schwenken in der Umgebung lädt nichts nach
    // Alle fünf Minuten beginnt ein neuer Messlauf, dann lädt die Vorhersage zu Recht neu. Diesen Wechsel abwarten, damit er nicht in die Messung fällt.
-   const rest=3e5-(Date.now()-18e4)%3e5;if(rest<8e3)await page.waitForTimeout(rest+1500)
-   for(let n=-1;n!==ask();){n=ask();await page.waitForTimeout(1500)}
+   // Der Abstand zählt nach dem Beruhigen: auf langsamen Rechnern dauert das länger als der Puffer.
+   const rest=()=>3e5-(Date.now()-18e4)%3e5
+   for(let n=-1;n!==ask()||rest()<8e3;){if(rest()<8e3)await page.waitForTimeout(rest()+1500);n=ask();await page.waitForTimeout(1500)}
    const n0=ask();await page.evaluate(()=>map.jumpTo({center:[8.02,53.01]}));await page.waitForTimeout(1200);assert.equal(ask(),n0,name+': Schwenken lädt nichts neu')
    await page.evaluate(()=>map.jumpTo({center:[8,53]}))
    // Verlauf, Zugrichtung, Blitze
