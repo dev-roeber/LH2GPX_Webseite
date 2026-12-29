@@ -143,26 +143,26 @@ const Radar=(()=>{
    const stop=new AbortController(),clock=setTimeout(()=>stop.abort(),20000);open.add(stop)
    try{return await fetchOne(layer,b,t,stop)}finally{clearTimeout(clock);open.delete(stop)}
   }
-  async function pixels(address,stop){
+  async function pixels(address,stop,w,h){
    const r=await fetch(address,{credentials:'omit',signal:stop.signal});if(!r.ok||!/^image\//.test(r.headers.get('content-type')||''))throw Error('Radar '+r.status)
-   const bm=await createImageBitmap(await r.blob()),w=bm.width,h=bm.height;tool.canvas.width=w;tool.canvas.height=h;tool.drawImage(bm,0,0);bm.close?.()
+   const bm=await createImageBitmap(await r.blob());w??=bm.width;h??=bm.height;tool.canvas.width=w;tool.canvas.height=h;tool.drawImage(bm,0,0);bm.close?.()
    return {d:tool.getImageData(0,0,w,h).data,w,h}
   }
   async function europe(b,t,stop){
    const dir='geo/radar/'+t/MIN+'/',v=new Uint8Array(b.w*b.h).fill(NONE);let wet=0
-   if(b.far){const q=await pixels(dir+'eu.png',stop);return {v,wet:tile(v,b.w,q.d,q.w,q.h,0,0)}}
+   if(b.far){const q=await pixels(dir+'eu.png',stop,b.w,b.h);return {v,wet:tile(v,b.w,q.d,q.w,q.h,0,0)}}
    let marks=eu.maps.get(t);if(!marks){marks=fetch(dir+'map',{credentials:'omit',signal:stop.signal}).then(r=>r.ok?r.text():Promise.reject(Error('Radar '+r.status)));eu.maps.set(t,marks);marks.catch(()=>eu.maps.delete(t))}
    const m=await marks,s=EU.size
    await Promise.all([...Array(9).keys()].map(async i=>{
     const x=i%3,y=i/3|0,c=b.c+x,r=b.r+y,n=r*EU.cols+c,k=c<0||r<0||c>=EU.cols||r>=EU.rows?'-':m[n]
     if(k==='0')for(let j=0;j<s;j++)v.fill(0,(y*s+j)*b.w+x*s,(y*s+j)*b.w+x*s+s)
-    else if(k==='1'){const q=await pixels(dir+n+'.png',stop);wet+=tile(v,b.w,q.d,q.w,q.h,x*s,y*s)}
+    else if(k==='1'){const q=await pixels(dir+n+'.png',stop,s,s);wet+=tile(v,b.w,q.d,q.w,q.h,x*s,y*s)}
    }))
    return {v,wet}
   }
   async function fetchOne(layer,b,t,stop){
    if(b.eu)return europe(b,t,stop)
-   const {d}=await pixels(url(layer==='B'?'Blitzdichte':'Niederschlagsradar',b,t),stop);return layer==='B'?{at:strikes(d,b.w)}:decode(d)
+   const {d}=await pixels(url(layer==='B'?'Blitzdichte':'Niederschlagsradar',b,t),stop,b.w,b.h);return layer==='B'?{at:strikes(d,b.w)}:decode(d)
   }
   function load(b,t,layer='N',first){
    const k=id(layer,b,t),f=have(b,t,layer);if(f)return Promise.resolve(f)
