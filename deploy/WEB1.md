@@ -14,7 +14,7 @@ Nur lesend geprüft, nichts verändert.
 - **Sicherungen.** Dump vom 29.12.2026, 03:33 MEZ, WAL 02:50 MEZ, Basissicherung 27.12.2026, 03:10 MEZ. Kein neuer Wiederherstellungstest.
 - **Fehlerseite aktiv.** `deploy/enable-404.sh` lief am 23.12.2026, 06:40 MEZ. Eine unbekannte Adresse liefert Status 404 mit Inhalt. Caddyfile seitdem unverändert, SHA-256 `538e35a6…`.
 - **Fehler-Monitoring.** 10 aktive Gruppen in 7 Tagen. Keine Meldung seit 28.12.2026, 17:46 MEZ, der Zeitraum ist zu kurz für eine Aussage.
-- **CI.** `472c3bb` ging nach grüner Web-CI live. Auf `b359534` waren `api`, `postgis`, `mobile` und `lighthouse` grün, `checks` lief beim Abgleich noch.
+- **CI.** `472c3bb` ging nach grüner Web-CI live. Auf `b359534` waren `api`, `postgis`, `mobile` und `lighthouse` grün, `checks` scheiterte an einem zeitabhängigen Test der Statistikseite, nicht an der App. Behoben mit PR #207.
 - **Nicht geprüft.** Alles hinter der Anmeldung mit echtem Konto, echte Geräte.
 
 ## Produktiver Release-Nachweis · 23.12.2026, 00:25 MEZ (`7988379`, historisch)
