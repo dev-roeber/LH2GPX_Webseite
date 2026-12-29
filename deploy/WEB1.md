@@ -1,19 +1,19 @@
 # Web1 auf devroeber
 
-## Produktiver Release-Nachweis · 28.12.2026, 21:52 MEZ (Website `c61f0e2`, Backend `4ad3f9e`)
+## Produktiver Release-Nachweis · 29.12.2026, 01:55 MEZ (Website `bf6fa3e`, Backend `5cf993e`)
 
 Nur lesend geprüft, nichts verändert.
 
-- **Website.** `/var/www/lh2gpx/current` zeigt auf `releases/c61f0e2e555adab6437d1813cd8673353cd873fd` (Merge von PR #199), live seit 21:50 MEZ. Alle 118 HTML-, CSS-, JS- und JSON-Dateien aus `dist/` waren öffentlich bytegleich mit `main`.
-- **Backend.** API, Datenbank, Import, Export und Vorschau laufen seit 17:46 MEZ auf `4ad3f9ef66de4e4a533a2ef6ead1ae33aa9cf8e7`. Auf `main` ist seitdem nur die Dateiliste in `errors.py` um `radar.js` und `warn.js` ergänzt (PRs #197, #199). Sie wirkt erst mit dem nächsten Backend-Release, bis dahin werden Fehler aus diesen Dateien nicht richtig zugeordnet. `GET /api/v1/ready` intern 200.
+- **Website.** `/var/www/lh2gpx/current` zeigt auf `releases/bf6fa3eeda53cf9b7eda8faba80928adc831de72` (Merge von PR #203), live seit 01:42 MEZ. Alle 118 HTML-, CSS-, JS- und JSON-Dateien aus `dist/` waren öffentlich bytegleich mit `main`.
+- **Backend.** API, Datenbank, Import, Export und Vorschau laufen seit 29.12.2026, 00:01 MEZ auf `5cf993e4084609fda2f37e1536a8607d9bd08e4b` (PR #201). Die PRs #202 und #203 ändern am Backend nichts. `GET /api/v1/ready` intern 200.
 - **Ortssuche.** `lh2gpx-web1-places` läuft seit 23.12.2026 auf dem Image `8cc6785`. Das ist gewollt, `places.py` ist seitdem unverändert.
 - **Deploy-Timer.** Prüft seit 28.12.2026, 20:05 MEZ alle 2 Minuten (`OnCalendar=*:0/2`, PR #198).
 - **Wetterdienst.** Regenradar und Warnungen lädt der Browser direkt von `maps.dwd.de`. Kein Schlüssel, kein Serverschritt, die CSP war schon passend. Warnungen: etwa 50 kB alle 5 Minuten bei sichtbarer Karte, Antwortzeit des DWD zwischen 1 und 14 s gemessen.
 - **Datenbank.** Migrationsstand 32 per SQL gelesen, seit dem 23.12. keine neue Migration.
-- **Sicherungen.** Dump vom 28.12.2026, 13:58 MEZ, WAL 21:30 MEZ, Basissicherung 27.12.2026, 03:10 MEZ. Kein neuer Wiederherstellungstest.
+- **Sicherungen.** Dump vom 28.12.2026, 13:58 MEZ, WAL 29.12.2026, 01:45 MEZ, Basissicherung 27.12.2026, 03:10 MEZ. Kein neuer Wiederherstellungstest.
 - **Fehlerseite aktiv.** `deploy/enable-404.sh` lief am 23.12.2026, 06:40 MEZ. Eine unbekannte Adresse liefert Status 404 mit Inhalt. Caddyfile seitdem unverändert, SHA-256 `538e35a6…`.
-- **Fehler-Monitoring.** 10 aktive Gruppen in 7 Tagen. Keine Meldung zwischen dem Backend-Release um 17:46 MEZ und 21:52 MEZ, der Zeitraum ist zu kurz für eine Aussage.
-- **CI.** Die fünf Pflichtprüfungen sind auf `c61f0e2` grün.
+- **Fehler-Monitoring.** 10 aktive Gruppen in 7 Tagen. Keine Meldung seit 28.12.2026, 17:46 MEZ, der Zeitraum ist zu kurz für eine Aussage.
+- **CI.** Die fünf Pflichtprüfungen sind auf `bf6fa3e` grün.
 - **Nicht geprüft.** Alles hinter der Anmeldung mit echtem Konto, echte Geräte.
 
 ## Produktiver Release-Nachweis · 23.12.2026, 00:25 MEZ (`7988379`, historisch)

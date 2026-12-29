@@ -1,8 +1,8 @@
 # LH2GPX Web · Roadmap
 
-## Statusabgleich 28.12.2026
+## Statusabgleich 29.12.2026
 
-Geprüft am 28.12.2026, 21:52 MEZ gegen `main` und die Live-Seite, beide `c61f0e2`. Backend `4ad3f9e`, auf `main` fehlt ihm nur die ergänzte Dateiliste im Fehlerprotokoll, Schema 32 ([Nachweis](deploy/WEB1.md)). Die Kürzel stammen aus den Prüfungen vom 23. und 28.12. Seit dem 23.12. fertig und live:
+Geprüft am 29.12.2026, 01:55 MEZ gegen `main` und die Live-Seite, beide `bf6fa3e`. Backend `5cf993e` ohne Rückstand, Schema 32 ([Nachweis](deploy/WEB1.md)). Die Kürzel stammen aus den Prüfungen vom 23. und 28.12. Seit dem 23.12. fertig und live:
 
 - [x] **Ortssuche** auf der Karte, weltweit (#183)
 - [x] **W1** geteilte Links als 3D-Flug mit Wetter und **W2** Beispieljahre für Gäste (#190)
@@ -15,6 +15,8 @@ Geprüft am 28.12.2026, 21:52 MEZ gegen `main` und die Live-Seite, beide `c61f0e
 - [x] **Karte aufgeräumt:** keine Überlappungen, alles einklappbar, Wetter an der eigenen Position (#196)
 - [x] **Regenradar** mit Vorhersage, Verlauf am Ort, Zugrichtung und Blitzen (#197)
 - [x] **Amtliche Wetterwarnungen** auf der Karte (#199)
+- [x] **Wetter folgt der Kartenmitte**, nach einem Ausfall sofort neuer Versuch am nächsten Ort (#201, #203)
+- [x] **Orte, Grenzen und Wasser** auf allen Karten klar erkennbar (#202)
 - [x] **Deploy-Timer** prüft alle 2 statt 10 Minuten (#198)
 - [x] **SEO:** Sprachvarianten und Anleitungen korrigiert (#185)
 - [x] **Eigene Fehlerseite** aktiv: unbekannte Adressen liefern `404.html` (seit 23.12., geprüft)
