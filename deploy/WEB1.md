@@ -1,19 +1,20 @@
 # Web1 auf devroeber
 
-## Produktiver Release-Nachweis · 29.12.2026, 01:55 MEZ (Website `bf6fa3e`, Backend `5cf993e`)
+## Produktiver Release-Nachweis · 29.12.2026, 03:40 MEZ (Website `472c3bb`, Backend `b359534`)
 
 Nur lesend geprüft, nichts verändert.
 
-- **Website.** `/var/www/lh2gpx/current` zeigt auf `releases/bf6fa3eeda53cf9b7eda8faba80928adc831de72` (Merge von PR #203), live seit 01:42 MEZ. Alle 118 HTML-, CSS-, JS- und JSON-Dateien aus `dist/` waren öffentlich bytegleich mit `main`.
-- **Backend.** API, Datenbank, Import, Export und Vorschau laufen seit 29.12.2026, 00:01 MEZ auf `5cf993e4084609fda2f37e1536a8607d9bd08e4b` (PR #201). Die PRs #202 und #203 ändern am Backend nichts. `GET /api/v1/ready` intern 200.
+- **Website.** `/var/www/lh2gpx/current` zeigt auf `releases/472c3bb18c322e8bd5c5594732ad72227c7b37db` (Merge von PR #205), live seit 03:32 MEZ. PR #206 ändert an der Website nichts. Alle 118 HTML-, CSS-, JS- und JSON-Dateien aus `dist/` waren öffentlich bytegleich mit `main`.
+- **Backend.** API, Datenbank, Import, Export und Vorschau laufen seit 29.12.2026, 03:35 MEZ auf `b359534ad526c7f62f0e83ab0ea1350be38ec15e` (PR #206). `GET /api/v1/ready` intern 200.
 - **Ortssuche.** `lh2gpx-web1-places` läuft seit 23.12.2026 auf dem Image `8cc6785`. Das ist gewollt, `places.py` ist seitdem unverändert.
 - **Deploy-Timer.** Prüft seit 28.12.2026, 20:05 MEZ alle 2 Minuten (`OnCalendar=*:0/2`, PR #198).
 - **Wetterdienst.** Regenradar und Warnungen lädt der Browser direkt von `maps.dwd.de`. Kein Schlüssel, kein Serverschritt, die CSP war schon passend. Warnungen: etwa 50 kB alle 5 Minuten bei sichtbarer Karte, Antwortzeit des DWD zwischen 1 und 14 s gemessen.
+- **Serverkacheln.** Ab 100.000 Punkten kommen Wege als Vektorkacheln (`backend/app/tiles.py`), Grenzen je Kachel 512 kB und 15 s. Gemessen beim größten echten Konto über Zoom 0 bis 14: höchstens 345 kB und 2,5 s. Neue Abfragen immer nur lesend an der echten Datenbank messen, künstliche Daten täuschen.
 - **Datenbank.** Migrationsstand 32 per SQL gelesen, seit dem 23.12. keine neue Migration.
-- **Sicherungen.** Dump vom 28.12.2026, 13:58 MEZ, WAL 29.12.2026, 01:45 MEZ, Basissicherung 27.12.2026, 03:10 MEZ. Kein neuer Wiederherstellungstest.
+- **Sicherungen.** Dump vom 29.12.2026, 03:33 MEZ, WAL 02:50 MEZ, Basissicherung 27.12.2026, 03:10 MEZ. Kein neuer Wiederherstellungstest.
 - **Fehlerseite aktiv.** `deploy/enable-404.sh` lief am 23.12.2026, 06:40 MEZ. Eine unbekannte Adresse liefert Status 404 mit Inhalt. Caddyfile seitdem unverändert, SHA-256 `538e35a6…`.
 - **Fehler-Monitoring.** 10 aktive Gruppen in 7 Tagen. Keine Meldung seit 28.12.2026, 17:46 MEZ, der Zeitraum ist zu kurz für eine Aussage.
-- **CI.** Die fünf Pflichtprüfungen sind auf `bf6fa3e` grün.
+- **CI.** `472c3bb` ging nach grüner Web-CI live. Auf `b359534` waren `api`, `postgis`, `mobile` und `lighthouse` grün, `checks` lief beim Abgleich noch.
 - **Nicht geprüft.** Alles hinter der Anmeldung mit echtem Konto, echte Geräte.
 
 ## Produktiver Release-Nachweis · 23.12.2026, 00:25 MEZ (`7988379`, historisch)

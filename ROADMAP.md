@@ -2,7 +2,7 @@
 
 ## Statusabgleich 29.12.2026
 
-Geprüft am 29.12.2026, 01:55 MEZ gegen `main` und die Live-Seite, beide `bf6fa3e`. Backend `5cf993e` ohne Rückstand, Schema 32 ([Nachweis](deploy/WEB1.md)). Die Kürzel stammen aus den Prüfungen vom 23. und 28.12. Seit dem 23.12. fertig und live:
+Geprüft am 29.12.2026, 03:40 MEZ: Website `472c3bb`, Backend `b359534` (Stand von `main`, die Website-Dateien sind in beiden gleich), Schema 32 ([Nachweis](deploy/WEB1.md)). Die Kürzel stammen aus den Prüfungen vom 23. und 28.12. Seit dem 23.12. fertig und live:
 
 - [x] **Ortssuche** auf der Karte, weltweit (#183)
 - [x] **W1** geteilte Links als 3D-Flug mit Wetter und **W2** Beispieljahre für Gäste (#190)
@@ -17,9 +17,20 @@ Geprüft am 29.12.2026, 01:55 MEZ gegen `main` und die Live-Seite, beide `bf6fa3
 - [x] **Amtliche Wetterwarnungen** auf der Karte (#199)
 - [x] **Wetter folgt der Kartenmitte**, nach einem Ausfall sofort neuer Versuch am nächsten Ort (#201, #203)
 - [x] **Orte, Grenzen und Wasser** auf allen Karten klar erkennbar (#202)
+- [x] **Feinschliff der gesamten Karte:** keine erfundenen Striche und Lücken, Kartenteile laden selbst nach, Serverkacheln für große Konten bei jedem Zoom (#205, #206)
 - [x] **Deploy-Timer** prüft alle 2 statt 10 Minuten (#198)
 - [x] **SEO:** Sprachvarianten und Anleitungen korrigiert (#185)
 - [x] **Eigene Fehlerseite** aktiv: unbekannte Adressen liefern `404.html` (seit 23.12., geprüft)
+
+Kartenvorschläge vom 29.12., von Sebastian ausgewählt, in Arbeit:
+
+- [ ] **K1** jeder Weg in voller Genauigkeit und mit Aktivitätsfarben, auch bei großen Konten
+- [ ] **K2** Karte beim ersten Aufruf sofort da
+- [ ] **K3** Wetterabrufe auf dem Server speichern
+- [ ] **K4** besuchte Kartenausschnitte offline
+- [ ] **K5** Regenradar außerhalb Deutschlands, nur falls kostenlos möglich
+- [ ] **K6** weißer Boden, wenn vor Ort Schnee liegt
+- [ ] **K7** schnelle Fahrten ohne Messpunkt im Ausschnitt trotzdem zeigen
 
 Offene Vorschläge, gebaut wird nur nach Auswahl:
 
