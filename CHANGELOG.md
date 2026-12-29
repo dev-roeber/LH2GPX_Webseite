@@ -1,5 +1,15 @@
 # Änderungen
 
+## 29.12.2026 · Feinschliff: Handy quer, Tablet, Pfeile und Globus
+
+- Auf dem quer gehaltenen Handy liegt nichts mehr übereinander: Die Navigation steht in der Kopfzeile, die Karte nutzt die ganze Breite.
+- Auf Tablets und in schmalen Fenstern sind „Importieren“ und die Knöpfe der Zeitachse nicht mehr abgeschnitten.
+- Die Richtungspfeile auf dem Weg sind sauber gezeichnet, der Kompass bleibt in 3D lesbar, die Zahlen im Höhenprofil heben sich von der Linie ab.
+- Der Globus steht mittig und beschriftet Länder und Orte deutsch, ebenso das Jahr in 3D.
+- Das Regenradar nennt keine Zugrichtung mehr, wenn sie sich nicht sicher bestimmen lässt.
+- Nach dem Aus- und Einschalten speichert „Karten ohne Internet“ auch schon gesehene Kartenteile wieder.
+- Unvollständige Wetterdaten vergangener Tage holt der Server nach einer Stunde neu, nicht erst nach 30 Tagen.
+
 ## 29.12.2026 · Konverter im Browser und ausgebaute Ratgeber
 
 - „JSON zu GPX“ ist jetzt ein echter Konverter: Google-Zeitachse (JSON, Takeout-ZIP) oder GPX wählen, Zeitraum eingrenzen, als GPX, KML oder GeoJSON speichern. Ohne Anmeldung, die Datei bleibt im Browser. Grenze: 1,5 Millionen Punkte.

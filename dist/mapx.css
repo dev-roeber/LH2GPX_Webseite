@@ -21,7 +21,7 @@
 #map .maplibregl-ctrl-attrib{border-radius:12px;background:var(--glass-bg);backdrop-filter:blur(12px)}
 /* Knöpfe und Quellenangabe über Wolken und Regen. Die Quellenangabe endet neben dem Feld „3D-Gelände“. */
 #map :is(.maplibregl-ctrl-top-right,.maplibregl-ctrl-bottom-right){z-index:3}
-@media(min-width:841px){#geo:has(.mx-scenehud:not([hidden],.compact)) #map .maplibregl-ctrl-bottom-right{left:316px}}
+@media(min-width:1001px),(min-width:841px) and (min-height:501px){#geo:has(.mx-scenehud:not([hidden],.compact)) #map .maplibregl-ctrl-bottom-right{left:316px}}
 
 /* ---------- Aufenthalte ---------- */
 #map .visit{width:16px;height:16px;background:radial-gradient(circle at 35% 30%,#ffd39a,#f08a24 60%,#c25a10);border:2.5px solid #fff;box-shadow:0 0 0 4px #f08a2433,0 4px 12px #0006;transition:transform var(--t-fast) var(--ease-spring)}
@@ -142,7 +142,7 @@ html[data-theme=dark] .mx-hero{background:linear-gradient(180deg,#0c1a24,#24413a
 .style-grid .style-card:hover{transform:translateY(-2px)}
 
 /* ---------- Mobil ---------- */
-@media(max-width:840px){
+@media(max-width:840px),(max-width:1000px) and (max-height:500px){
  #geo .mapbar{top:10px;left:10px;max-width:calc(100% - 74px);gap:2px;padding:4px;border-radius:16px}
  #geo .mapbar button{width:38px;min-width:38px;height:38px;min-height:38px}
  #geo .mapbar #tilt{padding:0 9px;font-size:13px}
@@ -179,7 +179,7 @@ html[data-theme=dark] .mx-hero{background:linear-gradient(180deg,#0c1a24,#24413a
 .mx-legend.compact b::after{transform:rotate(-135deg);margin-top:3px}
 .mx-legend.compact i{width:110px;height:6px}
 .mx-legend.compact span,.mx-legend.compact .mx-lg-set{display:none}
-@media(max-width:840px){.mx-chip{left:10px;bottom:calc(var(--nav-h) + 32px)}}
+@media(max-width:840px),(max-width:1000px) and (max-height:500px){.mx-chip{left:10px;bottom:calc(var(--nav-h) + 32px)}}
 .mx-photo{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;border:2px solid #fff;background:var(--accent);color:var(--on-accent);font-weight:700;font-size:12px;box-shadow:0 2px 8px #0006;cursor:pointer}.mx-photo svg{width:17px;height:17px}.mx-photo:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
 
 /* Phase 3: Kameraflug/Video im Zeitachsen-Kopf, schmal nur Symbol */
@@ -188,7 +188,7 @@ html[data-theme=dark] .mx-hero{background:linear-gradient(180deg,#0c1a24,#24413a
 /* Phase 3: echtes Wetter im 3D-Modus */
 .mx-wx3{position:absolute;left:12px;top:calc(var(--mx-top,72px) + 64px);z-index:3;display:grid;gap:10px;width:max-content;max-width:min(360px,calc(100% - 76px));padding:6px 12px 6px 8px;border:0;border-radius:22px;background:color-mix(in srgb,var(--surface,#fff) 86%,transparent);backdrop-filter:blur(12px) saturate(1.2);-webkit-backdrop-filter:blur(12px) saturate(1.2);box-shadow:0 6px 24px #0003;font:inherit;font-size:13px;color:inherit;text-align:left;cursor:pointer}
 .mx-wx3[aria-expanded="true"]{padding:10px 12px 12px;border-radius:18px}
-.wx3-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.wx3-row>span{display:grid;line-height:1.15}.mx-wx3 small{opacity:.75;font-size:11px}
+.wx3-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.wx3-row>svg{flex:none}.wx3-row>span{display:grid;line-height:1.15}@media(max-width:360px){.wx3-row>span{max-width:calc(100% - 40px)}}.mx-wx3 small{opacity:.75;font-size:11px}
 .mx-wx3 .wx-ico{width:28px;height:28px}
 .wx3-warn{font-style:normal;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:#d9480f;color:#fff;animation:wx3p 2s ease-in-out infinite}
 @keyframes wx3p{50%{opacity:.65}}
@@ -289,8 +289,8 @@ html[data-theme=dark] .mx-hero{background:linear-gradient(180deg,#0c1a24,#24413a
 .mx-scenehud-view b{font-variant-numeric:tabular-nums;color:var(--accent)}
 @keyframes mx-scene-in{from{opacity:0;transform:translateY(7px) scale(.98)}to{opacity:1;transform:none}}
 @keyframes mx-scene-pulse{50%{box-shadow:0 0 3px #71e6aa;opacity:.72}}
-@media(max-width:840px){.mx-scenehud{left:10px;bottom:calc(var(--player-h,0px) + var(--legend-h,0px) + var(--nav-h,0px) + 24px)}}
-@media(max-width:840px) and (max-height:560px){.mx-scenehud{bottom:calc(var(--player-h,0px) + var(--nav-h,0px) + 40px)}#geo:has(.mx-legend:not([hidden])) .mx-scenehud{left:262px}}
+@media(max-width:840px),(max-width:1000px) and (max-height:500px){.mx-scenehud{left:10px;bottom:calc(var(--player-h,0px) + var(--legend-h,0px) + var(--nav-h,0px) + 24px)}}
+@media(max-width:840px) and (max-height:560px),(max-width:1000px) and (max-height:500px){.mx-scenehud{bottom:calc(var(--player-h,0px) + var(--nav-h,0px) + 40px)}#geo:has(.mx-legend:not([hidden])) .mx-scenehud{left:262px}}
 @media(max-width:400px){.mx-scenehud-view{padding:0 9px;font-size:12px}}
 @media(max-width:340px){.mx-scenehud-body{gap:6px;padding:0 8px 8px}.mx-scenehud-view{padding:0 5px;gap:4px}}
 @media(prefers-reduced-motion:reduce){.mx-scenehud,.mx-scenehud-toggle i,.mx-scenehud-body{animation:none}}
@@ -307,8 +307,8 @@ html[data-theme=dark] .mx-hero{background:linear-gradient(180deg,#0c1a24,#24413a
 .mx-tabs button[aria-selected=true]{font-weight:700}
 @media(hover:hover){#geo .mapbar button:hover{outline:1px solid var(--glass-line);outline-offset:-1px}}
 
-@media(min-width:841px){#karte.atlas-focus{grid-template-columns:minmax(0,1fr)}#karte.atlas-focus #side{display:none}}
-@media(max-width:840px){#geo .mapbar #mapFocus{display:none}}
+@media(min-width:1001px),(min-width:841px) and (min-height:501px){#karte.atlas-focus{grid-template-columns:minmax(0,1fr)}#karte.atlas-focus #side{display:none}}
+@media(max-width:840px),(max-width:1000px) and (max-height:500px){#geo .mapbar #mapFocus{display:none}}
 
 @media(min-width:1051px){#geo #player{width:min(720px,calc(100% - 32px))}}
 
@@ -331,11 +331,11 @@ html[data-theme=dark] .mx-hero{background:linear-gradient(180deg,#0c1a24,#24413a
 .rt-pin{width:16px;height:16px;border-radius:50%;background:#ffb03a;border:3px solid #fff;box-shadow:0 1px 6px #0008}
 .rt-dot{width:14px;height:14px;background:var(--accent)}
 .rt-on .maplibregl-canvas{cursor:crosshair}
-@media(max-width:840px){.rt-box{left:10px;right:10px;width:auto;bottom:calc(var(--nav-h,64px) + 24px);padding:12px}.rt-box .ui-btn--sm{padding-inline:10px}.rt-plot{height:92px}}
+@media(max-width:840px),(max-width:1000px) and (max-height:500px){.rt-box{left:10px;right:10px;width:auto;bottom:calc(var(--nav-h,64px) + 24px);padding:12px}.rt-box .ui-btn--sm{padding-inline:10px}.rt-plot{height:92px}}
 
 /* Atlas 2.0 · A02: Auskunft zum Gebäude */
 .lod2-pop{display:grid;gap:3px;padding:2px 20px 2px 0;font-size:var(--fs-s);color:var(--ink)}.lod2-pop small{color:var(--ink-2)}
-@media(max-width:840px){#geo:has(.lod2-pop) :is(.mx-scenehud,.mx-wx3,.mx-wxfold){visibility:hidden}}
+@media(max-width:840px),(max-width:1000px) and (max-height:500px){#geo:has(.lod2-pop) :is(.mx-scenehud,.mx-wx3,.mx-wxfold){visibility:hidden}}
 
 /* Atlas 2.0 · A04: Kamerafahrt */
 .cine{position:absolute;z-index:645;left:50%;translate:-50% 0;bottom:16px;width:min(720px,calc(100% - 32px));padding:12px 14px;border-radius:20px;background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:var(--shadow-3);display:grid;gap:8px;animation:rtIn var(--t-mid) var(--ease-out) both}
@@ -351,8 +351,8 @@ html[data-theme=dark] .mx-hero{background:linear-gradient(180deg,#0c1a24,#24413a
 .film progress{flex:1;min-width:0;height:8px;accent-color:var(--signal,#ff7a3d)}
 .film-form{display:grid;gap:12px}.ui-sheet .film-form{margin-top:12px}.ui-sheet .film-form>label:not(.film-tick){flex-direction:row;margin:0;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:12px}.film-form select{min-height:44px}.ui-sheet .film-form>.film-tick{flex-direction:row;margin:0;display:flex;align-items:center;justify-content:flex-start;gap:10px;min-height:44px;text-align:left}.ui-sheet .film-tick input{width:20px;height:20px;flex:none}.film-form p{margin:0;font-size:var(--fs-s);color:var(--ink-2)}.film-form p[role=status]{font-weight:700;color:var(--ink)}
 .film-done{margin-top:12px}.film-done video{display:block;width:100%;max-height:56vh;border-radius:14px;background:#000}
-@media(max-width:840px){.cine{width:auto;left:10px;right:10px;translate:none;bottom:calc(var(--nav-h,64px) + 24px);padding:10px}#geo.cine-on .mx-scenehud{visibility:hidden}}
-@media(max-width:840px){#geo:has(.lod2-pop) .mx-radar,#geo.cine-on .mx-radar{visibility:hidden}}
+@media(max-width:840px),(max-width:1000px) and (max-height:500px){.cine{width:auto;left:10px;right:10px;translate:none;bottom:calc(var(--nav-h,64px) + 24px);padding:10px}#geo.cine-on .mx-scenehud{visibility:hidden}}
+@media(max-width:840px),(max-width:1000px) and (max-height:500px){#geo:has(.lod2-pop) .mx-radar,#geo.cine-on .mx-radar{visibility:hidden}}
 #geo:has(.rt-box) .mx-scenehud{visibility:hidden}
 /* „Wann war ich hier?“ */
 .hw-box ul{list-style:none;margin:0 0 10px;padding:0;max-height:min(38vh,300px);overflow:auto;overscroll-behavior:contain}
@@ -362,7 +362,7 @@ html[data-theme=dark] .mx-hero{background:linear-gradient(180deg,#0c1a24,#24413a
 .hw-box li button:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:-3px;border-radius:8px}
 @media(hover:hover){.hw-box li button:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}}
 #geo .hw-box .rt-actions{align-items:center}#geo .hw-box label{display:flex;flex-direction:row;align-items:center;gap:8px;margin:0;font-size:var(--fs-s)}
-@media(max-width:840px){.hw-box{position:fixed;bottom:calc(var(--nav-h) + 6px)}.hw-box ul{max-height:28vh}}
+@media(max-width:840px),(max-width:1000px) and (max-height:500px){.hw-box{position:fixed;bottom:calc(var(--nav-h) + 6px)}.hw-box ul{max-height:28vh}}
 /* Ortssuche (places.js) */
 .pf-box{position:absolute;z-index:660;left:16px;top:76px;width:min(420px,calc(100% - 96px));padding:8px;border-radius:20px;background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:var(--shadow-3);animation:rtIn var(--t-mid) var(--ease-out) both}
 .pf-head{display:flex;align-items:center;gap:8px;padding-left:8px}
@@ -384,7 +384,7 @@ html[data-theme=dark] .mx-hero{background:linear-gradient(180deg,#0c1a24,#24413a
 .pf-src{display:block;margin:2px 10px 4px;font-size:12px}
 #geo:has(.pf-box) :is(#dayStrip,#wxCard,.mx-wx3,.mx-radar){visibility:hidden}
 #geo:has(.pf-box) .mx-wxfold{visibility:hidden}
-@media(max-width:840px){.pf-box{left:10px;right:10px;top:64px;width:auto}.pf-box ul{max-height:36vh}}
+@media(max-width:840px),(max-width:1000px) and (max-height:500px){.pf-box{left:10px;right:10px;top:64px;width:auto}.pf-box ul{max-height:36vh}}
 /* Lebensfilm */
 dialog.lf{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#02050a;color:#fff;overflow:hidden}
 .lf-stage{position:absolute;inset:0;margin:auto}.lf-stage>*{position:absolute;inset:0;width:100%;height:100%}.lf-hud{pointer-events:none}
@@ -418,3 +418,29 @@ dialog.lf{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padd
 .mx-wx3.wx-min :is(.wx3-row>span,.wx3-warn,.wx3-card){display:none}
 .mx-wxfold{position:absolute;top:calc(var(--mx-top,72px) + 64px);z-index:4;width:44px;min-height:44px;color:inherit;opacity:.75}
 .mx-wxfold[hidden]{display:none}
+
+/* Zeitachse: Die Knöpfe richten sich nach der Breite der Leiste, nicht des Bildschirms. Neben der Seitenleiste ist sie auch auf Tablets schmal. */
+#player{container:player/inline-size}
+#player>.row.spread>*{flex-shrink:0}#player>.row.spread>#foldTime{flex:1 1 0;min-width:24px}
+@container player (max-width:690px){#player>.row.spread>.ui-btn{width:36px;min-width:36px;padding:0}#player>.row.spread>.ui-btn>span{display:none}}
+@container player (max-width:400px){
+ #player>.row.spread{gap:4px}
+ #player #foldTime{gap:4px}#player #foldTime::before{margin-inline:2px 5px}
+ #player #foldTime #track{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;font-size:12px;line-height:1.2;text-align:left}
+}
+@container player (max-width:330px){#player #foldTime #track{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+/* Niedrige Bildschirme: Die Quellenangabe weicht den Kartenknöpfen nach links aus. */
+@media(max-width:840px) and (max-height:620px){#map .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib{margin-right:62px!important}}
+@media(max-width:559px) and (max-height:620px){#geo:has(#player:not([hidden]) #timeBody:not([hidden])) .mx-scenehud{visibility:hidden}}
+/* Handy quer: Navigation in der Kopfzeile, Werkzeuge und Tage in einer Zeile, 3D-Feld neben der Zeitachse. */
+@media(min-width:560px) and (max-width:1000px) and (max-height:500px){
+ #geo,#geo:has(#player:not([hidden])){height:calc(100dvh - var(--head) - var(--session,0px) + 26px);min-height:290px}
+ #geo .mapbar{max-width:calc(50% - 46px)}
+ #geo #dayStrip{left:calc(50% - 28px);right:68px;top:10px!important;padding:2px}#geo .ds-day{min-height:42px}
+ #geo #player,#liveHud{right:auto;width:min(480px,calc(100% - 260px))}
+ .mx-scenehud{left:auto!important;right:114px;bottom:32px}
+ .mx-scenehud:not(.compact){bottom:calc(var(--player-h,0px) + 32px)}
+ #map .maplibregl-ctrl-bottom-right{bottom:0}
+ .locator{gap:6px}
+ #memory{bottom:calc(var(--player-h,0px) + 24px)}
+}

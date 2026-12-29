@@ -70,7 +70,7 @@ dialog.rv-full[open]{display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px
 .lab-check .k0{background:#3d6fd1}.lab-check .k1{background:#58b5cf}.lab-check .k2{background:#57ae78}.lab-check .k3{background:#e59a35}.lab-check .k4{background:#d3492f}
 .lab-spots{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:18px}
 .lab-page header .pill{white-space:nowrap;flex:none}.lab-page header .pill svg{flex:none;width:20px;height:20px}
-@media(max-width:840px){.lab-look{max-height:38dvh;overflow:auto;scroll-margin-bottom:96px}}
+@media(max-width:840px),(max-width:1000px) and (max-height:500px){.lab-look{max-height:38dvh;overflow:auto;scroll-margin-bottom:96px}}
 .lab-spots>*{justify-content:start;display:grid;gap:2px;align-content:center;justify-items:start;min-height:78px;padding:10px 14px;border:1px solid var(--line);border-radius:16px;background:var(--surface-2);color:var(--ink);text-align:left}
 .lab-spots small{color:var(--ink-2);font-size:13px;font-weight:400;white-space:normal}.lab-spots b{font-size:20px}.lab-spots button:hover{border-color:var(--accent)}.lab-spots button small:last-child{color:var(--accent);font-weight:700}
 #lookNote:empty{display:none}
@@ -143,7 +143,7 @@ dialog.rv-full[open]{display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px
 .dy-past button{min-height:56px;padding:6px 14px;gap:10px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);text-align:left}
 .dy-past span{display:grid}.dy-past small{color:var(--ink-2)}.dy-past .glyph{width:30px;height:30px;color:var(--accent)}
 .dy-more{margin-top:var(--s5)}.dy-more summary{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700;cursor:pointer}.dy-more summary::before{content:"";width:8px;height:8px;border:solid var(--accent);border-width:0 2px 2px 0;transform:rotate(-45deg)}.dy-more[open] summary::before{transform:rotate(45deg)}
-@media(max-width:840px){.dy-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"cal" "day" "list"}.dy-cal .dy-month{gap:3px}}
+@media(max-width:840px),(max-width:1000px) and (max-height:500px){.dy-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"cal" "day" "list"}.dy-cal .dy-month{gap:3px}}
 @media(max-width:600px){#dayDetail .numbers{grid-template-columns:1fr 1fr}.dy-charts{grid-template-columns:1fr}}
 
 /* ---------- Statistik ---------- */
@@ -177,7 +177,7 @@ dialog.rv-full[open]{display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px
 .st-line{fill:none;stroke:var(--ink-2);opacity:.55;stroke-width:1.6;stroke-linejoin:round}.st-line.on{stroke:var(--accent);opacity:1;stroke-width:3.5}
 .vl-svg .st-end.on{fill:var(--accent);font-weight:700}.st-cur{stroke:var(--heat);stroke-width:1.5}
 .st-curves .vl-tip span{display:flex;justify-content:space-between;gap:16px}.st-curves .vl-tip em{font-style:normal}.st-curves .vl-tip .on{color:var(--accent);font-weight:700}
-@media(max-width:840px){
+@media(max-width:840px),(max-width:1000px) and (max-height:500px){
  .st-hero{grid-template-columns:1fr;min-height:0}.st-hero-text{padding:22px 22px 0}.st-hero dl{margin:0;padding-top:16px}.st-stage{min-height:0;height:320px;margin:0}.st-tip{position:static;padding:0 22px 18px}
  #statistik .st-kpis{grid-template-columns:1fr 1fr}.st-two,.st-two--wide{grid-template-columns:minmax(0,1fr)}
  .pg-nav{top:calc(var(--head) + 4px)}

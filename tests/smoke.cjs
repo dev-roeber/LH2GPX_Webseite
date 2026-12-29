@@ -117,6 +117,19 @@ const server=createServer(async(req,res)=>{
   await mp.reload();await mp.locator('#dayStrip.is-folded').waitFor();await mp.locator('.locator .mx-fold').click();assert.ok(await mp.locator('#locate').isVisible(),'eingeklappt bleibt gespeichert')
   await mp.evaluate(()=>Live.start('demo'));await mp.locator('#liveBody').waitFor();await free()
   await mp.locator('#liveHud .mx-fold').click();assert.ok(!(await mp.locator('#liveBody').isVisible()));assert.deepEqual(errors,[]);await mc.close()}
+  // Handy quer und Tablet: Kopfzeile passt, Knöpfe der Zeitachse bleiben in der Leiste, nichts liegt übereinander (Regression: Knöpfe abgeschnitten, Felder gestapelt)
+  // Nacheinander: vier 3D-Karten zugleich lasten langsame Rechner ohne Grafikkarte aus, Klicks laufen dann ab
+  for(const [width,height] of [[844,390],[667,375],[900,700],[1024,768]]){const lc=await browser.newContext({viewport:{width,height}}),p=await lc.newPage(),err=[],at=width+'x'+height;p.on('pageerror',e=>err.push(e.message))
+   await p.goto('http://127.0.0.1:'+server.address().port+'/#karte');await p.locator('[data-sample][aria-pressed=true]').waitFor({timeout:30000});await p.locator('#player').waitFor()
+   await p.evaluate(async()=>{await ready;document.querySelector('#account').hidden=false;$('#tilt').click();await document.fonts.ready});await p.locator('.mx-scenehud').waitFor()
+   const bad=()=>p.evaluate(()=>{const box=q=>document.querySelector(q)?.getBoundingClientRect(),out=[],W=document.documentElement.clientWidth,pl=box('#player')
+    for(const e of document.querySelectorAll('header button,header a'))if(e.getBoundingClientRect().right>W+1)out.push('Kopfzeile: '+(e.id||e.textContent))
+    const row=[...document.querySelectorAll('#player>.row.spread>*')].filter(e=>e.offsetWidth).map(e=>[e.id||e.ariaLabel,e.getBoundingClientRect()])
+    row.forEach(([n,r],i)=>{if(r.right>pl.right+1||r.left<pl.left-1||row[i+1]&&r.right>row[i+1][1].left+1)out.push('Zeitachse: '+n)})
+    const l=['.mapbar','#dayStrip','.locator','.mx-scenehud','#player','.mx-wx3'].map(q=>[q,box(q)]).filter(x=>x[1]?.width)
+    l.forEach(([a,r],i)=>l.slice(i+1).forEach(([b,s])=>{if(r.left<s.right-1&&r.right>s.left+1&&r.top<s.bottom-1&&r.bottom>s.top+1)out.push(a+' über '+b)}));return out})
+   for(const open of [false,true]){if(open)await p.locator('#foldTime').click();let r;for(let i=0;i<20&&(r=await bad()).length;i++)await p.waitForTimeout(250);assert.deepEqual(r,[],at+(open?' Zeitachse offen':''))}
+   assert.deepEqual(err,[],at+': page errors');await lc.close()}
   // Gast: zwei Beispieljahre in der ganzen App. Teilen: Flug mit Höhe und Wetter, auch ohne WebGL lesbar.
   {const c=await browser.newContext({viewport:{width:1280,height:800}}),p=await c.newPage(),err=[],base='http://127.0.0.1:'+server.address().port;p.on('pageerror',e=>err.push(e.message))
    await p.goto(base+'/#karte');await p.locator('[data-sample][aria-pressed=true]').waitFor({timeout:20000});assert.ok(await p.evaluate(()=>days.length>300&&!records.length))

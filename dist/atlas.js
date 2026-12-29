@@ -34,14 +34,17 @@ function atlasDialog(){
  map.addControl(new maplibregl.AttributionControl({compact:true}),'bottom-right')
  const space={'sky-color':'#050b18','horizon-color':dk?'#1b3550':'#6fa7d8','fog-color':dk?'#0b1622':'#d9e7ef','sky-horizon-blend':.6,'horizon-fog-blend':.7,'fog-ground-blend':.35,'atmosphere-blend':['interpolate',['linear'],['zoom'],0,1,5,1,8,0]}
  map.on('style.load',()=>{try{map.setProjection({type:'globe'})}catch{};try{map.setSky(space)}catch{}
+  // Ortsnamen deutsch wie auf der Karte, statt englisch und in Landesschrift
+  for(const l of map.getStyle().layers)if(l.type==='symbol'&&JSON.stringify(l.layout?.['text-field']||'').includes('"name'))map.setLayoutProperty(l.id,'text-field',['coalesce',['get','name:de'],['get','name:latin'],['get','name']])
   map.addSource('atlas-lines',{type:'geojson',data:{type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:lines}}})
   map.addSource('atlas-dots',{type:'geojson',data:{type:'Feature',properties:{},geometry:{type:'MultiPoint',coordinates:dots}}})
   map.addLayer({id:'atlas-glow',type:'line',source:'atlas-lines',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#5cffb5','line-width':['interpolate',['linear'],['zoom'],0,4,10,12],'line-blur':6,'line-opacity':.35}})
   map.addLayer({id:'atlas-line',type:'line',source:'atlas-lines',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#8dffc9','line-width':['interpolate',['linear'],['zoom'],0,1.2,10,3]}})
-  map.addLayer({id:'atlas-dot',type:'circle',source:'atlas-dots',paint:{'circle-radius':['interpolate',['linear'],['zoom'],0,2,10,5],'circle-color':'#ffb547','circle-stroke-color':'#fff','circle-stroke-width':1}})
+  map.addLayer({id:'atlas-dot',type:'circle',source:'atlas-dots',paint:{'circle-radius':['interpolate',['linear'],['zoom'],0,3,10,5],'circle-color':'#ffb547','circle-stroke-color':'#fff','circle-stroke-width':1}})
   if(has)setTimeout(home,calm?0:600)
  })
- function home(){if(!has||dead)return;const o={padding:40,maxZoom:12,pitch:has?35:0,bearing:0}
+ function home(){if(!has||dead)return;// Geneigt nur aus der Nähe: Weit draußen rutscht die ganze Kugel sonst nach unten aus dem Bild.
+  const near=(map.cameraForBounds(b,{padding:40})?.zoom??0)>4.5,o={padding:near?40:16,maxZoom:12,pitch:near?35:0,bearing:0}
   calm?map.fitBounds(b,{...o,duration:0}):map.fitBounds(b,{...o,duration:4200,curve:1.6,essential:true})}
  let spin=false,dead=false
  function turn(){if(!spin||dead)return;const c=map.getCenter();map.easeTo({center:[c.lng+20,c.lat],duration:2000,easing:t=>t})}
