@@ -2,7 +2,7 @@
 
 ## Statusabgleich 29.12.2026
 
-Geprüft am 29.12.2026, 07:34 MEZ: Website `b25fc70` (Stand von `main`), Backend `b7979f8` ohne Rückstand, Schema 33 ([Nachweis](deploy/WEB1.md)). Die Kürzel stammen aus den Prüfungen vom 23. und 28.12. Seit dem 23.12. fertig und live:
+Geprüft am 29.12.2026, 12:10 MEZ: Website und Backend `a3395dd` (Stand von `main`), Schema 36 ([Nachweis](deploy/WEB1.md)). Die Kürzel stammen aus den Prüfungen vom 23. und 28.12. Seit dem 23.12. fertig und live:
 
 - [x] **Ortssuche** auf der Karte, weltweit (#183)
 - [x] **W1** geteilte Links als 3D-Flug mit Wetter und **W2** Beispieljahre für Gäste (#190)
@@ -32,7 +32,7 @@ Kartenvorschläge vom 29.12., von Sebastian ausgewählt, live seit 29.12., 07:20
 - [x] **K6** weißer Boden, wenn vor Ort Schnee liegt (PR 208)
 - [x] **K7** schnelle Fahrten ohne Messpunkt im Ausschnitt trotzdem zeigen (PR 208)
 
-Kartenfunktionen vom 29.12., von Sebastian ausgewählt:
+Kartenfunktionen vom 29.12., von Sebastian ausgewählt, live seit 29.12. (#218):
 
 - [x] **F1** Vergleichsregler für Kartenstile und Jahre
 - [x] **F2** Messen mit Höhenprofil
@@ -40,8 +40,18 @@ Kartenfunktionen vom 29.12., von Sebastian ausgewählt:
 - [x] **F4** Steilheit auf der großen Karte
 - [x] **F5** Freiflug mit Tastatur oder Gamepad
 - [x] **F6** Farben für Farbsehschwäche
-- [x] **F7** Wissen zum Ort (Wikipedia, braucht einmal `deploy/apply-csp-wikipedia.sh` auf dem Server)
+- [x] **F7** Wissen zum Ort (Wikipedia, Serverschritt am 29.12., 12:07 MEZ ausgeführt)
 - [x] **F12** gemessen: Aufteilen des bestehenden Kartencodes bringt höchstens 0,2 s, deshalb laden nur die neuen Werkzeuge bei Bedarf
+
+Weitere Punkte vom 29.12., live:
+
+- [x] **14** App auf Englisch (#221)
+- [x] **12** Monatsbericht in der App, **N10** GPS-Ausreißer ausblenden, **N11** Tage je Land (#217). Bericht per E-Mail erst mit Mail-Zugang
+- [x] **B16** Wege an Straßen anpassen, eigener Dienst (#219)
+- [x] **F9, F10** Prüfungen einmal je Stand und nebeneinander, rote main-Prüfung wird einmal gemeldet (#214, #215)
+- [x] **F11** Bildvergleich der Kartenbedienung (#216), Quellenangabe auf dem Handy frei (#220)
+- [x] **Feinschliff:** Handy quer, Tablet, Richtungspfeile, Globus (#212)
+- [x] **SEO:** technische Fehler (#211), Konverter im Browser und ausgebaute Ratgeber (#213)
 
 Offene Vorschläge, gebaut wird nur nach Auswahl:
 
@@ -50,10 +60,6 @@ Offene Vorschläge, gebaut wird nur nach Auswahl:
 - [ ] **N7** Firefox in der CI
 - [ ] **N8** CSV-Import
 - [ ] **N9** geführter Umzug von Dawarich, OwnTracks und Overland (Dateien sind schon lesbar)
-- [x] **N10** GPS-Ausreißer ausblenden
-- [x] **N11** Tage je Land
-- [x] **B16** Wege an Straßen anpassen (eigener Dienst, `deploy/enable-roads.sh`)
-- [x] **12** Monatsbericht in der App (per E-Mail erst mit Mail-Zugang)
 
 Größte offene Punkte: Abnahme mit echtem Konto und auf echten Geräten, Mail-Zugang für den Passwort-Reset, Benachrichtigung bei Fehlern außerhalb des Cockpits, vollständiges Staging.
 
