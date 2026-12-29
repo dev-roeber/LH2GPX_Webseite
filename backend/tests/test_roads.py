@@ -1,6 +1,7 @@
 import importlib.util
 import json
 import os
+import socketserver
 import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -94,7 +95,7 @@ def test_roads(tmp_path, monkeypatch):
     monkeypatch.setattr(accounts, "identity", verify)
     monkeypatch.setattr(ops.Handler, "actor", Valhalla())
     monkeypatch.setattr(ops.Handler, "net", "test")
-    server = ops.Server(sock, ops.Handler)
+    server = socketserver.UnixStreamServer(sock, ops.Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
         with TestClient(create_app(), base_url=accounts.ORIGIN) as client:

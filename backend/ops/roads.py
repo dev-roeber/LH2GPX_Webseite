@@ -10,12 +10,14 @@ All others stay straight. Sparse recordings leave minutes between two points; th
 likely one, not a measured one."""
 import json
 import os
+import signal
 import socketserver
 import sys
 from http.server import BaseHTTPRequestHandler
 from math import cos, hypot, radians
 
 COSTING = {"walk": "pedestrian", "bike": "bicycle", "car": "auto"}
+WORKERS = 3
 # farthest from the road in m, detour (factor and extra m), km/h
 LIMITS = {"walk": (30, 1.5, 60, 15), "bike": (40, 1.6, 100, 60), "car": (60, 1.7, 200, 210)}
 WANTED = ["shape", "edge.begin_shape_index", "edge.end_shape_index", "matched.point", "matched.type", "matched.edge_index",
@@ -164,19 +166,21 @@ class Handler(BaseHTTPRequestHandler):
         self.answer(200, {"legs": match(self.actor, data["mode"], data["points"])})
 
 
-class Server(socketserver.ForkingMixIn, socketserver.UnixStreamServer):
-    max_children = 3
-
-
 def main(config, path):
+    """Three processes on one socket. Each keeps the roads it has already read, which is most of the work."""
     import valhalla  # only exists in the Valhalla image
 
-    Handler.actor = valhalla.Actor(config)
     Handler.net = json.load(open(config))["net"]
     if os.path.exists(path):
         os.unlink(path)
-    with Server(path, Handler) as server:
-        server.serve_forever()
+    with socketserver.UnixStreamServer(path, Handler) as server:
+        for _ in range(WORKERS):
+            if os.fork() == 0:
+                Handler.actor = valhalla.Actor(config)
+                server.serve_forever()
+        signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))  # the first process of a container ignores it otherwise
+        os.wait()  # one is gone: end them all, systemd starts anew
+        sys.exit(1)
 
 
 if __name__ == "__main__":
