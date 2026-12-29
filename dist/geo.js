@@ -26,11 +26,13 @@ function wayCat(r,moves=[]){
 const dataTag=(r,sep)=>{const v=(r.headers.get('ETag')||'').match(/-v(\d+)-/)?.[1];return v?sep+'v='+v:''}
 async function accountVectors(epoch){
  clearAccountVectors()
- if(heat||scope||mapFilter.kind!=='all'||mapFilter.source!=='all'||
-    active.some(r=>!r.cloud)||active.reduce((n,r)=>n+(r.count||0),0)<100000)return false
+ // An Straßen angepasste Wege kennt nur der Server: dann kommen auch kleine Konten und einzelne Tage von dort.
+ const roads=cfg.roads!==false&&typeof Cloud!=='undefined'&&Cloud.state()==='account'&&active.some(r=>r.kind==='track')
+ if(heat||scope&&!roads||mapFilter.kind!=='all'||mapFilter.source!=='all'||
+    active.some(r=>!r.cloud)||!roads&&active.reduce((n,r)=>n+(r.count||0),0)<100000)return false
  // Nur der gewählte Zeitraum: Die Tage der Liste geben ihn vor, sonst lägen alle Wege des Kontos auf der Karte.
  let y=''
- if((cfg.range||'30')!=='all'){
+ if(scope||(cfg.range||'30')!=='all'){
   const from=Math.min(...active.map(r=>r.start).filter(Number.isFinite)),to=Math.max(...active.map(r=>r.end??r.start).filter(Number.isFinite))
   if(!(from<=to))return false
   y='?start='+encodeURIComponent(new Date(from).toISOString())+'&end='+encodeURIComponent(new Date(to+1000).toISOString())
@@ -120,6 +122,11 @@ async function drawMap(fit=true){
   retry.onclick=()=>{Cloud.clear();reload()}
  }finally{clearTimeout(timer)}
 }
+// Der gewählte Weg, auf Straßen gelegt. Klappt das nicht, bleibt er wie aufgezeichnet.
+async function onRoads(r){
+ try{return r.id.startsWith('trip:')?await Trips.onRoads(r):await loadRoute(r,true)}
+ catch(e){if(e.guest)throw e;return loadRoute(r)}
+}
 async function renderMapData(epoch,fit){
  popup?.remove()
  stop();map.resize();await ready;if(epoch!==revisionMap)return
@@ -129,7 +136,7 @@ async function renderMapData(epoch,fit){
  origin=selected?.pts[0][1]??0;bounds=new maplibregl.LngLatBounds();visits=[];$('#player').hidden=true
  for(const r of active)for(const p of r.pts)bounds.extend(ll(nearMap(p)))
  if(selected?.kind==='track'&&selected.pts.length>1){
-  const r=await loadRoute(selected);if(epoch!==revisionMap)return
+  const r=await onRoads(selected);if(epoch!==revisionMap)return
   setupReplay(r)
  }
  if(fit||!viewSet){fitBounds(flyNext);flyNext=false}
@@ -305,7 +312,10 @@ new ResizeObserver(()=>{
 }).observe($('#elevation'))
 function setupReplay(r){
  followTime.setAttribute('aria-pressed','false')
- replay=r;series=Engine.timeline(r.pts);replayGrades=Engine.grades(r.pts)
+ replay=r;series=Engine.timeline(r.pts)
+ // Auf Straßen gelegt ist der Weg länger als gemessen. Es zählen die gemessenen Kilometer, wie in Statistik und Tagen.
+ if(r.road&&series.d.at(-1)>0){const k=r.road/series.d.at(-1);series.d.forEach((v,i,d)=>{d[i]=v*k})}
+ replayGrades=Engine.grades(r.pts)
  $('#player').hidden=false;$('#track').textContent=label(r)+(r.start!=null?' · '+span(r).replace(/ \S+$/,'').replace('–','\u2060–\u2060'):'')
  rate=series.timed?Math.max(1,Math.min(4096,2**Math.round(Math.log2(series.duration/35000)))):1
  $('#speed').textContent=rate+'×'

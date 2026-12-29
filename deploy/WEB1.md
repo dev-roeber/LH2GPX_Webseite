@@ -150,6 +150,15 @@ Ein dedizierter LISTEN-Kanal je API-Prozess, begrenzte Abonnements (3 je Konto/3
 
 `backend/ops/geonames.sh` (Timer alle 15 Minuten, `deploy/enable-geonames.sh`) fragt für neue Aufenthaltsorte (auf ~100 m gerundet) den lokalen Photon-Container `dawarich-photon` (Deutschland-Extrakt) und speichert den Namen in `web1.geonames` (Migration 023, ohne Nutzerbezug). Die Statistik nimmt für Lieblingsorte ohne Namen oder mit reinem Typ (HOME, UNKNOWN …) den nächsten Namen im Umkreis von ~150 m. Es gehen keine Koordinaten an Dritte.
 
+## Wege an Straßen anpassen
+
+`lh2gpx-web1-roads` (`backend/ops/roads.py` im Valhalla-Abbild, ohne jedes Netzwerk) legt Punkte auf das Straßennetz und antwortet auf einem Unix-Socket, den die API nur lesend einbindet. `app/roads.py` prüft einmal je Minute, welche Jahre neue Punkte haben, und schreibt das Ergebnis nach `web1.roads` (Migration 036). `web1.ways` und `GET /api/v1/tracks/{id}/points?roads=true` nehmen es von dort. `web1.points`, Strecken und Export ändern sich nie. Fehlt der Dienst, bleiben die Wege wie aufgezeichnet.
+
+- Einrichten oder Straßennetz erneuern (Stunden, niedrige Priorität, etwa 40 GB freier Platz nötig): `systemd-run --user -p Nice=15 bash deploy/enable-roads.sh build`. Danach wird alles neu angepasst.
+- Nur den Dienst neu einspielen: `bash deploy/enable-roads.sh`
+- Länder stehen in `countries` in diesem Skript. Außerhalb davon bleibt der Weg wie aufgezeichnet.
+- Einstellung je Konto: `"roads": false` schaltet es aus.
+
 ## Ortssuche
 
 `GET /api/v1/tracks?place=…` (Anmeldung nötig) sucht Orte und Adressen. Die API hat keinen Weg in das Netz des Photon-Containers. Deshalb läuft `lh2gpx-web1-places` (`python -m app.places`, gleiches Image) in `dawarich.network` und reicht Photon über den Unix-Socket `~/.local/share/lh2gpx-places/photon.sock` an die API weiter. `deploy/enable-places.sh` richtet ihn ein und stellt ihn auf das laufende API-Image um; das ist nur nach Änderungen an `backend/app/places.py` nötig. Ohne den Container antwortet die Suche mit 503, alles andere läuft weiter.

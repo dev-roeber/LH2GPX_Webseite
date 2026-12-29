@@ -11,7 +11,7 @@ let toastId
 function say(msg){const t=$('#toast');t.hidden=false;t.textContent=msg;clearTimeout(toastId);toastId=setTimeout(()=>t.hidden=true,5200)}
 function fail(e){e=e instanceof Error?e:Error(String(e));if(modal.open){let p=document.createElement('p');p.className='error';p.textContent=e.message;body.prepend(p)}else say(e.message)}
 window.addEventListener('unhandledrejection',e=>fail(e.reason))
-let db,records=[],days=[],cfg={unit:'km',gap:10,mode:'Zu Fuß',zones:[],radius:0,areas:[],motion:true,timezone:'local',theme:'system',range:'30',realTerrain:true,weather3d:true,online:true,layer:'vector',memory:true,hideOutliers:true},log=[],selected=null,scope=null,selectedDay=null,year='',filter={},mapFilter={kind:'all',source:'all',limit:30},page=0,historyAll=false
+let db,records=[],days=[],cfg={unit:'km',gap:10,mode:'Zu Fuß',zones:[],radius:0,areas:[],motion:true,timezone:'local',theme:'system',range:'30',realTerrain:true,weather3d:true,online:true,layer:'vector',memory:true,hideOutliers:true,roads:true},log=[],selected=null,scope=null,selectedDay=null,year='',filter={},mapFilter={kind:'all',source:'all',limit:30},page=0,historyAll=false
 function openDB(){return new Promise((ok,no)=>{const r=indexedDB.open('lh2gpx-web-v1',3)
  r.onupgradeneeded=()=>{
   ['routes','prefs','photos','pending','bridge','journal','gps','stats','geometry','gallery','queued'].forEach(n=>{if(!r.result.objectStoreNames.contains(n))r.result.createObjectStore(n)})
@@ -420,6 +420,7 @@ async function pullServerAccountPrefs(){
    if(!pending.has('theme')&&['system','light','dark'].includes(s.theme)&&cfg.theme!==s.theme){cfg.theme=s.theme;applyTheme();changed=true}
    if(!pending.has('timezone')&&(s.timezone==='local'||s.timezone==='UTC')&&cfg.timezone!==s.timezone){cfg.timezone=s.timezone;changed=tzChanged=true}
    if(typeof s.outliers==='boolean'&&!pending.has('hideOutliers')&&cfg.hideOutliers!==!s.outliers){cfg.hideOutliers=!s.outliers;changed=uiChanged=true}
+   if(typeof s.roads==='boolean'&&!pending.has('roads')&&(cfg.roads!==false)!==s.roads){cfg.roads=s.roads;changed=uiChanged=true}
    if(changed)await save()
   }}
  }catch{}
@@ -435,6 +436,7 @@ function pushServerSetting(k){
  else if(k==='theme')patch.theme=cfg.theme
  else if(k==='timezone')patch.timezone=cfg.timezone
  else if(k==='hideOutliers')patch.outliers=!cfg.hideOutliers
+ else if(k==='roads')patch.roads=cfg.roads
  else return
  // Serialize edits per setting. Never retry a stale value after another edit.
  const previous=pendingSettings.get(k)||Promise.resolve()
