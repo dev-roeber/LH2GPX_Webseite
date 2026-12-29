@@ -212,7 +212,8 @@
 .lp-story .ui-btn--secondary{background:#152a3a99;border-color:#c5e0f34d}
 .lp-cue span::after{background:#65ead1}
 .lp-card{background:linear-gradient(160deg,#102637ed,#091420e8);border:1px solid #b1d5e43a;box-shadow:0 22px 65px #020711aa;max-width:420px;padding:30px}
-.lp-hud{max-width:1440px;left:clamp(16px,4vw,48px);right:clamp(16px,4vw,48px);bottom:24px}
+/* Die Kapitelleiste steht nach den Kapiteln und klebt unten: So gleiten die Karten darunter hindurch statt darüber. */
+.lp-hud{position:sticky;z-index:3;left:auto;right:auto;bottom:24px;max-width:1440px;height:58px;margin:-82px auto 24px;padding:0 clamp(16px,4vw,48px)}
 .lp-dots{gap:4px;padding:6px;border-radius:16px;background:#0b1a28e8;max-width:min(100%,850px);overflow:auto;scrollbar-width:thin}
 .lp-dots button,.lp-dots button[aria-current=true]{display:inline-flex;align-items:center;justify-content:center;flex:none;width:auto;height:44px;min-height:44px;min-width:44px;padding:0 12px;font-size:13px;font-weight:700;color:#c4d6e0;white-space:nowrap;gap:7px;border-radius:11px}
 .lp-dots button::before,.lp-dots button[aria-current=true]::before{width:7px;height:7px;background:#627b8c;flex:none}
@@ -236,7 +237,7 @@
  .lp-hero-text h1{font-size:clamp(36px,10.5vw,54px);max-width:15ch}
  .lp-veil{background:linear-gradient(180deg,#06111bf0 0%,#06111bbb 33%,transparent 64%),linear-gradient(0deg,#06111bf5,transparent 38%)}
  .lp-card{max-width:none;padding:18px}
- .lp-hud{left:12px;right:12px;bottom:12px;justify-content:start}
+ .lp-hud{left:auto;right:auto;bottom:12px;margin:-70px auto 12px;padding:0 12px;justify-content:start}
  .lp-dots{width:100%;border-radius:14px;max-width:100%}
  .lp-dots button,.lp-dots button[aria-current=true]{padding:0 10px}
  .lp-live{bottom:calc(100% + 8px)}
@@ -252,11 +253,11 @@
 .lp-week b{font-size:11px;font-weight:600;white-space:nowrap;opacity:0;transition:opacity var(--t-mid)}.lp-week :is([aria-pressed=true],:hover) b{opacity:1}
 .lp-week i{align-self:end;width:min(22px,70%);height:calc(100%*var(--h));min-height:4px;border-radius:4px 4px 0 0;background:var(--c);transform:scaleY(0);transform-origin:bottom;transition:transform .7s var(--ease) calc(var(--i)*60ms)}.lp-ch.on .lp-week i{transform:none}
 .lp-week [aria-pressed=true]{background:#ffffff17;color:#fff}
-@media(max-width:860px){.lp-ch{padding-bottom:122px}/* Messwert und Quellen über der Karte statt hinter der Kapitelkarte */.lp-stage .maplibregl-ctrl-bottom-right{top:76px;bottom:auto;left:12px;right:auto}.lp-live{top:calc(140px - 100svh);bottom:auto}.lp-hud{flex-wrap:nowrap;gap:6px}.lp-hud .lp-dots{flex:1;min-width:0;width:auto}.lp-ctl{flex:none;padding:4px}.lp-ctl [data-lp-ctl=prev],.lp-ctl [data-lp-ctl=next]{display:none}.lp-week,.lp-week button{height:112px}.lp-week{margin-top:var(--s2)}}
+@media(max-width:860px){.lp-ch{padding-bottom:122px}/* Messwert und Quellen über der Karte statt hinter der Kapitelkarte */.lp-stage .maplibregl-ctrl-bottom-right{top:76px;bottom:auto;left:12px;right:auto}.lp-live{top:calc(140px - 100svh);right:12px;bottom:auto}.lp-hud{flex-wrap:nowrap;gap:6px}.lp-hud .lp-dots{flex:1;min-width:0;width:auto}.lp-ctl{flex:none;padding:4px}.lp-ctl [data-lp-ctl=prev],.lp-ctl [data-lp-ctl=next]{display:none}.lp-week,.lp-week button{height:112px}.lp-week{margin-top:var(--s2)}}
 @media(prefers-reduced-motion:reduce){.lp-week i{transform:none;transition:none}}
 
 /* Auf dem Handy liegt im ersten Kapitel die Überschrift dort, wo sonst Messwert und Quellen stehen. */
-@media(max-width:860px){.lp-live{transition:opacity var(--t-mid) var(--ease)}.lp-stage[data-scene=hero] .lp-live{opacity:0}.lp-stage[data-scene=hero] .maplibregl-ctrl-bottom-right{top:auto;bottom:84px}}
+@media(max-width:860px){.lp-live{transition:opacity var(--t-mid) var(--ease)}.lp-stage[data-scene=hero]~.lp-hud .lp-live{opacity:0}.lp-stage[data-scene=hero] .maplibregl-ctrl-bottom-right{top:auto;bottom:84px}}
 
 /* Echte App im Fenster (landing-app.js): dieselben Elemente wie in der App, nur anders eingefasst */
 .lp-sub{max-width:62ch;margin:calc(var(--s3)*-1) 0 var(--s5);color:var(--ink-2);font-size:var(--fs-l);line-height:1.5}

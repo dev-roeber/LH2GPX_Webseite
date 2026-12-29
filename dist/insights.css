@@ -219,17 +219,31 @@ dialog.rv-full[open]{display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px
 @media(prefers-reduced-motion:reduce){.jr-way.in{animation:none;stroke-dasharray:none}}
 
 /* Reisen */
-.tp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:var(--s4)}
-.tp-card{display:grid;gap:4px;margin:0;color:inherit;text-decoration:none;transition:transform .25s var(--ease),box-shadow .25s var(--ease)}.tp-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-2,var(--shadow-1))}
-.tp-card svg,.tp-none{width:100%;aspect-ratio:16/9;border-radius:14px;background:var(--surface-2);margin-bottom:8px}.tp-none{display:grid;place-items:center;color:var(--ink-2);font-size:var(--fs-s)}.tp-card small{color:var(--ink-2)}
+.tp-hero{min-height:500px;grid-template-columns:minmax(0,.62fr) minmax(0,1.4fr);background:radial-gradient(80% 110% at 70% 45%,#17485a 0,#0e2636 55%,#081622);--accent-2:#7cf0da;--gold:#ffd27a}
+.tp-hero .st-hero-text{position:relative;z-index:1;pointer-events:none}.tp-hero dl{grid-template-columns:1fr}.tp-hero dd small{display:block;color:#c3d9e2;font-size:13.5px;font-weight:400;overflow-wrap:anywhere}
+.tp-globe{position:relative;min-width:0}.tp-globe[hidden]{display:none}.tp-globe .st-stage{position:absolute;inset:0;margin:0;min-height:0}
+.tp-zoom{position:absolute;right:20px;top:20px;display:grid;gap:6px;z-index:2}.tp-zoom button{display:grid;place-items:center;width:44px;height:44px;min-height:0;padding:0;border:1px solid #ffffff26;border-radius:14px;background:#0a1e2dcc;color:#fff}.tp-zoom svg{width:20px;height:20px}
+.tp-bar{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:var(--s3);margin:var(--s5) 0 var(--s4)}.tp-bar select{width:auto;min-width:0}.tp-bar .pg-chips{flex:1 1 auto;min-width:0}#reisen .tp-bar label{display:flex;flex-direction:row;width:auto;align-items:center;gap:10px;margin-left:auto;font-size:var(--fs-s);color:var(--ink-2)}
+.tp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:var(--s4)}
+.tp-card{display:grid;gap:4px;align-content:start;margin:0;color:inherit;text-decoration:none;transition:transform .25s var(--ease),box-shadow .25s var(--ease)}.tp-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-2,var(--shadow-1))}
+.tp-card small{color:var(--ink-2)}
+.tp-scene{--accent:#5ff0d6;--surface:#0b1d2b;position:relative;display:block;aspect-ratio:16/9;margin-bottom:10px;border-radius:14px;overflow:hidden;perspective:620px;background:radial-gradient(90% 90% at 50% 30%,#1b5060,#0d2433 60%,#081723)}
+.tp-scene em{position:absolute;left:12px;top:10px;font:700 13px/1 var(--font);color:#d9ebf0;padding:6px 10px;border-radius:99px;background:#06121bb3}
+.tp-plane{position:absolute;inset:-16% -12%;display:grid;place-items:center;transform:rotateX(52deg) rotateZ(-14deg);transition:transform .7s cubic-bezier(.2,.8,.2,1);background:repeating-linear-gradient(0deg,#7cf0da1f 0 1px,transparent 1px 26px),repeating-linear-gradient(90deg,#7cf0da1f 0 1px,transparent 1px 26px);-webkit-mask:radial-gradient(closest-side,#000 45%,transparent);mask:radial-gradient(closest-side,#000 45%,transparent)}
+.tp-plane svg{width:76%;filter:drop-shadow(0 0 5px #5ff0d6aa)}.tp-plane .jr-way{stroke-width:2.6}.tp-plane .jr-night{fill:#ffd27a}.tp-none{display:grid;place-items:center;color:var(--ink-2);font-size:var(--fs-s)}.tp-scene .tp-none{color:#c3d9e2}
+:is(.tp-card:hover,.tp-card:focus-visible) .tp-plane{transform:rotateX(18deg) rotateZ(0)}
+.tp-plane .jr-way{stroke-dasharray:1;animation:jr-draw 1.5s var(--ease) calc(var(--i)*70ms + .15s) both}
+::view-transition-group(trip){animation-duration:.45s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}::view-transition-old(trip),::view-transition-new(trip){height:100%;object-fit:cover;overflow:clip}
+@media(max-width:840px),(max-width:1000px) and (max-height:500px){.tp-hero{grid-template-columns:minmax(0,1fr)}.tp-hero dl{grid-template-columns:1fr 1fr}.tp-globe .st-stage{position:relative;height:min(104vw,420px);margin-bottom:12px}.tp-one .tp-globe .st-stage{height:240px;margin:0;-webkit-mask:linear-gradient(transparent,#000 22%,#000 86%,transparent);mask:linear-gradient(transparent,#000 22%,#000 86%,transparent)}.tp-zoom{grid-auto-flow:column;right:16px;top:auto;bottom:0}#reisen .tp-bar label{margin-left:0;flex:1 1 100%;justify-content:space-between}.tp-bar .pg-chips{flex-basis:100%}}
 .tp-stage{position:relative;height:min(56vh,460px);min-height:260px;border-radius:14px;overflow:hidden;background:var(--surface-2);margin-bottom:var(--s3)}.tp-stage>svg{width:100%;height:100%}.tp-live{position:absolute!important;inset:0;opacity:0;transition:opacity .6s var(--ease)}.is-live .tp-live{opacity:1}
-#reisen .tp-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr))}
+#reisen .tp-one{min-height:340px;margin-bottom:var(--s4)}.tp-one .st-hero-text{justify-content:center;padding-block:28px}
+#reisen .tp-facts{display:grid;grid-template-columns:1fr 1fr;gap:22px 28px;width:100%}.tp-one .tp-facts strong{display:block;font-size:clamp(20px,2.2vw,28px);line-height:1.15;letter-spacing:-.02em}.tp-one .tp-facts>div:first-child{grid-column:1/-1}.tp-one .tp-facts>div:first-child strong{font-size:clamp(34px,4.4vw,56px);line-height:1}#reisen .tp-facts small{color:#c3d9e2;font-size:13.5px}
 #reisen h2{margin-top:0;margin-bottom:var(--s3)}.tp-days{list-style:none;margin:0;padding:0;display:grid;gap:6px}.tp-days li>*{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;padding:10px 12px;border-radius:12px;text-align:left;font-weight:400;background:var(--surface-2)}.tp-days i{flex:none;width:12px;height:12px;border-radius:50%;border:1px solid var(--line)}.tp-days .grow{min-width:0}.tp-days small{display:block;color:var(--ink-2)}.tp-wx{text-align:right;font-size:var(--fs-s)}
 /* Reisebuch: Fortschritt mit den fertigen Seitenbildern. Die Szene rechnet außerhalb des Bildes. */
 .bk-scene{position:fixed;left:-9999px;top:0;pointer-events:none}.bk-scene canvas{width:100%;height:100%;display:block}
 .bk-run progress{appearance:none;-webkit-appearance:none;height:8px;border:0;border-radius:4px;overflow:hidden;background:var(--surface-2)}.bk-run progress::-webkit-progress-bar{background:var(--surface-2)}.bk-run progress::-webkit-progress-value{background:var(--accent)}.bk-run progress::-moz-progress-bar{background:var(--accent)}
 .bk-run{display:grid;gap:var(--s3)}.bk-run[hidden]{display:none}.bk-view{border-radius:14px;overflow:hidden;background:#0a1a26;aspect-ratio:16/10;display:grid;place-items:center}.bk-page{width:100%;height:100%;object-fit:cover;animation:fade .5s both}.bk-run progress{width:100%}.bk-run progress[hidden]{display:none}.bk-run p{margin:0}
-@media(prefers-reduced-motion:reduce){.bk-page{animation:none}.tp-card,.tp-live{transition:none}.tp-card:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){.bk-page{animation:none}.tp-card,.tp-live,.tp-plane{transition:none}.tp-card:hover{transform:none}.tp-plane .jr-way{animation:none;stroke-dasharray:none}}
 
 /* Monatsbericht und Tage je Land */
 .mo-line{font-size:clamp(17px,2vw,21px);line-height:1.45;max-width:62ch;margin:0 0 var(--s4)}

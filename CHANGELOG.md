@@ -1,5 +1,15 @@
 # Änderungen
 
+## 29.12.2026 · Reisen auf dem Globus, aufgeräumte Karte
+
+- Neu: „Reisen“ beginnt mit einem 3D-Globus. Bögen führen vom häufigsten Ort zu jedem Ziel, Antippen öffnet die Reise. Die Karten darunter zeigen den Weg räumlich, lassen sich nach Jahr filtern und sortieren.
+- Neu: Jede Reise zeigt ihre Lage auf dem Globus, ihr Bild wächst beim Öffnen aus der Karte heraus.
+- Karte: Wetter, Regenradar und Warnung stehen in einer Zeile statt in drei. Auf dem Handy sind sie kurz gefasst, Antippen öffnet sie ganz.
+- Laufende Vorgänge wie der Webkonto-Abgleich schweben unten über der Seite. Vorher schoben sie die Seite, und die Karte war unten abgeschnitten.
+- Startseite: Die Kapitelkarten verdecken die Kapitelleiste nicht mehr. Kleine Karten haben Zoomknöpfe im Stil der Seite.
+- Behoben: Ein Reise-Treffer der Schnellsuche öffnete die Übersicht statt der Reise.
+- Weltkarte des Globus: Natural Earth (gemeinfrei), `dist/globe.json`.
+
 ## 29.12.2026 · Neues Level: Schnellsuche, Höhenlinien, feinere 3D-Reliefs
 
 - Neu: Schnellsuche (Lupe oben, Strg+K oder „/“). Sie findet Funktionen, Einstellungen, Orte und Tage, auch über ein Datum oder einen Zeitraum.

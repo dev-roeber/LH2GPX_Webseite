@@ -731,3 +731,10 @@ html.aura body{background:radial-gradient(1200px 600px at 85% -10%,color-mix(in 
 @keyframes auraRise{from{opacity:.35;transform:translateY(44px) scale(.975)}to{opacity:1;transform:none}}
 /* Kopfzeile auf dem Handy: Die Suche steht vorn, das Design wechselt man in der Schnellsuche oder unter „Mehr“. */
 @media(max-width:520px){header:has(#quick) #themeToggle{display:none}}
+
+/* Zoomknöpfe der kleinen Karten (Reise, Startseite, Reisebuch) im selben Stil wie die große Karte */
+.maplibregl-map:not(#map) .maplibregl-ctrl-group{overflow:hidden;border:1px solid #ffffff26;border-radius:14px;background:#0a1e2dcc;box-shadow:0 6px 20px #0004;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.maplibregl-map:not(#map) .maplibregl-ctrl-group button{width:44px;height:44px;min-height:0;padding:0;border:0;border-radius:0;background-color:transparent;box-shadow:none}
+.maplibregl-map:not(#map) .maplibregl-ctrl-group button+button{border-top:1px solid #ffffff1f}
+.maplibregl-map:not(#map) .maplibregl-ctrl-group button:hover{background-color:#ffffff1f}
+.maplibregl-map:not(#map) .maplibregl-ctrl-group .maplibregl-ctrl-icon{filter:invert(1)}

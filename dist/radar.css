@@ -56,12 +56,19 @@
 @media(max-width:840px),(max-width:1000px) and (max-height:500px){#geo:has(.mx-warn.is-open:not(.is-folded,[hidden])) .mx-scenehud{visibility:hidden}#geo:has(.lod2-pop) .mx-warn,#geo.cine-on .mx-warn{visibility:hidden}}
 @media(prefers-reduced-motion:reduce){.wn-head>svg{transition:none}}
 
-/* Handy: Stehen Radar und Warnung beide da, teilen sie sich eine Zeile. Das Radar wird zum runden Knopf, antippen klappt es wieder auf. */
+/* Handy: Wetter, Radar und Warnung in einer Zeile (mapx.js, arrange). Kurz gefasst, Antippen öffnet das Ganze. */
 .mx-duo{display:none}
-@media(max-width:559px){
- #geo.wx-pair .mx-radar{display:block;width:56px;height:56px;padding:6px;border-radius:28px}
- #geo.wx-pair .mx-radar>:not(.mx-duo){display:none}
- #geo.wx-pair .mx-duo{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--accent);color:var(--on-accent)}
- .mx-duo svg{width:21px;height:21px}
- #geo.wx-pair .mx-warn{left:76px;max-width:calc(100% - 152px)}
-}
+:is(.mx-wx3,.mx-radar,.mx-warn){transition:left .25s var(--ease)}
+#geo.wx-row .mx-radar{display:block;width:44px;height:44px;padding:0;border-radius:22px}
+#geo.wx-row .mx-radar>:not(.mx-duo){display:none}
+#geo.wx-row .mx-duo{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--accent);color:var(--on-accent)}
+.mx-duo svg{width:21px;height:21px}
+#geo.wx-row .mx-wx3{height:44px;padding:0 14px 0 8px;border-radius:22px}#geo.wx-row .mx-wx3.wx-min{padding:0}
+#geo.wx-row .mx-wx3 :is(small,.wx3-warn){display:none}#geo.wx-row .mx-wxfold{display:none}
+#geo.wx-row .mx-wx3 b[data-short]{font-size:0}#geo.wx-row .mx-wx3 b[data-short]::after{content:attr(data-short);font-size:14px;line-height:1.2}
+#geo.wx-row .mx-warn{height:44px;padding:0 12px 0 0;border-radius:22px}#geo.wx-row .mx-warn.is-folded{padding:0}
+#geo.wx-row .mx-warn:not(.is-folded)>.mx-fold,#geo.wx-row .mx-warn .wn-head>svg{display:none}
+#geo.wx-row .mx-warn .wn-head small{display:none}#geo.wx-row .mx-warn .wn-head b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#geo.wx-row .mx-warn[data-level="0"]:not(.is-folded){padding:0}#geo.wx-row .mx-warn[data-level="0"] .wn-head{padding:0}#geo.wx-row .mx-warn[data-level="0"] .wn-head>span:not(.wn-sign){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(prefers-reduced-motion:reduce){:is(.mx-wx3,.mx-radar,.mx-warn){transition:none}}
+@media(min-width:560px){.mx-wx3:not(.wx-min,[aria-expanded=true]){min-height:56px;border-radius:28px;padding-left:12px}.mx-wxfold{min-height:56px}}

@@ -44,9 +44,11 @@ const dot=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42
    const fits=async()=>{const b=await page.locator('.mx-warn').boundingBox(),v=page.viewportSize();assert.ok(b.x>=0&&b.x+b.width<=v.width&&b.y+b.height<=v.height,name+': passt ins Bild '+JSON.stringify(b))};await fits()
    // Radar und Warnungen: nie übereinander, nur eine Leiste offen
    await page.waitForFunction(()=>!document.querySelector('.mx-radar').hidden)
-   const apart=async()=>{const a=await page.locator('.mx-radar').boundingBox(),b=await page.locator('.mx-warn').boundingBox();assert.ok(a.y+a.height<=b.y,name+': Radar und Warnung überlappen')}
+   const apart=async()=>{const a=await page.locator('.mx-radar').boundingBox(),b=await page.locator('.mx-warn').boundingBox();assert.ok(a.y+a.height<=b.y||a.x+a.width<=b.x,name+': Radar und Warnung überlappen')}
    await page.waitForTimeout(200);await apart()
-   await page.locator('.rd-head').click();await page.waitForTimeout(200);assert.equal(await page.locator('.wn-body').isVisible(),false);await apart()
+   // Auf dem Handy steht das Radar kurz gefasst als runder Knopf in der Zeile, sobald nichts offen ist.
+   const radar=async()=>{if(await page.locator('.mx-duo').isVisible())await page.locator('.mx-duo').click();else await page.locator('.rd-head').click()}
+   await radar();await page.waitForTimeout(200);assert.equal(await page.locator('.wn-body').isVisible(),false);await apart()
    await page.locator('.wn-head').click();await page.waitForTimeout(200);assert.equal(await page.locator('.rd-body').isVisible(),false);await page.locator('.wn-head').click()
    // Andere Orte: Schwenken fragt nicht neu
    await jump([8.6,53]);await head('^Keine Warnung in der KartenmitteWarngebiete');assert.equal(await page.locator('.mx-warn').getAttribute('data-level'),'0')
@@ -54,7 +56,7 @@ const dot=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42
    await jump([12,51]);await page.waitForFunction(()=>document.querySelector('.mx-warn').hidden)
    assert.equal(asked.length,3,name+': Schwenken lädt nichts neu')
    // Einklappen
-   await jump([8,53]);await head('Sturmböen');await page.locator('.mx-warn .mx-fold').click();assert.ok((await page.locator('.mx-warn').boundingBox()).width<=46,name+': eingeklappt')
+   await jump([8,53]);await head('Sturmböen');if(!await page.locator('.mx-warn .mx-fold').isVisible())await page.locator('.wn-head').click();await page.locator('.mx-warn .mx-fold').click();assert.ok((await page.locator('.mx-warn').boundingBox()).width<=46,name+': eingeklappt')
    await page.locator('.mx-warn .mx-fold').click();assert.ok(await page.locator('.wn-head').isVisible())
    // Aus und wieder an
    await page.evaluate(()=>{cfg.warnings=false;MX.warn.refresh()});assert.equal(await page.evaluate(()=>!!map.getLayer('warn-fill')||!document.querySelector('.mx-warn').hidden),false)

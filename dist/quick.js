@@ -80,7 +80,7 @@ const Quick=(()=>{
   const fn=ALL.map(a=>[rank(q,Lang.t(a[2])+' '+a[2],Lang.t(a[3])+' '+a[3]+' '+a[4]+' '+Lang.t(a[4])),a]).filter(x=>x[0]&&(!x[1][6]||x[1][6]())).sort((a,b)=>b[0]-a[0]).slice(0,6)
   for(const [,a] of fn)out.push(row(a))
   if(!w&&q.length>1){
-   try{for(const t of Trips.list().filter(t=>rank(q,Trips.title(t))).slice(0,4))out.push({g:'Reisen',i:'route',t:Trips.title(t),s:date(t.from)+' bis '+date(t.to),f:go('reise='+t.from)})}catch(e){console.warn(e)}
+   try{for(const t of Trips.list().filter(t=>rank(q,Trips.title(t))).slice(0,4))out.push({g:'Reisen',i:'route',t:Trips.title(t),s:date(t.from)+' bis '+date(t.to),f:go('reise='+t.from+'..'+t.to)})}catch(e){console.warn(e)}
    const s=fold(q);let n=0;for(const d of days){if(n>4)break;if(real(d)&&d.items.some(r=>r.name&&fold(r.name).includes(s))){out.push(dayRow(d,d.items.find(r=>r.name&&fold(r.name).includes(s)).name));n++}}
   }
   if(q.length>1){
