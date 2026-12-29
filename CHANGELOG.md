@@ -6,6 +6,7 @@
 - Zuletzt angesehene Kartenteile bleiben auf dem Gerät und sind auch ohne Internet da. Abmelden löscht sie, unter „Kartenstil“ lässt es sich ausschalten.
 - Liegt am angezeigten Ort Schnee, werden Wiesen, Wälder und Ortsflächen der hellen Karte weiß.
 - Die Quelle des Regenradars steht jetzt auch in der Quellenangabe auf der Karte.
+- Im langsamen Netz wartet das Wetter in 3D bis zu 30 Sekunden auf die Antwort, statt nach 15 Sekunden für eine Minute aufzugeben.
 
 ## 29.12.2026 · Große Konten: alle Wege genau, farbig und sofort da
 

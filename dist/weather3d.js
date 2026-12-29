@@ -15,7 +15,8 @@ const Wx=(()=>{
   const old=cache.get(key);if(old&&(Date.parse(d)<Date.now()-7*864e5||Date.now()-old.born<36e5))return old
   if(Date.parse(d)>Date.now()+14*864e5)return Promise.reject(Error('Zu weit in der Zukunft.'))
   const q=new URLSearchParams({lat:la,lon:lo,day:d})
-  const job=fetch('/api/v1/weather/day?'+q,{headers:{'X-Web1':'1'},signal:AbortSignal.timeout?.(15000)})
+  // 30 s: Im langsamen Netz kommt die Antwort spät. Zu früh aufzugeben hieße eine Minute ohne Wetter.
+  const job=fetch('/api/v1/weather/day?'+q,{headers:{'X-Web1':'1'},signal:AbortSignal.timeout?.(30000)})
    .then(r=>{if(!r.ok)throw Error('Wetter nicht verfügbar.');return r.json()}).then(h=>{if(!h?.time?.length)throw Error('Keine Wetterdaten.');return {...h,t:h.time.map(s=>Date.parse(s+'Z')),fetched:Date.now()}})
   job.born=Date.now()
   job.catch(()=>cache.delete(key))
