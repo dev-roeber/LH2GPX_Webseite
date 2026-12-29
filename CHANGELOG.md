@@ -13,6 +13,7 @@
 - Behoben: Die Auswahl per Lasso ließ nach dem Beenden einen Tastendruck-Abfänger zurück.
 - Behoben: Schließt sich ein Fenster und öffnet sich sofort das nächste, bleibt es nicht mehr leer.
 - Behoben: Ein hängendes Radarbild blockiert die übrigen nicht mehr, nach 20 Sekunden wird es neu geholt.
+- Behoben: Beim Messen blieben nach zwei schnellen Tipps Entfernung und Höhenprofil leer.
 
 ## 29.12.2026 · Wege an Straßen anpassen
 
