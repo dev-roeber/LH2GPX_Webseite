@@ -7,10 +7,11 @@ const DEM=(()=>{
  // Geländekacheln vom fremden Dienst kommen als Bild, daran kommt der Service Worker nicht vorbei: Sie werden hier für unterwegs gespeichert.
  const KEEP='lh2gpx-map-1',far=src=>/^https:/.test(src)&&typeof caches==='object',kept=new Set()
  const keep=async(src,c)=>{if(!far(src)||kept.has(src)||await caches.has('lh2gpx-map-off'))return;kept.add(src);const k=await caches.open(KEEP);if(await k.match(src))return
-  const b=await new Promise(ok=>c.toBlob(ok));if(b)await k.put(src,new Response(b,{headers:{'content-type':'image/png'}}))}
+  const b=await new Promise(ok=>c.toBlob(ok));if(b)await k.put(src,new Response(b,{headers:{'content-type':'image/png'}}))
+  if(await caches.has('lh2gpx-map-off'))await caches.delete(KEEP)}
  const image=(src,signal)=>shot(src,signal,src).catch(async e=>{
   if(e.name==='AbortError'||!far(src))throw e
-  const r=await caches.open(KEEP).then(c=>c.match(src)).catch(()=>{});if(!r)throw e
+  const r=await caches.match(src,{cacheName:KEEP}).catch(()=>{});if(!r)throw e
   const u=URL.createObjectURL(await r.blob());try{return await shot(u,signal)}finally{URL.revokeObjectURL(u)}})
  const shot=(src,signal,save)=>new Promise((ok,no)=>{
   const im=new Image(),stop=()=>{im.onload=im.onerror=null;im.src='';no(Object.assign(Error('Aborted'),{name:'AbortError'}))}

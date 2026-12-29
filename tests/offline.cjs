@@ -36,8 +36,9 @@ const server=createServer(async(req,res)=>{
   down=true;assert.equal(await ask('geo/t/12/1/1.webp'),'geoabc123','Kartenteil ohne Netz');assert.equal(await ask('geo/t/12/1/2.webp'),'weg');assert.equal(await ask('geo/radar/index.json'),'weg')
   down=false
   // Ausschalten löscht sie und behält nichts Neues, auch nach einem Neustart des Service Workers.
+  const flying=ask('geo/t/12/1/4.webp')
   await page.evaluate(async()=>{await caches.open('lh2gpx-map-off');await caches.delete('lh2gpx-map-1');navigator.serviceWorker.controller.postMessage('map')})
-  await page.waitForTimeout(200);await ask('geo/t/12/1/3.webp');await page.waitForTimeout(400);assert.equal(await kept(),-1,'ausgeschaltet')
+  await page.waitForTimeout(200);await flying;await ask('geo/t/12/1/3.webp');await page.waitForTimeout(400);assert.equal(await kept(),-1,'ausgeschaltet')
   down=true;await open();assert.equal(await page.evaluate(()=>window.release),next,'offline start')
   assert.deepEqual(errors,[])
   console.log('PASS: offline (cached start, new release at once, start without network, map parts seen before)')
