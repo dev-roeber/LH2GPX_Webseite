@@ -183,7 +183,8 @@ const MapExtra=(()=>{
    if(map.isMoving()||!ms)return // Ziehen mit der Maus und laufende Kamerafahrten haben Vorrang
    const c=map.getCenter(),n=step({lat:c.lat,lng:c.lng,zoom:map.getZoom(),pitch:map.getPitch(),bearing:map.getBearing()},f.v,want,ms/1000,map.getContainer().clientHeight,fast)
    if(!Object.values(f.v).some(Boolean)){if(f.moved){f.moved=false;out.textContent=''}return}
-   f.moved=true;map.jumpTo({center:[n.lng,n.lat],zoom:n.zoom,pitch:n.pitch,bearing:n.bearing})
+   // jumpTo ruft alle Zuhörer der Karte auf. Wirft einer davon, fliegt es weiter; erst eine Sekunde lang nur Fehler beendet den Flug.
+   f.moved=true;try{map.jumpTo({center:[n.lng,n.lat],zoom:n.zoom,pitch:n.pitch,bearing:n.bearing});f.miss=0}catch(e){if(!f.miss)reportError(e);if((f.miss=(f.miss||0)+1)>60){stopFly();return false}}
    const eye=78271.5*Math.cos(n.lat*rad)/2**n.zoom*map.getContainer().clientHeight*1.5*Math.cos(n.pitch*rad);out.textContent='Etwa '+(eye<1000?num(Math.round(eye/10)*10,0)+' m':num(eye/1000,1)+' km')+' über Grund'
   })
   hint(!!pad());map.getCanvas().focus({preventScroll:true})

@@ -24,7 +24,7 @@
 - Messen: Punkte antippen, dazu Entfernung, Höhenunterschied und Höhenprofil.
 - Kartenbild: der Ausschnitt samt 3D als Bild, mit Quellenangabe und ohne Bedienknöpfe.
 - Steilheit: vier Stufen ab 15 Grad auf der großen Karte. Das Höhenmodell hat rund 30 Meter Auflösung und ersetzt keinen Lawinenlagebericht.
-- Freiflug: mit Tastatur oder Gamepad durch die 3D-Karte.
+- Freiflug: mit Tastatur oder Gamepad durch die 3D-Karte. Ein einzelner Fehler beim Bewegen der Karte hält den Flug nicht mehr an.
 - Farben für Farbsehschwäche: zweite Farbreihe für Wege, Tempo und Regenradar, einstellbar.
 - Wissen zum Ort: Kurzinfo aus der Wikipedia, Abruf nur nach Klick.
 - Behoben: Die Auswahl per Lasso ließ nach dem Beenden einen Tastendruck-Abfänger zurück.
