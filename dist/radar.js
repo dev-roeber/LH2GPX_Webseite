@@ -170,7 +170,7 @@ const Radar=(()=>{
    if(bad>Date.now()||leaving>Date.now()||!avail(b,t))return Promise.resolve(null)
    const p=new Promise(done=>queue[first?'unshift':'push']({k,done,run:async()=>{
     if(box!==b||bad>Date.now()){pend.delete(k);done(null);return}
-    let f=null;try{f=await grab(layer,b,t);fails=0;lost=false}catch{if(leaving>Date.now());else if(layer==='B')f={at:[]};else if(++fails>3){bad=Date.now()+MIN;fails=0;lost=true}}
+    let f=null;try{f=await grab(layer,b,t);fails=0;lost=false}catch{if(leaving>Date.now());else if(layer==='B')f={at:[]};else if(box===b&&++fails>3){bad=Date.now()+MIN;fails=0;lost=true}}
     if(f){f.size=(f.v?.length||400)*2;store.set(k,f);bytes+=f.size;for(const [q,g] of store){if(bytes<4e7||g===f)break;store.delete(q);bytes-=g.size}}
     pend.delete(k);done(f)}}))
    pend.set(k,p);pump();return p
@@ -275,7 +275,7 @@ const Radar=(()=>{
    const my1=++seq
    times()
    if(!wanted()){if(box||shown)off();return}
-   const b=view();if(box?.key!==b.key){box=b;drop();drawn='';if(b.eu&&at!=null&&(at>end()||at<eu.times[0]))at=null}
+   const b=view();if(box?.key!==b.key){if(!!box?.eu!==!!b.eu)fails=bad=0;box=b;drop();drawn='';if(b.eu&&at!=null&&(at>end()||at<eu.times[0]))at=null}
    times();if(when()==null){off();return}
    const t=when(),now=live(),a=now?newest():Math.floor(t/GRID)*GRID,B=box
    const [f]=await Promise.all([load(B,a,'N',true),!now&&t>a?load(B,a+GRID,'N',true):0]);if(my1!==seq||box!==B)return

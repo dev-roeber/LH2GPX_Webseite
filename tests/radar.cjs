@@ -118,8 +118,11 @@ function sky(url){
    await page.locator('.rd-play').click();await page.waitForFunction(()=>MX.radar.state.playing&&MX.radar.state.shown<Date.now()-36e5,null,{timeout:10000});await page.locator('.rd-play').click()
    assert.equal(asked.filter(u=>/Niederschlag|Blitz/.test(u)).length,0,name+': der Wetterdienst wird im Ausland nicht gefragt')
    await page.evaluate(()=>{MX.radar.now();map.jumpTo({center:[2.35,48.85],zoom:4})});await page.waitForFunction(()=>MX.radar.state.box?.key==='eu')
+   // Fällt Europa mitten im Laden aus, bleibt das deutsche Radar davon unberührt
+   await page.evaluate(()=>map.jumpTo({center:[-3,53],zoom:10}));await page.waitForFunction(()=>MX.radar.state.box?.c<18);euUp=false
    await page.evaluate(()=>map.jumpTo({center:[8,53],zoom:10}));await page.waitForFunction(()=>MX.radar.state.box&&!MX.radar.state.box.eu&&/Deutscher Wetterdienst/.test(document.querySelector('.maplibregl-ctrl-attrib-inner').innerHTML),null,{timeout:20000})
-   euUp=false;await page.evaluate(()=>{cfg.radar=false;MX.radar.refresh()})
+   assert.ok(!(await text()).includes('nicht erreichbar'),name+': Ausfall in Europa betrifft Deutschland nicht')
+   await page.evaluate(()=>{cfg.radar=false;MX.radar.refresh()})
    // Verlassen der Seite bricht offene Abrufe ab und zählt nicht als Ausfall
    const stay=await page.evaluate(async()=>{cfg.radar=true;map.jumpTo({center:[11,49],zoom:10});MX.radar.refresh();await new Promise(ok=>setTimeout(ok,60));dispatchEvent(new Event('beforeunload'));await new Promise(ok=>setTimeout(ok,2300));MX.radar.refresh();return !document.querySelector('.rd-head').textContent.includes('nicht erreichbar')});assert.ok(stay)
    await page.waitForFunction(()=>!!map.getLayer('radar')&&MX.radar.state.shown);await page.evaluate(()=>{cfg.radar=false;MX.radar.refresh()})
