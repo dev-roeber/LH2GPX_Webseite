@@ -1,6 +1,22 @@
 # Web1 auf devroeber
 
-## Produktiver Release-Nachweis · 29.12.2026, 07:34 MEZ (Website `b25fc70`, Backend `b7979f8`)
+## Produktiver Release-Nachweis · 29.12.2026, 12:10 MEZ (`a3395dd`)
+
+Nur lesend geprüft, nichts verändert.
+
+- **Website.** `/var/www/lh2gpx/current` zeigt auf `releases/a3395dde7de49981a41b1cb9c8385975a1eeb376` (Merge von PR #221), live seit 11:58 MEZ. Alle 125 HTML-, CSS-, JS- und JSON-Dateien aus `dist/` waren öffentlich bytegleich mit `main`.
+- **Backend.** API, Datenbank, Import, Export und Vorschau laufen seit 12:03 MEZ auf demselben Commit. `GET /api/v1/ready` intern 200.
+- **Ortssuche.** `lh2gpx-web1-places` läuft weiter auf dem Image `8cc6785`. Das ist gewollt.
+- **Straßenabgleich.** Neuer Dienst `lh2gpx-web1-roads` (Valhalla, ohne Netzwerk) seit 11:23 MEZ, Straßennetz vom 29.12.2026, 8 GB auf der Platte. 39.065 Teilstücke in `web1.road_pieces`. Einzelheiten unter [Wege an Straßen anpassen](#wege-an-straßen-anpassen).
+- **Datenbank.** Migrationsstand 36 per SQL gelesen. 034: GPS-Ausreißer, 035: Ländergrenzen, 036: Straßenabgleich. 768 von 244.801 Punkten sind als Ausreißer markiert.
+- **Wikipedia.** `deploy/apply-csp-wikipedia.sh` lief am 29.12.2026, 12:07 MEZ. Die öffentliche CSP erlaubt `de.` und `en.wikipedia.org` in `connect-src`. Caddyfile SHA-256 `857b41e5…`, Sicherung `Caddyfile.before-lh2gpx-wikipedia-20261229-120717`.
+- **Europaradar.** Timer aktiv, letzter Lauf 12:05 MEZ erfolgreich.
+- **Sicherungen.** Dump vom 29.12.2026, 11:18 MEZ, letzter WAL-Eintrag 11:20 MEZ, Basissicherung 27.12.2026, 03:10 MEZ. Kein neuer Wiederherstellungstest. Das Straßennetz liegt nicht in der Sicherung und lässt sich neu bauen.
+- **Fehler-Monitoring.** 12 aktive Gruppen in 7 Tagen, vier mit Meldungen am 29.12.: `UnknownError`, `NoWebGL`, `SyntaxError` in `storage.js`, eine langsame Wetterabfrage. Letzte Meldung 10:57 MEZ, also vor diesem Stand. Ursachen nicht untersucht.
+- **CI.** Die fünf Pflichtprüfungen sind auf `a3395dd` grün.
+- **Nicht geprüft.** Alles hinter der Anmeldung mit echtem Konto, echte Geräte, die angepassten Wege auf der echten Karte.
+
+## Produktiver Release-Nachweis · 29.12.2026, 07:34 MEZ (Website `b25fc70`, Backend `b7979f8`, historisch)
 
 Nur lesend geprüft, nichts verändert.
 

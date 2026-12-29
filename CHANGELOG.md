@@ -1,5 +1,10 @@
 # Änderungen
 
+## 29.12.2026 · App auf Deutsch und Englisch
+
+- Karte, Tage, Statistik, Reisen, Import, Konto und die Bilder, Filme und PDFs daraus gibt es auf Englisch. Die Sprache richtet sich im Konto nach dem Browser und lässt sich umstellen.
+- Auf Deutsch bleiben Verwaltung, Ratgeber, Impressum und Datenschutz sowie Ortsnamen aus dem Ortsverzeichnis.
+
 ## 29.12.2026 · Kartenwerkzeuge: Vergleichen, Messen, Bild, Steilheit, Freiflug, Wissen zum Ort
 
 - Der Stern in der Kartenleiste öffnet den neuen Reiter „Werkzeuge“. Die neuen Werkzeuge laden erst beim Öffnen.
@@ -9,7 +14,7 @@
 - Steilheit: vier Stufen ab 15 Grad auf der großen Karte. Das Höhenmodell hat rund 30 Meter Auflösung und ersetzt keinen Lawinenlagebericht.
 - Freiflug: mit Tastatur oder Gamepad durch die 3D-Karte.
 - Farben für Farbsehschwäche: zweite Farbreihe für Wege, Tempo und Regenradar, einstellbar.
-- Wissen zum Ort: Kurzinfo aus der Wikipedia, Abruf nur nach Klick. Dafür muss auf dem Server einmal `deploy/apply-csp-wikipedia.sh` laufen, bis dahin erscheint nur ein Link.
+- Wissen zum Ort: Kurzinfo aus der Wikipedia, Abruf nur nach Klick.
 - Behoben: Die Auswahl per Lasso ließ nach dem Beenden einen Tastendruck-Abfänger zurück.
 - Behoben: Schließt sich ein Fenster und öffnet sich sofort das nächste, bleibt es nicht mehr leer.
 - Behoben: Beim Messen blieben nach zwei schnellen Tipps Entfernung und Höhenprofil leer.
