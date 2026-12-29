@@ -1,0 +1,56 @@
+// Bildvergleich: Bedienfelder der Karte in festen Größen gegen die Vorlagen in tests/layout/.
+// Die Karte selbst ist ausgeblendet (Kacheln und 3D-Bild wechseln je Rechner), verglichen werden nur Lage und Aussehen der Felder.
+// Neue Vorlagen nach gewollten Änderungen: LH2GPX_UPDATE=1 node tests/layout.cjs, Bilder ansehen und mit einchecken.
+const {chromium}=require(process.env.LH2GPX_PLAYWRIGHT||'playwright')
+const {createServer}=require('node:http'),{readFile,writeFile,mkdir}=require('node:fs/promises'),{resolve,extname,sep,join}=require('node:path')
+const root=resolve('dist'),base=resolve('tests/layout'),out=resolve('.layout-diff'),update=!!process.env.LH2GPX_UPDATE
+const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.webp':'image/webp','.woff':'font/woff','.woff2':'font/woff2','.svg':'image/svg+xml'}
+const LIMIT=.001 // Anteil deutlich abweichender Bildpunkte: Schriftglättung bleibt darunter, ein um 10 Punkte verschobenes kleines Feld (0,3 %) darüber
+const sizes=[[1440,900],[1024,768],[900,700],[844,390],[667,375],[390,844],[320,568]]
+const server=createServer(async(req,res)=>{
+ const u=new URL(req.url,'http://localhost')
+ if(/^\/(api|auth)\//.test(u.pathname)){res.statusCode=401;res.setHeader('content-type','application/json');return res.end('{}')}
+ try{const p=resolve(root,'.'+u.pathname.replace(/\/$/,'/index.html'));if(!p.startsWith(root+sep))throw 0
+  res.setHeader('content-type',mime[extname(p)]||'application/octet-stream');res.end(await readFile(p))}catch{res.statusCode=404;res.end('')}
+})
+// Vergleich im Browser, damit keine weitere Bibliothek nötig ist
+const compare=(page,a,b)=>page.evaluate(async([a,b])=>{
+ const load=async s=>{const i=new Image();i.src='data:image/png;base64,'+s;await i.decode();const c=new OffscreenCanvas(i.width,i.height),x=c.getContext('2d');x.drawImage(i,0,0);return x.getImageData(0,0,i.width,i.height)}
+ const [A,B]=await Promise.all([load(a),load(b)]);if(A.width!==B.width||A.height!==B.height)return{share:1}
+ let n=0;const d=new ImageData(A.width,A.height)
+ for(let i=0;i<A.data.length;i+=4){const m=Math.max(...[0,1,2].map(k=>Math.abs(A.data[i+k]-B.data[i+k])));if(m>48)n++
+  const g=255-(255-B.data[i+1])*.25;d.data.set(m>48?[230,0,60,255]:[g,g,g,255],i)}
+ const c=new OffscreenCanvas(A.width,A.height);c.getContext('2d').putImageData(d,0,0)
+ const u=new Uint8Array(await(await c.convertToBlob()).arrayBuffer());let s='';for(const v of u)s+=String.fromCharCode(v)
+ return{share:n/(A.data.length/4),diff:btoa(s)}},[a,b].map(x=>x.toString('base64')))
+;(async()=>{
+ let browser;const bad=[]
+ try{
+  await new Promise(ok=>server.listen(0,'127.0.0.1',ok));const url='http://127.0.0.1:'+server.address().port
+  browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
+  const blank=await(await browser.newContext()).newPage()
+  // Nacheinander: mehrere 3D-Karten zugleich lasten Rechner ohne Grafikkarte aus
+  for(const [width,height] of sizes){
+   const ctx=await browser.newContext({viewport:{width,height},reducedMotion:'reduce',colorScheme:'light',locale:'de-DE',timezoneId:'Europe/Berlin',serviceWorkers:'block'}),p=await ctx.newPage()
+   await p.clock.setFixedTime(new Date('2026-12-28T12:00:00+01:00'))
+   await p.route(u=>u.origin!==url,r=>r.abort())
+   await p.goto(url+'/#karte');await p.locator('[data-sample][aria-pressed=true]').waitFor({timeout:30000});await p.locator('#player').waitFor()
+   for(const mode of ['2d','3d']){
+    if(mode==='3d'){await p.evaluate(()=>$('#tilt').click());await p.locator('.mx-scenehud').waitFor({timeout:30000})}
+    await p.evaluate(()=>document.fonts.ready)
+    await p.addStyleTag({content:'canvas,.maplibregl-marker,.toast,#toast{visibility:hidden!important}*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important;backdrop-filter:none!important}'})
+    const name=width+'x'+height+'-'+mode,file=join(base,name+'.png')
+    // Erst vergleichen, wenn zwei Aufnahmen nacheinander gleich sind
+    let shot,last;for(let i=0;i<20;i++){shot=await p.screenshot({animations:'disabled'});if(last&&shot.equals(last))break;last=shot;await p.waitForTimeout(400)}
+    if(update){await mkdir(base,{recursive:true});await writeFile(file,shot);console.log('neu: '+name);continue}
+    const want=await readFile(file).catch(()=>null),r=want?await compare(blank,want,shot):{share:1}
+    console.log(name+': '+(r.share*100).toFixed(2)+' %')
+    if(r.share>LIMIT){bad.push(name+(want?' ('+(r.share*100).toFixed(2)+' % anders)':' (Vorlage fehlt)'));await mkdir(out,{recursive:true})
+     await writeFile(join(out,name+'.png'),shot);if(r.diff)await writeFile(join(out,name+'-unterschied.png'),Buffer.from(r.diff,'base64'))}
+   }
+   await ctx.close()
+  }
+  if(bad.length)throw Error('Kartenlayout weicht ab: '+bad.join(', ')+'. Bilder in .layout-diff/. Gewollt? Dann LH2GPX_UPDATE=1 node tests/layout.cjs')
+  console.log('PASS: layout ('+sizes.length*2+' Bilder)')
+ }catch(e){console.error(e);process.exitCode=1}finally{await browser?.close();server.close()}
+})()

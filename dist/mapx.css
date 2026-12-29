@@ -430,15 +430,15 @@ dialog.lf{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padd
 }
 @container player (max-width:330px){#player #foldTime #track{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 /* Niedrige Bildschirme: Die Quellenangabe weicht den Kartenknöpfen nach links aus. */
-@media(max-width:840px) and (max-height:620px){#map .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib{margin-right:62px!important}}
+@media(max-width:840px) and (max-height:620px),(max-width:1000px) and (max-height:500px){#map .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib{margin-right:62px!important}}
 @media(max-width:559px) and (max-height:620px){#geo:has(#player:not([hidden]) #timeBody:not([hidden])) .mx-scenehud{visibility:hidden}}
 /* Handy quer: Navigation in der Kopfzeile, Werkzeuge und Tage in einer Zeile, 3D-Feld neben der Zeitachse. */
 @media(min-width:560px) and (max-width:1000px) and (max-height:500px){
  #geo,#geo:has(#player:not([hidden])){height:calc(100dvh - var(--head) - var(--session,0px) + 26px);min-height:290px}
  #geo .mapbar{max-width:calc(50% - 46px)}
  #geo #dayStrip{left:calc(50% - 28px);right:68px;top:10px!important;padding:2px}#geo .ds-day{min-height:42px}
- #geo #player,#liveHud{right:auto;width:min(480px,calc(100% - 260px))}
- .mx-scenehud{left:auto!important;right:114px;bottom:32px}
+ #geo #player,#liveHud{right:auto;width:min(480px,calc(100% - 285px))}
+ .mx-scenehud{left:auto!important;right:114px;bottom:78px}
  .mx-scenehud:not(.compact){bottom:calc(var(--player-h,0px) + 32px)}
  #map .maplibregl-ctrl-bottom-right{bottom:0}
  .locator{gap:6px}
