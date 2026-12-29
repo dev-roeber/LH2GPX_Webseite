@@ -161,6 +161,21 @@ def test_vector_lines_reach_borders_and_never_jump(client, monkeypatch):
     # No straight line from the exit to the next entry, and none across the stop of an hour.
     assert max(y for _, y in found[1]) < min(y for _, y in found[0])
 
+    # A track of thousands of short runs with pauses between them stays small: one feature, thinned per pixel.
+    pts = []
+    for i in range(6000):
+        for step in (0, 60):
+            pts.append({"lat": 48+(i % 80)*.0004+step*1e-6, "lon": 11+(i//80)*.0004+step*1e-6,
+                        "time": (datetime(2026, 7, 1, tzinfo=timezone.utc)+timedelta(seconds=i*600+step)).isoformat()})
+    for start in range(0, len(pts), 2000):
+        sent = client.put("/api/v1/sync/tracks/12345678-0000-0000-0000-0000000000b3",
+                          headers={"Authorization": "Bearer " + token}, json={"start": start, "points": pts[start:start+2000]})
+        assert sent.status_code == 200, sent.text
+    n = 2**8
+    x, y = int((11+180)/360*n), int((1-math.asinh(math.tan(math.radians(48)))/math.pi)/2*n)
+    r = client.get(f"/api/v1/map/vectors/8/{x}/{y}.mvt")
+    assert r.status_code == 200 and 0 < len(lines(r.content)) < 1000 and len(r.content) < 20_000
+
     # The heat tiles carry a validator with the state of the data as well.
     heat = client.get("/api/v1/map/tiles/14/8565/5359")
     assert heat.status_code == 200 and "-v" in heat.headers["etag"]
