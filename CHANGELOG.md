@@ -1,5 +1,11 @@
 # Änderungen
 
+## 29.12.2026 · Konverter im Browser und ausgebaute Ratgeber
+
+- „JSON zu GPX“ ist jetzt ein echter Konverter: Google-Zeitachse (JSON, Takeout-ZIP) oder GPX wählen, Zeitraum eingrenzen, als GPX, KML oder GeoJSON speichern. Ohne Anmeldung, die Datei bleibt im Browser. Grenze: 1,5 Millionen Punkte.
+- Die drei Ratgeber haben Bilder, Tabellen, Lösungen für typische Probleme und häufige Fragen. Der Exportweg auf dem iPhone ist an die aktuelle Google-Hilfe angepasst.
+- Ratgeber, Datenschutz und Impressum teilen sich Kopf- und Fußzeile. Ratgeber, Demo, 3D-Streckenlabor und die englische Seite haben eigene Vorschaubilder.
+
 ## 29.12.2026 · Suchmaschinen: technische Korrekturen
 
 - Konto und Verwaltung sind nicht mehr in `robots.txt` gesperrt. Erst dadurch kann Google ihr `noindex` lesen.

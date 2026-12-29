@@ -140,6 +140,12 @@ const server=createServer(async(req,res)=>{
    await mp.close()
   }))
   await mc.close()
+  // Konverter: Beispiel lesen, Zeitraum eingrenzen, Datei speichern, nichts nach außen senden
+  {const vc=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true}),v=await vc.newPage(),verr=[],sent=[];v.on('pageerror',e=>verr.push(e.message));v.on('request',r=>{if(r.method()!=='GET'||!/^(blob:)?http:\/\/127\.0\.0\.1/.test(r.url()))sent.push(r.method()+' '+r.url())})
+   await v.goto('http://127.0.0.1:'+server.address().port+'/json-zu-gpx.html');await v.locator('[data-sample]').click();await v.locator('.cv-out').waitFor({timeout:20000});assert.match(await v.locator('.cv-out dl').innerText(),/Tage\s+7/)
+   await v.locator('[name=to]').fill('2026-05-05');await v.locator('[name=to]').dispatchEvent('change');assert.match(await v.locator('.cv-out dl').innerText(),/Tage\s+2/)
+   const [file]=await Promise.all([v.waitForEvent('download'),v.locator('[data-save]').click()]);assert.equal(file.suggestedFilename(),'Beispiel-Zeitachse.gpx');assert.match(require('fs').readFileSync(await file.path(),'utf8'),/<trkpt [\s\S]*<\/gpx>$/)
+   assert.deepEqual(verr,[]);assert.deepEqual(sent,[]);await vc.close()}
   // Ohne WebGL 2 fehlt nur die Karte (Regression: Die ganze Seite startete nicht)
   const plain=await chromium.launch({args:['--disable-3d-apis']})
   try{
