@@ -84,6 +84,9 @@ const server=createServer(async(req,res)=>{
    assert.match(await lp.locator('.lp-got dl').innerText(),/102,\d+ km/,name+': file check reads the sample week')
    await lp.evaluate(()=>document.querySelectorAll('#landing a[href="#karte"]')[1].click())
    await lp.locator('body > header').waitFor({timeout:15000})
+   // Direkt von der Startseite auf eine Seite der App, ohne das App-Fenster zu benutzen: Die Beispieljahre müssen nachladen.
+   const ep=await lc.newPage();ep.on('pageerror',e=>lerr.push(e.message));await ep.goto('http://127.0.0.1:'+server.address().port+'/');await ep.waitForFunction(()=>typeof entered==='function')
+   await ep.evaluate(async()=>{await window.appReady;location.hash='reisen'});await ep.locator('.tp-card').first().waitFor({timeout:30000});await ep.close()
    assert.deepEqual(lerr,[],name+': landing page errors')
    await lc.close()
   }
