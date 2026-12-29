@@ -432,14 +432,16 @@ dialog.lf{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padd
 /* Niedrige Bildschirme: Die Quellenangabe weicht den Kartenknöpfen nach links aus. */
 @media(max-width:840px) and (max-height:620px),(max-width:1000px) and (max-height:500px){#map .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib{margin-right:62px!important}}
 @media(max-width:559px) and (max-height:620px){#geo:has(#player:not([hidden]) #timeBody:not([hidden])) .mx-scenehud{visibility:hidden}}
+@media(max-width:559px){#geo:has(.mx-scenehud:not([hidden])) #map .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib{margin-bottom:46px!important}}
 /* Handy quer: Navigation in der Kopfzeile, Werkzeuge und Tage in einer Zeile, 3D-Feld neben der Zeitachse. */
 @media(min-width:560px) and (max-width:1000px) and (max-height:500px){
  #geo,#geo:has(#player:not([hidden])){height:calc(100dvh - var(--head) - var(--session,0px) + 26px);min-height:290px}
  #geo .mapbar{max-width:calc(50% - 46px)}
  #geo #dayStrip{left:calc(50% - 28px);right:68px;top:10px!important;padding:2px}#geo .ds-day{min-height:42px}
  #geo #player,#liveHud{right:auto;width:min(480px,calc(100% - 295px))}
- .mx-scenehud{left:auto!important;right:114px;bottom:78px}
- .mx-scenehud:not(.compact){bottom:calc(var(--player-h,0px) + 32px)}
+ .mx-scenehud{left:auto!important;right:114px;bottom:140px}
+ .mx-scenehud:not(.compact){bottom:max(140px,calc(var(--player-h,0px) + 32px))}
+ #map .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib{max-width:calc(100vw - 80px - min(480px,100vw - 295px))}
  #map .maplibregl-ctrl-bottom-right{bottom:0}
  .locator{gap:6px}
  #memory{bottom:calc(var(--player-h,0px) + 24px)}
