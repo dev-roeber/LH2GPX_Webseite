@@ -5,7 +5,7 @@ const {chromium}=require(process.env.LH2GPX_PLAYWRIGHT||'playwright')
 const {createServer}=require('node:http'),{readFile,writeFile,mkdir}=require('node:fs/promises'),{resolve,extname,sep,join}=require('node:path')
 const root=resolve('dist'),base=resolve('tests/layout'),out=resolve('.layout-diff'),update=!!process.env.LH2GPX_UPDATE
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.webp':'image/webp','.woff':'font/woff','.woff2':'font/woff2','.svg':'image/svg+xml'}
-const LIMIT=.001 // Anteil deutlich abweichender Bildpunkte: Schriftglättung bleibt darunter, ein um 10 Punkte verschobenes kleines Feld (0,3 %) darüber
+const LIMIT=.001 // Anteil abweichender Bildpunkte: gleicher Stand auf anderem Rechner bleibt darunter, ein um 10 Punkte verschobenes Feld liegt darüber
 const sizes=[[1440,900],[1024,768],[900,700],[844,390],[667,375],[390,844],[320,568]]
 const server=createServer(async(req,res)=>{
  const u=new URL(req.url,'http://localhost')
@@ -17,9 +17,12 @@ const server=createServer(async(req,res)=>{
 const compare=(page,a,b)=>page.evaluate(async([a,b])=>{
  const load=async s=>{const i=new Image();i.src='data:image/png;base64,'+s;await i.decode();const c=new OffscreenCanvas(i.width,i.height),x=c.getContext('2d');x.drawImage(i,0,0);return x.getImageData(0,0,i.width,i.height)}
  const [A,B]=await Promise.all([load(a),load(b)]);if(A.width!==B.width||A.height!==B.height)return{share:1}
- let n=0;const d=new ImageData(A.width,A.height)
- for(let i=0;i<A.data.length;i+=4){const m=Math.max(...[0,1,2].map(k=>Math.abs(A.data[i+k]-B.data[i+k])));if(m>48)n++
-  const g=255-(255-B.data[i+1])*.25;d.data.set(m>48?[230,0,60,255]:[g,g,g,255],i)}
+ // Ein Bildpunkt zählt nur, wenn auch seine Nachbarn im anderen Bild nicht passen: Kantenglättung wechselt je Browserversion
+ const w=A.width,h=A.height,far=(P,i,Q,j)=>Math.max(...[0,1,2].map(k=>Math.abs(P.data[i+k]-Q.data[j+k])))>48
+ const lost=(P,Q,x,y)=>{for(let v=Math.max(0,y-1);v<=Math.min(h-1,y+1);v++)for(let u=Math.max(0,x-1);u<=Math.min(w-1,x+1);u++)if(!far(P,(y*w+x)*4,Q,(v*w+u)*4))return false;return true}
+ let n=0;const d=new ImageData(w,h)
+ for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i+=4){const m=far(A,i,B,i)&&(lost(A,B,x,y)||lost(B,A,x,y));if(m)n++
+  const g=255-(255-B.data[i+1])*.25;d.data.set(m?[230,0,60,255]:[g,g,g,255],i)}
  const c=new OffscreenCanvas(A.width,A.height);c.getContext('2d').putImageData(d,0,0)
  const u=new Uint8Array(await(await c.convertToBlob()).arrayBuffer());let s='';for(const v of u)s+=String.fromCharCode(v)
  return{share:n/(A.data.length/4),diff:btoa(s)}},[a,b].map(x=>x.toString('base64')))
@@ -42,7 +45,10 @@ const compare=(page,a,b)=>page.evaluate(async([a,b])=>{
     await p.addStyleTag({content:'canvas,.maplibregl-marker,.toast,#toast{visibility:hidden!important}*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important;backdrop-filter:none!important}'})
     const name=width+'x'+height+'-'+mode,file=join(base,name+'.png')
     // Erst vergleichen, wenn zwei Aufnahmen nacheinander gleich sind
-    let shot,last;for(let i=0;i<20;i++){shot=await p.screenshot({animations:'disabled'});if(last&&shot.equals(last))break;last=shot;await p.waitForTimeout(400)}
+    let shot,last;for(let i=0;i<20;i++){
+     // Die Quellenangabe klappt je nach Ladezeit von selbst zu, hier steht sie immer offen
+     await p.evaluate(()=>{const e=document.querySelector('#map .maplibregl-ctrl-attrib');e.classList.add('maplibregl-compact-show');e.open=true})
+     shot=await p.screenshot({animations:'disabled'});if(last&&shot.equals(last))break;last=shot;await p.waitForTimeout(400)}
     if(update){await mkdir(base,{recursive:true});await writeFile(file,shot);console.log('neu: '+name);continue}
     const want=await readFile(file).catch(()=>null),r=want?await compare(blank,want,shot):{share:1}
     console.log(name+': '+(r.share*100).toFixed(2)+' %')
