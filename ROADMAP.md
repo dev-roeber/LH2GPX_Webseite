@@ -39,8 +39,9 @@ Offene Vorschläge, gebaut wird nur nach Auswahl:
 - [ ] **N7** Firefox in der CI
 - [ ] **N8** CSV-Import
 - [ ] **N9** geführter Umzug von Dawarich, OwnTracks und Overland (Dateien sind schon lesbar)
-- [ ] **N10** GPS-Ausreißer ausblenden
-- [ ] **N11** Tage je Land
+- [x] **N10** GPS-Ausreißer ausblenden
+- [x] **N11** Tage je Land
+- [x] **12** Monatsbericht in der App (per E-Mail erst mit Mail-Zugang)
 
 Größte offene Punkte: Abnahme mit echtem Konto und auf echten Geräten, Mail-Zugang für den Passwort-Reset, Benachrichtigung bei Fehlern außerhalb des Cockpits, vollständiges Staging.
 

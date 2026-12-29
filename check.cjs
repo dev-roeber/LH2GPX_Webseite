@@ -706,6 +706,15 @@ test('Rhythm: Serien, Jahreskurve, Jahresziel, Rekorde und Wochenuhr',()=>{
  const r=R.records(ds,'UTC','2026-01-10');assert.equal(Math.round(r.early.v),480);assert.equal(r.late.day,'2026-01-05');assert.equal(r.streak.v,2)
  assert.equal(R.streaks([], '2026-01-10').best,null);assert.equal(R.rank(ds[0],ds),null)
 })
+test('Monatsbericht: Vergleich, neue Orte und Ortsnamen',()=>{
+ const M=require('./dist/monthly.js'),day=(d,m,...pts)=>({day:d,m,items:pts.map(p=>({kind:'visit',pts:[p]}))})
+ assert.deepEqual([M.shift('2026-01',-1),M.shift('2026-12',1),M.length('2024-02'),M.length('2026-12')],['2025-12','2027-01',29,31])
+ const ds=[day('2025-12-05',500,[53.14,8.21]),day('2026-11-05',1000,[53.14,8.21]),day('2026-11-25',9000,[53.14,8.21]),day('2026-12-03',2000,[53.141,8.212],[53.57,7.90]),day('2026-12-04',1000,[53.571,7.901])]
+ const c=M.compare(ds,'2026-12','2026-12-10');assert.deepEqual([c.live,c.sum,c.before,c.year,c.place,c.months],[true,3000,1000,500,2,3])
+ assert.equal(M.compare(ds,'2026-12','2027-01-02').before,10000)
+ const f=M.fresh(ds,'2026-12');assert.deepEqual(f.map(x=>x.day),['2026-12-03']);assert.deepEqual(M.fresh(ds,'2025-12'),[])
+ assert.deepEqual(M.towns(f,['Jever|DE|Niedersachsen|53.574|7.901|s|','Berg|DE||53.57|7.90|b|','Oldenburg|DE|Niedersachsen|53.14|8.21|s|']),[{name:'Jever',land:'DE',day:'2026-12-03'}])
+})
 test('Rückblick: gleiches Datum, sonst höchstens drei Tage daneben',()=>{
  const R=require('./dist/rhythm.js'),day=(d,m=5000,pts=2)=>({day:d,m,items:[{kind:'track',pts:Array(pts)}]}),pick=(ds,now,seen)=>R.memories(ds,now,seen).map(x=>[x.d.day,x.ago,x.near])
  const ds=[day('2026-12-28'),day('2025-12-27'),day('2025-12-28'),day('2023-12-28'),day('2024-12-28',100),{day:'Undatiert',m:9999,items:[]}]

@@ -220,3 +220,17 @@ dialog.rv-full[open]{display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px
 .bk-run progress{appearance:none;-webkit-appearance:none;height:8px;border:0;border-radius:4px;overflow:hidden;background:var(--surface-2)}.bk-run progress::-webkit-progress-bar{background:var(--surface-2)}.bk-run progress::-webkit-progress-value{background:var(--accent)}.bk-run progress::-moz-progress-bar{background:var(--accent)}
 .bk-run{display:grid;gap:var(--s3)}.bk-run[hidden]{display:none}.bk-view{border-radius:14px;overflow:hidden;background:#0a1a26;aspect-ratio:16/10;display:grid;place-items:center}.bk-page{width:100%;height:100%;object-fit:cover;animation:fade .5s both}.bk-run progress{width:100%}.bk-run progress[hidden]{display:none}.bk-run p{margin:0}
 @media(prefers-reduced-motion:reduce){.bk-page{animation:none}.tp-card,.tp-live{transition:none}.tp-card:hover{transform:none}}
+
+/* Monatsbericht und Tage je Land */
+.mo-line{font-size:clamp(17px,2vw,21px);line-height:1.45;max-width:62ch;margin:0 0 var(--s4)}
+#monat h2,#stLands h2{margin:0 0 var(--s3)}#monat .item{text-decoration:none}#monat>.card,#monat>.st-two{margin-block:var(--s4)}#monat .tp-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr))}
+#monat .st-best em{font-style:normal;font-weight:700;color:var(--accent)}
+.mo-days{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:clamp(1px,.4vw,5px);align-items:end}
+.mo-days>*{display:grid;grid-template-rows:120px auto;gap:6px;align-items:end;justify-content:stretch;justify-items:stretch;min-width:0;min-height:0;padding:0;border:0;border-radius:6px;background:none;color:var(--ink-2);font-size:12px;font-weight:400;text-align:center}
+.mo-days i{display:block;height:3px;border-radius:4px 4px 2px 2px;background:var(--line)}.mo-days button i{height:max(4px,calc(var(--h)*100%));background:linear-gradient(var(--accent-2),var(--accent))}.mo-days button:hover span{color:var(--accent);font-weight:700}
+.mo-new{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(170px,100%),1fr));gap:8px}
+.mo-new button{display:grid;justify-content:start;align-content:start;gap:2px;width:100%;height:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);color:var(--ink);text-align:left;white-space:normal}.mo-new button:hover{border-color:var(--accent)}.mo-new small{color:var(--ink-2);font-weight:400}
+#stLands details{margin:var(--s3) 0}#stLands summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--accent)}
+.mo-lands{margin:0;display:grid;gap:8px}.mo-lands div{display:grid;grid-template-columns:minmax(110px,180px) 1fr;gap:12px}.mo-lands dt{font-weight:700}.mo-lands dd{margin:0;color:var(--ink-2)}
+/* Unter 1000 px wären die Balken schmaler als ein Finger: dann ein Kalender mit sieben Spalten. */
+@media(max-width:1000px){.mo-days{grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.mo-days>*{grid-template-rows:34px auto;padding:6px 6px 4px;background:var(--surface-2)}.mo-days>div{background:none}.mo-days>:first-child{grid-column-start:var(--first)}}
