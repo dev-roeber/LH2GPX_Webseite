@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-# Erlaubt die Kurzinfos „Wissen zum Ort“ (de.wikipedia.org, nur nach Tipp) in der CSP von https://lh2gpx.devroeber.de, nur connect-src.
+# Erlaubt die Kurzinfos „Wissen zum Ort“ (de. und en.wikipedia.org, nur nach Tipp) in der CSP von https://lh2gpx.devroeber.de, nur connect-src.
 # MUSS von Sebastian mit root ausgefuehrt werden:  sudo bash deploy/apply-csp-wikipedia.sh
 # Ablauf: Backup -> idempotente Aenderung -> caddy validate -> Neustart -> Smoke -> bei Fehler automatisch zurueck.
 set -euo pipefail
 CF=/etc/devroeber-caddy/Caddyfile
 CADDY=/usr/local/libexec/devroeber-caddy/caddy
 UNIT=caddy-devroeber-public.service
-HOST=https://de.wikipedia.org
-CHECK="connect-src[^;]*de[.]wikipedia[.]org"
+HOSTS='https://de.wikipedia.org https://en.wikipedia.org'
+CHECK="connect-src[^;]*de[.]wikipedia[.]org[^;]*en[.]wikipedia[.]org"
 [ "$(id -u)" -eq 0 ] || { echo "Bitte mit root/sudo ausfuehren." >&2; exit 1; }
 if grep -qE "$CHECK" "$CF"; then echo "Schon erweitert - nichts zu tun."; exit 0; fi
 TS=$(date +%Y%m%d-%H%M%S); BAK="$CF.before-lh2gpx-wikipedia-$TS"
 cp -a "$CF" "$BAK"; echo "Backup: $BAK"
 TMP=$(mktemp); cp -a "$CF" "$TMP"
-sed -i "/img-src[^;]*tiles[.]openfreemap[.]org/ { s#connect-src 'self'#connect-src 'self' $HOST# }" "$TMP"
+sed -i "/img-src[^;]*tiles[.]openfreemap[.]org/ { s# https://de[.]wikipedia[.]org##; s#connect-src 'self'#connect-src 'self' $HOSTS# }" "$TMP"
 [ "$(grep -cE "$CHECK" "$TMP")" = 1 ] || { echo "CSP-Zeile nicht eindeutig gefunden - Abbruch (nichts geaendert)." >&2; rm -f "$TMP"; exit 1; }
 "$CADDY" validate --config "$TMP" --adapter caddyfile >/dev/null 2>&1 || { echo "caddy validate fehlgeschlagen - Abbruch (nichts geaendert)." >&2; rm -f "$TMP"; exit 1; }
 cat "$TMP" > "$CF"; rm -f "$TMP"

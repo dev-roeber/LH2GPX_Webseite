@@ -11,6 +11,8 @@
 - Farben für Farbsehschwäche: zweite Farbreihe für Wege, Tempo und Regenradar, einstellbar.
 - Wissen zum Ort: Kurzinfo aus der Wikipedia, Abruf nur nach Klick. Dafür muss auf dem Server einmal `deploy/apply-csp-wikipedia.sh` laufen, bis dahin erscheint nur ein Link.
 - Behoben: Die Auswahl per Lasso ließ nach dem Beenden einen Tastendruck-Abfänger zurück.
+- Behoben: Schließt sich ein Fenster und öffnet sich sofort das nächste, bleibt es nicht mehr leer.
+- Behoben: Ein hängendes Radarbild blockiert die übrigen nicht mehr, nach 20 Sekunden wird es neu geholt.
 
 ## 29.12.2026 · Schnellere Prüfungen, Bildvergleich der Karte
 

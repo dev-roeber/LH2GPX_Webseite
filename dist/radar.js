@@ -144,7 +144,8 @@ const Radar=(()=>{
   addEventListener('beforeunload',leave);addEventListener('pagehide',leave);addEventListener('pageshow',()=>{leaving=0})
   async function grab(layer,b,t){
    const stop=new AbortController(),clock=setTimeout(()=>stop.abort(),20000);open.add(stop)
-   try{return await fetchOne(layer,b,t,stop)}finally{clearTimeout(clock);open.delete(stop)}
+   // Das Zeitlimit gilt auch für das Entpacken des Bildes: Sonst hielte ein hängendes Bild seinen Platz in der Warteschlange für immer.
+   try{return await Promise.race([fetchOne(layer,b,t,stop),new Promise((_,no)=>stop.signal.addEventListener('abort',()=>no(Error('Radar abgebrochen')),{once:true}))])}finally{clearTimeout(clock);open.delete(stop)}
   }
   async function pixels(address,stop,w,h){
    const r=await fetch(address,{credentials:'omit',signal:stop.signal});if(!r.ok||!/^image\//.test(r.headers.get('content-type')||''))throw Error('Radar '+r.status)
@@ -338,7 +339,7 @@ const Radar=(()=>{
   map.on('moveend',follow)
   setInterval(()=>{if(!document.hidden&&box&&!halt)update()},MIN)
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&box&&!halt)update()})
-  return {el,follow,now,update,again(){eu.asked=0;update()},rebuild(){drawn='';follow()},recolor,refresh(){drawn='';if(map.getLayer(ID))map.setPaintProperty(ID,'raster-opacity',ground());update()},moved(){if(map.getLayer(ID))try{map.moveLayer(ID,o.before())}catch{}},get state(){return {shown,at,box,eu:eu.times.length,playing:!!halt,frames:store.size,bytes}}}
+  return {el,follow,now,update,again(){eu.asked=0;update()},rebuild(){drawn='';follow()},recolor,refresh(){drawn='';if(map.getLayer(ID))map.setPaintProperty(ID,'raster-opacity',ground());update()},moved(){if(map.getLayer(ID))try{map.moveLayer(ID,o.before())}catch{}},get state(){return {shown,at,box,eu:eu.times.length,playing:!!halt,frames:store.size,bytes,busy,open:pend.size}}}
  }
  return {create,frame,tile,EU,url,level,decode,strikes,soften,flow,motion,probe,outlook,paint,palette,SAFE,MM,NONE}
 })()

@@ -34,7 +34,7 @@ const pages=[{title:'Schloss Rastede',extract:'Das Schloss <img src=x onerror="w
    await page.goto('http://127.0.0.1:'+server.address().port+'/#karte')
    await page.waitForFunction(()=>typeof MX==='object'&&typeof map==='object'&&!!selected&&!!replay&&!!map.getLayer('trk-casing')&&map.isStyleLoaded(),null,{timeout:30000})
    assert.equal(await page.evaluate(()=>typeof MapExtra),'undefined',name+': Werkzeuge laden erst beim Öffnen')
-   const tool=async k=>{await page.waitForTimeout(150);await page.evaluate(()=>document.querySelector('#mapTools').click());await page.locator('[data-mt-tool="'+k+'"]').click()}
+   const tool=async k=>{await page.evaluate(()=>document.querySelector('#mapTools').click());await page.locator('[data-mt-tool="'+k+'"]').click()}
    const jump=(c,z)=>page.evaluate(([center,zoom])=>{map.stop();map.jumpTo({center,zoom,pitch:0,bearing:0})},[c,z]),inside=async sel=>{await page.evaluate(()=>scrollTo(0,0));const b=await page.locator(sel).boundingBox(),v=page.viewportSize();assert.ok(b.x>=0&&b.x+b.width<=v.width&&b.y>=0&&b.y+b.height<=v.height,name+': '+sel+' passt ins Bild '+JSON.stringify(b))}
    /* Messen: drei Punkte, einer zurück, ohne Netz nur Entfernungen */
    await jump([8,47],13);await tool('measure');const text=()=>page.locator('[data-rt-text]').innerText()
