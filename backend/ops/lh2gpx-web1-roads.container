@@ -1,0 +1,30 @@
+[Unit]
+Description=LH2GPX Web 1 map matching (Valhalla, no network)
+
+[Container]
+# Same uid as the API, which connects to the socket.
+UserNS=keep-id:uid=10001,gid=10001
+User=10001:10001
+Image=ghcr.io/valhalla/valhalla@sha256:d3e6a0a109db4a8effdcd1a6360112dda0d1fb00f040cecb922f5a47e16ad915
+Pull=never
+Network=none
+Volume=%h/.local/share/lh2gpx-roads/net:/net:ro
+Volume=%h/.local/share/lh2gpx-roads/run:/run/roads
+Volume=%h/.local/share/lh2gpx-roads/roads.py:/srv/roads.py:ro
+Entrypoint=python3
+Exec=/srv/roads.py /net/valhalla.json /run/roads/roads.sock
+HealthCmd=none
+ReadOnly=true
+DropCapability=all
+NoNewPrivileges=true
+
+[Service]
+Restart=always
+RestartSec=10
+MemoryMax=6G
+CPUQuota=300%
+Nice=15
+TasksMax=64
+
+[Install]
+WantedBy=default.target

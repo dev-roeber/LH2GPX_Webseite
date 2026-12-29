@@ -1,5 +1,10 @@
 # Änderungen
 
+## 29.12.2026 · Wege an Straßen anpassen
+
+- Auto-, Rad- und Fußwege liegen auf der Karte auf der wahrscheinlichsten Straße, auch in der Wiedergabe und im Kameraflug. Für Deutschland, die Niederlande, Dänemark, Schweden und Norwegen. Kilometer, Statistik, Export und Originalpunkte bleiben, wie sie gemessen wurden. Wo keine Straße passt, bleibt der Weg wie aufgezeichnet.
+- Das rechnet der eigene Server mit einer Kopie des OpenStreetMap-Straßennetzes. Standorte gehen dafür an niemanden. Abschalten: „Mehr“ › Einstellungen › „Wege an Straßen anpassen“.
+
 ## 29.12.2026 · GPS-Ausreißer, Tage je Land, Monatsbericht
 
 - GPS-Ausreißer sind ausgeblendet: Messpunkte, die für kurze Zeit weit neben dem Weg liegen und nur mit unmöglichem Tempo erreichbar wären. Karte, Statistik, Teilen und Export einzelner Wege rechnen ohne sie. Gespeichert bleiben sie, der App-Abgleich liefert weiter alle Punkte. Unter „Mehr“ lässt es sich ausschalten.
