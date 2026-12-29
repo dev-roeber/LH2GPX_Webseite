@@ -319,7 +319,7 @@
  const fresh=()=>(state.errors||[]).filter(e=>Date.parse(e.first)>since)
  function markSeen(){const n=newest();if(n>seen())try{localStorage.setItem(SEEN,new Date(n).toISOString())}catch{}}
  // Klartext für Gründe, die kein Programmfehler sind; der technische Name bleibt daneben stehen.
- const errNames={NoWebGL:'Gerät ohne 3D-Grafik (WebGL 2 fehlt)',NetworkError:'Verbindung abgebrochen',QuotaExceededError:'Browserspeicher voll',AbortError:'Vorgang abgebrochen',UnknownError:'Unbekannter Grund',SlowRequest:'Langsame Antwort',QueryCanceled:'Datenbankabfrage abgebrochen',PoolTimeout:'Keine freie Datenbankverbindung'}
+ const errNames={NoWebGL:'Gerät ohne 3D-Grafik (WebGL 2 fehlt)',NetworkError:'Verbindung abgebrochen',NameClash:'Erweiterung stört die Seite (Name doppelt vergeben)',ForeignScript:'Fehler in einem fremden Skript',LoadFailed:'Datei nicht geladen',PlainRejection:'Abbruch ohne Fehlertext',QuotaExceededError:'Browserspeicher voll',AbortError:'Vorgang abgebrochen',UnknownError:'Unbekannter Grund',SlowRequest:'Langsame Antwort',QueryCanceled:'Datenbankabfrage abgebrochen',PoolTimeout:'Keine freie Datenbankverbindung'}
  function renderErrors(data){
   if(data)state.errors=data.errors||[]
   if(state.tab==='errors')markSeen();else since=seen()

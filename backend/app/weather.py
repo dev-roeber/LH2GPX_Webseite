@@ -127,14 +127,21 @@ async def fetch(key, archive, today):
     url = ("https://archive-api.open-meteo.com/v1/archive" if archive else "https://api.open-meteo.com/v1/forecast")
     params = dict(latitude=lat, longitude=lon, start_date=day.isoformat(), end_date=day.isoformat(),
                   timezone="GMT", hourly=HOURLY)
-    try:
+    async def weather():
         async with httpx.AsyncClient(timeout=12, trust_env=False) as client:
             response = await client.get(url, params=params)
             response.raise_for_status()
-            values = response.json()["hourly"]
-    except (httpx.HTTPError, ValueError, KeyError):
+            return response.json()["hourly"]
+
+    async def aurora():
+        return await kp_day(day) if day <= today else None
+    # Two services at the same time instead of one after the other.
+    values, kp = await asyncio.gather(weather(), aurora(), return_exceptions=True)
+    if isinstance(values, (httpx.HTTPError, ValueError, KeyError)):
         raise HTTPException(502) from None
-    kp = await kp_day(day) if day <= today else None
+    for result in (values, kp):
+        if isinstance(result, BaseException):
+            raise result
     if kp:
         values = {**values, "kp": kp}
     # Past days do not change any more; recent and future ones are refreshed hourly. So are incomplete ones:

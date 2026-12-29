@@ -1,5 +1,8 @@
+import asyncio
 import math
 import os
+import re
+import time
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -122,6 +125,7 @@ def test_vector_tiles_privacy_and_etag(client, monkeypatch):
 
 @DB
 def test_vector_lines_reach_borders_and_never_jump(client, monkeypatch):
+    monkeypatch.setattr(tiles, "PATIENCE", 60)  # complete lines first, the short wait has its own part below
     async def verify(token, since):
         return "password", "borders", os.urandom(32)
     monkeypatch.setattr(accounts, "identity", verify)
@@ -195,6 +199,45 @@ def test_vector_lines_reach_borders_and_never_jump(client, monkeypatch):
     zone = client.post("/api/v1/privacy", json={"lat": south+.5*height, "lon": west-10*width, "radius": 200})
     assert zone.status_code == 200
     assert client.get("/api/v1/map/vectors/14/8555/5359.mvt").content == b""
+
+    # A live recording: new points do not hold up the map. It shows the lines so far and asks again soon.
+    assert client.delete("/api/v1/privacy/"+zone.json()["id"]).status_code == 200
+    url = "/api/v1/map/vectors/14/8555/5359.mvt"
+    before = client.get(url)
+    assert before.content and "-p" not in before.headers["etag"]
+    real, runs = tiles.refresh, []
+
+    async def slow(*args):
+        runs.append(1)
+        await asyncio.sleep(.6)
+        await real(*args)
+    monkeypatch.setattr(tiles, "refresh", slow)
+    monkeypatch.setattr(tiles, "PATIENCE", .1)
+
+    def record(track, day):
+        points = [{**p, "time": p["time"].replace("2026-06-03", day)} for p in far]
+        assert client.put("/api/v1/sync/tracks/12345678-0000-0000-0000-0000000000"+track,
+                          headers={"Authorization": "Bearer " + token}, json={"start": 0, "points": points}).status_code == 200
+    record("b5", "2026-06-04")
+    # Another year does not wait at all.
+    assert "-p" not in client.get(url+"?year=2025").headers["etag"] and not runs
+    for _ in range(2):
+        early = client.get(url, headers={"If-None-Match": before.headers["etag"]})
+        assert early.status_code == 200 and early.content == before.content
+        assert re.search(r"-v\d+-p[0-9a-f]{16}\"$", early.headers["etag"])
+    assert len(runs) == 1
+    for _ in range(100):  # the refresh goes on by itself
+        time.sleep(.1)
+        after = client.get(url, headers={"If-None-Match": early.headers["etag"]})
+        if "-p" not in after.headers["etag"]:
+            break
+    assert after.status_code == 200 and len(lines(after.content)) == 2 and "-p" not in after.headers["etag"]
+    # Hiding something is never put off, not even while a refresh for new points is running.
+    record("b6", "2026-06-05")
+    assert client.get(url).content == after.content
+    zone = client.post("/api/v1/privacy", json={"lat": south+.5*height, "lon": west-10*width, "radius": 200})
+    assert zone.status_code == 200 and client.get(url).content == b""
+    monkeypatch.setattr(tiles, "refresh", real)
 
     # The background worker waits until an account has been quiet for a round, then leaves nothing to do.
     async def stale():
