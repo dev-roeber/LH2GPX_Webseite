@@ -1,5 +1,12 @@
 # Änderungen
 
+## 29.12.2026 · Schnellere Prüfungen, Bildvergleich der Karte
+
+- Auf dem quer gehaltenen Handy verdeckt das Höhenfeld in 3D die Quellenangabe der Karte nicht mehr.
+- Die Bedienfelder der Karte werden bei jeder Änderung in sieben Bildschirmgrößen, flach und in 3D, automatisch mit geprüften Bildern verglichen.
+- Prüfungen laufen je Stand nur noch einmal und nebeneinander: gut 7 statt fast 30 Minuten.
+- Eine fehlgeschlagene Prüfung auf main meldet der Server einmal statt alle zwei Minuten.
+
 ## 29.12.2026 · Feinschliff: Handy quer, Tablet, Pfeile und Globus
 
 - Auf dem quer gehaltenen Handy liegt nichts mehr übereinander: Die Navigation steht in der Kopfzeile, die Karte nutzt die ganze Breite.

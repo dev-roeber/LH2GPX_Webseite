@@ -89,7 +89,7 @@ Unterstützt werden GPX-Tracks, Routen und Wegpunkte, Google-Arrays, semanticSeg
 
 ## Qualitätssicherung
 
-npm ci; npm run check; npm test; npm run benchmark; npx playwright install chromium webkit; npm run test:browser; LH2GPX_BROWSER=webkit npm run test:browser. `test:browser` umfasst Karte, Webkonto, Start ohne Netz, Cockpit, Statistik/Tage/3D-Seite, Anmeldung und Barrierefreiheit (axe). GitHub Actions führt die Prüfungen beim Push und Pull Request aus, dazu Backend-Tests mit PostGIS und Lighthouse. Jeden Montag prüft `audit.yml` die Bibliotheken gegen die Schwachstellen-Datenbank OSV. Die Browserprüfung nutzt ausschließlich synthetische Daten.
+npm ci; npm run check; npm test; npm run benchmark; npx playwright install chromium webkit; npm run test:browser; LH2GPX_BROWSER=webkit npm run test:browser. `test:browser` umfasst Karte, Webkonto, Start ohne Netz, Cockpit, Statistik/Tage/3D-Seite, Anmeldung und Barrierefreiheit (axe). `npm run test:layout` vergleicht die Bedienfelder der Karte in sieben festen Größen (2D und 3D) mit den Vorlagen in `tests/layout/`; nach gewollten Änderungen neue Vorlagen mit `LH2GPX_UPDATE=1` erzeugen, ansehen und einchecken. GitHub Actions führt die Prüfungen bei jedem Pull Request und auf main aus, dazu Backend-Tests mit PostGIS und Lighthouse. Jeden Montag prüft `audit.yml` die Bibliotheken gegen die Schwachstellen-Datenbank OSV. Die Browserprüfung nutzt ausschließlich synthetische Daten.
 
 ## Prüfplan
 
