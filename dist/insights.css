@@ -52,6 +52,8 @@ dialog.rv-full[open]{display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px
 .lab-look{margin:0;order:1}@media(min-width:981px){.lab-look{grid-column:1/-1}}@media(max-width:980px){.lab-side{order:2}}
 .lab-stage .rv-labels{z-index:1}.lab-stage .rv-tip{z-index:3}
 .lab-ways{margin-bottom:var(--s4);padding:14px 16px}
+/* Platz für die Wege freihalten, damit das Gelände beim Laden nicht nach unten springt. */
+.lab-ways:not(:has(#waysNote a)){min-height:220px}@media(max-width:600px){.lab-ways:not(:has(#waysNote a)){min-height:324px}}
 .lab-ways-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.lab-ways-head h2{margin:0 auto 0 0;font-size:var(--fs-l)}
 .lab-ways-head .period{margin:0}.lab-ways-head select{width:auto;min-height:44px;margin:0}
 .lab-shelf{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(168px,1fr);gap:10px;margin:12px -4px 0;padding:4px;overflow-x:auto;scroll-snap-type:x proximity;overscroll-behavior-x:contain;scrollbar-width:thin}

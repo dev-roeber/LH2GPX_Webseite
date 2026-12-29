@@ -1,5 +1,13 @@
 # Änderungen
 
+## 29.12.2026 · Suchmaschinen: technische Korrekturen
+
+- Konto und Verwaltung sind nicht mehr in `robots.txt` gesperrt. Erst dadurch kann Google ihr `noindex` lesen.
+- Strukturierte Daten nennen den Seitennamen und als Plattform nur noch „Web“, solange die iPhone-App nicht erschienen ist.
+- Demo und 3D-Streckenlabor springen beim Laden kaum noch und verlinken Datenschutz und Impressum. Die Demo hat nur noch eine Hauptüberschrift.
+- Fehlerhafter und widersprüchlicher Text auf der Heatmap-Seite berichtigt.
+- Ein Test prüft Titel, Beschreibungen, Hauptüberschriften, strukturierte Daten und gesperrte Seiten.
+
 ## 29.12.2026 · Regenradar für Europa, Karten ohne Internet, Schnee auf der Karte
 
 - Das Regenradar zeigt jetzt auch außerhalb Deutschlands den Regen der letzten drei Stunden, von Island bis Griechenland, soweit die Länder ihre Messungen freigeben (Italien nur zum Teil). Eine Vorhersage gibt es weiter nur in Deutschland. Quelle: EUMETNET OPERA, CC BY 4.0. Der eigene Server holt und verteilt die Bilder.
