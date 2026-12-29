@@ -5,7 +5,8 @@ const {createServer}=require('node:http'),{readFile}=require('node:fs/promises')
 const root=resolve('dist'),mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.webp':'image/webp','.woff':'font/woff'}
 // Europa: Regen (Radius 25 km Kartenmaß) steht über Paris. Zeiten auf dem Server: drei Stunden, alle zehn Minuten.
 const EU={x:-4096e3,y:11264e3},PX=2.35*Math.PI/180*6378137,PY=6378137*Math.log(Math.tan(Math.PI/4+48.85*Math.PI/360)),euNow=Math.floor((Date.now()-4*6e4)/3e5)*5
-const euTimes=[...Array(19).keys()].map(i=>Math.floor(euNow/10)*10-180+i*10).concat(euNow%10?[euNow]:[]);let euUp=false,euTrip=false;const euAsked=[]
+const euTimes=[...Array(19).keys()].map(i=>Math.floor(euNow/10)*10-180+i*10).concat(euNow%10?[euNow]:[]);// Je Gerät ein eigener Schalter: Beide laufen nebeneinander, sonst schaltet das schnellere dem anderen das Europabild ab.
+const EUS={desktop:{up:false,trip:false,asked:[]},iphone:{up:false,trip:false,asked:[]}}
 function europe(path){
  if(path.endsWith('index.json'))return ['application/json',JSON.stringify({times:euTimes})]
  const [,t,file]=path.match(/radar\/(\d+)\/(\w+)/),wide=file==='eu',m=wide?8000:1600,w=wide?1216:160,h=wide?960:160,n=+file
@@ -18,7 +19,7 @@ function europe(path){
 }
 const server=createServer(async(req,res)=>{
  const u=new URL(req.url,'http://localhost')
- if(/^\/geo\/radar\//.test(u.pathname)){euAsked.push(u.pathname);const trip=euTrip&&u.pathname.includes('/'+euTimes[4]+'/')&&u.pathname.endsWith('.png'),a=euUp&&!trip&&europe(u.pathname);if(trip)euTrip=false;if(!a){res.statusCode=404;return res.end('')}res.setHeader('content-type',a[0]);return res.end(a[1])}
+ if(/^\/geo\/radar\//.test(u.pathname)){const e=EUS[/iPhone/.test(req.headers['user-agent'])?'iphone':'desktop'];e.asked.push(u.pathname);const trip=e.trip&&u.pathname.includes('/'+euTimes[8]+'/')&&u.pathname.endsWith('.png'),a=e.up&&!trip&&europe(u.pathname);if(trip)e.trip=false;if(!a){res.statusCode=404;return res.end('')}res.setHeader('content-type',a[0]);return res.end(a[1])}
  if(/^\/(api|auth)\//.test(u.pathname)){res.statusCode=401;res.setHeader('content-type','application/json');return res.end('{}')}
  try{const p=resolve(root,'.'+u.pathname.replace(/\/$/,'/index.html'));if(!p.startsWith(root+sep))throw 0
   res.setHeader('content-type',mime[extname(p)]||'application/octet-stream');res.end(await readFile(p))}catch{res.statusCode=404;res.end('')}
@@ -46,7 +47,7 @@ function sky(url){
   await new Promise(ok=>server.listen(0,'127.0.0.1',ok))
   browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
   const run=async(name,opts)=>{
-   const ctx=await browser.newContext({...opts,serviceWorkers:'block',locale:'de-DE'}),page=await ctx.newPage(),errors=[],asked=[];let down=false
+   const ctx=await browser.newContext({...opts,serviceWorkers:'block',locale:'de-DE'}),page=await ctx.newPage(),errors=[],asked=[],eu=EUS[name];let down=false
    page.on('pageerror',e=>errors.push(e.message))
    await ctx.route(u=>u.hostname!=='127.0.0.1',r=>{const u=r.request().url();if(!/maps\.dwd\.de/.test(u))return r.abort()
     if(/WFS/.test(u))return r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{"type":"FeatureCollection","features":[]}'}) // Wetterwarnungen: tests/warn.cjs
@@ -105,21 +106,21 @@ function sky(url){
    await page.evaluate(()=>{cfg.radar=false;MX.radar.refresh()});await page.waitForFunction(()=>!map.getLayer('radar')&&document.querySelector('.mx-radar').hidden)
    // Außerhalb Deutschlands: ohne Europabild wie bisher aus, mit Europabild Regen dort, ohne Vorhersage und mit eigener Quelle
    await page.evaluate(()=>{cfg.radar=true;map.jumpTo({center:[2.35,48.85],zoom:10});MX.radar.refresh()});await page.waitForTimeout(900);assert.ok(!await page.evaluate(()=>!!map.getLayer('radar')),name+': Paris ohne Europabild')
-   euUp=euTrip=true;euAsked.length=0;await page.evaluate(()=>MX.radar.again());asked.length=0
+   eu.up=eu.trip=true;eu.asked.length=0;await page.evaluate(()=>MX.radar.again());asked.length=0
    await page.waitForFunction(()=>MX.radar.state.box?.eu&&!!map.getLayer('radar')&&/Mäßiger Regen/.test(document.querySelector('.rd-head').textContent),null,{timeout:60000})
    assert.match(await text(),/^Regen jetzt \d\d:\d\d Uhr/);assert.equal(await page.evaluate(()=>MX.radar.state.shown/6e4),euTimes.at(-1),name+': neueste Messung')
    // Verlauf offen: 14 Zeiten, je höchstens die 4 Kacheln mit Regen statt aller 9, dazu ein Bild, das beim ersten Mal scheitert
-   assert.ok(euAsked.filter(p=>p.endsWith('.png')).length<=60,name+': '+euAsked.length+' Abrufe für den Verlauf')
+   assert.ok(eu.asked.filter(p=>p.endsWith('.png')).length<=60,name+': '+eu.asked.length+' Abrufe für den Verlauf')
    const paris=await page.evaluate(()=>{const c=map.getSource('radar').getCanvas(),b=MX.radar.state.box,R=6378137,x=(2.35*Math.PI/180*R-b.x)/b.px/b.w*c.width,y=(b.y-R*Math.log(Math.tan(Math.PI/4+48.85*Math.PI/360)))/b.px/b.h*c.height,q=c.getContext('2d'),f=30e3/b.px/b.w*c.width;return [[...q.getImageData(x,y,1,1).data],[...q.getImageData(x+f,y,1,1).data],document.querySelector('.maplibregl-ctrl-attrib-inner')?.innerHTML]})
    assert.ok(paris[0][0]>200&&paris[0][1]>200&&paris[0][3]>150&&paris[1][3]===0,name+': Regen über Paris, ist '+JSON.stringify(paris));assert.match(paris[2],/EUMETNET OPERA.*CC BY 4\.0/)
    if(await page.locator('.rd-body').isHidden())await page.locator('.rd-head').click()
-   await page.waitForFunction(()=>!document.querySelector('.rd-wait')&&document.querySelectorAll('.rd-chart rect[fill]').length>=12,null,{timeout:60000}).catch(async e=>{throw Error(name+': Verlauf unvollständig '+await page.evaluate(()=>document.querySelector('.rd-chart svg').innerHTML.replace(/ (y|height|width|fill|class)="[^"]*"/g,'')+JSON.stringify([MX.radar.state,document.querySelectorAll('.rd-wait').length,document.querySelector('.rd-head').innerText,Date.now()]))+' '+euTimes+' '+euAsked.slice(-6),{cause:e})})
+   await page.waitForFunction(()=>!document.querySelector('.rd-wait')&&document.querySelectorAll('.rd-chart rect[fill]').length>=12,null,{timeout:60000}).catch(async e=>{throw Error(name+': Verlauf unvollständig '+await page.evaluate(()=>document.querySelector('.rd-chart svg').innerHTML.replace(/ (y|height|width|fill|class)="[^"]*"/g,'')+JSON.stringify([MX.radar.state,document.querySelectorAll('.rd-wait').length,document.querySelector('.rd-head').innerText,Date.now()]))+' '+euTimes+' '+eu.asked.slice(-6),{cause:e})})
    assert.match(await page.locator('.rd-foot').innerText(),/Vorhersage nur in Deutschland · Quelle: EUMETNET OPERA/);assert.match(await page.locator('.rd-info').innerText(),/^(Der Regen steht fast\.)?$/)
    await page.locator('.rd-play').click();await page.waitForFunction(()=>MX.radar.state.playing&&MX.radar.state.shown<Date.now()-36e5,null,{timeout:30000});await page.locator('.rd-play').click()
    assert.equal(asked.filter(u=>/Niederschlag|Blitz/.test(u)).length,0,name+': der Wetterdienst wird im Ausland nicht gefragt')
    await page.evaluate(()=>{MX.radar.now();map.jumpTo({center:[2.35,48.85],zoom:4})});await page.waitForFunction(()=>MX.radar.state.box?.key==='eu')
    // Fällt Europa mitten im Laden aus, bleibt das deutsche Radar davon unberührt
-   await page.evaluate(()=>map.jumpTo({center:[-3,53],zoom:10}));await page.waitForFunction(()=>MX.radar.state.box?.c<18);euUp=false
+   await page.evaluate(()=>map.jumpTo({center:[-3,53],zoom:10}));await page.waitForFunction(()=>MX.radar.state.box?.c<18);eu.up=false
    await page.evaluate(()=>map.jumpTo({center:[8,53],zoom:10}));await page.waitForFunction(()=>MX.radar.state.box&&!MX.radar.state.box.eu&&/Deutscher Wetterdienst/.test(document.querySelector('.maplibregl-ctrl-attrib-inner').innerHTML),null,{timeout:60000})
    assert.ok(!(await text()).includes('nicht erreichbar'),name+': Ausfall in Europa betrifft Deutschland nicht')
    await page.evaluate(()=>{cfg.radar=false;MX.radar.refresh()})
