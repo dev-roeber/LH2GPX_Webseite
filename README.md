@@ -1,6 +1,6 @@
 # LH2GPX Web
 
-**Stand 29.12.2026, 12:10 MEZ (live geprüft):** Website und Backend laufen auf `a3395dd` (PR #221), Datenbankschema 36, alle Pflichtprüfungen auf `main` grün. Neu am 29.12.: App auf Deutsch und Englisch, Konverter im Browser, Kartenwerkzeuge, Wege auf der wahrscheinlichsten Straße, Monatsbericht und Tage je Land. Neu seit dem 23.12.: Ortssuche, Rückblick „Heute vor einem Jahr“, Lebensfilm über alle Jahre, Reisebuch als PDF, amtliche Wetterwarnungen, Regenradar mit Vorhersage, geteilte Links als 3D-Flug und Beispieljahre für Gäste. Atlas 2.0 ([Umsetzungsstand](docs/ATLAS-2-STATUS.md)) sowie O01–O04 sind umgesetzt, aber noch nicht vollständig abgenommen. Offenes steht unter [Stand und offene Punkte](#stand-und-offene-punkte-am-29122026).
+**Stand 29.12.2026, 14:56 MEZ (live geprüft):** Website und Backend laufen auf `0829595` (PR #225), Datenbankschema 36, alle Pflichtprüfungen auf `main` grün. Neu am 29.12.: App auf Deutsch und Englisch, Konverter im Browser, Kartenwerkzeuge, Wege auf der wahrscheinlichsten Straße, Monatsbericht und Tage je Land. Neu seit dem 23.12.: Ortssuche, Rückblick „Heute vor einem Jahr“, Lebensfilm über alle Jahre, Reisebuch als PDF, amtliche Wetterwarnungen, Regenradar mit Vorhersage, geteilte Links als 3D-Flug und Beispieljahre für Gäste. Atlas 2.0 ([Umsetzungsstand](docs/ATLAS-2-STATUS.md)) sowie O01–O04 sind umgesetzt, aber noch nicht vollständig abgenommen. Offenes steht unter [Stand und offene Punkte](#stand-und-offene-punkte-am-29122026).
 
 [Website](https://lh2gpx.devroeber.de/) · [Datenschutz](https://lh2gpx.devroeber.de/datenschutz.html) · [Betrieb und Rollback](deploy/WEB1.md) · [Roadmap](ROADMAP.md) · [Server-Architektur](docs/SERVER-ARCHITECTURE-ROADMAP.md)
 
@@ -45,7 +45,7 @@ Mit Python 3 im Projektordner `python3 -m http.server 8080 --bind 127.0.0.1 --di
 6. **Visualisierungen.** MapLibre-Globus mit Atmosphäre und Flug zu den eigenen Wegen (höchstens rund 40.000 Punkte); 3D-Dioramen in Liste, Player, Tagen und auf der 3D-Seite (eine gemeinsame Engine, siehe „Design und 3D“) mit Höhenprofil. Aktivitätskalender, Aktivitätsring, Kennzahlen, Animationen und Hell-/Dunkel-/Systemdesign. Bewegungsreduktion wird berücksichtigt. Online nutzt der Globus den OpenFreeMap-Stil, offline eine dunkle Kugel.
 7. **Datenexport.** GPX, CSV-Statistik, GeoJSON, KML und Druckansicht für PDF. GeoJSON/KML sind nur ohne aktiven GPX-Schutz und nach Warnung verfügbar. Alle Kontodaten gibt es als JSON unter Meine Daten. Die frühere verschlüsselte Sicherung im Browser ist abgeschaltet: „Sicherung“ unter Meine Daten öffnet jetzt den Konto-Export, alte Sicherungsdateien lassen sich nicht mehr einspielen.
 8. **Teilen und Gäste.** Geteilte Links öffnen als 3D-Flug mit Gelände, Höhenprofil und auf Wunsch dem Wetter des Tages. Ohne WebGL erscheint eine Zeichnung. Ohne Konto zeigt die App zwei erfundene Beispieljahre auf echten Wegen.
-9. **Sprache.** Die App gibt es auf Deutsch und Englisch (#221). Der Code bleibt deutsch, `lang.js` übersetzt mit `lang-en.js`. Jeder neue sichtbare Text braucht dort einen Eintrag, sonst schlägt `npm run check` fehl. `node scripts/texts.cjs` listet, was fehlt. Nur auf Deutsch: Verwaltung, Ratgeber, Impressum und Datenschutz.
+9. **Sprache.** Die App gibt es auf Deutsch und Englisch (#221). Der Code bleibt deutsch, `lang.js` übersetzt mit `lang-en.js`. Jeder neue sichtbare Text braucht dort einen Eintrag, sonst schlägt `npm run check` fehl. `node scripts/texts.cjs` listet, was fehlt. Konverter, Exportanleitung und Heatmap-Ratgeber haben eigene englische Seiten (#224), `check.cjs` hält die Paare zusammen. Nur auf Deutsch: Verwaltung, Impressum und Datenschutz.
 
 ## Design und 3D (ab 0.6.0)
 
@@ -104,7 +104,7 @@ Die [Betriebsanleitung](deploy/WEB1.md) beschreibt Voraussetzungen, Veröffentli
 
 ## Stand und offene Punkte am 29.12.2026
 
-Website und die fünf Web1-Container laufen auf `a3395dd`, Schema 36. Dazu kommen zwei kleine Container: Ortssuche (neu gestellt nur bei Änderungen an `places.py`) und Straßenabgleich (`lh2gpx-web1-roads`, ohne Netzwerk). Alle 125 ausgelieferten HTML-, CSS-, JS- und JSON-Dateien stimmen mit `main` überein. Einzelheiten im [Betriebsnachweis](deploy/WEB1.md).
+Website und die fünf Web1-Container laufen auf `0829595`, Schema 36. Dazu kommen zwei kleine Container: Ortssuche (neu gestellt nur bei Änderungen an `places.py`) und Straßenabgleich (`lh2gpx-web1-roads`, ohne Netzwerk). Alle 128 ausgelieferten HTML-, CSS-, JS- und JSON-Dateien stimmen mit `main` überein. Einzelheiten im [Betriebsnachweis](deploy/WEB1.md).
 
 Braucht Sebastian:
 
@@ -118,7 +118,7 @@ Offen im Code oder Betrieb:
 - Suchmaschinen: Am 29.12.2026 war laut Search Console keine der 9 Seiten im Google-Index. Die Indexierung ist für drei Seiten neu beantragt, das Ergebnis steht aus.
 - Wetterwarnungen: Die roten und violetten Stufen sind nur mit Testdaten geprüft.
 - Weitere Vorschläge (N2, N3, N7–N9 und ältere) sind gesammelt, gebaut wird nur nach Auswahl. Übersicht in der [Roadmap](ROADMAP.md#statusabgleich-29122026).
-- Fehler-Monitoring: Das Cockpit meldet neue Fehler, eine Benachrichtigung nach außen (Mail, Push) gibt es nicht. In den 7 Tagen bis 29.12.2026, 12:10 MEZ waren 12 Gruppen aktiv, vier davon mit Meldungen am 29.12. (zuletzt 10:57 MEZ, vor dem aktuellen Stand). Ursachen nicht untersucht.
+- Fehler-Monitoring: Das Cockpit meldet neue Fehler, eine Benachrichtigung nach außen (Mail, Push) gibt es nicht. In den 7 Tagen bis 29.12.2026, 14:56 MEZ waren 13 Gruppen aktiv. PR #225 behebt langsame Kartenteile während einer Live-Aufzeichnung (mit echtem Konto noch nicht geprüft) und benennt Gründe genauer. Die Ursache von `UnknownError` ist weiter unbekannt.
 - Vollständiges Staging (es gibt nur eine statische Vorschau), Magic Link, E-Mail-Bestätigung, TOTP, 7 Tage Bedenkzeit bei Kontolöschung.
 - Lizenzen von Open-Meteo und Kartendiensten vor Bezahlfunktionen klären. Kein Zahlungsanbieter angebunden, keine Lizenzdatei im Repo.
 - KI-Funktionen und esbuild-Bündelung sind bewusst zurückgestellt.
