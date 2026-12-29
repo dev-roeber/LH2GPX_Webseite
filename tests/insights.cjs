@@ -139,7 +139,7 @@ if(require.main===module)(async()=>{
     await p.evaluate(y=>{location.hash='monat='+y+'-07'},Y-3);await p.locator('.mo-new button').first().waitFor()
     await audited(p,'monat-neu-'+w,'#monat');if(shots)await p.screenshot({path:shots+'/monat-ganz-'+w+'.png',fullPage:true})
     await p.locator('.mo-days button').first().click();await p.locator('.dy-head h2').waitFor()
-    await p.evaluate(()=>{location.hash='mehr'});await Promise.all([p.waitForResponse(r=>r.request().method()==='PUT'&&r.url().endsWith('/settings')),p.locator('[data-config=hideOutliers]').click({force:true})]);await p.waitForFunction(()=>cfg.hideOutliers===false&&Cloud.complete());assert.deepEqual(sent,[{outliers:true}])
+    await p.evaluate(()=>{location.hash='mehr'});await Promise.all([p.waitForResponse(r=>r.request().method()==='PUT'&&r.url().endsWith('/settings')),p.locator('[data-config=hideOutliers]').dispatchEvent('click')]);await p.waitForFunction(()=>cfg.hideOutliers===false&&Cloud.complete());assert.deepEqual(sent,[{outliers:true}])
     await p.evaluate(()=>{location.hash='monat=1999-01'});await p.getByText('liegen keine Daten vor').waitFor();await p.close()}))
   }
   // Reisebuch: abbrechen, dann ein echtes PDF mit Titel, Überblick, einer Seite je Tag und Quellen
