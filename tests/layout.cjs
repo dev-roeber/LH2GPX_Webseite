@@ -46,8 +46,8 @@ const compare=(page,a,b)=>page.evaluate(async([a,b])=>{
     const name=width+'x'+height+'-'+mode,file=join(base,name+'.png')
     // Erst vergleichen, wenn zwei Aufnahmen nacheinander gleich sind
     let shot,last;for(let i=0;i<20;i++){
-     // Die Quellenangabe klappt je nach Ladezeit von selbst zu, hier steht sie immer offen
-     await p.evaluate(()=>{const e=document.querySelector('#map .maplibregl-ctrl-attrib');e.classList.add('maplibregl-compact-show');e.open=true})
+     // Die Quellenangabe klappt je nach Ladezeit von selbst zu, hier steht sie immer offen und mit dem längsten Text
+     await p.evaluate(()=>{const e=document.querySelector('#map .maplibregl-ctrl-attrib');e.classList.add('maplibregl-compact-show');e.open=true;e.querySelector('.maplibregl-ctrl-attrib-inner').textContent='Regenradar © Deutscher Wetterdienst | Warnungen © Deutscher Wetterdienst | Mapzen Terrain | OpenFreeMap © OpenMapTiles · Daten © OpenStreetMap'})
      shot=await p.screenshot({animations:'disabled'});if(last&&shot.equals(last))break;last=shot;await p.waitForTimeout(400)}
     if(update){await mkdir(base,{recursive:true});await writeFile(file,shot);console.log('neu: '+name);continue}
     const want=await readFile(file).catch(()=>null),r=want?await compare(blank,want,shot):{share:1}
