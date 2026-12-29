@@ -2,7 +2,7 @@
 
 ## Statusabgleich 29.12.2026
 
-Geprüft am 29.12.2026, 12:10 MEZ: Website und Backend `a3395dd` (Stand von `main`), Schema 36 ([Nachweis](deploy/WEB1.md)). Die Kürzel stammen aus den Prüfungen vom 23. und 28.12. Seit dem 23.12. fertig und live:
+Geprüft am 29.12.2026, 14:56 MEZ: Website und Backend `0829595` (Stand von `main`), Schema 36 ([Nachweis](deploy/WEB1.md)). Die Kürzel stammen aus den Prüfungen vom 23. und 28.12. Seit dem 23.12. fertig und live:
 
 - [x] **Ortssuche** auf der Karte, weltweit (#183)
 - [x] **W1** geteilte Links als 3D-Flug mit Wetter und **W2** Beispieljahre für Gäste (#190)
@@ -51,7 +51,8 @@ Weitere Punkte vom 29.12., live:
 - [x] **F9, F10** Prüfungen einmal je Stand und nebeneinander, rote main-Prüfung wird einmal gemeldet (#214, #215)
 - [x] **F11** Bildvergleich der Kartenbedienung (#216), Quellenangabe auf dem Handy frei (#220)
 - [x] **Feinschliff:** Handy quer, Tablet, Richtungspfeile, Globus (#212)
-- [x] **SEO:** technische Fehler (#211), Konverter im Browser und ausgebaute Ratgeber (#213)
+- [x] **SEO:** technische Fehler (#211), Konverter im Browser und ausgebaute Ratgeber (#213), **S4** englische Ratgeber und Konverter (#224)
+- [x] **Fehlerprotokoll** untersucht, Karte wartet nicht mehr auf die Live-Aufzeichnung (#225), Messen bei schnellen Tipps (#223)
 
 Offene Vorschläge, gebaut wird nur nach Auswahl:
 
