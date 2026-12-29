@@ -1,5 +1,11 @@
 # Änderungen
 
+## 29.12.2026 · Fehlerprotokoll aufgeräumt, Karte wartet nicht mehr auf die Aufzeichnung
+
+- Behoben: Lief eine Live-Aufzeichnung, blieb die Karte des großen Kontos beim Öffnen rund fünf Sekunden ohne Wege. Sie zeigt die Wege jetzt nach höchstens einer Sekunde Wartezeit und trägt die neuesten Punkte von selbst nach. Löschen, Ausblenden und Privatzonen wirken weiterhin sofort.
+- Wetter und Polarlicht-Index werden gleichzeitig statt nacheinander abgerufen.
+- Fehlerprotokoll: Automatische Prüfbrowser melden nichts mehr, harmlose Größenmeldungen des Browsers auch nicht. Statt „Unbekannter Grund“ stehen dort eigene Gruppen für fremde Skripte, nicht geladene Dateien, Abbrüche ohne Fehlertext und doppelt vergebene Namen durch Erweiterungen.
+
 ## 29.12.2026 · Ratgeber und Konverter auf Englisch
 
 - Drei englische Seiten mit eigenen Texten und Adressen: `google-timeline-to-gpx.html` (Konverter), `export-google-timeline.html` und `gps-heatmap-map.html`. Sie stehen in der Sitemap und sind mit den deutschen Seiten verknüpft.

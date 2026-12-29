@@ -2,7 +2,7 @@ import asyncio
 import hashlib
 import logging
 from collections import OrderedDict
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
@@ -64,6 +64,13 @@ async def refresh(connect, uid, limit=None):
             await db.execute("SELECT web1.refresh_ways(%s)", (year,))
 
 
+# Years without up-to-date lines. "added": points only came in since (a live recording). Every other change
+# (deleted, hidden, a privacy zone) also raises map_version.base.
+STALE = """SELECT s.y, coalesce(w.base=coalesce((SELECT base FROM web1.map_version),0), false) AS added
+    FROM web1.stale_ways() s(y) LEFT JOIN web1.way_years w ON w.year=s.y WHERE s.y BETWEEN %s AND %s"""
+PATIENCE = 1  # seconds a tile waits for new points; then it shows the lines without them
+
+
 class Ways:
     """Prepares the ways of large accounts in the background, once a change is a minute old. A recording in
     progress is thus left alone; whoever opens the map in between only waits for that one year."""
@@ -101,6 +108,13 @@ def tile_routes(connect, account):
     router = APIRouter(prefix="/api/v1/map")
     cache = OrderedDict()
     vec_cache = OrderedDict()
+    jobs = {}  # one refresh per account, however many tiles ask at the same time
+
+    def prepare(uid):
+        if uid not in jobs:
+            task = jobs[uid] = asyncio.create_task(refresh(connect, uid))
+            task.add_done_callback(lambda done: (jobs.pop(uid, None), done.cancelled() or done.exception()))
+        return jobs[uid]
 
     @router.get("/tiles/{z}/{x}/{y}")
     async def tile(z:int,x:int,y:int,request:Request,start:AwareDatetime|None=None,end:AwareDatetime|None=None):
@@ -151,15 +165,25 @@ def tile_routes(connect, account):
             p_start, p_end = period.start, period.end
         if not (0 <= z <= 18 and 0 <= x < 2**z and 0 <= y < 2**z and p_start < p_end):
             raise HTTPException(422)
-        async with await connect() as db:
-            uid, _ = await account(request, db)
-            stale = await (await db.execute("SELECT web1.stale_ways() LIMIT 1")).fetchone()
-        if stale:
-            await refresh(connect, uid)
+        years = (p_start.astimezone(timezone.utc).year if p_start.year > 1 else 1,
+                 (p_end-timedelta(microseconds=1)).astimezone(timezone.utc).year if p_end.year < 9999 else 9999)
+        for _ in range(3):  # a refresh already running may have started before the latest change
+            async with await connect() as db:
+                uid, _ = await account(request, db)
+                stale = await (await db.execute(STALE, years)).fetchall()
+            if not stale:
+                break
+            if all(added for _, added in stale):
+                await asyncio.wait({prepare(uid)}, timeout=PATIENCE)
+                break
+            await asyncio.shield(prepare(uid))
         async with await connect() as db:
             await db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
             uid, _ = await account(request, db)
             await db.execute("SET LOCAL statement_timeout='15s'")
+            stale = await (await db.execute(STALE, years)).fetchall()
+            if not all(added for _, added in stale):
+                raise HTTPException(503)  # never show what was just deleted or hidden
             ver_row = await (await db.execute("SELECT version FROM web1.map_version")).fetchone()
             ver = ver_row[0] if ver_row else 0
             user_tag = hashlib.blake2s(str(uid).encode(), digest_size=8).hexdigest()
@@ -169,7 +193,7 @@ def tile_routes(connect, account):
             # map versions can match across accounts while their data differs.
             etag = f'W/"s4-u{user_tag}-v{ver}-{z}-{x}-{y}-{year or 0}-{int(p_start.timestamp()) if year is None and start else 0}-{int(p_end.timestamp()) if year is None and end else 0}-{tz}"'
             headers = {"ETag": etag, "Cache-Control": "private, max-age=300", "Vary": "Cookie"}
-            if request.headers.get("if-none-match") == etag:
+            if not stale and request.headers.get("if-none-match") == etag:
                 return Response(status_code=304, headers=headers)
             key = (uid, ver, z, x, y, p_start, p_end, tz)
             if key not in vec_cache:
@@ -183,6 +207,10 @@ def tile_routes(connect, account):
                         break
                 else:
                     raise HTTPException(413)
+                if stale:  # "-p" for provisional: dist/geo.js asks again for these tiles a little later
+                    tag = hashlib.blake2s(payload, digest_size=8).hexdigest()
+                    return Response(payload, media_type="application/vnd.mapbox-vector-tile", headers={
+                        **headers, "ETag": f'W/"s4-u{user_tag}-v{ver}-p{tag}"'})
                 vec_cache[key] = payload
                 if len(vec_cache) > 128:
                     vec_cache.popitem(last=False)

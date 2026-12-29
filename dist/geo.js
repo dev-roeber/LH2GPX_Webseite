@@ -24,6 +24,18 @@ function wayCat(r,moves=[]){
 }
 // Der Stand der Daten steckt in der Kacheladresse: Nach einem Import zeigt der Browser nie alte Kacheln aus seinem Speicher.
 const dataTag=(r,sep)=>{const v=(r.headers.get('ETag')||'').match(/-v(\d+)-/)?.[1];return v?sep+'v='+v:''}
+// Während einer Aufzeichnung schickt der Server die Wege erst ohne die neuesten Punkte („-p“ in der Kennung).
+// Diese Kacheln kommen kurz darauf noch einmal, bei Bedarf in wachsenden Abständen.
+{let pause=5e3,clock=0;const early=new Map()
+ map.on('sourcedata',e=>{
+  const tag=e.tile?.etag;if(!/^W\/"s4-/.test(tag||''))return
+  if(!/-p[0-9a-f]{16}"/.test(tag)){if(!clock)pause=5e3;return}
+  const c=e.tile.tileID.canonical;early.set([e.sourceId,c.z,c.x,c.y].join('/'),[e.sourceId,c])
+  clock||=setTimeout(()=>{
+   const list=[...early.values()];early.clear();clock=0;pause=Math.min(pause*2,6e4)
+   for(const id of new Set(list.map(t=>t[0])))if(map.getSource(id))map.refreshTiles(id,list.filter(t=>t[0]===id).map(t=>t[1]))
+  },pause)
+ })}
 async function accountVectors(epoch){
  clearAccountVectors()
  // An Straßen angepasste Wege kennt nur der Server: dann kommen auch kleine Konten und einzelne Tage von dort.

@@ -67,7 +67,7 @@ def test_along_asks_for_few_places_and_never_returns_half(monkeypatch):
 
 def test_hourly_asks_once_and_survives_a_restart(monkeypatch):
     """Requests at the same time share one upstream call; past days come from the database after a restart."""
-    kept, calls = {}, []
+    kept, calls, open_now, together = {}, [], [], []
 
     class Memory:
         async def get(self, key):
@@ -88,7 +88,10 @@ def test_hourly_asks_once_and_survives_a_restart(monkeypatch):
 
         async def get(self, url, params):
             calls.append(url)
+            open_now.append(url)
             await asyncio.sleep(.01)
+            together.append(len(open_now))
+            open_now.remove(url)
             body = {"datetime": ["2020-05-01T00:00:00Z"], "Kp": [2]} if "gfz" in url else {"hourly": {"temperature_2m": [1]*24}}
             return weather.httpx.Response(200, json=body, request=weather.httpx.Request("GET", url))
     monkeypatch.setattr(weather, "store", Memory())
@@ -100,6 +103,7 @@ def test_hourly_asks_once_and_survives_a_restart(monkeypatch):
     async def many():
         return await asyncio.gather(*(weather.hourly(53.14, 8.21, day, lambda: misses.append(1)) for _ in range(5)))
     rows = asyncio.run(many())
+    assert max(together) == 2  # weather and Kp index at the same time
     assert len(calls) == 2 and len(misses) == 1 and all(r["kp"][0] == 2 for r in rows)
     weather.hourly_cache.clear()
     assert asyncio.run(weather.hourly(53.14, 8.21, day))["temperature_2m"][0] == 1 and len(calls) == 2

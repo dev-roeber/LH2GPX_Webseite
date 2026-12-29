@@ -14,8 +14,9 @@ VALUES(%s,%s,%s,%s,%s)
 ON CONFLICT(fingerprint) DO UPDATE SET count=web1.errors.count+1,last=now(),release=EXCLUDED.release"""
 CATEGORIES = frozenset(("Error", "TypeError", "ReferenceError", "RangeError", "SyntaxError",
                         "URIError", "EvalError", "AbortError", "NetworkError", "DOMException",
-                        # Reasons named by report.js; NoWebGL: device without 3D graphics
-                        "NoWebGL", "NotSupportedError", "InvalidStateError", "QuotaExceededError", "NotAllowedError",
+                        # Reasons named and explained by report.js
+                        "NoWebGL", "NameClash", "ForeignScript", "LoadFailed", "PlainRejection",
+                        "NotSupportedError", "InvalidStateError", "QuotaExceededError", "NotAllowedError",
                         "SecurityError", "NotFoundError", "NotReadableError", "DataCloneError", "EncodingError",
                         "ValueError", "RuntimeError", "KeyError", "AttributeError", "IndexError",
                         "AssertionError", "TimeoutError", "ArithmeticError", "ZeroDivisionError",

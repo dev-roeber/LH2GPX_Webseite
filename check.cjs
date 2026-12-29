@@ -731,14 +731,21 @@ test('Jede Skriptdatei ist im Fehlerprotokoll und offline bekannt',()=>{
 })
 
 test('Fehlerprotokoll nennt den Grund, nie den Text',()=>{
- const on={},sent=[],context={location:{protocol:'https:',href:'https://x.test/',origin:'https://x.test'},URL,addEventListener:(k,f)=>{on[k]=f},fetch:(u,o)=>{sent.push(JSON.parse(o.body));return Promise.resolve()}}
+ const on={},sent=[],context={navigator:{},Event:class{},location:{protocol:'https:',href:'https://x.test/',origin:'https://x.test'},URL,addEventListener:(k,f)=>{on[k]=f},fetch:(u,o)=>{sent.push(JSON.parse(o.body));return Promise.resolve()}}
  require('node:vm').runInNewContext(require('node:fs').readFileSync('dist/report.js','utf8'),context)
  const err=(name,message='geheim 53.1')=>Object.assign(Error(message),{name})
  on['lh2gpx-error']({detail:err('GPUInitializationError')});on.unhandledrejection({reason:err('TypeError','Failed to fetch')});on.unhandledrejection({reason:err('Geheim')})
+ on.unhandledrejection({reason:new context.Event});on.unhandledrejection({reason:404});on.error({message:'Script error.',error:null,filename:'',lineno:0,colno:0})
+ assert.deepEqual(sent.splice(3).map(s=>[s.message,s.place]),[['LoadFailed','unknown'],['PlainRejection','unknown']],'höchstens fünf je Seite')
+ const fresh=()=>require('node:vm').runInNewContext(require('node:fs').readFileSync('dist/report.js','utf8'),context),codes=new Set(['LoadFailed','PlainRejection'])
+ fresh();on.error({message:'Script error.',error:null,filename:'',lineno:0,colno:0});on.error({message:'ResizeObserver loop completed with undelivered notifications.',filename:'https://x.test/',lineno:0,colno:0})
+ on.error({message:'x',error:err('SyntaxError',"Identifier 'device' has already been declared"),filename:'https://x.test/storage.js',lineno:1,colno:1})
+ context.navigator.webdriver=true;on.unhandledrejection({reason:err('RangeError')});context.navigator.webdriver=false
+ assert.deepEqual(sent.splice(3).map(s=>(codes.add(s.message),[s.message,s.place])),[['ForeignScript','unknown'],['NameClash','storage.js:1:1']])
  on.error({message:'x',error:err('QuotaExceededError'),filename:'https://x.test/web.js?t=1',lineno:3,colno:4})
  assert.deepEqual(sent.map(s=>[s.message,s.place]),[['NoWebGL','unknown'],['NetworkError','unknown'],['UnknownError','unknown'],['QuotaExceededError','web.js:3:4']])
  assert.ok(!JSON.stringify(sent).includes('geheim'))
- const api=require('node:fs').readFileSync('backend/app/errors.py','utf8');for(const s of sent)if(s.message!=='UnknownError')assert.ok(api.includes('"'+s.message+'"'),s.message)
+ const api=require('node:fs').readFileSync('backend/app/errors.py','utf8');for(const s of sent)codes.add(s.message);for(const c of codes)if(c!=='UnknownError')assert.ok(api.includes('"'+c+'"'),c)
 })
 test('Bibliotheksprüfung kennt Backend, Werkzeuge und mitgelieferte Dateien',()=>{
  const list=require('./scripts/audit-libraries.cjs').libraries();for(const n of ['fastapi','pillow','playwright','maplibre-gl','mediabunny'])assert.match(list.find(l=>l.name===n)?.version||'',/^\d+\.\d+/,n)
