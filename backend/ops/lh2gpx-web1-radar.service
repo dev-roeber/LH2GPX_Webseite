@@ -1,0 +1,11 @@
+[Unit]
+Description=LH2GPX Regenradar für Europa (EUMETNET OPERA, frei, CC BY 4.0)
+After=network-online.target
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I %h/.config/lh2gpx-web1/radar.py /var/www/lh2gpx/geo/radar
+TimeoutStartSec=180
+Nice=15
+MemoryMax=512M
+CPUQuota=100%
+NoNewPrivileges=yes

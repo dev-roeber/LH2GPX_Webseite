@@ -3,7 +3,9 @@
    3 Tage und Vorhersage für 2 Stunden; dazu die Blitzdichte aus NowCastMIX).
    Statt vieler Kacheln je Zeitschritt lädt das Radar ein einziges Bild je Zeitpunkt in Messauflösung (1 Pixel = 1 km, etwa
    2 kB für die Umgebung), liest die Regenstufen zurück und zeichnet sie selbst: weich, zwischen zwei Messungen in
-   Zugrichtung verschoben. Aus denselben Bildern entstehen der Verlauf am Ort und die Zugrichtung. */
+   Zugrichtung verschoben. Aus denselben Bildern entstehen der Verlauf am Ort und die Zugrichtung.
+   Außerhalb Deutschlands kommt das europäische Radarbild von OPERA (EUMETNET): Der eigene Server holt es alle fünf Minuten
+   und legt es unter /geo/radar/ als Kacheln ab (backend/ops/radar.py). Es zeigt die letzten drei Stunden, ohne Vorhersage. */
 const Radar=(()=>{
  const WMS='https://maps.dwd.de/geoserver/dwd/wms?service=WMS&version=1.3.0&request=GetMap&styles=&format=image/png8&transparent=true&crs=EPSG:3857&layers=dwd:'
  const MIN=6e4,STEP=5*MIN,GRID=2*STEP,SPAN=120,PAST=3.4*864e5,NONE=255,R=6378137,rad=Math.PI/180,ID='radar'
@@ -14,9 +16,13 @@ const Radar=(()=>{
  const snap=t=>Math.floor(t/STEP)*STEP,iso=t=>new Date(t).toISOString()
  /* ---------- Rechnen (ohne Karte, geprüft in check.cjs) ---------- */
  // Ausschnitt: Umgebung (512 km Kartenmaß, in groben Schritten verschoben, damit Schwenken nichts neu lädt) oder ganz Deutschland.
- function frame(lon,lat,zoom,px){
-  const span=px*2*Math.PI*R/(512*2**zoom)
-  if(span>187500)return {key:'de',x:45e4,y:75e5,w:700,h:825,px:2000}
+ // Mit eu: außerhalb Deutschlands 3 × 3 Kacheln des Europabildes, weit herausgezoomt ganz Europa.
+ const EU={x:-4096e3,y:11264e3,px:1600,size:160,cols:38,rows:30},near=(lon,lat)=>lon>5.3&&lon<15.2&&lat>46.9&&lat<55.4
+ function frame(lon,lat,zoom,px,eu){
+  const span=px*2*Math.PI*R/(512*2**zoom),home=near(lon,lat)
+  if(eu&&(home?span>32e5:span>45e4))return {key:'eu',eu:true,far:true,x:EU.x,y:EU.y,w:1216,h:960,px:8000}
+  if(eu&&!home){const g=EU.px*EU.size,c=Math.floor((mx(lon)-EU.x)/g)-1,r=Math.floor((EU.y-my(lat))/g)-1;return {key:'eu'+c+','+r,eu:true,c,r,x:EU.x+c*g,y:EU.y-r*g,w:480,h:480,px:1600}}
+  if(span>187500)return {key:'de',far:true,x:45e4,y:75e5,w:700,h:825,px:2000}
   const g=102400,x=Math.round((mx(lon)-256e3)/g)*g,y=Math.round((my(lat)+256e3)/g)*g
   return {key:x+','+y,x,y,w:320,h:320,px:1600}
  }
@@ -36,6 +42,8 @@ const Radar=(()=>{
    if(l===NONE)v[i]=NONE;else if(l){v[i]=l*16;wet++}}
   return {v,wet}
  }
+ // Europabild: 4 Bit Grau, 0 trocken, 1 bis 14 Stufe, 15 kein Radar. Kopiert eine Kachel an ihre Stelle.
+ function tile(v,W,d,w,h,x0,y0){let wet=0;for(let y=0,o=0;y<h;y++)for(let x=0,i=(y0+y)*W+x0;x<w;x++,i++,o+=4){const l=Math.round(d[o]/17);v[i]=l>14?NONE:l*16;if(l&&l<15)wet++}return wet}
  // Blitzbild: alles Farbige zählt, Grau und Schwarz sind Hintergrund.
  function strikes(d,w){
   const out=[];for(let i=0,o=0;o<d.length;i++,o+=4)if(d[o+3]>120&&Math.max(d[o],d[o+1],d[o+2])-Math.min(d[o],d[o+1],d[o+2])>20)out.push([i%w,i/w|0]);return out
@@ -104,11 +112,24 @@ const Radar=(()=>{
  /* ---------- Karte und Anzeige ---------- */
  function create(o){
   const {map,host,icon}=o,store=new Map(),pend=new Map(),flows=new Map()
-  let bytes=0,bad=0,fails=0,seq=0,at=null,force=false,halt=null,busy=0,box=null,cv=null,ctx=null,img=null,out=null,shown=null,pos=null,timer=0,last=0,drawn='',lost=false
+  let bytes=0,bad=0,fails=0,seq=0,at=null,force=false,halt=null,busy=0,box=null,cv=null,ctx=null,img=null,out=null,shown=null,pos=null,timer=0,last=0,drawn='',lost=false,credit=false,again=0
   const queue=[]
   /* Laden: höchstens sechs Bilder zugleich. Vorhersagen gelten nur für ihren Messlauf und werden danach neu geholt. */
   const lauf=()=>snap(Date.now()-3*MIN)
-  const id=(layer,b,t)=>layer+b.key+'|'+t+(t>=lauf()-STEP?'|'+lauf():'')
+  const id=(layer,b,t)=>layer+b.key+'|'+t+(!b.eu&&t>=lauf()-STEP?'|'+lauf():'')
+  /* Europa: welche Zeiten auf dem Server liegen. Älter als 40 Minuten oder nicht erreichbar heißt: wie bisher nur Deutschland. */
+  const eu={times:[],set:new Set(),maps:new Map(),asked:0},euOn=()=>eu.times.length>0&&eu.times.at(-1)>Date.now()-40*MIN
+  const avail=(b,t)=>!b?.eu||eu.set.has(t)
+  async function times(){
+   if(euOn()&&!box?.eu)return
+   const wait=euOn()?MIN:5*MIN;if(Date.now()-eu.asked<wait||euOn()&&eu.times.at(-1)>Date.now()-7*MIN)return
+   eu.asked=Date.now()
+   const stop=new AbortController(),clock=setTimeout(()=>stop.abort(),8000);open.add(stop)
+   try{const r=await fetch('geo/radar/index.json',{cache:'no-store',signal:stop.signal});if(!r.ok)return
+    const l=(await r.json()).times.map(m=>m*MIN).sort((a,b)=>a-b),was=euOn(),old=eu.times.at(-1);eu.times=l;eu.set=new Set(l);for(const k of eu.maps.keys())if(!eu.set.has(k))eu.maps.delete(k)
+    if(was!==euOn()||box?.eu&&old!==l.at(-1))follow()
+   }catch{}finally{clearTimeout(clock);open.delete(stop)}
+  }
   const have=(b,t,layer='N')=>{const k=id(layer,b,t),f=store.get(k);if(f){store.delete(k);store.set(k,f)}return f}
   // Wartendes verwerfen, ohne dass jemand ewig darauf wartet.
   const drop=()=>{for(const q of queue.splice(0)){pend.delete(q.k);q.done(null)}}
@@ -122,47 +143,65 @@ const Radar=(()=>{
    const stop=new AbortController(),clock=setTimeout(()=>stop.abort(),20000);open.add(stop)
    try{return await fetchOne(layer,b,t,stop)}finally{clearTimeout(clock);open.delete(stop)}
   }
+  async function pixels(address,stop,w,h){
+   const r=await fetch(address,{credentials:'omit',signal:stop.signal});if(!r.ok||!/^image\//.test(r.headers.get('content-type')||''))throw Error('Radar '+r.status)
+   const bm=await createImageBitmap(await r.blob());w??=bm.width;h??=bm.height;tool.canvas.width=w;tool.canvas.height=h;tool.drawImage(bm,0,0);bm.close?.()
+   return {d:tool.getImageData(0,0,w,h).data,w,h}
+  }
+  async function europe(b,t,stop){
+   const dir='geo/radar/'+t/MIN+'/',v=new Uint8Array(b.w*b.h).fill(NONE);let wet=0
+   if(b.far){const q=await pixels(dir+'eu.png',stop,b.w,b.h);return {v,wet:tile(v,b.w,q.d,q.w,q.h,0,0)}}
+   let marks=eu.maps.get(t);if(!marks){marks=fetch(dir+'map',{credentials:'omit',signal:stop.signal}).then(r=>r.ok?r.text():Promise.reject(Error('Radar '+r.status)));eu.maps.set(t,marks);marks.catch(()=>eu.maps.delete(t))}
+   const m=await marks,s=EU.size
+   await Promise.all([...Array(9).keys()].map(async i=>{
+    const x=i%3,y=i/3|0,c=b.c+x,r=b.r+y,n=r*EU.cols+c,k=c<0||r<0||c>=EU.cols||r>=EU.rows?'-':m[n]
+    if(k==='0')for(let j=0;j<s;j++)v.fill(0,(y*s+j)*b.w+x*s,(y*s+j)*b.w+x*s+s)
+    else if(k==='1'){const q=await pixels(dir+n+'.png',stop,s,s);wet+=tile(v,b.w,q.d,q.w,q.h,x*s,y*s)}
+   }))
+   return {v,wet}
+  }
   async function fetchOne(layer,b,t,stop){
-   const r=await fetch(url(layer==='B'?'Blitzdichte':'Niederschlagsradar',b,t),{credentials:'omit',signal:stop.signal})
-   if(!r.ok||!/^image\//.test(r.headers.get('content-type')||''))throw Error('Radar '+r.status)
-   const bm=await createImageBitmap(await r.blob());tool.canvas.width=b.w;tool.canvas.height=b.h;tool.drawImage(bm,0,0);bm.close?.()
-   const d=tool.getImageData(0,0,b.w,b.h).data;return layer==='B'?{at:strikes(d,b.w)}:decode(d)
+   if(b.eu)return europe(b,t,stop)
+   const {d}=await pixels(url(layer==='B'?'Blitzdichte':'Niederschlagsradar',b,t),stop,b.w,b.h);return layer==='B'?{at:strikes(d,b.w)}:decode(d)
   }
   function load(b,t,layer='N',first){
    const k=id(layer,b,t),f=have(b,t,layer);if(f)return Promise.resolve(f)
    if(pend.has(k))return pend.get(k)
-   if(bad>Date.now()||leaving>Date.now())return Promise.resolve(null)
+   if(bad>Date.now()||leaving>Date.now()||!avail(b,t))return Promise.resolve(null)
    const p=new Promise(done=>queue[first?'unshift':'push']({k,done,run:async()=>{
     if(box!==b||bad>Date.now()){pend.delete(k);done(null);return}
-    let f=null;try{f=await grab(layer,b,t);fails=0;lost=false}catch{if(leaving>Date.now());else if(layer==='B')f={at:[]};else if(++fails>3){bad=Date.now()+MIN;fails=0;lost=true}}
+    let f=null;try{f=await grab(layer,b,t);fails=0;lost=false}catch{if(leaving>Date.now());else if(layer==='B')f={at:[]};else if(box===b&&++fails>3){bad=Date.now()+MIN;fails=0;lost=true}}
     if(f){f.size=(f.v?.length||400)*2;store.set(k,f);bytes+=f.size;for(const [q,g] of store){if(bytes<4e7||g===f)break;store.delete(q);bytes-=g.size}}
     pend.delete(k);done(f)}}))
    pend.set(k,p);pump();return p
   }
   /* Zeit: normal jetzt. Beim Abspielen oder Verschieben der Zeitachse die Zeit des Wegs. Am Regler die gewählte Zeit. */
-  const anchor=()=>{const t=force?null:o.track();if(t==null)return Date.now();return t>Date.now()-PAST&&t<=Date.now()?t:null}
-  const end=()=>lauf()+SPAN*MIN
+  const anchor=()=>{const t=force?null:o.track();if(t==null)return Date.now();return t>(box?.eu?eu.times[0]:Date.now()-PAST)&&t<=Date.now()?t:null}
+  const end=()=>box?.eu?eu.times.at(-1):lauf()+SPAN*MIN,newest=()=>box?.eu?eu.times.at(-1):snap(Date.now())
   const when=()=>at??anchor()
-  const wanted=()=>{if(!o.on())return false;try{const b=map.getBounds();return b.getEast()>4&&b.getWest()<16.8&&b.getNorth()>46.4&&b.getSouth()<55.9}catch{return false}}
-  const view=()=>{const c=map.getCenter().wrap(),e=map.getContainer();return frame(c.lng,c.lat,map.getZoom(),Math.max(e.clientWidth,e.clientHeight))}
+  const wanted=()=>{if(!o.on())return false;try{const c=map.getCenter().wrap();if(euOn()&&c.lng>-36&&c.lng<50&&c.lat>31&&c.lat<71)return true;const b=map.getBounds();return b.getEast()>4&&b.getWest()<16.8&&b.getNorth()>46.4&&b.getSouth()<55.9}catch{return false}}
+  const view=()=>{const c=map.getCenter().wrap(),e=map.getContainer();return frame(c.lng,c.lat,map.getZoom(),Math.max(e.clientWidth,e.clientHeight),euOn())}
   function off(){pause();drop();if(map.getLayer(ID))map.removeLayer(ID);if(map.getSource(ID))map.removeSource(ID);shown=null;drawn='';box=null;hud()}
   const ground=()=>['interpolate',['linear'],['zoom'],8,o.opacity(),14,o.opacity()*.6]
   function layer(){
+   if(!!box.eu!==credit){credit=!!box.eu;if(map.getLayer(ID))map.removeLayer(ID);if(map.getSource(ID))map.removeSource(ID)}
    const c=[[box.x,box.y],[box.x+box.w*box.px,box.y],[box.x+box.w*box.px,box.y-box.h*box.px],[box.x,box.y-box.h*box.px]].map(p=>lngLat(...p)),s=map.getSource(ID)
-   if(s){s.setCoordinates(c);s.play();s.pause()}else map.addSource(ID,{type:'canvas',canvas:cv,animate:false,coordinates:c,attribution:'Regenradar © <a href="https://www.dwd.de" target="_blank" rel="noopener">Deutscher Wetterdienst</a>'})
+   if(s){s.setCoordinates(c);s.play();s.pause()}else map.addSource(ID,{type:'canvas',canvas:cv,animate:false,coordinates:c});
+   // MapLibre übernimmt die Quellenangabe bei gezeichneten Quellen nicht von selbst.
+   const src=map.getSource(ID);src.attribution||=credit?'Regenradar © <a href="https://www.eumetnet.eu/observations/weather-radar-network/" target="_blank" rel="noopener">EUMETNET OPERA</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>), Farben nach DWD':'Regenradar © <a href="https://www.dwd.de" target="_blank" rel="noopener">Deutscher Wetterdienst</a>'
    if(!map.getLayer(ID))map.addLayer({id:ID,type:'raster',source:ID,paint:{'raster-opacity':ground(),'raster-fade-duration':0,'raster-resampling':'linear'}},o.before())
    map.triggerRepaint()
   }
   const soft=f=>f.s||=soften(f.v,box.w,box.h)
   function between(b,t0,t1,A,B){
-   const k=b.key+t0+'|'+t1;let d=flows.get(k);if(d===undefined){d=b.key==='de'?[0,0]:flow(A.v,B.v,b.w,b.h,16)||[0,0];if(flows.size>200)flows.clear();flows.set(k,d)}return d
+   const k=b.key+t0+'|'+t1;let d=flows.get(k);if(d===undefined){d=b.far?[0,0]:flow(A.v,B.v,b.w,b.h,16)||[0,0];if(flows.size>200)flows.clear();flows.set(k,d)}return d
   }
   /* Zeichnet die Zeit t, wenn ihre Bilder da sind. Geladen wird alle zehn Minuten ein Bild; dazwischen rückt der Regen in Zugrichtung
      weiter. Nur „jetzt“ zeigt genau die neueste Messung. */
   const live=()=>at==null&&(force||o.track()==null)
   function draw(t){
-   const now=live(),a=now?snap(t):Math.floor(t/GRID)*GRID,A=have(box,a);if(!A)return false
-   const B=!now&&t>a?have(box,a+GRID):null,f=B?(t-a)/GRID:0,s=box.key==='de'?1:o.fine()?2:1,key=id('N',box,a)+f.toFixed(3)+s
+   const now=live(),a=now?newest():Math.floor(t/GRID)*GRID,A=have(box,a);if(!A)return false
+   const B=!now&&t>a?have(box,a+GRID):null,f=B?(t-a)/GRID:0,s=box.far?1:o.fine()?2:1,key=id('N',box,a)+f.toFixed(3)+s
    shown=t>a&&!B?a:t
    if(key===drawn&&map.getSource(ID)){hud();return true}
    const W=box.w*s,H=box.h*s
@@ -171,10 +210,10 @@ const Radar=(()=>{
    paint(out,W,soft(A),B?soft(B):A.s,f,B?between(box,a,a+GRID,A,B):[0,0],box.w,box.h,s)
    ctx.putImageData(img,0,0);bolts(t,s);drawn=key;layer();hud();return true
   }
-  const boltAt=t=>{const q=Math.floor(Math.min(t,lauf()-STEP)/(3*STEP))*3*STEP;return t<=Date.now()+STEP&&o.bolts()?q:null}
+  const boltAt=t=>{const q=Math.floor(Math.min(t,lauf()-STEP)/(3*STEP))*3*STEP;return t<=Date.now()+STEP&&o.bolts()&&!box?.eu?q:null}
   function bolts(t,s){
    const q=boltAt(t),f=q!=null&&have(box,q,'B');if(!f?.at?.length)return
-   ctx.save();ctx.lineJoin='round';const u=box.key==='de'?3:4*s
+   ctx.save();ctx.lineJoin='round';const u=box.far?3:4*s
    let n=0;for(const [x,y] of f.at){if(n++%Math.ceil(f.at.length/400))continue
     const X=(x+.5)*s,Y=(y+.5)*s;ctx.beginPath();for(const [i,p] of [[.15,-1],[-.55,.15],[-.05,.15],[-.2,1],[.55,-.2],[.05,-.2]].entries())ctx[i?'lineTo':'moveTo'](X+p[0]*u,Y+p[1]*u);ctx.closePath()
     ctx.strokeStyle='rgba(20,16,0,.75)';ctx.lineWidth=u*.35;ctx.stroke();ctx.fillStyle='#fff27a';ctx.fill()}
@@ -188,11 +227,11 @@ const Radar=(()=>{
    return at([c.lat,c.lng],'in der Kartenmitte')
   }
   // Fenster des Reglers: zwei Stunden zurück und bis zwei Stunden vor, höchstens bis zum Ende der Vorhersage.
-  function span(){const m=Math.floor((anchor()??Date.now())/STEP)*STEP;return {mid:m,from:m-SPAN*MIN,to:Math.min(m+SPAN*MIN,end())}}
-  function steps(){const {from,to}=span(),l=[];for(let t=Math.ceil(from/GRID)*GRID;t<=to;t+=GRID)l.push(t);return l}
-  const series=()=>{const p=spot(),l=steps(),n=snap(Date.now());if(live()&&!l.includes(n)&&have(box,n))l.push(n);return l.sort((a,b)=>a-b).map(t=>{const f=have(box,t);return {t,l:f?probe(f.v,box.w,box.h,p.x,p.y):null}})}
+  function span(){const m=Math.min(end(),Math.floor((anchor()??Date.now())/STEP)*STEP);return {mid:m,from:m-SPAN*MIN,to:Math.min(m+SPAN*MIN,end())}}
+  function steps(){const {from,to}=span(),l=[];for(let t=Math.ceil(from/GRID)*GRID;t<=to;t+=GRID)if(avail(box,t))l.push(t);return l}
+  const series=()=>{const p=spot(),l=steps(),n=newest();if(live()&&!l.includes(n)&&have(box,n))l.push(n);return l.sort((a,b)=>a-b).map(t=>{const f=have(box,t);return {t,l:f?probe(f.v,box.w,box.h,p.x,p.y):null}})}
   function drift(){
-   const m=Math.floor(span().mid/GRID)*GRID,A=have(box,m),B=have(box,m+30*MIN);if(!A||!B||box.key==='de')return null
+   const m=Math.floor(span().mid/GRID)*GRID-(box.eu?30*MIN:0),A=have(box,m),B=have(box,m+30*MIN);if(!A||!B||box.far)return null
    const k='z'+id('N',box,m)+box.key;let d=flows.get(k);if(d===undefined)flows.set(k,d=flow(A.v,B.v,box.w,box.h,40));return motion(d,30*MIN,map.getCenter().lat,box.px)
   }
   function thunder(){
@@ -215,17 +254,17 @@ const Radar=(()=>{
   function hud(){
    el.hidden=!shown&&!(lost&&box);if(el.hidden)return
    if(shown==null){put(title,'Regenradar');put(sub,'Gerade nicht erreichbar');return}
-   const now=Date.now(),t=snap(shown),d=new Date(t),today=d.toDateString()===new Date(now).toDateString(),isNow=Math.abs(t-snap(now))<STEP,s=series(),{from,to,mid}=span(),onTrack=!force&&o.track()!=null,p=spot()
+   const now=Date.now(),t=snap(shown),d=new Date(t),today=d.toDateString()===new Date(now).toDateString(),isNow=Math.abs(t-newest())<STEP,s=series(),{from,to,mid}=span(),onTrack=!force&&o.track()!=null,p=spot()
    put(title,(isNow?'Regen jetzt ':t>now?'Vorhersage ':onTrack?'Regen am Weg ':'Regen ')+(today?'':d.toLocaleDateString('de-DE',{day:'numeric',month:'numeric'})+' ')+hh(t)+' Uhr')
    const cur=s.findLast?.(q=>q.t<=t)?.l??null
-   put(sub,isNow&&!halt?outlook(s.filter(q=>q.l!=null),now)||'Zeigt den Regen der Umgebung':cur==null?(t>now?'Berechnet aus den letzten Messungen':'Gemessen'):cur<0?'Hier misst das Radar nicht':cur?amount(Math.floor(cur)).replace(/^./,c=>c.toUpperCase())+' '+p.word:'Trocken '+p.word)
+   put(sub,isNow&&!halt?outlook(s.filter(q=>q.l!=null),box.eu?newest():now)||'Zeigt den Regen der Umgebung':cur==null?(t>now?'Berechnet aus den letzten Messungen':'Gemessen'):cur<0?'Hier misst das Radar nicht':cur?amount(Math.floor(cur)).replace(/^./,c=>c.toUpperCase())+' '+p.word:'Trocken '+p.word)
    o.place?.(el)
    if(body.hidden)return
    range.min=0;range.max=Math.round((to-from)/MIN);if(document.activeElement!==range||halt)range.value=Math.round((t-from)/MIN);range.setAttribute('aria-valuetext',title.textContent+', '+sub.textContent)
    el.style.setProperty('--rd',((t-from)/(to-from)*100).toFixed(2)+'%');el.style.setProperty('--rn',(Math.min(1,(now-from)/(to-from))*100).toFixed(2)+'%')
-   put(ticks[0],hh(from));put(ticks[1],onTrack?hh(mid):'Jetzt');put(ticks[2],hh(to));ticks[1].style.left=((mid-from)/(to-from)*100).toFixed(1)+'%';ticks[2].hidden=(to-mid)<40*MIN
+   put(ticks[0],hh(from));put(ticks[1],onTrack&&mid<newest()?hh(mid):'Jetzt');put(ticks[2],hh(to));ticks[1].style.left=Math.min(94,(mid-from)/(to-from)*100).toFixed(1)+'%';ticks[2].hidden=(to-mid)<40*MIN
    const m=drift(),z=thunder();put($('.rd-info'),[m&&m.kmh>=5?'Der Regen zieht nach '+m.to+', etwa '+m.kmh+' km/h.':m?'Der Regen steht fast.':'',z&&z+'.'].filter(Boolean).join(' '))
-   put($('.rd-foot small'),'Verlauf '+p.word+(to>now?', rechts die Vorhersage':'')+' · Quelle: DWD')
+   put($('.rd-foot small'),'Verlauf '+p.word+(to>now?', rechts die Vorhersage':'')+(box.eu?' · Vorhersage nur in Deutschland · Quelle: EUMETNET OPERA':' · Quelle: DWD'))
    reset.hidden=isNow&&!halt&&at==null
    const w=100*GRID/(to-from),X=(q,k)=>'x="'+((q.t-from)/(to-from)*100-w*k/2).toFixed(2)+'" width="'+(w*k).toFixed(2)+'"'
    const c=s.filter(q=>q.t%GRID===0).map(q=>q.l==null?'<rect class="rd-wait" '+X(q,.7)+' y="37" height="3"/>':q.l<=0?'<rect class="rd-dry" '+X(q,.7)+' y="38.5" height="1.5"/>':'<rect '+X(q,.84)+' y="'+(34-q.l*2.4).toFixed(1)+'" height="'+(6+q.l*2.4).toFixed(1)+'" fill="'+MM[Math.min(13,Math.floor(q.l)-1)][1]+'"'+(q.t>now?' opacity=".6"':'')+'/>').join('')
@@ -234,9 +273,11 @@ const Radar=(()=>{
   /* ---------- Ablauf ---------- */
   async function update(){
    const my1=++seq
-   if(!wanted()||when()==null){if(box||shown)off();return}
-   const b=view();if(box?.key!==b.key){box=b;drop();drawn=''}
-   const t=when(),now=live(),a=now?snap(t):Math.floor(t/GRID)*GRID,B=box
+   times()
+   if(!wanted()){if(box||shown)off();return}
+   const b=view();if(box?.key!==b.key){if(!!box?.eu!==!!b.eu)fails=bad=0;again=0;box=b;drop();drawn='';if(b.eu&&at!=null&&(at>end()||at<eu.times[0]))at=null}
+   times();if(when()==null){off();return}
+   const t=when(),now=live(),a=now?newest():Math.floor(t/GRID)*GRID,B=box
    const [f]=await Promise.all([load(B,a,'N',true),!now&&t>a?load(B,a+GRID,'N',true):0]);if(my1!==seq||box!==B)return
    if(!f){hud();if(lost)setTimeout(follow,MIN+500);return}
    if(o.ready)await o.ready;if(my1!==seq||box!==B)return
@@ -246,9 +287,11 @@ const Radar=(()=>{
   // Der Rest kommt im Hintergrund: die Vorhersage für den Klartext, bei offener Leiste oder beim Abspielen das ganze Fenster.
   function fill(b){
    const mid=span().mid,all=!body.hidden||!!halt
-   if(!all&&(b.key==='de'||at!=null||o.track()!=null&&!force))return
+   if(!all&&(b.far||b.eu||at!=null||o.track()!=null&&!force))return
    const l=steps().filter(t=>(all||t>mid)&&!have(b,t)).sort((p,q)=>Math.abs(p-mid)-Math.abs(q-mid))
-   let n=0;const tell=()=>{if(box===b&&(++n%6===0||n>=l.length))hud()}
+   // Fehlt danach noch ein Bild, wird es gleich noch einmal geholt, höchstens dreimal hintereinander. Sonst bliebe die Lücke bis zur nächsten Minute.
+   let n=0;const tell=()=>{if(box!==b)return;++n;if(n%6===0||n>=l.length)hud()
+    if(n>=l.length){if(l.every(t=>have(b,t)||!avail(b,t)))again=0;else if(bad<Date.now()&&++again<4)follow()}}
    for(const t of l)load(b,t).then(tell)
    const q=boltAt(when()??0);if(q!=null&&!have(b,q,'B'))load(b,q,'B').then(()=>{if(box===b&&!halt){drawn='';draw(when())}})
    if(all&&o.bolts())for(const t of new Set(steps().map(boltAt)))if(t!=null)load(b,t,'B')
@@ -262,9 +305,9 @@ const Radar=(()=>{
    halt=Motion.loop((dt,clock)=>{acc||=clock;const ms=Math.min(600,clock-acc);if(ms<(still?600:80))return;acc=clock
     if(!box||!wanted()){pause();return false}
     if(hold>0){hold-=ms;if(hold<=0)t=span().from;return}
-    const next=still?Math.floor(t/GRID)*GRID+GRID:t+ms*1000,q=Math.floor(next/GRID)*GRID
+    const miss=t=>avail(box,t)&&!have(box,t),next=still?Math.floor(t/GRID)*GRID+GRID:t+ms*1000,q=Math.floor(next/GRID)*GRID
     if(next>=span().to){hold=1400;return}
-    if(!have(box,q)||!still&&!have(box,Math.min(q+GRID,Math.floor(span().to/GRID)*GRID))){load(box,q,'N',true);load(box,q+GRID,'N',true);if(bad>Date.now()){pause();return false}return}
+    if(miss(q)||!still&&miss(Math.min(q+GRID,Math.floor(span().to/GRID)*GRID))){load(box,q,'N',true);load(box,q+GRID,'N',true);if(bad>Date.now()){pause();return false}return}
     t=at=next;draw(t)
    })
    at=t;fill(box)
@@ -281,8 +324,8 @@ const Radar=(()=>{
   map.on('moveend',follow)
   setInterval(()=>{if(!document.hidden&&box&&!halt)update()},MIN)
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&box&&!halt)update()})
-  return {el,follow,now,update,rebuild(){drawn='';follow()},refresh(){drawn='';if(map.getLayer(ID))map.setPaintProperty(ID,'raster-opacity',ground());update()},moved(){if(map.getLayer(ID))try{map.moveLayer(ID,o.before())}catch{}},get state(){return {shown,at,box,playing:!!halt,frames:store.size,bytes}}}
+  return {el,follow,now,update,again(){eu.asked=0;update()},rebuild(){drawn='';follow()},refresh(){drawn='';if(map.getLayer(ID))map.setPaintProperty(ID,'raster-opacity',ground());update()},moved(){if(map.getLayer(ID))try{map.moveLayer(ID,o.before())}catch{}},get state(){return {shown,at,box,eu:eu.times.length,playing:!!halt,frames:store.size,bytes}}}
  }
- return {create,frame,url,level,decode,strikes,soften,flow,motion,probe,outlook,paint,MM,NONE}
+ return {create,frame,tile,EU,url,level,decode,strikes,soften,flow,motion,probe,outlook,paint,MM,NONE}
 })()
 if(typeof module!=='undefined')module.exports=Radar

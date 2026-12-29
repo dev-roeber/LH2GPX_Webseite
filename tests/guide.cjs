@@ -12,6 +12,7 @@ const server=createServer(async(req,res)=>{
 const F='https://tiles.openfreemap.org/',src={source:'openmaptiles'}
 const style={version:8,glyphs:F+'fonts/{fontstack}/{range}.pbf',sources:{openmaptiles:{type:'vector',url:F+'planet'}},layers:[
  {id:'background',type:'background',paint:{'background-color':'#0c0c0c'}},
+ {id:'landcover_grass',type:'fill',...src,'source-layer':'landcover',paint:{'fill-color':'#88aa66'}},
  {id:'water',type:'fill',...src,'source-layer':'water',paint:{'fill-color':'#1b1b1d'}},
  {id:'boundary_state',type:'line',...src,'source-layer':'boundary'},
  {id:'place_city',type:'symbol',...src,'source-layer':'place',layout:{'text-field':['get','name']}},
@@ -48,6 +49,12 @@ const cors={'access-control-allow-origin':'*'}
    assert.ok(!got.ids.includes('base-v-place_city')&&!got.ids.includes('base-v-boundary_state'),name+': keine doppelten Namen und Grenzen')
    assert.equal(got.names,!tilt&&['osm','topo'].includes(base)?'none':'visible',name+': Ortsnamen')
   }
+  // Liegt Schnee, ist der Boden aus der Nähe fast weiß, aus der Ferne nicht. Die Nachtkarte bleibt dunkel, getaut kommt die alte Farbe zurück.
+  const ground=(base,w)=>page.evaluate(async([b,w])=>{cfg.layer=b;cfg.autoNight=false;MX.setTilt(true);MX.mapBase(true);for(let i=0;i<100&&!map.getLayer('base-v-landcover_grass');i++)await new Promise(ok=>setTimeout(ok,50));MX.snowTest(w);return map.getPaintProperty('base-v-landcover_grass','fill-color')},[base,w])
+  const white=await ground('vector',{kind:'clear',snowDepth:.2}),rgb=c=>c.match(/[\d.]+/g).slice(0,3).map(Number)
+  assert.equal(white?.[0],'interpolate','Schnee: nach Zoom eingeblendet, ist '+JSON.stringify(white));assert.ok(Math.min(...rgb(white[6]))>=215&&Math.min(...rgb(white[4]))<190,'Schnee: '+JSON.stringify(white))
+  assert.equal(typeof await ground('vector',{kind:'clear',snowDepth:0}),'string');assert.ok(Math.max(...rgb([].concat(await ground('night',{kind:'snow',snowDepth:.2})).filter(c=>typeof c==='string'&&/rgb|#/.test(c)).map(c=>c[0]==='#'?[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)).join(','):c)[0]))<180,'Nachtkarte bleibt dunkel')
+  await page.evaluate(()=>MX.snowTest(null))
   // Schlimmster Fall: Gewitter bei Nacht und Schnee. Helligkeit, Farbe und Kontrast behalten eine Untergrenze.
   for(const [kind,w] of [['Gewitter',{kind:'storm',code:99,precip:20,thunder:true}],['Schnee',{kind:'snow',code:75,snow:3,snowDepth:.5,temp:-15}],['Nebel',{kind:'cloud',fog:true,vis:50}]]){
    const f=await page.evaluate(w=>{const fx=WxFx.create(map,{clear:true,still:()=>true,tier:()=>0});fx.set({cloud:100,wind:90,gust:120,dir:200,temp:5,...w},{sunAlt:-20,dark:true});const f=map.getCanvas().style.filter;fx.destroy();return f},w)
@@ -61,6 +68,19 @@ const cors={'access-control-allow-origin':'*'}
   for(let i=0;i<40&&!satOk;i++)await page.waitForTimeout(250);assert.ok(satOk>0,'fehlende Kacheln werden nachgeladen')
   await page.waitForTimeout(800)
   assert.equal(await page.evaluate(()=>Object.entries(map.style.tileManagers).filter(([id])=>id.startsWith('base-')&&map.getSource(id).type==='raster').every(([,m])=>m._inViewTiles.getAllTiles().every(t=>!t.hasData()||t.texture))),true,'jede gezeichnete Kachel hat ein Bild')
+  // Große Konten: Liegen die Wege als Serverkacheln da, zeichnet die Karte sie nicht doppelt. Fehlen die Kacheln, zeichnet sie selbst.
+  const ways=await page.evaluate(async()=>{
+   const op=()=>JSON.stringify(map.getPaintProperty('trk','line-opacity')),col=()=>JSON.stringify(map.getPaintProperty('account-vectors','line-color')),before=op()
+   cfg.allColorMode='activity'
+   map.addSource('account-vectors',{type:'vector',tiles:[location.origin+'/api/v1/map/vectors/{z}/{x}/{y}.mvt']})
+   map.addLayer({id:'account-vectors',type:'line',source:'account-vectors','source-layer':'tracks'},'trk-casing');MX.paintTracks()
+   const on=op(),paint=col();map.fire('error',{sourceId:'account-vectors',tile:{tileID:{canonical:{z:1,x:0,y:0}}},error:{status:502}});const down=op()
+   map.removeLayer('account-vectors');map.removeSource('account-vectors');delete cfg.allColorMode;MX.paintTracks()
+   const t=(m,s,x)=>({kind:'track',m,start:1e12,end:1e12+s*1e3,...x})
+   return {before,on,paint,down,after:op(),cat:[t(1e3,1e3),t(4e3,1e3),t(2e4,1e3),t(1e5,1e3),t(9,0),t(1,1,{mode:'IN_BUS'})].map(r=>wayCat(r)),ride:wayCat(t(2e4,1e3),[{start:1e12-1,end:1e12+2e6,mode:'IN_TRAIN'}])}})
+  assert.ok(!ways.before.includes('srv')&&ways.on.includes('srv')&&!ways.down.includes('srv')&&ways.after===ways.before,'Wege nie doppelt und nie weg: '+JSON.stringify(ways))
+  assert.ok(ways.paint.includes('"cat"'),'Serverkacheln nach Aktivität gefärbt')
+  assert.deepEqual(ways.cat,['walk','bike','car','air','other','transit']);assert.equal(ways.ride,'transit')
   // Der gewählte Weg liegt über parallelen anderen Wegen.
   assert.deepEqual(await page.evaluate(()=>map.getLayoutProperty('trk','line-sort-key')),['get','sel'])
   assert.deepEqual(errors,[])

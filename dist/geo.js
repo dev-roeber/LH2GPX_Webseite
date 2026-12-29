@@ -12,6 +12,16 @@ function clearAccountVectors(){
  if(map.getLayer('account-vectors-casing'))map.removeLayer('account-vectors-casing')
  if(map.getSource('account-vectors'))map.removeSource('account-vectors')
 }
+// Fortbewegung eines Wegs, gleich wie auf dem Server (Migration 033): eigene Angabe, sonst die Aktivität zur selben Zeit, sonst das Tempo.
+const modeCat=m=>{m=String(m||'').toLowerCase();return /walk|foot|run|hik|zu_fu/.test(m)?'walk':/cycl|bik/.test(m)?'bike':/car|driv|vehic|taxi|motor/.test(m)?'car':/train|bus|sub|tram|rail|ferry/.test(m)?'transit':/fly|air/.test(m)?'air':''}
+function wayCat(r,moves=[]){
+ const own=modeCat(r.mode);if(own||r.kind==='activity')return own||'other'
+ const mid=(r.start+r.end)/2;if(!(mid>0))return 'other'
+ let a=0,b=moves.length;while(a<b){const m=a+b>>1;if(moves[m].start<=mid)a=m+1;else b=m}
+ for(let i=a-1;i>=0&&moves[i].start>mid-864e5;i--)if(moves[i].end>mid){const c=modeCat(moves[i].mode);if(c)return c;break}
+ const kmh=r.m/((r.end-r.start)/1000)*3.6
+ return !(kmh>0&&kmh<1/0)?'other':kmh<7?'walk':kmh<25?'bike':kmh<200?'car':'air'
+}
 // Der Stand der Daten steckt in der Kacheladresse: Nach einem Import zeigt der Browser nie alte Kacheln aus seinem Speicher.
 const dataTag=(r,sep)=>{const v=(r.headers.get('ETag')||'').match(/-v(\d+)-/)?.[1];return v?sep+'v='+v:''}
 async function accountVectors(epoch){
@@ -29,7 +39,8 @@ async function accountVectors(epoch){
  try{
   const probe=await fetch(base+'0/0/0.mvt'+y,{headers:{'X-Web1':'1'},cache:'no-store',signal:AbortSignal.timeout(6000)})
   if(!probe.ok||!probe.headers.get('Content-Type')?.includes('mapbox-vector-tile')||epoch!==revisionMap)return false
-  const q=y+dataTag(probe,y?'&':'?')
+  const zone='tz='+encodeURIComponent(cfg.timezone==='local'?Intl.DateTimeFormat().resolvedOptions().timeZone:'UTC')
+  const q=(y?y+'&':'?')+zone+dataTag(probe,'&')
   const beforeId=map.getLayer('trk-casing')?'trk-casing':map.getLayer('trk-halo')?'trk-halo':undefined
   map.addSource('account-vectors',{type:'vector',tiles:[base+'{z}/{x}/{y}.mvt'+q],maxzoom:15})
   map.addLayer({id:'account-vectors-casing',type:'line',source:'account-vectors','source-layer':'tracks',
@@ -124,12 +135,14 @@ async function renderMapData(epoch,fit){
  if(fit||!viewSet){fitBounds(flyNext);flyNext=false}
  mapBase();side()
  const tiled=await accountHeat(epoch)
- await accountVectors(epoch)
+ // Liegen alle Wege schon in voller Genauigkeit auf der Karte, bleiben die ausgedünnten hier nur zum Antippen (srv).
+ const served=await accountVectors(epoch)
  if(epoch!==revisionMap)return
  const budget=device().budget,per=Math.max(2,Math.floor(budget/Math.max(1,active.length)))
  const trackRows=active.filter(r=>r.kind!=='visit'&&r.pts.length>1)
  const cwList=Engine.corridorWeights(trackRows),cwById=new Map()
  trackRows.forEach((r,i)=>cwById.set(r.id,cwList[i]||1))
+ const moves=active.filter(r=>r.kind==='activity'&&r.mode&&Number.isFinite(r.start)).sort((a,b)=>a.start-b.start)
  let tick=performance.now(),flushed=tick
  const feats=[],singles=[],flush=()=>{setData('tracks',feats.slice());setData('pts',singles.slice());const d=feats.some(f=>f.properties.dash);if(d!==window.lhDash){window.lhDash=d;window.lhLegend?.()}}
  for(const r of active){
@@ -145,10 +158,9 @@ async function renderMapData(epoch,fit){
    lines.push(part.filter((_,i)=>i%step===0||i===part.length-1))
   }
   if(lines.length){
-   const mKey=String(r.mode||'').toLowerCase()
-   const cat=/walk|foot|run|hik|zu_fu/.test(mKey)?'walk':/cycl|bik/.test(mKey)?'bike':/car|driv|vehic|taxi|motor/.test(mKey)?'car':/train|bus|sub|tram|rail|ferry/.test(mKey)?'transit':/fly|air/.test(mKey)?'air':'other'
+   const cat=wayCat(r,moves)
    const dHash=r.day?([...String(r.day)].reduce((a,ch)=>a*31+ch.charCodeAt(0),7)&7):0
-   trackIndex.set(r.id,r);feats.push({type:'Feature',properties:{id:r.id,sel:picked?1:0,dash:r.kind==='activity'?1:0,cw:cwById.get(r.id)||1,cat,dcol:dHash},geometry:{type:'MultiLineString',coordinates:lines.map(l=>l.map(ll))}})
+   trackIndex.set(r.id,r);feats.push({type:'Feature',properties:{id:r.id,sel:picked?1:0,dash:r.kind==='activity'?1:0,cw:cwById.get(r.id)||1,cat,dcol:dHash,srv:served&&r.kind==='track'?1:0},geometry:{type:'MultiLineString',coordinates:lines.map(l=>l.map(ll))}})
   }
   if(performance.now()-tick>18){if(performance.now()-flushed>300){flush();flushed=performance.now()}await sleep(5);if(epoch!==revisionMap)return;tick=performance.now()}
  }

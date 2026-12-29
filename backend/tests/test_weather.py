@@ -1,5 +1,5 @@
 import asyncio
-from datetime import date
+from datetime import date, datetime, timezone
 
 import pytest
 from fastapi import HTTPException
@@ -63,3 +63,46 @@ def test_along_asks_for_few_places_and_never_returns_half(monkeypatch):
         return hours(weather_code=[None]*24)
     monkeypatch.setattr(weather, "hourly", empty)
     assert asyncio.run(weather.along(route(3))) is None and asyncio.run(weather.along([])) is None
+
+
+def test_hourly_asks_once_and_survives_a_restart(monkeypatch):
+    """Requests at the same time share one upstream call; past days come from the database after a restart."""
+    kept, calls = {}, []
+
+    class Memory:
+        async def get(self, key):
+            return kept.get(key)
+
+        async def put(self, key, values):
+            kept[key] = values
+
+    class Client:
+        def __init__(self, **_):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_):
+            pass
+
+        async def get(self, url, params):
+            calls.append(url)
+            await asyncio.sleep(.01)
+            body = {"datetime": ["2020-05-01T00:00:00Z"], "Kp": [2]} if "gfz" in url else {"hourly": {"temperature_2m": [1]*24}}
+            return weather.httpx.Response(200, json=body, request=weather.httpx.Request("GET", url))
+    monkeypatch.setattr(weather, "store", Memory())
+    monkeypatch.setattr(weather.httpx, "AsyncClient", Client)
+    monkeypatch.setattr(weather, "hourly_cache", weather.OrderedDict())
+    monkeypatch.setattr(weather, "kp_cache", weather.OrderedDict())
+    day, misses = date(2020, 5, 1), []
+
+    async def many():
+        return await asyncio.gather(*(weather.hourly(53.14, 8.21, day, lambda: misses.append(1)) for _ in range(5)))
+    rows = asyncio.run(many())
+    assert len(calls) == 2 and len(misses) == 1 and all(r["kp"][0] == 2 for r in rows)
+    weather.hourly_cache.clear()
+    assert asyncio.run(weather.hourly(53.14, 8.21, day))["temperature_2m"][0] == 1 and len(calls) == 2
+    # The current day changes and is never stored.
+    asyncio.run(weather.hourly(53.14, 8.21, datetime.now(timezone.utc).date()))
+    assert len(kept) == 1

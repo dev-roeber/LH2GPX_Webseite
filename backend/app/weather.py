@@ -4,18 +4,60 @@ Only the server talks to Open-Meteo and GFZ Potsdam. Coordinates are rounded to
 0.01° (about 1 km); answers are cached without any reference to an account."""
 import asyncio
 import math
+import random
 import time
 from collections import OrderedDict
 from datetime import date, datetime, timedelta, timezone
 
 import httpx
+import psycopg
 from fastapi import HTTPException
+from psycopg.types.json import Jsonb
+from psycopg_pool import PoolTimeout
 
 HOURLY = ("temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,rain,snowfall,snow_depth,"
           "wind_speed_10m,wind_gusts_10m,cloud_cover_low,cloud_cover_mid,cloud_cover_high,pressure_msl,visibility,"
           "wind_direction_10m,cloud_cover,weather_code")
 hourly_cache = OrderedDict()
 kp_cache = OrderedDict()
+running = {}  # one upstream request per place and day, however many ask at the same time
+KEEP = 100000  # stored days, about 2 kB each
+
+
+class Store:
+    """Past days in the database (web1.weather), so that a restart does not ask for them again. Weather must
+    also work without it: any database trouble only means asking Open-Meteo."""
+    connect = None
+
+    async def get(self, key):
+        if not self.connect:
+            return None
+        try:
+            async with await self.connect() as db:
+                row = await (await db.execute("""SELECT values,used<current_date FROM web1.weather
+                    WHERE lat=%s::real AND lon=%s::real AND day=%s""", key)).fetchone()
+                if row and row[1]:
+                    await db.execute("""UPDATE web1.weather SET used=current_date
+                        WHERE lat=%s::real AND lon=%s::real AND day=%s""", key)
+                return row and row[0]
+        except (psycopg.Error, PoolTimeout, HTTPException, RuntimeError):
+            return None
+
+    async def put(self, key, values):
+        if not self.connect:
+            return
+        try:
+            async with await self.connect() as db:
+                await db.execute("""INSERT INTO web1.weather(lat,lon,day,values) VALUES(%s,%s,%s,%s)
+                    ON CONFLICT DO NOTHING""", (*key, Jsonb(values)))
+                if random.random() < .01:  # the longest unused go first
+                    await db.execute("""DELETE FROM web1.weather WHERE ctid IN
+                        (SELECT ctid FROM web1.weather ORDER BY used DESC OFFSET %s)""", (KEEP,))
+        except (psycopg.Error, PoolTimeout, HTTPException, RuntimeError):
+            pass
+
+
+store = Store()
 
 
 async def kp_day(day):
@@ -58,10 +100,32 @@ async def hourly(lat, lon, day, miss=lambda: None):
     if cached and cached[0] > time.monotonic():
         hourly_cache.move_to_end(key)
         return cached[1]
-    miss()
-    archive = day < today-timedelta(days=6)
+    task = running.get(key)
+    if task is None:
+        archive = day < today-timedelta(days=6)
+        values = await store.get(key) if archive else None
+        if values:
+            keep(key, 30*86400, values)
+            return values
+        task = running.get(key)  # another request may have started while the database answered
+    if task is None:
+        miss()
+        task = running[key] = asyncio.create_task(fetch(key, archive, today))
+        task.add_done_callback(lambda done: (running.pop(key, None), done.cancelled() or done.exception()))
+    # Whoever leaves early does not cancel the request for the others.
+    return await asyncio.shield(task)
+
+
+def keep(key, seconds, values):
+    hourly_cache[key] = (time.monotonic()+seconds, values)
+    if len(hourly_cache) > 5000:
+        hourly_cache.popitem(last=False)
+
+
+async def fetch(key, archive, today):
+    lat, lon, day = key
     url = ("https://archive-api.open-meteo.com/v1/archive" if archive else "https://api.open-meteo.com/v1/forecast")
-    params = dict(latitude=key[0], longitude=key[1], start_date=day.isoformat(), end_date=day.isoformat(),
+    params = dict(latitude=lat, longitude=lon, start_date=day.isoformat(), end_date=day.isoformat(),
                   timezone="GMT", hourly=HOURLY)
     try:
         async with httpx.AsyncClient(timeout=12, trust_env=False) as client:
@@ -70,14 +134,14 @@ async def hourly(lat, lon, day, miss=lambda: None):
             values = response.json()["hourly"]
     except (httpx.HTTPError, ValueError, KeyError):
         raise HTTPException(502) from None
-    if day <= today:
-        kp = await kp_day(day)
-        if kp:
-            values = {**values, "kp": kp}
-    # Past days do not change any more; recent and future ones are refreshed hourly.
-    hourly_cache[key] = (time.monotonic()+(30*86400 if archive else 3600), values)
-    if len(hourly_cache) > 5000:
-        hourly_cache.popitem(last=False)
+    kp = await kp_day(day) if day <= today else None
+    if kp:
+        values = {**values, "kp": kp}
+    # Past days do not change any more; recent and future ones are refreshed hourly. Only complete days are
+    # stored for good: without the Kp index the next restart asks again.
+    keep(key, 30*86400 if archive else 3600, values)
+    if archive and kp and any(v is not None for v in values.get("temperature_2m", [])):
+        await store.put(key, values)
     return values
 
 

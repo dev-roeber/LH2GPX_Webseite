@@ -1,5 +1,21 @@
 # Änderungen
 
+## 29.12.2026 · Regenradar für Europa, Karten ohne Internet, Schnee auf der Karte
+
+- Das Regenradar zeigt jetzt auch außerhalb Deutschlands den Regen der letzten drei Stunden, von Island bis Griechenland, soweit die Länder ihre Messungen freigeben (Italien nur zum Teil). Eine Vorhersage gibt es weiter nur in Deutschland. Quelle: EUMETNET OPERA, CC BY 4.0. Der eigene Server holt und verteilt die Bilder.
+- Zuletzt angesehene Kartenteile bleiben auf dem Gerät und sind auch ohne Internet da. Abmelden löscht sie, unter „Kartenstil“ lässt es sich ausschalten.
+- Liegt am angezeigten Ort Schnee, werden Wiesen, Wälder und Ortsflächen der hellen Karte weiß.
+- Die Quelle des Regenradars steht jetzt auch in der Quellenangabe auf der Karte.
+- Im langsamen Netz wartet das Wetter in 3D bis zu 30 Sekunden auf die Antwort, statt nach 15 Sekunden für eine Minute aufzugeben.
+
+## 29.12.2026 · Große Konten: alle Wege genau, farbig und sofort da
+
+- Der Server bereitet die Wege großer Konten fertig auf, sobald sich etwas ändert. Die Karte zeigt sie dadurch auch beim ersten Öffnen schnell.
+- „Aktivität“ und „Nach Tag“ färben jetzt auch bei großen Konten jeden Weg in voller Genauigkeit.
+- Wege ohne eigene Angabe bekommen ihre Farbe aus der Google-Aktivität zur selben Zeit, sonst aus dem Tempo. Bisher hatten sie alle dieselbe.
+- Schnelle Fahrten erscheinen auch in Kartenausschnitten, in denen kein Messpunkt liegt.
+- Das Wetter vergangener Tage bleibt auf dem Server gespeichert (Ort auf etwa 1 km gerundet, ohne Bezug zum Konto). Gleichzeitige Anfragen teilen sich einen Abruf.
+
 ## 29.12.2026 · Feinschliff der gesamten Karte
 
 - Fehlende Kartenteile holt die Karte nach einer Störung von selbst nach, statt dauerhaft Lücken zu zeigen. Eine Meldung kommt erst, wenn auch der zweite Versuch scheitert.
