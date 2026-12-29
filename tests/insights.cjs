@@ -124,6 +124,24 @@ if(require.main===module)(async()=>{
     await p.waitForFunction(()=>days!==before&&scope?.includes('..')&&selected?.id.startsWith('trip:'));await p.goBack();await p.locator('[data-do=film]').click();await p.locator('#flyBtn[aria-pressed=true]').waitFor({state:'attached'});await p.evaluate(()=>{location.hash='reise=2001-01-01..2001-01-04'})
     await p.locator('h1',{hasText:'Reise nicht gefunden'}).waitFor();await p.close()}
   }
+  // Monatsbericht: aus der Statistik öffnen, Vergleich, Orte, Länder, Tag öffnen. Dazu Länder und Ausreißer in der Statistik.
+  const month=async()=>{
+   const m=(y,a)=>({[y]:{DE:Array(12).fill(20),AT:Array.from({length:12},(_,i)=>i===6?a:0)}}),stat=y=>({year:y,modes:{},weeks:{},months:Array(12).fill(0),visits:0,streak:1,current_streak:0,places:[],outliers:7,countries:m(y,6)})
+   await Promise.all([[390,'light'],[1280,'dark']].map(async([w,scheme])=>{
+    const sent=[],p=await open('/#statistik',w,scheme,{reducedMotion:'reduce',serviceWorkers:'block'},true,p=>Promise.all([p.route(u=>u.pathname.startsWith('/api/v1/stats/'),r=>r.fulfill({json:stat(new URL(r.request().url()).pathname.split('/').pop())})),
+     p.route(u=>u.pathname==='/api/v1/settings',r=>{if(r.request().method()==='PUT')sent.push(r.request().postDataJSON());return r.fulfill({json:{data:{}}})})]))
+    await p.waitForFunction(()=>Cloud.complete()&&document.querySelectorAll('.st-line').length>=4);await p.locator('#year').selectOption(String(Y-1));await p.locator('#stLands').waitFor()
+    assert.match(await text(p,'#stLands'),/2 Ländern[\s\S]*Deutschland[\s\S]*240 Tage[\s\S]*Österreich[\s\S]*6 Tage/);assert.match(await text(p,'#serverStats'),/7 GPS-Ausreißer sind ausgeblendet/)
+    await p.evaluate(y=>{location.hash='monat='+y+'-07'},Y-1);await p.locator('#monat .st-best button').first().waitFor();assert.match(await p.title(),/^Monatsbericht Juli/)
+    assert.match(await text(p,'.mo-line'),/(mehr|weniger|genauso viel)[\s\S]*Juni[\s\S]*Juli/);assert.equal(await p.locator('.mo-days>*').count(),31);await p.locator('#moNew',{hasText:'schon kanntest'}).waitFor();assert.match(await text(p,'#moLands'),/Österreich[\s\S]*6 Tage/)
+    assert.equal(await p.locator('nav a[aria-current=page]').first().getAttribute('href'),'#statistik');assert.ok(await p.locator('#monat a[href^="#reise="]').count())
+    await audited(p,'monat-'+w,'#monat')
+    await p.evaluate(y=>{location.hash='monat='+y+'-07'},Y-3);await p.locator('.mo-new button').first().waitFor()
+    await audited(p,'monat-neu-'+w,'#monat');if(shots)await p.screenshot({path:shots+'/monat-ganz-'+w+'.png',fullPage:true})
+    await p.locator('.mo-days button').first().click();await p.locator('.dy-head h2').waitFor()
+    await p.evaluate(()=>{location.hash='mehr'});await Promise.all([p.waitForResponse(r=>r.request().method()==='PUT'&&r.url().endsWith('/settings')),p.locator('[data-config=hideOutliers]').click({force:true})]);await p.waitForFunction(()=>cfg.hideOutliers===false&&Cloud.complete());assert.deepEqual(sent,[{outliers:true}])
+    await p.evaluate(()=>{location.hash='monat=1999-01'});await p.getByText('liegen keine Daten vor').waitFor();await p.close()}))
+  }
   // Reisebuch: abbrechen, dann ein echtes PDF mit Titel, Überblick, einer Seite je Tag und Quellen
   const book=async()=>{
    const p=await open('/#reisen',390,'light');await p.waitForFunction(()=>document.querySelectorAll('.tp-card').length>=3);await p.locator('.tp-card').first().click()
@@ -202,7 +220,7 @@ if(require.main===module)(async()=>{
   }
   const D='#dayDetail .rv',S='.st-curves svg',L='#shelf [aria-pressed=true]'
   await Promise.all([days(),stats(),trips(),lab()])
-  await Promise.all([memory(),life(),book()])
+  await Promise.all([memory(),life(),book(),month()])
   await Promise.all([['/#tage',390,'light','tage-handy-hell',D],['/#tage',1280,'dark','tage-desktop-dunkel',D],['/#statistik',390,'dark','statistik-handy-dunkel',S]].map(still))
   await Promise.all([['/#statistik',1280,'light','statistik-desktop-hell',S],['/tour.html',390,'dark','3d-handy-dunkel',L],['/tour.html',1280,'light','3d-desktop-hell',L]].map(still))
   assert.deepEqual([errors,faults],[[],[]])

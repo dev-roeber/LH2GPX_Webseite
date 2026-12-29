@@ -11,7 +11,7 @@ let toastId
 function say(msg){const t=$('#toast');t.hidden=false;t.textContent=msg;clearTimeout(toastId);toastId=setTimeout(()=>t.hidden=true,5200)}
 function fail(e){e=e instanceof Error?e:Error(String(e));if(modal.open){let p=document.createElement('p');p.className='error';p.textContent=e.message;body.prepend(p)}else say(e.message)}
 window.addEventListener('unhandledrejection',e=>fail(e.reason))
-let db,records=[],days=[],cfg={unit:'km',gap:10,mode:'Zu Fuß',zones:[],radius:0,areas:[],motion:true,timezone:'local',theme:'system',range:'30',realTerrain:true,weather3d:true,online:true,layer:'vector',memory:true},log=[],selected=null,scope=null,selectedDay=null,year='',filter={},mapFilter={kind:'all',source:'all',limit:30},page=0,historyAll=false
+let db,records=[],days=[],cfg={unit:'km',gap:10,mode:'Zu Fuß',zones:[],radius:0,areas:[],motion:true,timezone:'local',theme:'system',range:'30',realTerrain:true,weather3d:true,online:true,layer:'vector',memory:true,hideOutliers:true},log=[],selected=null,scope=null,selectedDay=null,year='',filter={},mapFilter={kind:'all',source:'all',limit:30},page=0,historyAll=false
 function openDB(){return new Promise((ok,no)=>{const r=indexedDB.open('lh2gpx-web-v1',3)
  r.onupgradeneeded=()=>{
   ['routes','prefs','photos','pending','bridge','journal','gps','stats','geometry','gallery','queued'].forEach(n=>{if(!r.result.objectStoreNames.contains(n))r.result.createObjectStore(n)})
@@ -51,7 +51,7 @@ async function sampleYears(){
 }
 const SAMPLES=[['Stilfser Joch','Stilfser'],['Radtour ans Meer','Radtour'],['Golden Gate','Golden'],['Island','Südküste'],['Amalfiküste','Amalfi']]
 function sampleNote(name){
- let n=$('#sampleNote');const on=!records.length&&sampled&&['tage','reisen','statistik'].includes(name)
+ let n=$('#sampleNote');const on=!records.length&&sampled&&['tage','reisen','statistik','monat'].includes(name)
  if(!on){if(n)n.hidden=true;return}
  if(!n){n=document.createElement('aside');n.id='sampleNote';n.className='sample-note';n.setAttribute('aria-label','Beispieldaten');n.innerHTML='<span><b>Beispieljahre.</b> Alle Tage hier sind erfunden, die Wege und Höhen echt.</span>'+(Cloud.state()==='account'?'<button type="button" class="ui-btn ui-btn--primary ui-btn--sm" data-action="import">Daten importieren</button>':'<a class="ui-btn ui-btn--primary ui-btn--sm" href="login.html?next=%2F%23mehr">Eigene Wege ansehen</a>')}
  n.hidden=false;$('#'+name).before(n)
@@ -419,6 +419,7 @@ async function pullServerAccountPrefs(){
    if(!pending.has('unit')&&(s.units==='km'||s.units==='mi')&&cfg.unit!==s.units){cfg.unit=s.units;changed=uiChanged=true}
    if(!pending.has('theme')&&['system','light','dark'].includes(s.theme)&&cfg.theme!==s.theme){cfg.theme=s.theme;applyTheme();changed=true}
    if(!pending.has('timezone')&&(s.timezone==='local'||s.timezone==='UTC')&&cfg.timezone!==s.timezone){cfg.timezone=s.timezone;changed=tzChanged=true}
+   if(typeof s.outliers==='boolean'&&!pending.has('hideOutliers')&&cfg.hideOutliers!==!s.outliers){cfg.hideOutliers=!s.outliers;changed=uiChanged=true}
    if(changed)await save()
   }}
  }catch{}
@@ -433,6 +434,7 @@ function pushServerSetting(k){
  if(k==='unit')patch.units=cfg.unit
  else if(k==='theme')patch.theme=cfg.theme
  else if(k==='timezone')patch.timezone=cfg.timezone
+ else if(k==='hideOutliers')patch.outliers=!cfg.hideOutliers
  else return
  // Serialize edits per setting. Never retry a stale value after another edit.
  const previous=pendingSettings.get(k)||Promise.resolve()
@@ -449,6 +451,7 @@ function pushServerSetting(k){
   if(pendingSettings.get(k)===task)say('Einstellung nur lokal gespeichert. Bitte erneut auswählen.')
  }).finally(()=>{if(pendingSettings.get(k)===task)pendingSettings.delete(k)})
  pendingSettings.set(k,task)
+ return task
 }
 function zoneForm(p){
  show('Privatzone hinzufügen','<form id="zoneForm" class="stack"><p>Eine Privatzone ist ein Kreis um einen Ort, z. B. dein Zuhause. Strecken und Karten-Koordinaten von Fotos darin werden im Webkonto und auf allen Geräten ausgeblendet.</p><label>Bezeichnung auf diesem Gerät<input id="zoneName" required maxlength="70" value="Privatzone"></label><div class="grid"><label>Breitengrad<input type="number" step="any" min="-90" max="90" id="lat" value="'+p[0]+'" required></label><label>Längengrad<input type="number" step="any" min="-180" max="180" id="lon" value="'+p[1]+'" required></label></div><label>Radius in Metern<input id="rad" type="number" min="1" max="100000" required value="200"></label><button class="ui-btn ui-btn--primary">Speichern</button></form>')
@@ -523,15 +526,15 @@ function gpsError(e){say(e.code===1?'Standortfreigabe fehlt. Prüfe die Browser-
 function locate(p){setData('loc',pointFeature(p));map.easeTo({center:ll(p),zoom:15,animate:cfg.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches,duration:600})}
 $('#locate').onclick=()=>{if(!navigator.geolocation)return say('Kein Standortzugriff.');navigator.geolocation.getCurrentPosition(p=>{const at=[p.coords.latitude,p.coords.longitude];locate(at);if(typeof MX==='object')MX.here(at)},gpsError,gpsOpts)}
 function applyTheme(){document.documentElement.dataset.theme=cfg.theme||'system'}
-const TITLES={karte:'Karte',tage:'Deine Tage',reisen:'Deine Reisen',statistik:'Statistik',mehr:'Mehr'}
+const TITLES={karte:'Karte',tage:'Deine Tage',reisen:'Deine Reisen',statistik:'Statistik',monat:'Monatsbericht',mehr:'Mehr'}
 function render(){
  releaseImages();revisionMap++
- stop();let name=location.hash.slice(1);if(name.startsWith('reise='))name='reisen';if(!Object.hasOwn(TITLES,name))name='karte'
- if(!document.documentElement.classList.contains('landing-mode'))document.title=TITLES[name]+' · LH2GPX';sampleNote(name);if(name!=='reisen')Trips.leave()
+ stop();let name=location.hash.slice(1);if(name.startsWith('reise='))name='reisen';if(name.startsWith('monat='))name='monat';if(!Object.hasOwn(TITLES,name))name='karte'
+ if(!document.documentElement.classList.contains('landing-mode'))document.title=TITLES[name]+' · LH2GPX';sampleNote(name);if(name!=='reisen')Trips.leave();if(name!=='monat')Monthly.leave()
  all('main').forEach(el=>el.hidden=el.id!==name)
- all('nav a').forEach(a=>{const active=a.hash==='#'+(name==='reisen'?'tage':name);a.classList.toggle('active',active);if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})
+ all('nav a').forEach(a=>{const active=a.hash==='#'+(name==='reisen'?'tage':name==='monat'?'statistik':name);a.classList.toggle('active',active);if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})
  if(cfg.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches)$('#'+name).animate([{opacity:.78,transform:'translateX('+(name==='karte'?0:(+document.documentElement.style.getPropertyValue('--dir')||0)*16)+'px)'},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.16,1,.3,1)'})
- ;({karte:drawMap,tage:dayView,reisen:Trips.mount,statistik:stats,mehr:more})[name]()
+ ;({karte:drawMap,tage:dayView,reisen:Trips.mount,statistik:stats,monat:Monthly.mount,mehr:more})[name]()
 }
 document.addEventListener('click',e=>{if(e.target.closest('[data-action="import"]'))importDialog();const share=e.target.closest('[data-share]')
  if(share){
