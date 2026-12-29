@@ -137,10 +137,11 @@ async def fetch(key, archive, today):
     kp = await kp_day(day) if day <= today else None
     if kp:
         values = {**values, "kp": kp}
-    # Past days do not change any more; recent and future ones are refreshed hourly. Only complete days are
-    # stored for good: without the Kp index the next restart asks again.
-    keep(key, 30*86400 if archive else 3600, values)
-    if archive and kp and any(v is not None for v in values.get("temperature_2m", [])):
+    # Past days do not change any more; recent and future ones are refreshed hourly. So are incomplete ones:
+    # the archive may lag behind, and the Kp index may be out for a while.
+    complete = archive and kp and any(v is not None for v in values.get("temperature_2m", []))
+    keep(key, 30*86400 if complete else 3600, values)
+    if complete:
         await store.put(key, values)
     return values
 

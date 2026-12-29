@@ -1,8 +1,8 @@
-const name='lh2gpx-web-95e1991161ccd6c5806502da'
+const name='lh2gpx-web-d5d8cca8e87a4ca850003fce'
 const app=['./','datenschutz.html','impressum.html','index.html','demo.html','demo.js','freigaben.html','freigaben.js','showcase.css','theme-sync.js','region.js','camguard.js','web.js','motion.js','relief.js','visits.js','places.js','lod2.js','shade.js','camera.js','playback.js','geo.js','storage.js','statlab.js','tripcmp.js','journey.js','trips.js','book.js','pdf.js','compare.js','insights.js','rhythm.js','statpage.js','dayspage.js','reliefview.js','insights.css','engine.js','terrain.js','my-data.js','stage3d.js','stage3d.css','settings.js','my-data.css','gps.js','extras.js','atlas.js','tokens.css','components.css','web.css','kit.js','core.js','cloud.js','import-worker.js','web.webmanifest','icon.png','icon-192.png','icon-512.png','maplibre.js','maplibre-gl.js','maplibre-gl-worker.js','maplibre-gl.css','MAPLIBRE-LICENSE.txt','OFL.txt','sample.webp','DMSans_400Regular.woff','DMSans_700Bold.woff','alpen.webp','entdecken.html','redirect.js','tour.html','style.css','tour.js','scene3d.js','ui.js','live.js','weather3d.js','wxsky.js','wxfx.js','login.html','login.css','login.js','login3d.js','radar.js','warn.js','radar.css','mapx.js','mapx.css','daybar.css','daybar.js','memory.js','gate.js','boot.js','landing.js','landing.css','demo-week-routes.js','demo-week.js','demo-world.js','demo-world.json','showmap.js','tier.js','flight.js','year3d.js','lifefilm.js','report.js','analytics.js','landing-app.js','demo-year.js','demo-year.json','share.html','share.js','sharefly.js']
 self.addEventListener('install',e=>e.waitUntil(caches.open(name).then(c=>c.addAll(app.map(p=>new Request(new URL(p,self.registration.scope),{cache:"reload"})))).then(()=>self.skipWaiting())))
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('lh2gpx-web-')&&k!==name).map(k=>caches.delete(k)))).then(()=>self.clients.claim())))
-self.addEventListener('message',e=>{if(e.data==='skip')e.waitUntil(self.skipWaiting());if(e.data==='map')keep=undefined})
+self.addEventListener('message',e=>{if(e.data==='skip')e.waitUntil(self.skipWaiting());if(e.data==='map'){keep=undefined;fresh.clear()}})
 const allowed=new Set(app.map(p=>new URL(p,self.registration.scope).href))
 /* Gespeicherte Dateien kommen sofort aus dem Speicher, solange die Seite live noch dieselbe Version hat.
    Dafür wird bei jedem Seitenaufruf nur sw.js gefragt (der Name oben ist der Hash über dist/).
@@ -25,7 +25,7 @@ async function store(url,r){
  fresh.add(url);if(fresh.size>5000)fresh.clear()
  const c=await caches.open(maps)
  // Neu eintragen heißt hinten anstellen: Vorn steht, was am längsten nicht mehr angesehen wurde.
- const trim=async n=>{const k=await c.keys();if(k.length>n)await Promise.all(k.slice(0,k.length-n+100).map(q=>c.delete(q)))}
+ const trim=async n=>{const k=await c.keys();if(k.length>n)await Promise.all(k.slice(0,k.length-n+100).map(q=>(fresh.delete(q.url),c.delete(q))))}
  try{await c.delete(url);await c.put(url,r)
   // Währenddessen ausgeschaltet: nichts zurücklassen.
   if(await caches.has(off)){keep=false;await caches.delete(maps);return}

@@ -128,7 +128,7 @@ const Flight=(()=>{
   if(g.measureText(text).width<=W)return {z,rows:[text]};const w=text.split(' '),rows=[''];for(const x of w){if(rows.at(-1)&&g.measureText(rows.at(-1)+' '+x).width>W)rows.push(x);else rows[rows.length-1]+=(rows.at(-1)?' ':'')+x}return {z,rows}}
  function painter(cv,box,v){
   const g=cv.getContext('2d'),W=cv.width,H=cv.height,k=W/box.w,fs=Math.round(Math.min(W,H)/36),src=map.getCanvas(),cssW=map.getContainer().clientWidth
-  const credit=($('#map .maplibregl-ctrl-attrib-inner')?.textContent||'').replace(/\s+/g,' ').trim(),title=$('#track')?.textContent||''
+  const credit=($('#map .maplibregl-ctrl-attrib-inner')?.textContent||'').replace(/\s+/g,' ').trim(),title=($('#track')?.textContent||'').replaceAll('\u2060','')
   const el=replay.pts.map(p=>p[3]),known=el.filter(e=>e!=null),lo=Math.min(...(known.length<2e4?known:known.filter((_,i)=>i%20===0))),hi=Math.max(...(known.length<2e4?known:known.filter((_,i)=>i%20===0)))
   const curve=known.length>1&&hi>lo?Array.from({length:121},(_,i)=>{const e=series.at(way.f(i/120)).p?.[3];return e==null?null:(e-lo)/(hi-lo)}):null
   const put=c=>{const s=c.width/cssW;g.drawImage(c,box.x*s,box.y*s,box.w*s,box.h*s,0,0,W,H)}

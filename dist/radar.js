@@ -238,7 +238,8 @@ const Radar=(()=>{
   const series=()=>{const p=spot(),l=steps(),n=newest();if(live()&&!l.includes(n)&&have(box,n))l.push(n);return l.sort((a,b)=>a-b).map(t=>{const f=have(box,t);return {t,l:f?probe(f.v,box.w,box.h,p.x,p.y):null}})}
   function drift(){
    const m=Math.floor(span().mid/GRID)*GRID-(box.eu?30*MIN:0),A=have(box,m),B=have(box,m+30*MIN);if(!A||!B||box.far)return null
-   const k='z'+id('N',box,m)+box.key;let d=flows.get(k);if(d===undefined)flows.set(k,d=flow(A.v,B.v,box.w,box.h,40));return motion(d,30*MIN,map.getCenter().lat,box.px)
+   const k='z'+id('N',box,m)+box.key;let d=flows.get(k);if(d===undefined){d=flow(A.v,B.v,box.w,box.h,40);// Bester Treffer am Rand des Suchfensters heißt: kein Zug gefunden.
+    if(d&&Math.max(Math.abs(d[0]),Math.abs(d[1]))>=40)d=null;flows.set(k,d)}return motion(d,30*MIN,map.getCenter().lat,box.px)
   }
   function thunder(){
    const q=boltAt(when()??0),f=q!=null&&have(box,q,'B');if(!f?.at?.length)return ''

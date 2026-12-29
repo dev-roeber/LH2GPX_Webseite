@@ -107,7 +107,7 @@ map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right'
 map.addControl(new maplibregl.AttributionControl({compact:true}),'bottom-right')
 // MapLibre opens the compact attribution until the first drag. On phones the
 // open box covers the locator buttons, so fold it after it was visible for 5 s.
-{let seen=null;map.on('idle',function fold(){const c=document.querySelector('#map .maplibregl-ctrl-attrib.maplibregl-compact-show');if(!c||!matchMedia('(max-width:840px)').matches)return
+{let seen=null;map.on('idle',function fold(){const c=document.querySelector('#map .maplibregl-ctrl-attrib.maplibregl-compact-show');if(!c||!matchMedia('(max-width:840px),(max-width:1000px) and (max-height:500px)').matches)return
  seen??=setTimeout(()=>{if(c.classList.contains('maplibregl-compact-show'))c.querySelector('.maplibregl-ctrl-attrib-button')?.click();map.off('idle',fold)},5000)})}
 const setData=(id,f)=>map.getSource(id)?.setData(Array.isArray(f)?{type:'FeatureCollection',features:f}:f)
 const pointFeature=p=>({type:'Feature',properties:{},geometry:{type:'Point',coordinates:ll(p)}})
