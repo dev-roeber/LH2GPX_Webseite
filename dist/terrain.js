@@ -4,7 +4,15 @@ const DEM=(()=>{
     NaN, nie 0 m. Rückgabe-Kacheln tragen .src ('regional'|'global') und .z (Zoom der echten Daten). */
  const pool=new Map(),MAX=48
  const R=()=>typeof Region3D==='object'?Region3D:null
- const image=(src,signal)=>new Promise((ok,no)=>{
+ // Geländekacheln vom fremden Dienst kommen als Bild, daran kommt der Service Worker nicht vorbei: Sie werden hier für unterwegs gespeichert.
+ const KEEP='lh2gpx-map-1',far=src=>/^https:/.test(src)&&typeof caches==='object',kept=new Set()
+ const keep=async(src,c)=>{if(!far(src)||kept.has(src)||await caches.has('lh2gpx-map-off'))return;kept.add(src);const k=await caches.open(KEEP);if(await k.match(src))return
+  const b=await new Promise(ok=>c.toBlob(ok));if(b)await k.put(src,new Response(b,{headers:{'content-type':'image/png'}}))}
+ const image=(src,signal)=>shot(src,signal,src).catch(async e=>{
+  if(e.name==='AbortError'||!far(src))throw e
+  const r=await caches.open(KEEP).then(c=>c.match(src)).catch(()=>{});if(!r)throw e
+  const u=URL.createObjectURL(await r.blob());try{return await shot(u,signal)}finally{URL.revokeObjectURL(u)}})
+ const shot=(src,signal,save)=>new Promise((ok,no)=>{
   const im=new Image(),stop=()=>{im.onload=im.onerror=null;im.src='';no(Object.assign(Error('Aborted'),{name:'AbortError'}))}
   if(signal?.aborted)return stop()
   signal?.addEventListener('abort',stop,{once:true});im.crossOrigin='anonymous'
@@ -14,7 +22,7 @@ const DEM=(()=>{
    const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0)
    const rgb=g.getImageData(0,0,256,256).data,h=new Float32Array(65536)
    for(let k=0;k<65536;k++)h[k]=rgb[4*k]*256+rgb[4*k+1]+rgb[4*k+2]/256-32768
-   ok(h)}catch(e){no(e)}}
+   ok(h);if(save)keep(save,c).catch(()=>{})}catch(e){no(e)}}
   im.src=src})
  // Bilineare Werte einer Teilfläche der Elternkachel: keine Treppen beim Hineinzoomen, aber auch keine neue Auflösung.
  function crop(h,f,ox,oy){const o=new Float32Array(65536)

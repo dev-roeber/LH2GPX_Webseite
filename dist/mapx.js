@@ -31,7 +31,7 @@ Object.assign(paths,{
 })
 const MX=(()=>{
  const OFM='https://tiles.openfreemap.org/',OFM_ATTR='<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> · Daten © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
- const D={appPhotos:true,density:'Punkten',trackMode:'solid',allColorMode:'vivid',trackWidth:1,trackOpacity:.94,trackCasing:true,trackFocus:'low',corridorWidth:false,arrows:true,glow:true,googleLines:false,heatMode:'2d',heatPalette:'glut',heatRadius:1,heatIntensity:1,buildings:true,exag:1.4,pitch:62,camPreset:'oblique',light:'auto',lightHour:15,shadow:'mid',wxConsent:false,fx:'2',fxManual:'2',hill:'mid',haze:'mid',bStyle:'natur',bOpacity:.93,flyLen:'mid',flyDist:'mid',wx3d:true,tilt3d:true,dop:true,wxFx:'mid',wxDeep:true,wxRain:true,wxWind:true,wxClouds:true,wxFog:true,wxSky:true,wxRun:true,forest:true,water:true,lights:true,wxFlash:true,wxPreview:'real',autoNight:true,seasons:true,radar:true,warnings:true,radarBolts:true,radarOpacity:.85}
+ const D={appPhotos:true,density:'Punkten',trackMode:'solid',allColorMode:'vivid',trackWidth:1,trackOpacity:.94,trackCasing:true,trackFocus:'low',corridorWidth:false,arrows:true,glow:true,googleLines:false,heatMode:'2d',heatPalette:'glut',heatRadius:1,heatIntensity:1,buildings:true,exag:1.4,pitch:62,camPreset:'oblique',light:'auto',lightHour:15,shadow:'mid',wxConsent:false,fx:'2',fxManual:'2',hill:'mid',haze:'mid',bStyle:'natur',bOpacity:.93,flyLen:'mid',flyDist:'mid',wx3d:true,tilt3d:true,dop:true,wxFx:'mid',wxDeep:true,wxRain:true,wxWind:true,wxClouds:true,wxFog:true,wxSky:true,wxRun:true,forest:true,water:true,lights:true,wxFlash:true,wxPreview:'real',autoNight:true,seasons:true,keepMap:true,radar:true,warnings:true,radarBolts:true,radarOpacity:.85}
  const CAM_PRESETS={flat:{pitch:0,zoomDelta:0,label:'Flach'},bird:{pitch:35,zoomDelta:-.4,label:'Vogel'},oblique:{pitch:60,zoomDelta:0,label:'Schräg'},chase:{pitch:72,zoomDelta:.5,label:'Verfolger'}}
  const opt=k=>cfg[k]??D[k],rad=Math.PI/180,root=document.documentElement
  const calm=()=>!cfg.motion||matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.webdriver
@@ -85,6 +85,7 @@ const MX=(()=>{
    if(hybrid&&!(l.type==='symbol'||(l.type==='line'&&/^(road|bridge|tunnel|highway)/.test(l.id))))continue
    const n={...l,id:'base-v-'+l.id}
    if(l.type==='fill'&&!hybrid&&/wood|forest|grass|park|meadow|farm|scrub|heath|landcover|orchard|vineyard|cemetery|pitch|golf|garden/.test(l.id)&&!/residential|industrial|commercial|ice|glacier|sand|water|wetland|rock/.test(l.id))seasonSrc[n.id]={c:(name==='dark'&&NIGHT[l.id]?.[0]==='fill-color'?NIGHT[l.id][1]:l.paint?.['fill-color']),wood:/wood|forest|orchard/.test(l.id)}
+   if(!hybrid&&(l.type==='background'||l.type==='fill'&&/residential|suburb|neighbourhood/.test(l.id))&&l.paint?.[l.type+'-color'])seasonSrc[n.id]={c:l.paint[l.type+'-color'],ground:l.type+'-color'}
    if(n.paint?.['fill-pattern']==='wood-pattern'){const p={...n.paint};delete p['fill-pattern'];n.paint=p}
    if(l.source)n.source=l.source==='openmaptiles'?'ofm':'base-v-'+l.source
    if(l.layout?.['text-field'])n.layout={...l.layout,'text-field':deLabel(l.layout['text-field'])}
@@ -150,6 +151,9 @@ const MX=(()=>{
  // Grundkarte nur neu aufbauen, wenn sich etwas an ihr ändert. Vorher wurde sie bei jedem Neuzeichnen
  // (Tageswechsel, Webkonto-Abgleich, Live-Punkte) komplett entfernt und neu geladen: die Karte „lud neu“.
  let baseKey=''
+ // Zuletzt angesehene Kartenteile (sw.js). Der leere Speicher „off“ sagt dem Service Worker auch nach einem Neustart, dass nichts behalten werden soll.
+ async function keepMap(){if(typeof caches!=='object')return
+  try{if(opt('keepMap'))await caches.delete('lh2gpx-map-off');else{await caches.open('lh2gpx-map-off');await caches.delete('lh2gpx-map-1')}navigator.serviceWorker?.controller?.postMessage('map')}catch{}}
  /* Jahreszeiten: Wiesen und Wälder der Vektorkarte färben sich nach dem Monat des gewählten Wegs (sonst heute).
     Südhalbkugel um ein halbes Jahr versetzt. Nur auf hellen Vektorkarten; Farbausdrücke werden rekursiv getönt. */
  const seasonSrc={};let seasonKey=''
@@ -161,11 +165,14 @@ const MX=(()=>{
   let m=new Date(t).getMonth();const lat=p?p[0]:(map.getCenter?.().lat??50);if(lat<0)m=(m+6)%12
   return m===11||m<2?'winter':m<5?'spring':m<8?'summer':'autumn'
  }
+ const SNOW={grass:['#eaf1f6',.88],wood:['#c3d0d1',.62],ground:['#eef3f7',.8]}
  const SEASON={winter:{grass:['#e4e8e0',.5],wood:['#8d9a8e',.45]},spring:{grass:['#9fdc7c',.28],wood:['#7fcf6a',.25]},summer:null,autumn:{grass:['#d2c27a',.38],wood:['#c8702a',.6]}}
  function seasons(){
-  const se=opt('seasons')&&base()==='vector'?seasonNow():'summer',key=se+'|'+Object.keys(seasonSrc).length
+  // Liegt am angezeigten Ort Schnee, wird der Boden weiß. Weit herausgezoomt nicht: Das Wetter gilt nur für die Umgebung.
+  const se=opt('seasons')&&base()==='vector'?seasonNow():'summer',sn=opt('seasons')&&base()==='vector'&&!darkBase()&&snowy(),key=se+'|'+sn+'|'+Object.keys(seasonSrc).length
   if(key===seasonKey)return;seasonKey=key;const S=SEASON[se]
-  for(const [id,o] of Object.entries(seasonSrc)){if(!map.getLayer(id)||o.c==null)continue;const tg=S&&(o.wood?S.wood:S.grass);try{map.setPaintProperty(id,'fill-color',tg?toned(o.c,tg[0],tg[1]):o.c)}catch{}}
+  const lay=(c,far,near)=>{const a=far?toned(c,far[0],far[1]):c;if(!sn||!near)return a;const b=toned(c,near[0],near[1]);return /"zoom"/.test(JSON.stringify(c))?b:zoomed(8,a,10.5,b)}
+  for(const [id,o] of Object.entries(seasonSrc)){if(!map.getLayer(id)||o.c==null)continue;if(o.ground){try{map.setPaintProperty(id,o.ground,lay(o.c,null,SNOW.ground))}catch{}continue}const k=o.wood?'wood':'grass';try{map.setPaintProperty(id,'fill-color',lay(o.c,S&&S[k],SNOW[k]))}catch{}}
   if(map.getLayer('wood3d'))forest(true)
  }
  setInterval(()=>{if(cfg.online&&chosen()==='vector'&&opt('autoNight')&&!document.hidden&&base()!==baseKey.split('|')[0])mapBase()},120000)
@@ -635,7 +642,7 @@ const MX=(()=>{
  const noRoofs=()=>{if(typeof Lod2==='object')Lod2.sync(map,false,{},undefined,()=>{})}
  function apply3D(){
   if(!map.getLayer('heat'))return
-  guideNames()
+  guideNames();seasons()
   localRoofs(tilted&&cfg.online&&opt('buildings')&&(typeof Tier!=='object'||Tier.level()>0))
   if(!tilted){
    try{if(map.getTerrain?.())map.setTerrain(null)}catch{}
@@ -1108,8 +1115,8 @@ const MX=(()=>{
   const TABS=[['karte','Karte','layers'],['3d','3D','cube'],['wege','Wege','route'],['heat','Heatmap','heat'],['wetter','Wetter','cloud']]
   show('Kartenstil','<div class="mx-tabs" role="tablist">'+TABS.map(([k,l,i])=>'<button role="tab" data-tab="'+k+'" aria-selected="'+(tab===k)+'">'+icon(i)+'<span>'+l+'</span></button>').join('')+'<span class="mx-tab-ink" aria-hidden="true"></span></div>'+
   '<section class="mx-pane" data-pane="karte"><h3 class="sub">Hintergrund</h3><p class="muted mx-note">Die Karte unter deinen Wegen. Tippe auf einen Stil, um ihn zu wählen.</p><div class="style-grid" role="radiogroup" aria-label="Hintergrundkarte">'+BASES.map(card).join('')+'</div>'+
-   '<h3 class="sub">Zusätzlich anzeigen</h3><div class="settings-list">'+sw('autoNight','Nachts automatisch dunkel','Nach Sonnenuntergang wird „Modern“ von selbst zur dunklen Nachtkarte, morgens wieder hell.',opt('autoNight'),!cfg.online)+sw('seasons','Jahreszeiten','Wiesen und Wälder färben sich passend zum Monat deines Wegs: frisch im Frühling, bunt im Herbst, blass im Winter.',opt('seasons'),!cfg.online)+sw('lines','Höhenlinien','Linien gleicher Höhe, wie auf Wanderkarten. Ab mittlerem Zoom, nur mit Internet.',cfg.lines,!cfg.online)+'</div>'+
-   '<h3 class="sub">Offline-Gebiete</h3><p class="muted mx-note">Speichert den gerade sichtbaren Kartenausschnitt, damit du ihn ohne Internet ansehen kannst.</p><div class="stack">'+cfg.areas.map((a,i)=>'<div class="row"><button class="ui-btn grow" data-area="'+i+'">'+esc(a.name)+'</button><button data-rm="'+i+'" class="ui-btn icon" aria-label="Gebiet entfernen">'+icon('close')+'</button></div>').join('')+'<button class="ui-btn mx-wide" id="area">'+icon('plus')+'Sichtbaren Ausschnitt sichern</button></div></section>'+
+   '<h3 class="sub">Zusätzlich anzeigen</h3><div class="settings-list">'+sw('autoNight','Nachts automatisch dunkel','Nach Sonnenuntergang wird „Modern“ von selbst zur dunklen Nachtkarte, morgens wieder hell.',opt('autoNight'),!cfg.online)+sw('seasons','Jahreszeiten','Wiesen und Wälder färben sich passend zum Monat deines Wegs: frisch im Frühling, bunt im Herbst, blass im Winter und weiß, wo gerade Schnee liegt.',opt('seasons'),!cfg.online)+sw('lines','Höhenlinien','Linien gleicher Höhe, wie auf Wanderkarten. Ab mittlerem Zoom, nur mit Internet.',cfg.lines,!cfg.online)+'</div>'+
+   '<h3 class="sub">Ohne Internet</h3><div class="settings-list">'+sw('keepMap','Zuletzt angesehene Karten behalten','Kartenteile, die du dir angesehen hast, bleiben auf diesem Gerät und sind auch ohne Netz da. Ausschalten löscht sie.',opt('keepMap'))+'</div><h3 class="sub">Offline-Gebiete</h3><p class="muted mx-note">Speichert den gerade sichtbaren Kartenausschnitt, damit du ihn ohne Internet ansehen kannst.</p><div class="stack">'+cfg.areas.map((a,i)=>'<div class="row"><button class="ui-btn grow" data-area="'+i+'">'+esc(a.name)+'</button><button data-rm="'+i+'" class="ui-btn icon" aria-label="Gebiet entfernen">'+icon('close')+'</button></div>').join('')+'<button class="ui-btn mx-wide" id="area">'+icon('plus')+'Sichtbaren Ausschnitt sichern</button></div></section>'+
   '<section class="mx-pane" data-pane="3d"><div class="mx-hero mx-hero-3d" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>'+
    '<button class="ui-btn ui-btn--primary mx-wide" id="mx3d">'+icon('cube')+(tilted?'3D-Karte ausschalten':'3D-Karte einschalten')+'</button>'+
    '<h3 class="sub">Ansicht und Leistung</h3><div class="settings-list">'+
@@ -1146,7 +1153,7 @@ const MX=(()=>{
    '<h3 class="sub">Berechnung</h3><div class="settings-list">'+seg('density','Zählen nach',[['Punkten','Punkten'],['Dauer','Zeit'],['Wegen','Wegen']],'„Zeit“: wo du lange warst. „Wegen“: wie oft du vorbeigekommen bist. „Punkten“: jede GPS-Messung zählt.')+'</div></section>'+
   '<section class="mx-pane" data-pane="wetter"><div class="mx-hero mx-hero-wx" aria-hidden="true">'+wxIcon('clear')+wxIcon('rain')+wxIcon('snow')+'</div>'+
    '<h3 class="sub">Wetter in der 3D-Karte</h3><div class="settings-list">'+sw('wx3d','Wetter zeigen','Regen, Schnee, Sturm, Gewitter, Nebel und Wind so, wie es gerade im Kartenausschnitt ist. Spielst du einen Weg ab, siehst du das Wetter von damals.',opt('wx3d'))+'<label class="setting"><span><b>Wetterlage</b><small>„Echt“ zeigt das Wetter deines Wegs. Die anderen Lagen kannst du zum Ausprobieren ansehen.</small></span><select class="mx-select" data-sel="wxPreview">'+[['real','Echt (Ort und Zeit des Wegs)'],...Object.entries(WxFx.PRESETS).map(([k,p])=>[k,'Vorschau: '+p.label])].map(([v,l])=>'<option value="'+v+'"'+(opt('wxPreview')===v?' selected':'')+'>'+l+'</option>').join('')+'</select></label>'+seg('wxFx','Stärke',[['low','Dezent'],['mid','Normal'],['high','Kräftig']],'Wie dicht Regen, Schnee und Wind dargestellt werden.')+sw('wxFlash','Blitze','Helle Blitze bei Gewitter. Bei „Bewegung reduzieren“ immer aus.',opt('wxFlash'))+sw('wxRun','Wetter bewegen','Ausgeschaltet bleibt das Wetter als ruhiges Bild stehen.',opt('wxRun'))+sw('wxDeep','Räumliches Wetter','Regen, Schnee und Wolken stehen in der Landschaft und drehen sich mit der Karte. Wolkenform und Höhe sind gestaltet, die Menge stammt aus den Wetterdaten.',opt('wxDeep'))+sw('wxRain','Regen und Schnee','Niederschlag samt Hagel zeigen.',opt('wxRain'))+sw('wxWind','Wind','Schlieren und fliegendes Laub bei Sturm.',opt('wxWind'))+sw('wxClouds','Wolken','Wolken und ihre Schatten am Boden.',opt('wxClouds'))+sw('wxFog','Nebel','Dunst und Nebelbänke.',opt('wxFog'))+sw('wxSky','Himmel','Sterne, Mond, Polarlicht und Regenbogen.',opt('wxSky'))+'</div>'+
-   '<h3 class="sub">Weitere Wetteranzeigen</h3><div class="settings-list">'+sw('radar','Regenradar','Zeigt, wo es gerade regnet, mit Vorhersage für 2 Stunden. Spielst du einen Weg der letzten 3 Tage ab, siehst du den Regen von damals. Nur in Deutschland und nahe der Grenze.',opt('radar'),!cfg.online)+rng('radarOpacity','Deckkraft des Radars',.3,1,.05,FMT.radarOpacity,'Niedriger lässt die Karte unter dem Regen besser erkennen.')+sw('radarBolts','Blitze im Radar','Gemessene Blitze der letzten 15 Minuten als kleine gelbe Zeichen.',opt('radarBolts'))+sw('warnings','Wetterwarnungen','Färbt die Gebiete, für die der Deutsche Wetterdienst gerade warnt, und nennt die Warnung für deinen Ort oder die Kartenmitte. Nur in Deutschland und an seiner Küste.',opt('warnings'),!cfg.online)+sw('wxConsent','Wetter am Weg erlauben','Erlaubt das Abrufen echter Wetterdaten. Nötig für Wetterkarte und echtes Wetter in 3D.',opt('wxConsent'))+sw('weather3d','Wetter in Reliefs und Touren','Regen, Schnee und Wolken auch in den kleinen 3D-Modellen deiner Wege.',cfg.weather3d!==false)+'</div><p class="muted mx-note">Das Wetter kommt von Open-Meteo, der Kp-Index für Polarlichter vom GFZ Potsdam. Beide sehen nur unseren Server: den Ort auf etwa 1 km gerundet und das Datum. Regenradar und Warnungen lädt dein Browser direkt beim Deutschen Wetterdienst.</p></section>'+
+   '<h3 class="sub">Weitere Wetteranzeigen</h3><div class="settings-list">'+sw('radar','Regenradar','Zeigt, wo es gerade regnet, mit Vorhersage für 2 Stunden. Spielst du einen Weg der letzten 3 Tage ab, siehst du den Regen von damals. Außerhalb Deutschlands die letzten 3 Stunden, ohne Vorhersage.',opt('radar'),!cfg.online)+rng('radarOpacity','Deckkraft des Radars',.3,1,.05,FMT.radarOpacity,'Niedriger lässt die Karte unter dem Regen besser erkennen.')+sw('radarBolts','Blitze im Radar','Gemessene Blitze der letzten 15 Minuten als kleine gelbe Zeichen.',opt('radarBolts'))+sw('warnings','Wetterwarnungen','Färbt die Gebiete, für die der Deutsche Wetterdienst gerade warnt, und nennt die Warnung für deinen Ort oder die Kartenmitte. Nur in Deutschland und an seiner Küste.',opt('warnings'),!cfg.online)+sw('wxConsent','Wetter am Weg erlauben','Erlaubt das Abrufen echter Wetterdaten. Nötig für Wetterkarte und echtes Wetter in 3D.',opt('wxConsent'))+sw('weather3d','Wetter in Reliefs und Touren','Regen, Schnee und Wolken auch in den kleinen 3D-Modellen deiner Wege.',cfg.weather3d!==false)+'</div><p class="muted mx-note">Das Wetter kommt von Open-Meteo, der Kp-Index für Polarlichter vom GFZ Potsdam. Beide sehen nur unseren Server: den Ort auf etwa 1 km gerundet und das Datum. Regenradar und Warnungen lädt dein Browser direkt beim Deutschen Wetterdienst.</p></section>'+
   '<small class="privacy">'+icon('lock')+'<span>Bei Online-Karten sieht der Anbieter (OpenFreeMap, OSM, EOX oder OpenTopoMap) den Kartenausschnitt und deine IP-Adresse. Für Höhenlinien und 3D-Gelände lädt die Karte Daten von Amazon S3, für Luftbilder in Niedersachsen vom LGLN. „Nur lokale Spuren“ kommt ohne diese Dienste aus.</span></small>')
   const showTab=k=>{tab=k;for(const b of all('[data-tab]'))b.setAttribute('aria-selected',b.dataset.tab===k);for(const p of all('[data-pane]'))p.hidden=p.dataset.pane!==k
    const b=$('[data-tab="'+k+'"]'),ink=$('.mx-tab-ink');if(b&&ink){ink.style.width=b.offsetWidth+'px';ink.style.transform='translateX('+b.offsetLeft+'px)'}}
@@ -1157,6 +1164,7 @@ const MX=(()=>{
    if(k==='lines'||k==='autoNight')mapBase()
    else if(k==='radar'||k==='radarBolts'||k==='radarOpacity')radar.refresh()
    else if(k==='warnings')warn.refresh()
+   else if(k==='keepMap')keepMap()
    else if(k==='seasons'){seasonKey='';seasons();apply3D()}
    else if(['fineTerrain','buildings','exag','light','lightHour','shadow','hill','haze','bStyle','bOpacity','dop','forest','water','lights'].includes(k))apply3D()
    else if(k==='wx3d'){if(!cfg.wx3d)wx3Off();else if(opt('wxConsent')||opt('wxPreview')!=='real')wx3Update(true);else{$('#modal').close();setTimeout(()=>wx3Update(true),80)}}
@@ -1216,7 +1224,7 @@ const MX=(()=>{
  syncMini=()=>setMini(!!cfg.timeMini,false)
  const ft=$('#foldTime');ft.setAttribute('aria-expanded','false');ft.setAttribute('aria-label','Zeitachse ausklappen');$('#timeBody').hidden=true
 
- return {here,mapBase,paintTracks(){paintTracks();paintPhotos()},styles,weather,apply3D,setTilt,applyPreset,opt,sunLapse,seasons(){seasonKey='';seasons()},refreshPhotos:()=>appPhotos(true),wxAdvance:dt=>wx3E?.advance(dt),wxRelease:()=>wx3E?.release(),photosFor,radar,warn}
+ return {here,mapBase,paintTracks(){paintTracks();paintPhotos()},styles,weather,apply3D,setTilt,applyPreset,opt,sunLapse,seasons(){seasonKey='';seasons()},snowTest(w){wx3=w;seasons()},refreshPhotos:()=>appPhotos(true),wxAdvance:dt=>wx3E?.advance(dt),wxRelease:()=>wx3E?.release(),photosFor,radar,warn}
 })()
 function mapBase(){MX.mapBase()}
 function paintTracks(){MX.paintTracks()}

@@ -1,5 +1,12 @@
 # Änderungen
 
+## 29.12.2026 · Regenradar für Europa, Karten ohne Internet, Schnee auf der Karte
+
+- Das Regenradar zeigt jetzt auch außerhalb Deutschlands den Regen der letzten drei Stunden, von Island bis Griechenland, soweit die Länder ihre Messungen freigeben (Italien nur zum Teil). Eine Vorhersage gibt es weiter nur in Deutschland. Quelle: EUMETNET OPERA, CC BY 4.0. Der eigene Server holt und verteilt die Bilder.
+- Zuletzt angesehene Kartenteile bleiben auf dem Gerät und sind auch ohne Internet da. Abmelden löscht sie, unter „Kartenstil“ lässt es sich ausschalten.
+- Liegt am angezeigten Ort Schnee, werden Wiesen, Wälder und Ortsflächen der hellen Karte weiß.
+- Die Quelle des Regenradars steht jetzt auch in der Quellenangabe auf der Karte.
+
 ## 29.12.2026 · Große Konten: alle Wege genau, farbig und sofort da
 
 - Der Server bereitet die Wege großer Konten fertig auf, sobald sich etwas ändert. Die Karte zeigt sie dadurch auch beim ersten Öffnen schnell.

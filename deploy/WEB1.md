@@ -143,6 +143,8 @@ Ein dedizierter LISTEN-Kanal je API-Prozess, begrenzte Abonnements (3 je Konto/3
 
 ## Ortsnamen (Photon)
 
+`backend/ops/radar.py` (Nutzer-Timer alle 5 Minuten, `deploy/enable-radar.sh`) holt das Europabild von EUMETNET OPERA (kostenlos, ohne Schlüssel, etwa 3 MB je Abruf) und legt es als Kacheln unter `/var/www/lh2gpx/geo/radar` ab, gut 3 Stunden, etwa 50 MB. Kein Teil der Sicherung. Fällt es aus, zeigt die Karte nach 40 Minuten wieder nur das deutsche Radar.
+
 `backend/ops/geonames.sh` (Timer alle 15 Minuten, `deploy/enable-geonames.sh`) fragt für neue Aufenthaltsorte (auf ~100 m gerundet) den lokalen Photon-Container `dawarich-photon` (Deutschland-Extrakt) und speichert den Namen in `web1.geonames` (Migration 023, ohne Nutzerbezug). Die Statistik nimmt für Lieblingsorte ohne Namen oder mit reinem Typ (HOME, UNKNOWN …) den nächsten Namen im Umkreis von ~150 m. Es gehen keine Koordinaten an Dritte.
 
 ## Ortssuche
