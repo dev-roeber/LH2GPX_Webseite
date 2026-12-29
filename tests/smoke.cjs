@@ -90,11 +90,13 @@ const server=createServer(async(req,res)=>{
   // 3D auf dem Handy: Kompass, Legende, Höhe und Zeitachse liegen frei, alles lässt sich einklappen, „Meine Position“ holt das Wetter von hier und jetzt
   {const mc=await browser.newContext({viewport:{width:390,height:844},permissions:['geolocation'],geolocation:{latitude:53.14,longitude:8.21}}),mp=await mc.newPage(),errors=[]
   mp.on('pageerror',e=>errors.push(e.message));mp.setDefaultTimeout(60000)
+  // Hängt die Wetteranzeige, nennt der Test die letzten Wetterabrufe.
+  const t0=Date.now(),calls=[],call=k=>q=>{if(/weather\/day/.test(q.url()))calls.push([Date.now()-t0,k,q.url().split('?')[1],q.failure()?.errorText].filter(Boolean).join(' '))};mp.on('request',call('fragt'));mp.on('requestfinished',call('fertig'));mp.on('requestfailed',call('gescheitert'))
   await mp.route('**/api/v1/weather/day?**',r=>{const q=new URL(r.request().url()).searchParams,time=Array.from({length:24},(_,i)=>q.get('day')+'T'+String(i).padStart(2,'0')+':00'),k=v=>time.map(()=>v)
    return r.fulfill({json:{time,temperature_2m:k(q.get('lat')==='53.14'?7:q.get('lat')>59?-3:q.get('day')<'2026-12'?20:12),weather_code:k(q.get('lat')>59?73:q.get('day')<'2026-12'?3:61),precipitation:k(1),wind_speed_10m:k(9),wind_direction_10m:k(225),cloud_cover:k(90)}})})
   await mp.goto('http://127.0.0.1:'+server.address().port+'/#karte');await mp.locator('[data-sample][aria-pressed=true]').waitFor()
   await mp.evaluate(async()=>{await ready;cfg.wxConsent=true;cfg.trackMode='speed';$('#tilt').click();drawMap(false);$('#miniTime').click()})
-  const wx=t=>mp.waitForFunction(t=>document.querySelector('.mx-wx3').innerText.startsWith(t),t).catch(async e=>{throw Error(t+' erwartet, Wetteranzeige zeigt: '+await mp.evaluate(()=>document.querySelector('.mx-wx3').innerText+' '+JSON.stringify([tilted,map.getCenter(),map.isMoving()])),{cause:e})})
+  const wx=t=>mp.waitForFunction(t=>document.querySelector('.mx-wx3').innerText.startsWith(t),t).catch(async e=>{throw Error(t+' erwartet, Wetteranzeige zeigt: '+await mp.evaluate(()=>document.querySelector('.mx-wx3').innerText+' '+JSON.stringify([map.getCenter(),map.isMoving(),MX.radar.state,document.hidden,navigator.onLine,performance.now()|0]))+' '+(Date.now()-t0)+' '+calls.slice(-5).join(' | '),{cause:e})})
   await wx('12°');assert.match(await mp.locator('.mx-wx3').innerText(),/Regen[\s\S]*jetzt, Kartenmitte/);await mp.locator('#mapLegend').waitFor()
   const free=()=>mp.waitForFunction(()=>{const r=['#locate','#record','#mapLegend','.mx-scenehud','#timeChip','#liveHud','.maplibregl-ctrl-group','.maplibregl-ctrl-attrib','.mapbar','#dayStrip','.mx-wx3'].flatMap(q=>[...document.querySelectorAll('#geo '+q)]).map(e=>e.getBoundingClientRect()).filter(r=>r.width)
    return r.every((a,i)=>r.slice(i+1).every(b=>a.left>=b.right||a.right<=b.left||a.top>=b.bottom||a.bottom<=b.top))})
