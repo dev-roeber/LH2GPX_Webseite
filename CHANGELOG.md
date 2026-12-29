@@ -1,5 +1,11 @@
 # Änderungen
 
+## 29.12.2026 · Ratgeber und Konverter auf Englisch
+
+- Drei englische Seiten mit eigenen Texten und Adressen: `google-timeline-to-gpx.html` (Konverter), `export-google-timeline.html` und `gps-heatmap-map.html`. Sie stehen in der Sitemap und sind mit den deutschen Seiten verknüpft.
+- Der Konverter spricht auf der englischen Seite Englisch, zeigt auch Meilen und schreibt englische Namen in die Datei.
+- Die englische Startseite hat dieselbe Kopf- und Fußzeile und verlinkt die neuen Seiten.
+
 ## 29.12.2026 · App auf Deutsch und Englisch
 
 - Karte, Tage, Statistik, Reisen, Import, Konto und die Bilder, Filme und PDFs daraus gibt es auf Englisch. Die Sprache richtet sich im Konto nach dem Browser und lässt sich umstellen.

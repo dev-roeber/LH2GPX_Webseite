@@ -1,5 +1,8 @@
 https://lh2gpx.devroeber.de/
 https://lh2gpx.devroeber.de/en.html
+https://lh2gpx.devroeber.de/google-timeline-to-gpx.html
+https://lh2gpx.devroeber.de/export-google-timeline.html
+https://lh2gpx.devroeber.de/gps-heatmap-map.html
 https://lh2gpx.devroeber.de/google-zeitachse-exportieren.html
 https://lh2gpx.devroeber.de/json-zu-gpx.html
 https://lh2gpx.devroeber.de/gps-heatmap-3d.html

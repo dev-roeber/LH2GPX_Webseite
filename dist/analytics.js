@@ -2,7 +2,7 @@
 // Explicit opt-in; collect only public marketing-page events, never app content.
 const LH2GPXConsent=(()=>{
  const GA_ID='G-DVM9JLWJQ1',KEY='lh2gpx-consent',disabled='ga-disable-'+GA_ID
- const publicPaths=new Set(['/','/index.html','/en.html','/demo.html','/google-zeitachse-exportieren.html','/json-zu-gpx.html','/gps-heatmap-3d.html','/datenschutz.html','/impressum.html'])
+ const publicPaths=new Set(['/','/index.html','/en.html','/google-timeline-to-gpx.html','/export-google-timeline.html','/gps-heatmap-map.html','/demo.html','/google-zeitachse-exportieren.html','/json-zu-gpx.html','/gps-heatmap-3d.html','/datenschutz.html','/impressum.html'])
  const landing=()=>location.pathname==='/'||location.pathname==='/index.html'
  const publicPage=()=>publicPaths.has(location.pathname)&&!location.search&&(!landing()||(document.documentElement.classList.contains('landing-mode')&&!location.hash))
  const consent={ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'}
