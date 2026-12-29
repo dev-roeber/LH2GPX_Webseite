@@ -2,6 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 Disallow: /auth/
-Disallow: /admin.html
-Disallow: /account.html
 Sitemap: https://lh2gpx.devroeber.de/sitemap.txt

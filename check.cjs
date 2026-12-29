@@ -767,7 +767,15 @@ test('SEO: Sitemap-Kanonicals stimmen und Sprachvarianten sind gegenseitig verkn
    assert.ok(data.has(target),target)
    if(lang!=='x-default')assert.ok([...data.get(target).matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">/g)].some(m=>m[2]===url),url+' → '+target+' fehlt Rückverweis')
   }
+  assert.equal([...html.matchAll(/<h1[ >]/g)].length,1,url+': genau eine h1')
+  assert.ok(html.includes('href="impressum.html"')||url.endsWith('impressum.html'),url+': Impressum verlinkt')
+  for(const [,json] of html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs))assert.equal(JSON.parse(json)['@context'],'https://schema.org',url)
  }
+ const meta=re=>[...data.values()].map(html=>html.match(re)?.[1])
+ for(const list of [meta(/<title>(.*?)<\/title>/),meta(/<meta name="description" content="([^"]+)"/)]){assert.ok(list.every(Boolean));assert.equal(new Set(list).size,list.length)}
+ // Gesperrte Seiten kann Google nicht lesen, ihr noindex bliebe also wirkungslos.
+ const blocked=[...fs.readFileSync('dist/robots.txt','utf8').matchAll(/^Disallow: \/(.+\.html)$/gm)].map(m=>m[1])
+ for(const file of blocked)assert.doesNotMatch(fs.readFileSync('dist/'+file,'utf8'),/content="[^"]*noindex/,file)
 })
 test('Geteilte Strecke: Lücken zählen nicht als Weg, Kamera schneidet, Tempo und Höhe bleiben ehrlich',()=>{
  const vm=require('node:vm'),fs=require('node:fs'),ctx={module:{},ShowMap:{metres:require('./dist/camera.js').metres,tier:()=>2},Wx:require('./dist/weather3d.js')}
