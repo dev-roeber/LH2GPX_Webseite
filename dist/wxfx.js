@@ -298,8 +298,8 @@ const WxFx=(()=>{
    }
    bolts=bolts.filter(b=>b.age<.45)
   }
-  function destroy(){cancelAnimationFrame(raf);raf=0;sky?.destroy();cv.remove();on=false;map.off('move',onMove);map.off('render',onRender);cancelAnimationFrame(hold);if(mc)mc.style.filter=mcF}
-  addEventListener('resize',()=>{pDark=null})
+  function destroy(){cancelAnimationFrame(raf);raf=0;sky?.destroy();cv.remove();on=false;map.off('move',onMove);map.off('render',onRender);cancelAnimationFrame(hold);removeEventListener('resize',onSize);if(mc)mc.style.filter=mcF}
+  const onSize=()=>{pDark=null};addEventListener('resize',onSize)
   return {set,destroy,advance,release,canvas:cv,flash:()=>{bolts.push(bolt(W,H));flash=1;o.onFlash?.(1)}}
  }
  // Vorschau ohne Abruf: typische Lagen zum Ausprobieren.

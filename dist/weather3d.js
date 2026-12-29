@@ -51,7 +51,7 @@ const Wx=(()=>{
  function origin(t,now=Date.now()){return t>now?'forecast':now-t<7*864e5?'recent':'archive'}
  const ORIGIN={forecast:'Vorhersage',recent:'Modellwerte der letzten Tage',archive:'Modellwerte aus dem Archiv'}
  async function at(lat,lon,t){if(t==null||!isFinite(t))throw Error('Ohne Zeitstempel kein Wetter.');return pick(await day(lat,lon,t),t)}
- const fmt=n=>n==null||!isFinite(n)?'–':Math.round(n).toLocaleString('de-DE')
+ const fmt=n=>n==null||!isFinite(n)?'–':(Math.round(n)||0).toLocaleString('de-DE')
  function chip(w){return (w.temp!=null?fmt(w.temp)+' °C · ':'')+w.label+(w.precip>0?' · '+w.precip.toLocaleString('de-DE',{maximumFractionDigits:1})+' mm':'')+(w.wind>=20&&!w.miss?.includes('wind')?' · '+fmt(w.wind)+' km/h':'')}
  return {allowed,at,day,pick,chip,label,bft,BFTL,compass,CODES,origin,ORIGIN}
 })()

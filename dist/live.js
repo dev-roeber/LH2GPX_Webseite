@@ -178,7 +178,7 @@ const Live=(()=>{
     st.marker.getElement().classList.toggle('stale',Date.now()-now.time>300000)
     // Neue Live-Daten: einmal hinfliegen, danach folgen
     if(!st.flown){st.flown=true;const anim=cfg.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches;map.flyTo({center:[now.lon,now.lat],zoom:Math.max(map.getZoom(),15),duration:anim?2200:0,essential:true})}
-    else if(st.follow){const anim=cfg.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches;map.easeTo({center:[now.lon,now.lat],zoom:Math.max(map.getZoom(),15),duration:anim?800:0})}
+    else if(st.follow){const anim=cfg.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches;map.easeTo({center:[now.lon,now.lat],duration:anim?800:0})}
    }
   })
   render()
@@ -295,7 +295,7 @@ const Live=(()=>{
  async function start(id){
   end(true)
   const src=sources[id];if(!src)return
-  st.on=true;st.flown=false;st.id=id;st.pts=[];st.err='';st.status='';cfg.liveSource=id;save()
+  st.on=true;st.flown=false;st.follow=true;st.id=id;st.pts=[];st.err='';st.status='';cfg.liveSource=id;save()
   btn.setAttribute('aria-pressed','true');document.documentElement.classList.add('is-live')
   stop()
   $('#player').hidden=true
@@ -320,6 +320,8 @@ const Live=(()=>{
 new ResizeObserver(()=>$('#geo').style.setProperty('--live-h',hud.hidden?'0px':hud.offsetHeight+16+'px')).observe(hud)
  addEventListener('hashchange',()=>{if(st.on&&st.id==='tracker'&&location.hash!=='#karte')end(true)})
  addEventListener('pagehide',()=>{if(st.on&&st.id==='tracker')end(true)})
+ // Wer die Karte selbst verschiebt, will sich umsehen: Folgen endet, „Folgen“ holt den Punkt zurück.
+ map.on('dragstart',()=>{if(st.on&&st.follow&&st.pts.length){st.follow=false;$('#liveFollow')?.setAttribute('aria-pressed','false')}})
  btn.onclick=()=>st.on?end():chooser()
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&st.on)render()})
  return {register,start,stop:end,parse,state:st,sources}

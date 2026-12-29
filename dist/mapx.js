@@ -67,6 +67,7 @@ const MX=(()=>{
  const ensureOfm=()=>{if(!map.getSource('ofm'))map.addSource('ofm',{type:'vector',url:OFM+'planet',attribution:OFM_ATTR})}
  const deLabel=tf=>JSON.stringify(tf||'').includes('"name')?['coalesce',['get','name:de'],['get','name:latin'],['get','name']]:tf
  let baseEpoch=0,ofmWarned=false
+ const gaps=new Map()
  function clearBase(){
   const st=map.getStyle()
   for(const l of st.layers)if(l.id.startsWith('base-'))map.removeLayer(l.id)
@@ -83,7 +84,7 @@ const MX=(()=>{
    if(l.type==='fill-extrusion'||isGuide(l))continue
    if(hybrid&&!(l.type==='symbol'||(l.type==='line'&&/^(road|bridge|tunnel|highway)/.test(l.id))))continue
    const n={...l,id:'base-v-'+l.id}
-   if(l.type==='fill'&&!hybrid&&/wood|forest|grass|park|meadow|farm|scrub|heath|landcover|orchard|vineyard|cemetery|pitch|golf|garden/.test(l.id)&&!/residential|industrial|commercial|ice|glacier|sand|water|wetland|rock/.test(l.id))seasonSrc[n.id]={c:l.paint?.['fill-color'],wood:/wood|forest|orchard/.test(l.id)}
+   if(l.type==='fill'&&!hybrid&&/wood|forest|grass|park|meadow|farm|scrub|heath|landcover|orchard|vineyard|cemetery|pitch|golf|garden/.test(l.id)&&!/residential|industrial|commercial|ice|glacier|sand|water|wetland|rock/.test(l.id))seasonSrc[n.id]={c:(name==='dark'&&NIGHT[l.id]?.[0]==='fill-color'?NIGHT[l.id][1]:l.paint?.['fill-color']),wood:/wood|forest|orchard/.test(l.id)}
    if(n.paint?.['fill-pattern']==='wood-pattern'){const p={...n.paint};delete p['fill-pattern'];n.paint=p}
    if(l.source)n.source=l.source==='openmaptiles'?'ofm':'base-v-'+l.source
    if(l.layout?.['text-field'])n.layout={...l.layout,'text-field':deLabel(l.layout['text-field'])}
@@ -110,11 +111,12 @@ const MX=(()=>{
   add('river',{type:'line','source-layer':'waterway',filter:['all',wet,['in',['get','class'],['literal',['river','canal']]]],layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':shore,'line-width':zoomed(6,.7,10,1.3,14,2.2),'line-opacity':zoomed(6,.55,9,.8,16,.5)}})
   // Grenzen: auf dunklen Karten leuchtet der Saum in der Grenzfarbe, auf hellen ist er weiß
   const lvl=['to-number',['get','admin_level'],99],land=['!=',['get','maritime'],1]
-  const border=(id,f,w,c,dash,minzoom)=>{const filter=['all',land,...f],o={'source-layer':'boundary',type:'line',filter,...(minzoom?{minzoom}:{})},wide=w.map((v,i)=>i%2?v+(dk?4:2):v)
-   add(id+'-edge',{...o,layout:{'line-join':'round'},paint:{'line-color':dk?c:'#ffffff','line-opacity':dk?.28:.85,'line-blur':dk?2:0,'line-width':zoomed(...wide)}})
-   add(id,{...o,layout:{'line-join':'round'},paint:{'line-color':c,'line-width':zoomed(...w),...(dash?{'line-dasharray':dash}:{})}})}
+  // fade: Zoomstufen, zwischen denen die Linie erscheint. Weltweit wären Landesgrenzen nur Gewimmel.
+  const border=(id,f,w,c,dash,minzoom,fade)=>{const op=v=>fade?zoomed(fade[0],0,fade[1],v):v;const filter=['all',land,...f],o={'source-layer':'boundary',type:'line',filter,...(minzoom?{minzoom}:{})},wide=w.map((v,i)=>i%2?v+(dk?4:2):v)
+   add(id+'-edge',{...o,layout:{'line-join':'round'},paint:{'line-color':dk?c:'#ffffff','line-opacity':op(dk?.28:.85),'line-blur':dk?2:0,'line-width':zoomed(...wide)}})
+   add(id,{...o,layout:{'line-join':'round'},paint:{'line-color':c,'line-width':zoomed(...w),'line-opacity':op(1),...(dash?{'line-dasharray':dash}:{})}})}
   border('district',[['>=',lvl,5],['<=',lvl,8]],[8,.6,14,1.4],dk?'#b9a9c9':'#8a7a9c',[2,2],8)
-  border('state',[['>=',lvl,3],['<=',lvl,4]],[3,.8,7,2,12,3.2],dk?'#e6ccff':'#7d4fa8',[5,1.5])
+  border('state',[['>=',lvl,3],['<=',lvl,4]],[3,.8,7,2,12,3.2],dk?'#e6ccff':'#7d4fa8',[5,1.5],3,[3,4.4])
   border('country',[['==',lvl,2]],[2,1.1,6,2.6,12,4.5],dk?'#ffcf70':'#a3324f')
   const font=(b,i)=>['Noto Sans '+(b?'Bold':i?'Italic':'Regular')],name=['coalesce',['get','name:de'],['get','name:latin'],['get','name']]
   const ink=dk?'#ffffff':'#101c17',halo=dk?'rgba(5,10,14,.95)':'rgba(255,255,255,.96)',cls=(...c)=>['in',['get','class'],['literal',c]],rank=['to-number',['get','rank'],99]
@@ -173,7 +175,7 @@ const MX=(()=>{
   const ep=++baseEpoch
   ready.then(async()=>{
    if(ep!==baseEpoch)return
-   baseKey=key;clearBase();tileFail=false
+   baseKey=key;clearBase();gaps.clear()
    map.setPaintProperty('bg','background-color',darkBase()?'#222b29':'#e7efe4')
    const L=base()
    try{
@@ -193,7 +195,28 @@ const MX=(()=>{
   })
  }
  map.setMissingStyleImageResolver(id=>{if(!map.hasImage(id))map.addImage(id,{width:1,height:1,data:new Uint8Array(4)})})
- map.on('error',e=>{if(e.sourceId==='ofm'||String(e.error?.message||'').includes('openfreemap'))ofmFail()})
+ /* Kacheln, die wegen einer Störung fehlen, holt die Karte von selbst nach: nach 4, 15 und 60 s und sobald das Internet zurück ist.
+    Eine einzelne fehlende Kachel ist keine Meldung wert, erst wenn auch der zweite Versuch scheitert. */
+ const HEAL=/^(base-|account-)|^(ofm|dop20|dem3d|dem3dh)$/,WAIT=[4e3,15e3,6e4];let healT=0,healN=0,healSaid=false
+ function heal(){
+  clearTimeout(healT);healT=0;const list=[...gaps];gaps.clear()
+  for(const [id,tiles] of list){if(!map.getSource(id))continue
+   // MapLibre hält eine neu angeforderte Fehlkachel für zeichenbar (Zustand „expired“) und stürzt ohne Bild ab: bis zum Eintreffen gilt sie als ladend.
+   const bad=[...tiles.values()].filter(t=>t?.state==='errored')
+   try{if(tiles.has(''))map.getSource(id).setUrl?.(OFM+'planet');else if(bad.length)map.refreshTiles(id,bad.map(t=>{const {z,x,y}=t.tileID.canonical;return{z,x,y}}))}catch(e){console.warn(e)}
+   for(const t of bad)if(t.state==='expired')t.state='loading'}
+ }
+ map.on('error',e=>{
+  const id=String(e.sourceId||''),code=e.error?.status,c=e.tile?.tileID?.canonical
+  if(!HEAL.test(id)||code>=400&&code<500&&code!==429||e.error?.name==='AbortError'||!c&&id!=='ofm')return
+  if(!gaps.has(id))gaps.set(id,new Map());gaps.get(id).set(c?[c.z,c.x,c.y].join():'',c&&e.tile)
+  if(healT)return
+  if(healN>=1&&!healSaid&&navigator.onLine){healSaid=true;say('Der Kartendienst antwortet gerade nicht. Fehlende Teile der Karte werden nachgeladen.')}
+  if(healN<WAIT.length)healT=setTimeout(heal,WAIT[healN++])
+ })
+ // Ruht die Karte ohne Lücken, beginnt die Zählung von vorn.
+ map.on('idle',()=>{if(!healT&&!gaps.size){healN=0;healSaid=false}})
+ addEventListener('online',()=>{healN=0;heal()})
 
  /* ---------- Eigene Ebenen ---------- */
  const R=()=>map.getLayer('pts')?'pts':undefined
@@ -290,6 +313,9 @@ const MX=(()=>{
    map.setPaintProperty('account-vectors','line-color',baseCol)
    map.setPaintProperty('account-vectors','line-width',zw(2.0*w,3.4*w,5.2*w))
    map.setPaintProperty('account-vectors','line-opacity',heat?.14:op)
+   if(map.getLayer('account-vectors-casing')){map.setPaintProperty('account-vectors-casing','line-color',halo);map.setPaintProperty('account-vectors-casing','line-width',zw(4*w,6.2*w,8.4*w));map.setPaintProperty('account-vectors-casing','line-opacity',casingOn&&!heat?Math.min(1,op*(dk?.88:.95)):0)}
+   // Die Kacheln kennen weder Aktivität noch Tag. In diesen Farben würden sie unter den Wegen falsch hervorschauen.
+   for(const id of ['account-vectors','account-vectors-casing'])if(map.getLayer(id))map.setLayoutProperty(id,'visibility',['activity','day'].includes(colMode)?'none':'visible')
   }
   if(map.getLayer('account-vectors-casing')){
    map.setPaintProperty('account-vectors-casing','line-color',halo)
@@ -664,7 +690,7 @@ const MX=(()=>{
   if(!on){if(map.getLayer('wood3d'))map.removeLayer('wood3d');return}
   ensureOfm();const sn=snowy(),dk=dark()||lightNow().alt<-4
   if(!map.getLayer('wood3d'))map.addLayer({id:'wood3d',type:'fill',source:'ofm','source-layer':'landcover',minzoom:12,filter:['in',['get','class'],['literal',['wood','forest']]],paint:{}},labelAt())
-  const se=opt('seasons')?seasonNow():'summer';map.setPaintProperty('wood3d','fill-color',sn?'#e3e9e7':dk?'#25402c':se==='autumn'?'#b07a3a':se==='winter'?'#76857a':se==='spring'?'#6fae58':'#5b8a4f');map.setPaintProperty('wood3d','fill-opacity',['interpolate',['linear'],['zoom'],12,0,13.5,sn?.55:.42])
+  const se=opt('seasons')?seasonNow():'summer';map.setPaintProperty('wood3d','fill-color',sn?(darkBase()?'#4c5d63':dk?'#a9b8bc':'#e3e9e7'):dk?'#25402c':se==='autumn'?'#b07a3a':se==='winter'?'#76857a':se==='spring'?'#6fae58':'#5b8a4f');map.setPaintProperty('wood3d','fill-opacity',['interpolate',['linear'],['zoom'],12,0,13.5,sn?.55:.42])
  }
  // Wald, Wasser, Schatten, Stadtlichter und Luftbild liegen unter Geländeschatten und Gebäuden.
  const labelAt=()=>['hill3d','b3d'].find(id=>map.getLayer(id))||before()
@@ -876,6 +902,7 @@ const MX=(()=>{
   return svg('<path class="wx-fog" d="M4 9h16M3 13h18M5 17h14"/>')
  }
  const dirName=d=>['N','NO','O','SO','S','SW','W','NW'][Math.round(((d%360)+360)%360/45)%8]
+ const localDay=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
  const hh=t=>new Date(t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})
  const f0=v=>v==null||!isFinite(v)?'–':num(v,0),f1=v=>v==null||!isFinite(v)?'–':num(v,1)
  function chart(h,mark,W=320,H=96){
@@ -907,13 +934,13 @@ const MX=(()=>{
   if(!wxState)return
   const {h,t,p}=wxState,i=hourIdx(h,t),w=Wx.pick(h,h.t[i]),night=sun(h.t[i],p[0],p[1]).alt<-2
   card.innerHTML='<button class="icon mx-x" aria-label="Wetter schließen">'+icon('close')+'</button>'+
-   '<div class="wx-head">'+wxIcon(w.kind,night)+'<div><b class="wx-temp">'+f0(w.temp)+'°</b><span>'+w.label+(h.apparent_temperature?' · gefühlt '+f0(h.apparent_temperature[i])+'°':'')+'</span><small>'+date(new Date(h.t[i]).toISOString().slice(0,10))+' · '+hh(h.t[i])+' Uhr</small></div></div>'+
+   '<div class="wx-head">'+wxIcon(w.kind,night)+'<div><b class="wx-temp">'+f0(w.temp)+'°</b><span>'+w.label+(h.apparent_temperature?' · gefühlt '+f0(h.apparent_temperature[i])+'°':'')+'</span><small>'+date(localDay(h.t[i]))+' · '+hh(h.t[i])+' Uhr</small></div></div>'+
    '<div class="wx-grid"><span title="Wind">'+'<svg class="wx-arrow" viewBox="0 0 24 24" style="--r:'+((w.dir+180)%360)+'deg" aria-hidden="true"><path d="M12 3l5 16-5-4-5 4Z" fill="currentColor"/></svg>'+f0(w.wind)+' km/h '+dirName(w.dir)+'</span><span>'+icon('drop')+f1(w.precip)+' mm</span>'+(h.relative_humidity_2m?'<span>'+icon('drop')+f0(h.relative_humidity_2m[i])+' % Feuchte</span>':'')+'<span>'+icon('cloud')+f0(w.cloud)+' % Wolken</span></div>'+
    chart(h,i)+'<small class="wx-src">Modellwerte · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>'+(wxState.now?wxPos?' · jetzt an deiner Position':' · jetzt in der Kartenmitte':' · folgt der Zeitachse')+'</small>'
   card.querySelector('.mx-x').onclick=closeCard
   card.dataset.kind=w.kind;card.classList.toggle('night',night)
  }
- function closeCard(){card.hidden=true;wxState=null;$('#sky')?.setAttribute('aria-pressed','false')}
+ function closeCard(){card.hidden=true;wxBusy++;wxState=null;$('#sky')?.setAttribute('aria-pressed','false')}
  let wxBusy=0
  // Die Wetterkarte folgt wie die 3D-Karte dem Ausschnitt oder beim Abspielen dem Weg.
  async function cardSync(a){
@@ -944,15 +971,15 @@ const MX=(()=>{
   try{
    if(onMap){
     card.hidden=false;card.innerHTML='<div class="wx-load"><span class="spin"></span>Wetter wird geladen …</div>';$('#sky')?.setAttribute('aria-pressed','true')
-    wxState={...await load(p),now:!!q.now};paintCard();return
+    const job=++wxBusy,s=await load(p);if(job!==wxBusy||card.hidden)return;wxState={...s,now:!!q.now};paintCard();return
    }
-   const {h}=await load(p),T=h.temperature_2m.filter(Number.isFinite),P=(h.precipitation||[]).reduce((a,b)=>a+(+b||0),0),W=Math.max(...(h.wind_speed_10m||[0]).map(v=>+v||0))
+   const {h}=await load([p[0],p[1],Date.parse(d.day+'T12:00Z')]),T=h.temperature_2m.filter(Number.isFinite),P=(h.precipitation||[]).reduce((a,b)=>a+(+b||0),0),W=Math.max(...(h.wind_speed_10m||[0]).map(v=>+v||0))
    const mid=Wx.pick(h,h.t[12]??h.t[0])
    show('Tageswetter','<div class="mx-wx mx-wx-day"><div class="wx-head">'+wxIcon(mid.kind)+'<div><b class="wx-temp">'+f0(Math.max(...T))+'° <small>/ '+f0(Math.min(...T))+'°</small></b><span>'+mid.label+' · '+date(d.day)+'</span></div></div>'+
     '<div class="wx-grid"><span>'+icon('drop')+f1(P)+' mm Regen</span><span>'+icon('wind')+'bis '+f0(W)+' km/h</span><span>'+icon('pin')+(+p[0]).toFixed(2)+', '+(+p[1]).toFixed(2)+'</span></div>'+chart(h,null,360,110)+
     '<div class="wx-hours" role="list">'+h.t.map((t,i)=>{const w=Wx.pick(h,t);return '<div role="listitem"><small>'+hh(t).slice(0,2)+'</small>'+wxIcon(w.kind,sun(t,p[0],p[1]).alt<-2)+'<b>'+f0(w.temp)+'°</b><small>'+(w.precip>0?f1(w.precip)+' mm':'&nbsp;')+'</small></div>'}).join('')+'</div>'+
-    '<small class="wx-src">Stündliche Modellwerte · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · Ortszeit</small></div>')
-  }catch{if(onMap)closeCard();say('Wetter für diesen Ort und Tag nicht verfügbar.')}
+    '<small class="wx-src">Stündliche Modellwerte · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · Uhrzeiten dieses Geräts</small></div>')
+  }catch{if(onMap){if(card.hidden)return;closeCard()}say('Wetter für diesen Ort und Tag nicht verfügbar.')}
  }
  $('#style').insertAdjacentHTML('afterend','<button id="sky" data-icon="cloud" aria-pressed="false" title="Wetter im Kartenausschnitt" aria-label="Wetter im Kartenausschnitt">'+icon('cloud')+'Wetter</button>')
  $('#sky').onclick=()=>weather(null,true)

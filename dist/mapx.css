@@ -19,6 +19,9 @@
 #map .maplibregl-ctrl-group button{width:42px;height:42px;background-color:transparent}
 #map .maplibregl-ctrl-group button+button{border-top:1px solid var(--glass-line)}
 #map .maplibregl-ctrl-attrib{border-radius:12px;background:var(--glass-bg);backdrop-filter:blur(12px)}
+/* Knöpfe und Quellenangabe über Wolken und Regen. Die Quellenangabe endet neben dem Feld „3D-Gelände“. */
+#map :is(.maplibregl-ctrl-top-right,.maplibregl-ctrl-bottom-right){z-index:3}
+@media(min-width:841px){#geo:has(.mx-scenehud:not([hidden],.compact)) #map .maplibregl-ctrl-bottom-right{left:316px}}
 
 /* ---------- Aufenthalte ---------- */
 #map .visit{width:16px;height:16px;background:radial-gradient(circle at 35% 30%,#ffd39a,#f08a24 60%,#c25a10);border:2.5px solid #fff;box-shadow:0 0 0 4px #f08a2433,0 4px 12px #0006;transition:transform var(--t-fast) var(--ease-spring)}
