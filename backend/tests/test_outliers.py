@@ -58,7 +58,7 @@ def test_outliers_and_countries(client, monkeypatch):
     (row,) = [r for r in client.get("/api/v1/records/2026").json()["tracks"] if r[0] == track]
     assert row[2:4] == [0, 7] and row[8] == 7  # one unbroken stretch without the wrong fix
     assert len(client.get(f"/api/v1/tracks/{track}/points?segment=0&first=0&last=7").json()) == 7
-    assert len(client.get(f"/api/v1/sync/tracks/{track}/points", headers=app).json()["points"]) == 8
+    assert len(client.get(f"/api/v1/sync/tracks/{track}/points", headers=app).json()) == 8
 
     assert client.put("/api/v1/settings", json={"outliers": True}).status_code == 200
     shown = client.get("/api/v1/stats/2026").json()

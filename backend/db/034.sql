@@ -23,7 +23,7 @@ $$;
 -- hour, at 150 km/h or more both ways; a single point within ten minutes already from 80 km/h.
 CREATE FUNCTION web1.mark_outliers(p_owner uuid,p_track uuid,p_segment int,p_first int) RETURNS int
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public,pg_temp AS $$
-DECLARE s int[]; t float8[]; x float8[]; y float8[]; n int; a int:=1; c int; k int; total int;
+DECLARE s int[]; t float8[]; x float8[]; y float8[]; n int; a int:=1; c int; k int;
  there float8; back float8; way float8; speed float8; bad int[]:='{}'; ends int[]:='{}'; starts int[]:='{}';
 BEGIN
  SELECT array_agg(seq ORDER BY seq),array_agg(extract(epoch FROM recorded_at)::float8 ORDER BY seq),
@@ -54,15 +54,18 @@ BEGIN
   END IF;
   a:=a+1;
  END LOOP;
- -- The window starts at a good point, so all marks behind it are set anew.
- UPDATE web1.points p SET outlier=w.outlier,bridge=w.bridge
- FROM (SELECT q.seq,b.seq IS NOT NULL AS outlier,e.a AS bridge FROM unnest(s) WITH ORDINALITY q(seq,i)
-   LEFT JOIN unnest(bad) b(seq) ON b.seq=q.seq LEFT JOIN unnest(ends,starts) e(c,a) ON e.c=q.seq WHERE q.i>1) w
- WHERE p.user_id=p_owner AND p.track_id=p_track AND p.segment_no=p_segment AND p.seq=w.seq
-  AND (p.outlier OR w.outlier OR p.bridge IS NOT NULL OR w.bridge IS NOT NULL)
-  AND (p.outlier,p.bridge) IS DISTINCT FROM (w.outlier,w.bridge);
- GET DIAGNOSTICS total=ROW_COUNT;
- RETURN total;
+ -- The window starts at a good point, so all marks behind it are set anew. Three plain statements: one join over
+ -- the whole segment would be planned for small tables and take minutes on a large one.
+ UPDATE web1.points SET outlier=false,bridge=NULL WHERE user_id=p_owner AND track_id=p_track AND segment_no=p_segment
+  AND seq>s[1] AND (outlier OR bridge IS NOT NULL) AND seq<>ALL(bad) AND seq<>ALL(ends);
+ IF cardinality(bad)>0 THEN
+  UPDATE web1.points SET outlier=true,bridge=NULL WHERE user_id=p_owner AND track_id=p_track AND segment_no=p_segment
+   AND seq=ANY(bad) AND (NOT outlier OR bridge IS NOT NULL);
+  UPDATE web1.points p SET outlier=false,bridge=e.a FROM unnest(ends,starts) e(c,a)
+   WHERE p.user_id=p_owner AND p.track_id=p_track AND p.segment_no=p_segment AND p.seq=e.c
+   AND (p.outlier OR p.bridge IS DISTINCT FROM e.a);
+ END IF;
+ RETURN cardinality(bad);
 END $$;
 
 CREATE FUNCTION web1.mark_new_points() RETURNS trigger
