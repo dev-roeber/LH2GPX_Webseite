@@ -1,5 +1,15 @@
 # Änderungen
 
+## 29.12.2026 · Feinschliff: Handy quer, Tablet, Pfeile und Globus
+
+- Auf dem quer gehaltenen Handy liegt nichts mehr übereinander: Die Navigation steht in der Kopfzeile, die Karte nutzt die ganze Breite.
+- Auf Tablets und in schmalen Fenstern sind „Importieren“ und die Knöpfe der Zeitachse nicht mehr abgeschnitten.
+- Die Richtungspfeile auf dem Weg sind sauber gezeichnet, der Kompass bleibt in 3D lesbar, die Zahlen im Höhenprofil heben sich von der Linie ab.
+- Der Globus steht mittig und beschriftet Länder und Orte deutsch, ebenso das Jahr in 3D.
+- Das Regenradar nennt keine Zugrichtung mehr, wenn sie sich nicht sicher bestimmen lässt.
+- Nach dem Aus- und Einschalten speichert „Karten ohne Internet“ auch schon gesehene Kartenteile wieder.
+- Unvollständige Wetterdaten vergangener Tage holt der Server nach einer Stunde neu, nicht erst nach 30 Tagen.
+
 ## 29.12.2026 · Regenradar für Europa, Karten ohne Internet, Schnee auf der Karte
 
 - Das Regenradar zeigt jetzt auch außerhalb Deutschlands den Regen der letzten drei Stunden, von Island bis Griechenland, soweit die Länder ihre Messungen freigeben (Italien nur zum Teil). Eine Vorhersage gibt es weiter nur in Deutschland. Quelle: EUMETNET OPERA, CC BY 4.0. Der eigene Server holt und verteilt die Bilder.
