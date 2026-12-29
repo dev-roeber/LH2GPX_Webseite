@@ -36,10 +36,11 @@ END $$;
 GRANT SELECT ON web1.ways,web1.way_years TO web1_api;
 
 -- One of eight colours per day. dist/geo.js: a*31+char over 'YYYY-MM-DD', the last three bits. As 31 is -1
--- modulo 8, that is the digits added and subtracted in turn; written out, because it runs for every row.
+-- modulo 8, that is the digits added and subtracted in turn; written out as one
+-- expression, so that the planner can inline it: it runs for every row.
 CREATE FUNCTION web1.day_colour(day date) RETURNS int LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
- SELECT (47-y/1000+y/100%10-y/10%10+y%10+m/10-m%10-d/10+d%10)%8
- FROM (SELECT date_part('year',day)::int y,date_part('month',day)::int m,date_part('day',day)::int d) t
+ SELECT (47-date_part('year',day)::int/1000+date_part('year',day)::int/100%10-date_part('year',day)::int/10%10+date_part('year',day)::int%10
+  +date_part('month',day)::int/10-date_part('month',day)::int%10-date_part('day',day)::int/10+date_part('day',day)::int%10)%8
 $$;
 
 -- Years whose lines are missing or older than their points.
