@@ -3,7 +3,7 @@
 ## 29.12.2026 · Feinschliff der gesamten Karte
 
 - Fehlende Kartenteile holt die Karte nach einer Störung von selbst nach, statt dauerhaft Lücken zu zeigen. Eine Meldung kommt erst, wenn auch der zweite Versuch scheitert.
-- Serverkacheln für sehr viele Wege: Linien laufen lückenlos über Kachelgrenzen, und es gibt keine erfundenen geraden Striche mehr, wo ein Weg den Ausschnitt verlässt und wiederkommt, pausiert oder ausgeblendet ist.
+- Serverkacheln für sehr viele Wege: Linien laufen lückenlos über Kachelgrenzen, und es gibt keine erfundenen geraden Striche mehr, wo ein Weg den Ausschnitt verlässt und wiederkommt, pausiert oder ausgeblendet ist. Auch Wege mit sehr vielen kurzen Stücken passen jetzt bei jedem Zoom in eine Kachel.
 - Bei großen Konten zeigt die Karte nur noch die Wege des gewählten Zeitraums. Nach einem Import sind keine veralteten Kacheln mehr zu sehen, auch nicht in der Heatmap.
 - Der gewählte Weg liegt immer über parallelen anderen Wegen. In der Heatmap verdecken keine Ortsnadeln mehr das Bild.
 - Tageswetter richtet sich nach dem Kalendertag vor Ort im Browser statt nach UTC. „-0“ gibt es nicht mehr.
