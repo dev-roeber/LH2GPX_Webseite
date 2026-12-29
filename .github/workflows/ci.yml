@@ -1,11 +1,17 @@
 name: Web quality gates
+# Zweige laufen nur über ihren Pull Request. Der push-Lauf auf main bleibt: Der Deploy-Dienst wartet genau auf ihn.
 on:
   push:
+    branches: [main]
   pull_request:
+# Ein neuer Stand im Pull Request bricht den alten Lauf ab, auf main nie (eigene Gruppe je Commit).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 jobs:
-  checks:
+  unit:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,11 +23,37 @@ jobs:
       - run: npm test
       - run: npm run benchmark
       - run: node --experimental-test-coverage --test check.cjs
-      - run: npx playwright install --with-deps chromium webkit
-      - run: npm run test:browser
-      - run: npm run test:browser
+  # Browserprüfungen nebeneinander auf eigenen Rechnern. Neue Dateien aus test:browser hier eintragen, check.cjs prüft das.
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: start, browser: chromium, tests: smoke}
+          - {name: karte, browser: chromium, tests: browser webkonto offline radar warn}
+          - {name: seiten, browser: chromium, tests: cockpit insights login guide a11y}
+          # Nur diese Dateien kennen LH2GPX_BROWSER, die übrigen starten immer Chromium
+          - {name: alle, browser: webkit, tests: browser cockpit insights login}
+    name: browser ${{ matrix.browser }} ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: for t in ${{ matrix.tests }}; do node "tests/$t.cjs" || exit 1; done
         env:
-          LH2GPX_BROWSER: webkit
+          LH2GPX_BROWSER: ${{ matrix.browser }}
+  # Diesen Namen verlangt der Schutz von main. Ohne always() gälte er bei einem Fehler oben als übersprungen und damit als bestanden.
+  checks:
+    if: always()
+    needs: [unit, browser]
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.unit.result }} ${{ needs.browser.result }}" = "success success"
   lighthouse:
     runs-on: ubuntu-latest
     steps:
