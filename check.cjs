@@ -900,3 +900,24 @@ test('Gewässer: Flächen aus Vektorkacheln lesen, Tunnel, Linien und andere Ebe
  assert.equal(r.extent,512);assert.equal(r.shapes.length,1);assert.deepEqual(JSON.parse(JSON.stringify(r.shapes[0])),[[0,0,10,0,10,10,0,10],[2,2,5,2,5,5]])
  assert.equal(shapes(new ArrayBuffer(0)).shapes.length,0)
 })
+
+test('Konverter: GPX, KML und GeoJSON sind vollständig, ohne Luftlinien und nach Zeitraum gefiltert',async()=>{
+ const V=require('./dist/convert.js'),fs=require('node:fs'),t0=Date.UTC(2026,4,4,8),line=(n,t,lat=53)=>Array.from({length:n},(_,i)=>[lat+i*.001,8,t+i*6e4,null])
+ const gap=[...line(5,t0),...line(5,t0+36e5,54)],rows=[C.record('track',gap,'A & B','Google'),C.record('visit',[[53.1,8.1,t0,null]],'Café','Google'),C.record('activity',[[53,8,t0],[54,9,t0+1e6]],'Auto','Google',t0,t0+1e6)]
+ for(let i=1;i<=450;i++)rows.push(C.record('track',line(3,t0+i*864e5),'T'+i,'Google'))
+ const text=async(f,l=rows)=>{const r=await V.write(l,f);return {n:r.count,s:r.parts.join('')}}
+ const g=await text('gpx');assert.equal(g.n,10+1+1350);assert.equal([...g.s.matchAll(/<trkpt /g)].length,1360);assert.equal([...g.s.matchAll(/<gpx /g)].length,1);assert.ok(g.s.endsWith('</trk></gpx>'))
+ assert.ok(g.s.indexOf('<wpt ')<g.s.indexOf('<trk>'));assert.match(g.s,/<name>A &amp; B<\/name><trkseg>/);assert.equal([...g.s.split('</trk>')[0].matchAll(/<trkseg>/g)].length,2)
+ const j=JSON.parse((await text('geojson')).s);assert.equal(j.features.length,452);assert.equal(j.features[0].geometry.type,'Point')
+ const k=(await text('kml')).s;assert.equal([...k.matchAll(/<Placemark>/g)].length,452);assert.equal([...k.matchAll(/<Document>/g)].length,1);assert.ok(k.endsWith('</Document></kml>'))
+ const day=V.pick(rows,'2026-05-05','2026-05-06');assert.equal(day.length,2);assert.equal(V.facts(rows).skipped,1);assert.equal(V.facts(day).days,2)
+ for(const f of ['gpx','kml','geojson'])assert.equal((await V.write([],f)).count,0);assert.deepEqual(JSON.parse((await text('geojson',[])).s).features,[])
+ assert.ok(JSON.parse(fs.readFileSync('dist/beispiel-zeitachse.json','utf8')).semanticSegments.length>=7)
+})
+test('Ratgeber: gleiche Kopf- und Fußzeile, Bilder mit Maßen und Bildtext, eigenes Vorschaubild unter 300 KB',()=>{
+ const fs=require('node:fs'),read=f=>fs.readFileSync('dist/'+f,'utf8'),guides=['google-zeitachse-exportieren.html','json-zu-gpx.html','gps-heatmap-3d.html'],norm=(h,t)=>h.match(new RegExp('<'+t+'[ >].*?</'+t+'>','s'))[0].replace(' aria-current="page"','')
+ const all=[...guides,'datenschutz.html','impressum.html'].map(read);for(const t of ['header','footer'])assert.equal(new Set(all.map(h=>norm(h,t))).size,1,t)
+ for(const f of guides)for(const [tag] of read(f).matchAll(/<img [^>]+>/g)){assert.match(tag,/alt="[^"]{20,}"/);assert.match(tag,/width="\d+" height="\d+"/);assert.ok(fs.existsSync('dist/'+tag.match(/src="([^"]+)"/)[1]),tag)}
+ const og=[...guides,'demo.html','tour.html','en.html'].map(f=>read(f).match(/property="og:image" content="https:\/\/lh2gpx\.devroeber\.de\/([^"]+)"/)[1]);assert.equal(new Set(og).size,og.length)
+ for(const f of og){const b=fs.readFileSync('dist/'+f);assert.ok(b.length<300*1024,f);assert.deepEqual([b.readUInt32BE(16),b.readUInt32BE(20)],[1200,630],f)}
+})
