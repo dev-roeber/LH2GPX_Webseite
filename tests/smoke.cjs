@@ -160,7 +160,7 @@ const server=createServer(async(req,res)=>{
     const gp=await plain.newPage(),gerr=[];gp.on('pageerror',e=>gerr.push(e.message))
     await gp.goto('http://127.0.0.1:'+server.address().port+'/'+path);await gp.locator(sel).first().waitFor({timeout:15000})
     if(path==='#karte'){await gp.waitForFunction(()=>!document.querySelector('#mapNotice').hidden);assert.match(await gp.locator('#mapNotice').innerText(),/WebGL 2/)}
-    if(path==='demo.html'){const h=await gp.locator('h1').last().innerText();await gp.locator('#dots button').nth(5).click();assert.notEqual(await gp.locator('h1').last().innerText(),h,'demo text goes on')}
+    if(path==='demo.html'){const h=await gp.locator('#step h2').innerText();await gp.locator('#dots button').nth(5).click();assert.notEqual(await gp.locator('#step h2').innerText(),h,'demo text goes on')}
     assert.deepEqual(gerr,[],'/'+path+' without WebGL: page errors')
    }))
   }finally{await plain.close()}
