@@ -34,7 +34,9 @@ const DEM=(()=>{
  function tile(z,x,y,regional=true,signal){
   const n=2**z;x=(x%n+n)%n
   const local=regional&&!!R()?.has?.(z,x,y),key=(local?'r':'g')+[z,x,y].join('/')
-  const hit=pool.get(key);if(hit){pool.delete(key);pool.set(key,hit);return hit}
+  const hit=pool.get(key);if(hit){pool.delete(key);pool.set(key,hit)
+   // Bricht ein anderer Abnehmer die gemeinsame Kachel ab, wird sie für diesen neu geholt.
+   return hit.catch(e=>{if(e.name==='AbortError'&&!signal?.aborted)return tile(z,x,y,regional,signal);throw e})}
   const load=async()=>{
    if(local)try{return Object.assign(await image(R().url(z,x,y),signal),{src:'regional',z})}catch(e){if(e.name==='AbortError')throw e}
    if(z>14){const f=2**(z-14),p=await tile(14,Math.floor(x/f),Math.floor(y/f),false);return Object.assign(crop(p,f,x%f,y%f),{src:'global',z:14})}
