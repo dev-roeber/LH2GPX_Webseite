@@ -145,7 +145,7 @@ const server=createServer(async(req,res)=>{
    await n.goto(base+'/share.html#'+'A'.repeat(32));await n.locator('.fly-flat').waitFor({timeout:20000});assert.match(await n.locator('#step').innerText(),/Bergtour[\s\S]*7,9 km/);await d.close()}
   // 320 px: keine Seite darf seitlich überlaufen
   const mc=await browser.newContext({locale:'de-DE',viewport:{width:320,height:568}})
-  await Promise.all(['login.html','en.html','gps-heatmap-3d.html','json-zu-gpx.html','google-zeitachse-exportieren.html','datenschutz.html','impressum.html','404.html','demo.html','share.html','#karte'].map(async path=>{
+  await Promise.all(['login.html','en.html','gps-heatmap-3d.html','json-zu-gpx.html','google-zeitachse-exportieren.html','google-timeline-to-gpx.html','export-google-timeline.html','gps-heatmap-map.html','datenschutz.html','impressum.html','404.html','demo.html','share.html','#karte'].map(async path=>{
    const mp=await mc.newPage(),merr=[];mp.on('pageerror',e=>merr.push(e.message))
    await mp.goto('http://127.0.0.1:'+server.address().port+'/'+path);await mp.evaluate(()=>document.fonts.ready)
    const over=await mp.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)
@@ -158,6 +158,10 @@ const server=createServer(async(req,res)=>{
    await v.goto('http://127.0.0.1:'+server.address().port+'/json-zu-gpx.html');await v.locator('[data-sample]').click();await v.locator('.cv-out').waitFor({timeout:20000});assert.match(await v.locator('.cv-out dl').innerText(),/Tage\s+7/)
    await v.locator('[name=to]').fill('2026-05-05');await v.locator('[name=to]').dispatchEvent('change');assert.match(await v.locator('.cv-out dl').innerText(),/Tage\s+2/)
    const [file]=await Promise.all([v.waitForEvent('download'),v.locator('[data-save]').click()]);assert.equal(file.suggestedFilename(),'Beispiel-Zeitachse.gpx');assert.match(require('fs').readFileSync(await file.path(),'utf8'),/<trkpt [\s\S]*<\/gpx>$/)
+   // Englische Seite: gleiche Rechnung, englische Texte und Namen in der Datei
+   await v.goto('http://127.0.0.1:'+server.address().port+'/google-timeline-to-gpx.html');await v.locator('[data-sample]').click();await v.locator('.cv-out').waitFor({timeout:20000});assert.match(await v.locator('.cv-out dl').innerText(),/Distance\s+\d+ km \/ \d+ mi[\s\S]*Days\s+7/);assert.match(await v.locator('.cv [role=status]').innerText(),/^Sample-Timeline\.json is ready, 4 May 2026 to 10 May 2026\. Nothing was uploaded\.$/)
+   const [enFile]=await Promise.all([v.waitForEvent('download'),v.locator('[data-save]').click()]);assert.equal(enFile.suggestedFilename(),'Sample-Timeline.gpx');assert.doesNotMatch(require('fs').readFileSync(await enFile.path(),'utf8'),/Zeitachsenpfad|Aufenthalt|Standortverlauf/)
+   await v.locator('input[type=file]').setInputFiles({name:'broken.json',mimeType:'application/json',buffer:Buffer.from('{"a":')});await v.waitForFunction(()=>/damaged|usable|could not/.test(document.querySelector('.cv [role=status]').textContent))
    assert.deepEqual(verr,[]);assert.deepEqual(sent,[]);await vc.close()}
   // Ohne WebGL 2 fehlt nur die Karte (Regression: Die ganze Seite startete nicht)
   const plain=await chromium.launch({args:['--disable-3d-apis']})

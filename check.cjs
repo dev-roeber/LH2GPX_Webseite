@@ -373,7 +373,7 @@ test('Alle teilbaren Seiten haben vollständige OpenGraph- und Twitter-Vorschaud
  const fs=require('node:fs')
  const ogSize=fs.statSync('dist/og.png').size
  assert.ok(ogSize>10000&&ogSize<300*1024,'og.png muss unter 300 KB (WhatsApp-Limit) bleiben')
- const pages=['index.html','en.html','google-zeitachse-exportieren.html','json-zu-gpx.html','gps-heatmap-3d.html','demo.html','tour.html','datenschutz.html','impressum.html','share.html']
+ const pages=['index.html','en.html','google-zeitachse-exportieren.html','json-zu-gpx.html','gps-heatmap-3d.html','google-timeline-to-gpx.html','export-google-timeline.html','gps-heatmap-map.html','demo.html','tour.html','datenschutz.html','impressum.html','share.html']
  const required=['property="og:title"','property="og:description"','property="og:image"','property="og:image:secure_url"','property="og:image:type"','property="og:image:width"','property="og:image:height"','property="og:image:alt"','name="twitter:card"','name="twitter:title"','name="twitter:description"','name="twitter:image"','name="twitter:image:alt"']
  for(const p of pages){
   const html=fs.readFileSync('dist/'+p,'utf8')
@@ -921,11 +921,17 @@ test('Konverter: GPX, KML und GeoJSON sind vollständig, ohne Luftlinien und nac
  const k=(await text('kml')).s;assert.equal([...k.matchAll(/<Placemark>/g)].length,452);assert.equal([...k.matchAll(/<Document>/g)].length,1);assert.ok(k.endsWith('</Document></kml>'))
  const day=V.pick(rows,'2026-05-05','2026-05-06');assert.equal(day.length,2);assert.equal(V.facts(rows).skipped,1);assert.equal(V.facts(day).days,2)
  for(const f of ['gpx','kml','geojson'])assert.equal((await V.write([],f)).count,0);assert.deepEqual(JSON.parse((await text('geojson',[])).s).features,[])
+ assert.match((await V.write([C.record('visit',[[53.1,8.1,t0,null]],'Aufenthalt','Google')],'gpx',undefined,{Aufenthalt:'Stay'})).parts.join(''),/<name>Stay</)
  assert.ok(JSON.parse(fs.readFileSync('dist/beispiel-zeitachse.json','utf8')).semanticSegments.length>=7)
 })
 test('Ratgeber: gleiche Kopf- und Fußzeile, Bilder mit Maßen und Bildtext, eigenes Vorschaubild unter 300 KB',()=>{
- const fs=require('node:fs'),read=f=>fs.readFileSync('dist/'+f,'utf8'),guides=['google-zeitachse-exportieren.html','json-zu-gpx.html','gps-heatmap-3d.html'],norm=(h,t)=>h.match(new RegExp('<'+t+'[ >].*?</'+t+'>','s'))[0].replace(' aria-current="page"','')
- const all=[...guides,'datenschutz.html','impressum.html'].map(read);for(const t of ['header','footer'])assert.equal(new Set(all.map(h=>norm(h,t))).size,1,t)
+ const fs=require('node:fs'),read=f=>fs.readFileSync('dist/'+f,'utf8'),pairs=[['google-zeitachse-exportieren.html','export-google-timeline.html'],['json-zu-gpx.html','google-timeline-to-gpx.html'],['gps-heatmap-3d.html','gps-heatmap-map.html']],guides=pairs.flat()
+ // Der Sprachlink führt auf die passende Seite, sonst ist alles gleich.
+ const norm=(h,t)=>h.match(new RegExp('<'+t+'[ >].*?</'+t+'>','s'))[0].replaceAll(' aria-current="page"','').replace(/<a href="[^"]+"( hreflang="\w+" lang=)/,'<a$1')
+ for(const set of [[...pairs.map(p=>p[0]),'datenschutz.html','impressum.html'],[...pairs.map(p=>p[1]),'en.html']])for(const t of ['header','footer'])assert.equal(new Set(set.map(f=>norm(read(f),t))).size,1,set[0]+' '+t)
+ // hreflang gilt nur, wenn beide Seiten aufeinander zeigen.
+ const url='https://lh2gpx.devroeber.de/',alts=h=>[...h.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">/g)].map(m=>m[1]+' '+m[2]).sort()
+ for(const [de,en] of pairs){for(const f of [de,en])assert.deepEqual(alts(read(f)),['de '+url+de,'en '+url+en,'x-default '+url+en].sort(),f);assert.ok(read(de).includes('<a href="'+en+'" hreflang="en"'));assert.ok(read(en).includes('<a href="'+de+'" hreflang="de"'));assert.match(read(en),/<html lang="en" data-lang-page="en"/)}
  for(const f of guides)for(const [tag] of read(f).matchAll(/<img [^>]+>/g)){assert.match(tag,/alt="[^"]{20,}"/);assert.match(tag,/width="\d+" height="\d+"/);assert.ok(fs.existsSync('dist/'+tag.match(/src="([^"]+)"/)[1]),tag)}
  const og=[...guides,'demo.html','tour.html','en.html'].map(f=>read(f).match(/property="og:image" content="https:\/\/lh2gpx\.devroeber\.de\/([^"]+)"/)[1]);assert.equal(new Set(og).size,og.length)
  for(const f of og){const b=fs.readFileSync('dist/'+f);assert.ok(b.length<300*1024,f);assert.deepEqual([b.readUInt32BE(16),b.readUInt32BE(20)],[1200,630],f)}
