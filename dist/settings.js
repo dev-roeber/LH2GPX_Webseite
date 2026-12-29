@@ -52,6 +52,7 @@ const Settings=(()=>{
    seg('unit','Einheiten','Für Strecken und Tempo.',[['km','Kilometer'],['mi','Meilen']])+
    seg('timezone','Tagesgrenzen','Wann ein Tag beginnt: Ortszeit ist meist richtig.',[['local','Ortszeit'],['UTC','UTC (Weltzeit)']])+
    sw('motion','Animationen','Kamerafahrten, Übergänge und Effekte auf allen Seiten. Aus = ruhiger, spart Akku.')+
+   sw('hideOutliers','GPS-Ausreißer ausblenden','Lässt Messpunkte weg, die kurz weit neben deinem Weg liegen. Gespeichert bleiben sie. Gilt für Karte und Statistik im Webkonto.')+
    sw('memory','Heute vor einem Jahr','Zeigt beim Öffnen der Karte einen Tag aus einem früheren Jahr.'))+
   card('setGps','gps','Aufnahme','Standard für Wege, die du hier aufzeichnest.',
    '<label class="set-row set-select"><b>Unterwegs mit</b><select data-config="mode">'+['Zu Fuß','Wandern','Fahrrad','Auto','Bahn','Sonstiges'].map(v=>'<option '+(cfg.mode===v?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'+
@@ -84,7 +85,8 @@ const Settings=(()=>{
   prefsVersion++;cfg[k]=typeof cfg[k]==='number'?+v:v
   if(k==='motion')Motion.setApp(cfg.motion)
   k==='theme'&&from?Motion.reveal(from,()=>applyTheme()):applyTheme()
-  await save();pushServerSetting(k)
+  await save();const sent=pushServerSetting(k)
+  if(k==='hideOutliers'&&sent){await sent;Cloud.clear();await reload()}
   if(k==='timezone'){await recompute();render()}
  }
  const jump=(el,focus)=>{if(!el)return;el.scrollIntoView({behavior:Motion.still()?'auto':'smooth',block:'start'});if(focus){el.classList.remove('set-flash');void el.offsetWidth;el.classList.add('set-flash');(el.matches('button,a')?el:el.querySelector('input,select,button,a'))?.focus({preventScroll:true})}}

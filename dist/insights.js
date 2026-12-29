@@ -31,6 +31,8 @@ async function serverStats(y){
  const rows=[['Aktuelle Serie',s.current_streak+' Tage','Längste: '+s.streak+' Tage'],['Bester Bergtag',s.steepest_day?num(s.steepest_day.climb,0)+' m ↑':'–',s.steepest_day?date(s.steepest_day.day):''],
   ['Stärkste Woche',dist(bestWeek),weeks.length+' aktive Wochen'],['Aktivitäten',modes,s.visits+' Aufenthalte']]
  $('#statistik').insertAdjacentHTML('beforeend','<section id="serverStats" class="card"><h3>Auswertung im Webkonto</h3><div class="grid">'+rows.map(([a,b,c])=>'<div><small>'+esc(a)+'</small><b>'+esc(b)+'</b><small>'+esc(c)+'</small></div>').join('')+'</div></section>')
+ $('#serverStats').insertAdjacentHTML('beforebegin',Monthly.landsHTML(s,y))
+ if(s.outliers)$('#serverStats').insertAdjacentHTML('beforeend','<small>'+num(s.outliers,0)+(cfg.hideOutliers===false?' GPS-Ausreißer sind mitgezählt.':' GPS-Ausreißer sind ausgeblendet und zählen nicht mit.')+' Ändern unter <a href="#mehr">Mehr</a>.</small>')
  const places=(s.places||[]).filter(p=>p.visits>1||p.hours>=1).slice(0,8)
  if(places.length)$('#serverStats').insertAdjacentHTML('beforeend','<h3>Lieblingsorte</h3><div class="list">'+places.map(p=>'<div class="line spread"><span>'+esc(p.name||('Ort bei '+num(p.lat,3)+', '+num(p.lon,3)))+'</span><b>'+p.visits+'× · '+num(p.hours,0)+' h</b></div>').join('')+'</div><small>Aufenthalte im Umkreis von etwa 120 m, ohne Privatzonen.</small>')
 }
@@ -58,7 +60,7 @@ function stats(){
   ['Höhenmeter',ds.some(d=>d.ele!==false)?num(sum(ds,'up'),0)+' m ↑':'Keine Höhendaten',num(sum(ds,'down'),0)+' m bergab · '+sum(ds,'visits')+' Aufenthalte']
  ]
  const ctx={ds,whole,year,years,groups,open:(y,m)=>{year=y;month=m;stats();$('#stMonths')?.scrollIntoView()}}
- $('#statistik').innerHTML='<div class="row spread"><h1>Statistik</h1><select aria-label="Jahr" id="year">'+options(year,['Alle Daten',...years])+'</select></div>'+StatPage.nav()+StatPage.head(ctx)+StatPage.kpis(ctx)+
+ $('#statistik').innerHTML='<div class="row spread"><h1>Statistik</h1><select aria-label="Jahr" id="year">'+options(year,['Alle Daten',...years])+'</select></div><p><a class="pill" href="'+Monthly.link(Monthly.latest())+'">Monatsbericht '+new Date(Monthly.latest()+'-01T12:00Z').toLocaleString('de',{month:'long'})+'</a></p>'+StatPage.nav()+StatPage.head(ctx)+StatPage.kpis(ctx)+
   '<section class="recap"><button type="button" class="rv-open" data-relief-big hidden aria-label="Relief in der Großansicht öffnen" title="Großansicht">'+icon('fit')+'</button><div class="relief"><canvas data-scene="recap" data-year="'+(whole?'':year)+'" aria-hidden="true"></canvas></div><span class="tag">LH2GPX Wrapped · '+(records.length?(whole?'Alle Jahre':'Dein Jahr'):'Beispieldaten')+'</span><div id="story" aria-live="polite"></div><div class="row wrap"><button class="ui-btn ui-btn--secondary" id="prevSlide">←</button><button class="ui-btn ui-btn--secondary" id="slide">Weiter →</button><button class="ui-btn ui-btn--secondary" id="shareStory">Rückblick teilen</button><button class="ui-btn ui-btn--secondary" id="storyImage">PNG</button><button class="ui-btn ui-btn--secondary" id="storyVideo">Video</button><button class="ui-btn ui-btn--primary" id="year3d">Jahr in 3D</button><button class="ui-btn ui-btn--primary" id="lifeFilm">Lebensfilm</button></div></section>'+
   '<div class="st-two"><section class="card" id="stGoal">'+StatPage.goalHTML(ctx)+'</section><section class="card">'+StatPage.miles(ctx)+'</section></div><section class="card" id="statLab"></section>'+
   '<div class="st-two st-two--wide">'+StatPage.weekHTML(ctx)+'</div>'+StatPage.bestHTML(ctx)+
@@ -129,7 +131,7 @@ function stats(){
  function monthView(i){
   month=months[i];const sub=groups[i]
   all('[data-month]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.month===i))
-  $('#month').innerHTML='<h3>'+(whole?labels[i]:labels[i]+' '+year)+'</h3>'+numbers(sub)+details(sub)+sub.map(d=>'<button class="item" data-jump="'+d.day+'">'+date(d.day)+'<b class="end">'+dist(d.m)+'</b></button>').join('')
+  $('#month').innerHTML='<h3>'+(whole?labels[i]:labels[i]+' '+year)+'</h3>'+(whole?'':'<p><a class="pill" href="'+Monthly.link(months[i])+'">Ganzen Monatsbericht öffnen</a></p>')+numbers(sub)+details(sub)+sub.map(d=>'<button class="item" data-jump="'+d.day+'">'+date(d.day)+'<b class="end">'+dist(d.m)+'</b></button>').join('')
   all('[data-jump]').forEach(b=>b.onclick=()=>StatPage.openDay(b.dataset.jump))
  }
  all('[data-month]').forEach(b=>b.onclick=()=>monthView(+b.dataset.month));monthView(months.indexOf(month));visualStats(ds);StatPage.mount(ctx)

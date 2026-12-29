@@ -139,7 +139,7 @@ def test_vector_lines_reach_borders_and_never_jump(client, monkeypatch):
     west, east = 8565/n*360-180, 8566/n*360-180
     north, south = (math.degrees(math.atan(math.sinh(math.pi*(1-2*y/n)))) for y in (5359, 5360))
     width, height = east-west, north-south
-    way = [(-.5, .2, 0), (.5, .2, 10), (-.5, .3, 20), (-.5, .7, 30), (.5, .8, 40), (.6, .8, 3700), (1.5, .8, 3710)]
+    way = [(-.5, .2, 0), (.5, .2, 100), (-.5, .3, 200), (-.5, .7, 300), (.5, .8, 400), (.6, .8, 4060), (1.5, .8, 4160)]
     pts = [{"lat": south+b*height, "lon": west+a*width,
             "time": (datetime(2026, 6, 1, 10, tzinfo=timezone.utc)+timedelta(seconds=t)).isoformat()} for a, b, t in way]
     sent = client.put("/api/v1/sync/tracks/12345678-0000-0000-0000-0000000000b2",

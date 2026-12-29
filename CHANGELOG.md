@@ -14,6 +14,12 @@
 - Behoben: Schließt sich ein Fenster und öffnet sich sofort das nächste, bleibt es nicht mehr leer.
 - Behoben: Ein hängendes Radarbild blockiert die übrigen nicht mehr, nach 20 Sekunden wird es neu geholt.
 
+## 29.12.2026 · GPS-Ausreißer, Tage je Land, Monatsbericht
+
+- GPS-Ausreißer sind ausgeblendet: Messpunkte, die für kurze Zeit weit neben dem Weg liegen und nur mit unmöglichem Tempo erreichbar wären. Karte, Statistik, Teilen und Export einzelner Wege rechnen ohne sie. Gespeichert bleiben sie, der App-Abgleich liefert weiter alle Punkte. Unter „Mehr“ lässt es sich ausschalten.
+- Die Statistik zeigt „Tage je Land“, für ein Jahr nach Monaten, für alle Daten nach Jahren. Ein Grenztag zählt für beide Länder, überflogene Länder zählen nicht.
+- Neuer Monatsbericht in der Statistik: Vergleich mit Vormonat und Vorjahr, Tage, Karte, Rekorde, neue Orte, Reisen und Länder.
+
 ## 29.12.2026 · Schnellere Prüfungen, Bildvergleich der Karte
 
 - Auf dem quer gehaltenen Handy verdeckt das Höhenfeld in 3D die Quellenangabe der Karte nicht mehr.
