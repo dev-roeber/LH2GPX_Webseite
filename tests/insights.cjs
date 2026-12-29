@@ -46,6 +46,8 @@ if(require.main===module)(async()=>{
    // Vom Seitenanfang aus messen: die feste Kopfzeile verdeckt sonst je nach Scrollstand Knöpfe zur Hälfte.
    await p.evaluate(()=>scrollTo(0,0))
    await p.addScriptTag({content:axe})
+   // Farbwechsel (Hover, Auswahl) erst zu Ende laufen lassen: mitten im Übergang ist kein Kontrast messbar.
+   await p.waitForTimeout(100);await p.waitForFunction(()=>!document.getAnimations().some(a=>a instanceof CSSTransition&&a.playState==='running'))
    const r=await p.evaluate(part=>axe.run(part||document,{runOnly:['wcag2a','wcag2aa','wcag21aa','wcag22aa']}),part)
    const bad=r.violations.map(v=>v.id+' '+v.nodes.slice(0,3).map(n=>n.target.join(' ')+' '+(n.any[0]?.message||'').slice(0,140)).join(' | '));if(bad.length)faults.push(name+': '+bad.join(' ; '))
    if(shots)await p.screenshot({path:resolve(shots,name+'.png')})

@@ -58,7 +58,6 @@
 
 /* Handy: Wetter, Radar und Warnung in einer Zeile (mapx.js, arrange). Kurz gefasst, Antippen öffnet das Ganze. */
 .mx-duo{display:none}
-:is(.mx-wx3,.mx-radar,.mx-warn){transition:left .25s var(--ease)}
 #geo.wx-row .mx-radar{display:block;width:44px;height:44px;padding:0;border-radius:22px}
 #geo.wx-row .mx-radar>:not(.mx-duo){display:none}
 #geo.wx-row .mx-duo{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--accent);color:var(--on-accent)}
@@ -70,5 +69,5 @@
 #geo.wx-row .mx-warn:not(.is-folded)>.mx-fold,#geo.wx-row .mx-warn .wn-head>svg{display:none}
 #geo.wx-row .mx-warn .wn-head small{display:none}#geo.wx-row .mx-warn .wn-head b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 #geo.wx-row .mx-warn[data-level="0"]:not(.is-folded){padding:0}#geo.wx-row .mx-warn[data-level="0"] .wn-head{padding:0}#geo.wx-row .mx-warn[data-level="0"] .wn-head>span:not(.wn-sign){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@media(prefers-reduced-motion:reduce){:is(.mx-wx3,.mx-radar,.mx-warn){transition:none}}
+
 @media(min-width:560px){.mx-wx3:not(.wx-min,[aria-expanded=true]){min-height:56px;border-radius:28px;padding-left:12px}.mx-wxfold{min-height:56px}}
