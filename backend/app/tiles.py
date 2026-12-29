@@ -32,6 +32,8 @@ MAX_TILE = 512*1024
 # before and just after it, so lines reach the tile border and never jump from an exit to the next entry.
 # Same breaks as in the browser (Engine.gap): over 300 s, clock not advancing. Also at hidden points
 # (privacy zones) and at the date line.
+# Real accounts fall into tens of thousands of short runs: one feature per track and year instead of one per
+# run, and of the runs smaller than a pixel only one per pixel.
 VECTORS = """
 WITH bounds AS MATERIALIZED (
     SELECT box, ST_Transform(ST_Expand(box, (ST_XMax(box)-ST_XMin(box))*64.0/4096), 4326) AS near_box
@@ -76,11 +78,21 @@ WITH bounds AS MATERIALIZED (
            extract(year FROM min(recorded_at) AT TIME ZONE 'UTC')::int AS year, count(*)::int AS pts,
            ST_MakeLine(ST_Transform(position, 3857) ORDER BY seq, kind) AS geom
     FROM runs GROUP BY runs.track_id, segment_no, run HAVING count(*) >= 2
+), shaped AS (
+    SELECT l.*, greatest(ST_XMax(geom)-ST_XMin(geom), ST_YMax(geom)-ST_YMin(geom)) < pixel AS tiny,
+           floor(ST_XMin(geom)/pixel) AS px, floor(ST_YMin(geom)/pixel) AS py
+    FROM lines l, (SELECT box, (ST_XMax(box)-ST_XMin(box))/512*%(coarse)s AS pixel FROM bounds) b
+    WHERE ST_Intersects(geom, box)
+), kept AS (
+    SELECT track_id, segment_no, year, pts, geom FROM shaped WHERE NOT tiny
+    UNION ALL
+    SELECT * FROM (SELECT DISTINCT ON (track_id, segment_no, year, px, py) track_id, segment_no, year, pts, geom
+        FROM shaped WHERE tiny ORDER BY track_id, segment_no, year, px, py, pts DESC) t
 ), mvt AS (
-    SELECT track_id, segment_no, year, pts,
-           ST_AsMVTGeom(CASE WHEN %(tol)s > 0 THEN ST_Simplify(geom, %(tol)s, true) ELSE geom END,
-                        box, 4096, 64, true) AS geom
-    FROM lines, bounds WHERE ST_Intersects(geom, box)
+    SELECT track_id, segment_no, year, sum(pts)::int AS pts,
+           ST_AsMVTGeom(ST_Collect(CASE WHEN %(tol)s > 0 THEN ST_Simplify(geom, %(tol)s, true) ELSE geom END),
+                        (SELECT box FROM bounds), 4096, 64, true) AS geom
+    FROM kept GROUP BY track_id, segment_no, year
 )
 SELECT coalesce(ST_AsMVT(mvt, 'tracks', 4096, 'geom'), ''::bytea) FROM mvt WHERE geom IS NOT NULL
 """
@@ -147,16 +159,17 @@ def tile_routes(connect, account):
             # does, and HTTP validators must distinguish the same start with a
             # different end. Bind the validator to the account too: tenant-local
             # map versions can match across accounts while their data differs.
-            etag = f'W/"s2-u{user_tag}-v{ver}-{z}-{x}-{y}-{year or 0}-{int(p_start.timestamp()) if year is None and start else 0}-{int(p_end.timestamp()) if year is None and end else 0}"'
+            etag = f'W/"s3-u{user_tag}-v{ver}-{z}-{x}-{y}-{year or 0}-{int(p_start.timestamp()) if year is None and start else 0}-{int(p_end.timestamp()) if year is None and end else 0}"'
             headers = {"ETag": etag, "Cache-Control": "private, max-age=300", "Vary": "Cookie"}
             if request.headers.get("if-none-match") == etag:
                 return Response(status_code=304, headers=headers)
             key = (uid, ver, z, x, y, p_start, p_end)
             if key not in vec_cache:
                 # A very dense tile is drawn coarser instead of failing.
-                for tolerance in (tol, max(tol, 1.0)*4, max(tol, 1.0)*16):
+                for coarse in (1, 4, 16):
                     row = await (await db.execute(VECTORS, dict(
-                        z=z, x=x, y=y, first=p_start, last=p_end, tol=tolerance))).fetchone()
+                        z=z, x=x, y=y, first=p_start, last=p_end, coarse=coarse,
+                        tol=tol if coarse == 1 else max(tol, 1.0)*coarse))).fetchone()
                     payload = bytes(row[0]) if row and row[0] else b""
                     if len(payload) <= MAX_TILE:
                         break
