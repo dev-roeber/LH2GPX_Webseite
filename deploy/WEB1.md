@@ -1,20 +1,22 @@
 # Web1 auf devroeber
 
-## Produktiver Release-Nachweis · 29.12.2026, 03:40 MEZ (Website `472c3bb`, Backend `b359534`)
+## Produktiver Release-Nachweis · 29.12.2026, 07:34 MEZ (Website `b25fc70`, Backend `b7979f8`)
 
 Nur lesend geprüft, nichts verändert.
 
-- **Website.** `/var/www/lh2gpx/current` zeigt auf `releases/472c3bb18c322e8bd5c5594732ad72227c7b37db` (Merge von PR #205), live seit 03:32 MEZ. PR #206 ändert an der Website nichts. Alle 118 HTML-, CSS-, JS- und JSON-Dateien aus `dist/` waren öffentlich bytegleich mit `main`.
-- **Backend.** API, Datenbank, Import, Export und Vorschau laufen seit 29.12.2026, 03:35 MEZ auf `b359534ad526c7f62f0e83ab0ea1350be38ec15e` (PR #206). `GET /api/v1/ready` intern 200.
+- **Website.** `/var/www/lh2gpx/current` zeigt auf `releases/b25fc7088f65a899118fa4d54250ab23c500725b` (Merge von PR #209), live seit 07:20 MEZ. Alle 118 HTML-, CSS-, JS- und JSON-Dateien aus `dist/` waren öffentlich bytegleich mit `main`.
+- **Backend.** API, Datenbank, Import, Export und Vorschau laufen seit 29.12.2026, 05:46 MEZ auf `b7979f811cef3faab5e30f5448d5c7f0da1fe7d3` (PR #208). PR #209 ändert am Backend nichts. `GET /api/v1/ready` intern 200.
 - **Ortssuche.** `lh2gpx-web1-places` läuft seit 23.12.2026 auf dem Image `8cc6785`. Das ist gewollt, `places.py` ist seitdem unverändert.
 - **Deploy-Timer.** Prüft seit 28.12.2026, 20:05 MEZ alle 2 Minuten (`OnCalendar=*:0/2`, PR #198).
-- **Wetterdienst.** Regenradar und Warnungen lädt der Browser direkt von `maps.dwd.de`. Kein Schlüssel, kein Serverschritt, die CSP war schon passend. Warnungen: etwa 50 kB alle 5 Minuten bei sichtbarer Karte, Antwortzeit des DWD zwischen 1 und 14 s gemessen.
-- **Serverkacheln.** Ab 100.000 Punkten kommen Wege als Vektorkacheln (`backend/app/tiles.py`), Grenzen je Kachel 512 kB und 15 s. Gemessen beim größten echten Konto über Zoom 0 bis 14: höchstens 345 kB und 2,5 s. Neue Abfragen immer nur lesend an der echten Datenbank messen, künstliche Daten täuschen.
-- **Datenbank.** Migrationsstand 32 per SQL gelesen, seit dem 23.12. keine neue Migration.
-- **Sicherungen.** Dump vom 29.12.2026, 03:33 MEZ, WAL 02:50 MEZ, Basissicherung 27.12.2026, 03:10 MEZ. Kein neuer Wiederherstellungstest.
+- **Wetterdienst.** Deutsches Regenradar und Warnungen lädt der Browser direkt von `maps.dwd.de`. Kein Schlüssel, kein Serverschritt, die CSP war schon passend. Warnungen: etwa 50 kB alle 5 Minuten bei sichtbarer Karte, Antwortzeit des DWD zwischen 1 und 14 s gemessen.
+- **Serverkacheln.** Ab 100.000 Punkten kommen Wege als Vektorkacheln (`backend/app/tiles.py`) aus der Tabelle `web1.ways` mit fertigen Linien je Zoomstufe, aufgefrischt alle 60 s nach Änderungen. Gemessen an einer Wegwerfkopie der echten Daten: Aufbau 7 s, je Kachel 0,13 bis 0,45 s und höchstens 380 kB (Grenze 512 kB). Neue Abfragen immer an echten Daten messen, künstliche täuschen.
+- **Wetterspeicher.** `web1.weather` hält vollständige vergangene Tage, Ort auf etwa 1 km gerundet, ohne Bezug zum Konto.
+- **Europaradar.** Aktiv seit 29.12.2026, Einzelheiten unten bei `backend/ops/radar.py`.
+- **Datenbank.** Migrationsstand 33 per SQL gelesen. 033: vorberechnete Wege `web1.ways` und Wetterspeicher `web1.weather`. Reihenfolge beim Release: Migration von Hand, dann Backend, dann Website.
+- **Sicherungen.** Dump vom 29.12.2026, 05:45 MEZ, WAL 07:05 MEZ, Basissicherung 27.12.2026, 03:10 MEZ. Kein neuer Wiederherstellungstest.
 - **Fehlerseite aktiv.** `deploy/enable-404.sh` lief am 23.12.2026, 06:40 MEZ. Eine unbekannte Adresse liefert Status 404 mit Inhalt. Caddyfile seitdem unverändert, SHA-256 `538e35a6…`.
 - **Fehler-Monitoring.** 10 aktive Gruppen in 7 Tagen. Keine Meldung seit 28.12.2026, 17:46 MEZ, der Zeitraum ist zu kurz für eine Aussage.
-- **CI.** `472c3bb` ging nach grüner Web-CI live. Auf `b359534` waren `api`, `postgis`, `mobile` und `lighthouse` grün, `checks` scheiterte an einem zeitabhängigen Test der Statistikseite, nicht an der App. Behoben mit PR #207.
+- **CI.** Die fünf Pflichtprüfungen sind auf `b25fc70` grün.
 - **Nicht geprüft.** Alles hinter der Anmeldung mit echtem Konto, echte Geräte.
 
 ## Produktiver Release-Nachweis · 23.12.2026, 00:25 MEZ (`7988379`, historisch)

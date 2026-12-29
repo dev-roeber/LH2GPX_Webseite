@@ -2,7 +2,7 @@
 
 ## Statusabgleich 29.12.2026
 
-Geprüft am 29.12.2026, 03:40 MEZ: Website `472c3bb`, Backend `b359534` (Stand von `main`, die Website-Dateien sind in beiden gleich), Schema 32 ([Nachweis](deploy/WEB1.md)). Die Kürzel stammen aus den Prüfungen vom 23. und 28.12. Seit dem 23.12. fertig und live:
+Geprüft am 29.12.2026, 07:34 MEZ: Website `b25fc70` (Stand von `main`), Backend `b7979f8` ohne Rückstand, Schema 33 ([Nachweis](deploy/WEB1.md)). Die Kürzel stammen aus den Prüfungen vom 23. und 28.12. Seit dem 23.12. fertig und live:
 
 - [x] **Ortssuche** auf der Karte, weltweit (#183)
 - [x] **W1** geteilte Links als 3D-Flug mit Wetter und **W2** Beispieljahre für Gäste (#190)
@@ -22,7 +22,7 @@ Geprüft am 29.12.2026, 03:40 MEZ: Website `472c3bb`, Backend `b359534` (Stand v
 - [x] **SEO:** Sprachvarianten und Anleitungen korrigiert (#185)
 - [x] **Eigene Fehlerseite** aktiv: unbekannte Adressen liefern `404.html` (seit 23.12., geprüft)
 
-Kartenvorschläge vom 29.12., von Sebastian ausgewählt, in Arbeit:
+Kartenvorschläge vom 29.12., von Sebastian ausgewählt, live seit 29.12., 07:20 MEZ (#208, #209):
 
 - [x] **K1** jeder Weg in voller Genauigkeit und mit Aktivitätsfarben, auch bei großen Konten (PR 208)
 - [x] **K2** Karte beim ersten Aufruf sofort da (PR 208)
@@ -413,7 +413,7 @@ Diese Punkte beschreiben den Branch vor Merge und Freigabe. Der oben genannte Be
 - [x] Migration 024 für die räumliche Prüfung von Privatzonen, mit Regressionstests am Äquator und Datumswechselmeridian.
 - [x] Live-Abfrage auf letzte Sequenz je Strecke umgestellt. Punkte gebündelt einfügen, NDJSON bei passendem Accept-Encoding komprimieren.
 - [x] Einstellungen je Schlüssel in Reihenfolge speichern, vorübergehende Fehler einmal wiederholen und Misserfolg anzeigen.
-- [x] Migration 024 produktiv (live ist Schema 32, 28.12.2026)
+- [x] Migration 024 produktiv (live ist Schema 33, 29.12.2026)
 - [ ] Auf Geräten ältere Caches nach Zonenänderungen kontrollieren.
 - [ ] Datenvolumen, Laufzeit und Speicher großer Konten nach dem Update erneut messen.
 - [ ] Reale Timeline-Dateien von Android und iOS sowie die Gerätekopplung mit Live-Versand, Widerruf, Offline-Abgleich und Privatzonen abnehmen.
