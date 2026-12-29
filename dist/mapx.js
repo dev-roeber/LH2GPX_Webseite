@@ -780,6 +780,7 @@ const MX=(()=>{
  }
  /* ---------- Echtes Wetter im 3D-Modus ---------- */
  let wx3Moon=null,wx3=null,wx3H=null,wx3Key='',wx3Job=0,wx3E=null,wx3Open=false,wx3L=null
+ const tr=t=>typeof Lang==='object'?Lang.t(t):t
  const wx3Chip=document.createElement('button');wx3Chip.type='button';wx3Chip.className='mx-wx3';wx3Chip.hidden=true;wx3Chip.setAttribute('aria-expanded','false');$('#geo').append(wx3Chip)
  // Einklappen: Der Knopf liegt neben der Anzeige, weil sie selbst schon ein Knopf ist. Eingeklappt bleibt das Wettersymbol.
  const wxFold=document.createElement('button');wxFold.type='button';wxFold.className='mx-fold mx-wxfold';wxFold.hidden=true;wxFold.innerHTML=icon('minus');wxFold.title=wxFold.ariaLabel='Wetter einklappen';wx3Chip.after(wxFold)
@@ -830,7 +831,7 @@ const MX=(()=>{
   if(!navigator.onLine)return wx3Fail('Offline, kein Wetter')
   // Nach einem Fehler hier eine Minute Pause, danach von selbst neu. An einem anderen Ort gleich ein neuer Versuch.
   if(!ask&&wx3Bad>Date.now()&&key===wx3BadKey)return
-  if(!cfg.wxConsent&&!ask){wx3Chip.hidden=false;wx3Chip.dataset.ask='1';wx3Chip.setAttribute('aria-expanded','false');wx3Chip.innerHTML='<span class="wx3-row">'+wxIcon('cloud')+'<span><b>Echtes Wetter an diesem Ort</b><small>Tippen, um es in 3D zu zeigen</small></span></span>';return}
+  if(!cfg.wxConsent&&!ask){wx3Chip.hidden=false;wx3Chip.dataset.ask='1';wx3Chip.setAttribute('aria-expanded','false');wx3Chip.innerHTML='<span class="wx3-row">'+wxIcon('cloud')+'<span><b data-short="'+tr('Wetter')+'">Echtes Wetter an diesem Ort</b><small>Tippen, um es in 3D zu zeigen</small></span></span>';return}
   if(!cfg.wxConsent&&!await consent())return
   delete wx3Chip.dataset.ask
   const job=++wx3Job
@@ -842,33 +843,41 @@ const MX=(()=>{
   try{if(big)apply3D();else skyTo(sky(lightNow()))}finally{wx3Paint()}
  }
  // Ohne Daten bleibt der Himmel neutral. Das Wetter vom vorigen Ort stehen zu lassen wäre falsch.
- function wx3Fail(t){wx3Off();wx3Chip.hidden=false;wx3Chip.dataset.ask='1';wx3Chip.setAttribute('aria-expanded','false');wx3Chip.innerHTML='<span class="wx3-row">'+wxIcon('cloud')+'<span><b>'+t+'</b><small>Tippen für neuen Versuch</small></span></span>'}
+ function wx3Fail(t){wx3Off();wx3Chip.hidden=false;wx3Chip.dataset.ask='1';wx3Chip.setAttribute('aria-expanded','false');wx3Chip.innerHTML='<span class="wx3-row">'+wxIcon('cloud')+'<span><b data-short="'+tr('Wetter')+'">'+t+'</b><small>Tippen für neuen Versuch</small></span></span>'}
  let wx3T=0,wx3Bad=0,wx3BadKey='',wx3Again=0,wx3Dusk=null
  function wx3Follow(){if(!tilted||!opt('wx3d')||wx3T)return;wx3T=setTimeout(()=>{wx3T=0;wx3Update()},250)}
  /* Regenradar: Daten, Zeichnung und Leiste in radar.js. Es zeigt jetzt; nur beim Abspielen oder Verschieben der Zeitachse die Zeit des Wegs. */
  const radar=Radar.create({map,host:$('#geo'),icon,before,calm,ready,
   on:()=>opt('radar')&&cfg.online&&navigator.onLine,
   track(){if(!wxWay())return null;const a=series.at(percent);return a?.time??a?.p?.[2]??null},point:()=>series.at(percent)?.p,
-  opacity:()=>opt('radarOpacity'),bolts:()=>opt('radarBolts'),safe:()=>opt('safeColors'),fine:()=>typeof Tier!=='object'||Tier.level()>1,place:()=>radarPos()})
+  opacity:()=>opt('radarOpacity'),bolts:()=>opt('radarBolts'),safe:()=>opt('safeColors'),fine:()=>typeof Tier!=='object'||Tier.level()>1,place:()=>arrange()})
  Fold.add(radar.el,{key:'radar',name:'Regenradar',icon:'drop'})
- const radarFollow=()=>radar.follow(),radarPos=()=>{radar.el.style.top=wx3Chip.hidden?'':wx3Chip.offsetTop+wx3Chip.offsetHeight+8+'px'}
- new ResizeObserver(radarPos).observe(wx3Chip)
- // Erscheint oder verschwindet die Tagesleiste, rückt das Wetter nach (--mx-top), ohne seine Größe zu ändern. Radar und Warnung ziehen mit.
- new MutationObserver(()=>{radarPos();warnPos()}).observe($('#geo'),{attributes:true,attributeFilter:['style']})
- /* Wetterwarnungen (warn.js) stehen unter Wetter und Regenradar. Offen ist immer nur eine der beiden Leisten. */
- const warn=Warn.create({map,host:$('#geo'),icon,before,ready,on:()=>opt('warnings')&&cfg.online&&navigator.onLine,place:()=>warnPos(),opened:()=>{if(radar.el.classList.contains('is-open'))radar.el.querySelector('.rd-head').click()}})
+ const radarFollow=()=>radar.follow()
+ /* Wetterwarnungen (warn.js). Offen ist immer nur eine der beiden Leisten. */
+ const warn=Warn.create({map,host:$('#geo'),icon,before,ready,on:()=>opt('warnings')&&cfg.online&&navigator.onLine,place:()=>arrange(),opened:()=>{if(radar.el.classList.contains('is-open'))radar.el.querySelector('.rd-head').click()}})
  warn.el.fold=Fold.add(warn.el,{key:'warnings',name:'Wetterwarnungen',icon:'alert'})
  radar.el.querySelector('.rd-head').addEventListener('click',()=>{if(radar.el.classList.contains('is-open'))warn.close()})
- // Schmale Handys: Radar und Warnung teilen sich eine Zeile, bis man eines davon öffnet.
- const duo=document.createElement('button');duo.type='button';duo.className='mx-duo';duo.innerHTML=icon('drop');duo.title=duo.ariaLabel='Regenradar aufklappen';radar.el.append(duo);let apart=false
- duo.onclick=e=>{e.stopPropagation();apart=true;warnPos();radar.el.querySelector('.rd-head').focus({preventScroll:true})}
- const paired=()=>!apart&&innerWidth<560&&![radar.el,warn.el].some(x=>x.hidden||x.classList.contains('is-folded'))&&!radar.el.classList.contains('is-open')&&!warn.el.classList.contains('is-open')
- const warnPos=()=>{const g0=$('#geo'),two=paired();g0.classList.toggle('wx-pair',two)
-  if(two){warn.el.style.top=radar.el.offsetTop+'px';return}
-  const u=radar.el.hidden?wx3Chip.hidden?null:wx3Chip:radar.el,g=$('#geo'),top=u?u.offsetTop+u.offsetHeight+8:0;warn.el.style.top=top?top+'px':''
-  const low=$('#player'),end=low?.offsetHeight&&low.offsetParent===g?low.offsetTop:g.offsetHeight-90
-  warn.el.style.setProperty('--wn-max',Math.max(120,end-warn.el.offsetTop-warn.el.querySelector('.wn-head').offsetHeight-30)+'px')}
- const stack=new ResizeObserver(()=>warnPos());stack.observe(wx3Chip);stack.observe(radar.el);stack.observe($('#geo'));new MutationObserver(()=>warnPos()).observe(warn.el,{attributes:true,attributeFilter:['hidden','class']});new MutationObserver(()=>warnPos()).observe(radar.el,{attributes:true,attributeFilter:['style','hidden','class']})
+ // Wetter, Regenradar und Warnung stehen in einer Zeile: auf dem Handy kurz gefasst, auf breiten Karten in voller Länge.
+ // Antippen öffnet eines davon; dann stehen sie auf dem Handy (und wo der Platz fehlt) untereinander, bis es wieder zu ist.
+ const duo=document.createElement('button');duo.type='button';duo.className='mx-duo';duo.innerHTML=icon('drop');duo.title=duo.ariaLabel='Regenradar öffnen';radar.el.append(duo)
+ duo.onclick=e=>{e.stopPropagation();const h=radar.el.querySelector('.rd-head');h.click();h.focus({preventScroll:true})}
+ function arrange(){
+  const g=$('#geo'),W=g.offsetWidth,els=[wx3Chip,radar.el,warn.el],on=els.filter(x=>!x.hidden),narrow=innerWidth<560
+  const open=wx3Chip.getAttribute('aria-expanded')==='true'&&!wx3Chip.hidden||[radar.el,warn.el].some(x=>!x.hidden&&x.classList.contains('is-open')&&!x.classList.contains('is-folded'))
+  g.classList.toggle('wx-row',narrow&&!open&&on.length>1)
+  const set=(x,k,v)=>{if(x.style[k]!==v)x.style[k]=v},line=g.classList.contains('wx-row')||!narrow&&on.reduce((a,x)=>a+x.offsetWidth+8,4)<=W-88
+  let x=12,top=0
+  for(const e of on){
+   set(e,'left',line?x+'px':'');set(e,'top',!line&&top?top+'px':'')
+   if(e===warn.el)set(e,'maxWidth',narrow&&line?Math.max(56,W-x-76)+'px':'')
+   x+=e.offsetWidth+8;top=e.offsetTop+e.offsetHeight+8}
+  if(!wxFold.hidden)set(wxFold,'left',wx3Chip.offsetLeft+wx3Chip.offsetWidth-45+'px')
+  const low=$('#player'),end=low?.offsetHeight&&low.offsetParent===g?low.offsetTop:g.offsetHeight-90,most=Math.max(120,end-warn.el.offsetTop-warn.el.querySelector('.wn-head').offsetHeight-30)+'px'
+  if(warn.el.style.getPropertyValue('--wn-max')!==most)warn.el.style.setProperty('--wn-max',most)
+ }
+ {const sized=new ResizeObserver(arrange),seen=new MutationObserver(arrange);for(const e of [wx3Chip,radar.el,warn.el,$('#geo')])sized.observe(e)
+  // Erscheint oder verschwindet die Tagesleiste, rückt alles nach (--mx-top), ohne seine Größe zu ändern.
+  seen.observe($('#geo'),{attributes:true,attributeFilter:['style']});for(const e of [wx3Chip,radar.el,warn.el])seen.observe(e,{attributes:true,attributeFilter:['hidden','class','aria-expanded']})}
  function wx3Off(){wx3Job++;const st=$('#wxStrip');if(st)st.hidden=true;const had=!!wx3;wx3=null;wx3H=null;wx3Key='';wx3Chip.hidden=true;wx3E?.destroy();wx3E=null;if(had&&tilted)apply3D()}
  function wx3Flash(i){if(!wx3L)return;try{map.setLight({...wx3L,color:'#e4ecff',intensity:Math.min(1,wx3L.intensity+.55*i)});clearTimeout(wx3Flash.t);wx3Flash.t=setTimeout(()=>{try{map.setLight(wx3L)}catch{}},90)}catch{}}
  const wsvg=(d,b)=>'<svg class="wx-wind" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17"/><text x="20" y="8.5">N</text><g style="transform:rotate('+(d-b)+'deg)"><path d="M20 7v22m-6-6 6 6 6-6"/></g></svg>'
@@ -881,7 +890,7 @@ const MX=(()=>{
   const no=k=>!!w.miss?.includes(k)
   const bar=(l,v)=>v==null?'':'<span class="wx3-bar"><small>'+l+'</small><i style="--v:'+Math.round(v)+'%"></i></span>'
   const warn=w.thunder?'Gewitter':w.gale?(w.gust>=118?'Orkanböen':w.gust>=103?'Schwere Sturmböen':'Sturmböen')+' bis '+f0(w.gust)+' km/h':''
-  wx3Chip.innerHTML='<span class="wx3-row">'+wxIcon(w.kind,s.alt<-2)+'<span><b>'+(w.temp!=null?f0(w.temp)+'° ':'')+w.label+'</b><small>'+(w.precip>0?f1(w.precip)+' mm/h · ':'')+(no('wind')?'Wind unbekannt':w.compass+' '+f0(w.wind)+' km/h')+(w.gust>w.wind+8?', Böen '+f0(w.gust):'')+' · '+(w.preview?'Vorschau':q.now?(wxPos?'jetzt, hier':'jetzt, Kartenmitte'):hh(w.time)+' Uhr')+'</small></span>'+(warn?'<em class="wx3-warn">'+warn+'</em>':'')+'</span>'+
+  wx3Chip.innerHTML='<span class="wx3-row">'+wxIcon(w.kind,s.alt<-2)+'<span><b data-short="'+(w.temp!=null?f0(w.temp)+'°':tr('Wetter'))+'">'+(w.temp!=null?f0(w.temp)+'° ':'')+w.label+'</b><small>'+(w.precip>0?f1(w.precip)+' mm/h · ':'')+(no('wind')?'Wind unbekannt':w.compass+' '+f0(w.wind)+' km/h')+(w.gust>w.wind+8?', Böen '+f0(w.gust):'')+' · '+(w.preview?'Vorschau':q.now?(wxPos?'jetzt, hier':'jetzt, Kartenmitte'):hh(w.time)+' Uhr')+'</small></span>'+(warn?'<em class="wx3-warn">'+warn+'</em>':'')+'</span>'+
    (wx3Open?'<span class="wx3-card">'+wsvg(w.dir+180,map.getBearing())+'<span class="wx3-grid">'+
     (no('wind')?'':'<span><small>Wind</small><b>Bft '+w.bft+'</b><small>'+w.bftLabel+'</small></span>')+
     (no('wind')?'':'<span><small>Böen</small><b>'+f0(w.gust)+' km/h</b><small>Bft '+w.gustBft+'</small></span>')+

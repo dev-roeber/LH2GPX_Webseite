@@ -81,18 +81,11 @@ if(require.main===module)(async()=>{
    // Laden Jahre genau beim Klicken nach, darf der Klick nicht verloren gehen.
    await p.locator('.st-goal-form button').hover();await p.mouse.down();await p.evaluate(()=>{window.reloaded=reload(true)});await p.waitForTimeout(400);await p.mouse.up()
    await p.locator('.st-ring').waitFor();assert.match(await text(p,'.st-goal-row'),/von 9\.000 km/);assert.equal(await p.evaluate(()=>cfg.goalYear),9e6)
-   // Die Fortschrittsleiste schiebt die Seite. Verschwindet sie beim Drücken, wartet sie, sonst träfe das Loslassen etwas anderes.
-   // Erst das Neuladen von oben abwarten und am Rahmen messen: Die Karten darin gleiten nach jedem Aufbau noch 8 px ein.
+   // Die Fortschrittsanzeige schwebt: Beim Erscheinen und Verschwinden bleibt der Inhalt stehen.
    const bar=await p.evaluate(async()=>{
-    await reloaded
-    // Chromium hielte den Inhalt auch selbst fest, Safari nicht: hier zählt nur unser Ausgleich.
-    document.documentElement.style.overflowAnchor='none'
-    const n=()=>[...document.querySelectorAll('.ui-activity-dock .ui-prog__name')].filter(e=>e.textContent==='Probe').length,top=()=>document.querySelector('main:not([hidden])').getBoundingClientRect().top,a=LH2GPXKit.activity.start('probe',{title:'Probe'})
-    // Rollt die Seite vom Neuladen noch, erscheint die Leiste erst danach. Vorher gibt es nichts, was warten könnte.
-    for(let i=0;i<30&&!n();i++)await new Promise(ok=>setTimeout(ok,100))
-    const was=top()
-    dispatchEvent(new Event('pointerdown'));a.remove();const held=n();dispatchEvent(new Event('pointerup'));for(let i=0;i<20&&n();i++)await new Promise(ok=>setTimeout(ok,100));document.documentElement.style.overflowAnchor='';return {held,after:n(),moved:Math.round(top()-was),y:scrollY}})
-   assert.ok(bar.held===1&&bar.after===0&&bar.moved===0&&bar.y>0,'Leiste wartet auf das Loslassen, der Inhalt bleibt stehen: '+JSON.stringify(bar))
+    await reloaded;const top=()=>document.querySelector('main:not([hidden])').getBoundingClientRect().top+scrollY,was=top(),a=LH2GPXKit.activity.start('probe',{title:'Probe'}),n=()=>[...document.querySelectorAll('.ui-activity-dock .ui-prog__name')].filter(e=>e.textContent==='Probe').length
+    const shown=n(),moved=top()-was;a.remove();return {shown,moved:Math.round(moved),after:n(),back:Math.round(top()-was)}})
+   assert.deepEqual(bar,{shown:1,moved:0,after:0,back:0})
    assert.ok(await p.locator('#stBest [data-open]').count()>=8)
    // Das Neuladen von eben baut die Seite noch einmal auf, die Jahreslinien kommen erst im nächsten Bild.
    await p.waitForFunction(()=>document.querySelectorAll('.st-line').length>=4)
@@ -114,7 +107,13 @@ if(require.main===module)(async()=>{
   const trips=async()=>{
    for(const [w,scheme] of [[390,'light'],[1280,'dark']]){
     const p=await open('/#reisen',w,scheme);await p.waitForFunction(()=>document.querySelectorAll('.tp-card').length>=3)
-    assert.match(await p.title(),/^Deine Reisen/);await p.locator('.tp-card').first().click();await p.locator('.tp-days li').first().waitFor()
+    assert.match(await p.title(),/^Deine Reisen/)
+    // Globus: Jahr und Sortierung ordnen die Karten, Antippen eines Ziels öffnet die Reise
+    const cards=await p.locator('.tp-card').count(),at=()=>p.locator('.tp-card').first().getAttribute('href');assert.match(await text(p,'.tp-hero'),/\d Reisen[\s\S]*Weiteste Reise/)
+    await p.locator('.tp-bar [data-year="'+(Y-1)+'"]').click();assert.ok(await p.locator('.tp-card').count()<cards&&(await at()).includes('='+(Y-1)));await p.locator('.tp-bar [data-year=all]').click()
+    await p.locator('.tp-bar select').selectOption('long');const len=await p.evaluate(()=>[...document.querySelectorAll('.tp-card>span:last-child')].map(e=>parseInt(e.textContent)));assert.deepEqual(len,len.slice().sort((a,b)=>b-a));await p.locator('.tp-bar select').selectOption('new')
+    await p.locator('.tp-globe canvas').waitFor();await audited(p,'reisen-'+w,'#reisen')
+    await p.locator('.tp-globe [data-zoom=in]').click();await p.locator('.tp-globe [data-zoom=fit]').click();await p.locator('.tp-card').first().click();await p.locator('.tp-days li').first().waitFor()
     assert.match(p.url(),/#reise=\d{4}-\d\d-\d\d\.\.\d{4}/);assert.match(await p.title(),/Juli \d{4}/);assert.match(await text(p,'.tp-facts'),/Tage[\s\S]*km/)
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'Reise passt in die Breite')
     if(shots)await p.screenshot({path:shots+'/reise-'+w+'.png',fullPage:true})

@@ -48,11 +48,61 @@ const Trips=(()=>{
   const W=320,HH=180,k=Math.max(q.w/(W-40),q.h/(HH-40),1),x=v=>(W/2+(v-q.x)/k).toFixed(1),y=v=>(HH/2+(v-q.y)/k).toFixed(1)
   return '<svg viewBox="0 0 '+W+' '+HH+'" aria-hidden="true"><path class="jr-way" pathLength="1" d="'+q.lines.map(l=>'M'+l.map(p=>x(p[0])+' '+y(p[1])).join('L')).join('')+'"/>'+q.nights.map(n=>'<circle class="jr-night" cx="'+x(n[0])+'" cy="'+y(n[1])+'" r="4"/>').join('')+'</svg>'
  }
- function overview(el){
-  const all=list(),years=Map.groupBy?Map.groupBy(all,t=>t.from.slice(0,4)):all.reduce((m,t)=>m.set(t.from.slice(0,4),[...(m.get(t.from.slice(0,4))||[]),t]),new Map()),ds=dated()
-  el.innerHTML='<div class="row spread"><h1>Deine Reisen</h1><a class="pill" href="#tage">Alle Tage</a></div><p class="muted">'+(all.length?plural(all.length,'Reise','Reisen')+' erkannt. Als Reise gilt, wenn du mindestens eine Nacht weiter als '+dist(30e3)+' von deinem häufigsten Ort warst.':'Noch keine Reise erkannt. Sobald du mindestens eine Nacht weiter als '+dist(30e3)+' von deinem häufigsten Ort verbringst, erscheint sie hier von selbst.')+'</p>'+
-   [...years].map(([y,ts])=>'<section><h2>'+y+'</h2><div class="tp-grid">'+ts.map(x=>{const t=Journey.trip(ds,x.from,x.to),f=Journey.facts(t);return '<a class="card tp-card" href="'+link(x)+'">'+sketch(t)+'<b>'+esc(title(t))+'</b><small>'+span(x)+'</small><span>'+plural(t.n,'Tag','Tage')+(f.m?' · '+dist(f.m):'')+'</span></a>'}).join('')+'</div></section>').join('')
+ /* ---------- Übersicht: Globus mit allen Zielen, darunter die Reisen als Karten ---------- */
+ const RAD=Math.PI/180,ORDER={new:['Neueste zuerst',()=>0],far:['Weiteste zuerst',(a,b)=>b.away-a.away],long:['Längste zuerst',(a,b)=>b.t.n-a.t.n],km:['Meiste Kilometer',(a,b)=>(b.f.m||0)-(a.f.m||0)]}
+ const pickOf={year:'all',sort:'new'};let globe=null,last=null
+ // Ziel einer Reise: der Punkt, der am weitesten vom häufigsten Ort entfernt liegt.
+ function goal(t,home){
+  let best=null,m=-1
+  for(const d of t.has)for(const r of d.items){const p=r.pts||[],step=Math.max(1,p.length>>5);for(let i=0;i<p.length;i+=step){const v=home?Core.meters(p[i],home):0;if(v>m){m=v;best=p[i]}}}
+  return best&&{p:best,m:Math.max(0,m)}
  }
+ // Kamera so stellen, dass alle Punkte zu sehen sind.
+ function aim(ps,now){
+  ps=ps.filter(Boolean);if(!globe||!ps.length)return
+  const u=ps.map(p=>[Math.cos(p[0]*RAD)*Math.sin(p[1]*RAD),Math.sin(p[0]*RAD),Math.cos(p[0]*RAD)*Math.cos(p[1]*RAD)]),s=[0,1,2].map(i=>u.reduce((a,x)=>a+x[i],0)),l=Math.hypot(...s)
+  // Ziele rund um die Welt haben keine sinnvolle Mitte: dann vom häufigsten Ort aus auf die ganze Erde schauen.
+  const c=l/u.length>.25?s.map(x=>x/l):u.at(-1),far=Math.acos(Math.max(-1,Math.min(1,Math.min(...u.map(x=>x[0]*c[0]+x[1]*c[1]+x[2]*c[2])))))
+  globe.face(Math.atan2(c[0],c[2]),Math.max(-1.1,Math.min(1.1,Math.asin(c[1])-(far<.5?.1*far:0))),Math.min(3.75,Math.max(1.28,1+4.4*far)),now)
+ }
+ const sphere=(host,at,more)=>typeof Stage3D==='object'?Stage3D.mount(host,{scene:'globe',globe:true,yaw:at[1]*RAD,pitch:at[0]*RAD,low:-1.3,dist:3.75,y:0,sway:0,drift:.00004,fit:1.05,reach:26,label:'Globus',...more}):null
+ const facts=x=>'<b>'+esc(x.title)+'</b><small>'+span(x.x)+'</small><span>'+plural(x.t.n,'Tag','Tage')+(x.f.m?' · '+dist(x.f.m):'')+'</span>'
+ function overview(el){
+  const ds=dated(),found=list().map(x=>{const t=Journey.trip(ds,x.from,x.to),home=homeAt(t),g=goal(t,home);return {x,t,home,f:Journey.facts(t),title:title(t),at:g?.p,away:g?.m||0,short:place(t)||MONTH[+x.from.slice(5,7)-1]+' '+x.from.slice(0,4)}})
+  const years=[...new Set(found.map(q=>q.x.from.slice(0,4)))];if(!years.includes(pickOf.year))pickOf.year='all'
+  const head='<div class="row spread"><h1>Deine Reisen</h1><a class="pill" href="#tage">Alle Tage</a></div>'
+  if(!found.length){el.innerHTML=head+'<p class="muted">Noch keine Reise erkannt. Sobald du mindestens eine Nacht weiter als '+dist(30e3)+' von deinem häufigsten Ort verbringst, erscheint sie hier.</p>';return}
+  const top=k=>found.reduce((a,b)=>k(b)>k(a)?b:a),far=top(q=>q.away),long=top(q=>q.t.n),km=found.reduce((a,q)=>a+(q.f.m||0),0),cell=(n,v,sub)=>'<div><dt>'+n+'</dt><dd>'+v+(sub?'<small>'+esc(sub)+'</small>':'')+'</dd></div>'
+  el.innerHTML=head+
+   '<section class="st-hero tp-hero"><div class="st-hero-text"><span class="tag">'+(records.length?'Alle Jahre':'Beispieldaten')+'</span><strong class="st-big">'+plural(found.length,'Reise','Reisen')+'</strong><p>'+plural(found.reduce((a,q)=>a+q.t.n,0),'Tag','Tage')+' unterwegs</p><dl>'+
+    cell('Weiteste Reise',dist(Math.round(far.away/1e3)*1e3),far.short)+cell('Längste Reise',plural(long.t.n,'Tag','Tage'),long.short)+cell('Strecke',dist(Math.round(km/1e3)*1e3),'auf allen Reisen')+'</dl></div>'+
+    '<div class="tp-globe"><div class="st-stage"></div><div class="tp-zoom" role="group" aria-label="Globus"><button type="button" data-zoom="in" aria-label="Globus vergrößern">'+icon('plus')+'</button><button type="button" data-zoom="out" aria-label="Globus verkleinern">'+icon('minus')+'</button><button type="button" data-zoom="fit" aria-label="Alle Ziele zeigen">'+icon('target')+'</button></div></div>'+
+    '<small class="st-tip">Ziehen dreht, Antippen öffnet die Reise. Karte: Natural Earth</small></section>'+
+   '<div class="tp-bar">'+(years.length>1?'<div class="pg-chips" role="group" aria-label="Jahr">'+['all',...years].map(y=>'<button type="button" data-year="'+y+'" aria-pressed="'+(pickOf.year===y)+'">'+(y==='all'?'Alle':y)+'</button>').join('')+'</div>':'')+
+    '<label>Sortierung<select>'+Object.entries(ORDER).map(([k,[n]])=>'<option value="'+k+'"'+(k===pickOf.sort?' selected':'')+'>'+n+'</option>').join('')+'</select></label></div>'+
+   '<div class="tp-grid"></div><p class="muted">Als Reise gilt, wenn du mindestens eine Nacht weiter als '+dist(30e3)+' von deinem häufigsten Ort warst.</p>'
+  let shown=[],focus=null
+  const fit=now=>{const v=shown.filter(q=>q.at);if(v.length)aim([...v.map(q=>q.at),v[0].home],now)}
+  const draw=first=>{
+   const [,order]=ORDER[pickOf.sort];shown=found.filter(q=>pickOf.year==='all'||q.x.from.startsWith(pickOf.year)).sort(order)
+   let y='';el.querySelector('.tp-grid').innerHTML=shown.map((q,i)=>{const mark=q.x.from.slice(0,4)!==y;y=q.x.from.slice(0,4);return '<a class="card tp-card" href="'+link(q.x)+'" data-k="'+i+'" style="--i:'+Math.min(i,11)+'"><span class="tp-scene"><span class="tp-plane">'+sketch(q.t)+'</span>'+(mark||pickOf.sort!=='new'?'<em>'+y+'</em>':'')+'</span>'+facts(q)+'</a>'}).join('')
+   const v=shown.filter(q=>q.at);globe?.update({items:v.map(q=>({lat:q.at[0],lon:q.at[1],name:q.title,short:q.short})),home:v[0]?.home||null},'Globus mit '+plural(v.length,'Reiseziel','Reisezielen'));fit(first)}
+  globe=sphere(el.querySelector('.st-stage'),v0(found),{onPick:k=>{const q=shown.filter(q=>q.at)[k];if(q)location.hash=link(q.x)}})
+  if(!globe)el.querySelector('.tp-globe').hidden=true
+  draw(true)
+  el.querySelector('select').onchange=e=>{pickOf.sort=e.target.value;draw()}
+  // Karte und Globus gehören zusammen: Wer eine Reise ansieht, sieht ihren Bogen.
+  const look=e=>{const a=e.target.closest?.('.tp-card'),k=a?shown.filter(q=>q.at).indexOf(shown[a.dataset.k]):-1;if(k===focus)return;focus=k;globe?.mark(k)}
+  el.onpointerover=e=>{if(e.pointerType==='mouse')look(e)};el.onfocusin=look
+  el.onclick=e=>{const b=e.target.closest('[data-year],[data-zoom],.tp-card');if(!b)return
+   if(b.dataset.year){pickOf.year=b.dataset.year;for(const x of el.querySelectorAll('[data-year]'))x.setAttribute('aria-pressed',x===b);draw()}
+   else if(b.dataset.zoom)b.dataset.zoom==='fit'?fit():globe?.zoom(b.dataset.zoom==='in'?.62:1.6)
+   else name(b)}
+  // Zurück aus einer Reise: Ihr Bild schrumpft wieder in die Karte.
+  if(last){const a=el.querySelector('.tp-card[href="'+last+'"]');last=null;if(a)name(a)}
+ }
+ const v0=found=>found.find(q=>q.at)?.at||[30,10]
+ function name(card){for(const x of card.parentNode.querySelectorAll('.tp-scene'))x.style.viewTransitionName='';card.querySelector('.tp-scene').style.viewTransitionName='trip';setTimeout(()=>{if(card.isConnected)card.querySelector('.tp-scene').style.viewTransitionName=''},900)}
 
  /* ---------- Eigene Seite ---------- */
  function page(el,from,to){
@@ -60,15 +110,19 @@ const Trips=(()=>{
   const go=(x,label,s)=>x?'<a class="pill" href="'+link(x)+'" aria-label="'+label+'" title="'+label+'">'+s+'</a>':''
   const cell=(v,n)=>v==null||v===''?'':'<div><strong>'+v+'</strong><small>'+n+'</small></div>'
   if(!t.has.length){el.innerHTML='<div class="row spread"><h1>Reise nicht gefunden</h1><a class="pill" href="#reisen">Alle Reisen</a></div><p>Für '+esc(from===to?date(from):span(t))+' liegen keine Daten vor.</p>';return}
+  last=link(t)
   const color=k=>ShowMap.COLORS[k%ShowMap.COLORS.length]
   el.innerHTML='<div class="row spread"><div><h1>'+esc(title(t))+'</h1><p class="muted">'+span(t)+'</p></div><div class="row">'+go(all[i+1],'Frühere Reise','‹')+go(i>0?all[i-1]:null,'Spätere Reise','›')+'<a class="pill" href="#reisen">Alle Reisen</a></div></div>'+
-   '<div class="numbers tp-facts">'+cell(plural(t.n,'Tag','Tage'),'Dauer')+cell(f.m==null?null:dist(f.m),'Strecke')+cell(f.up==null?null:num(f.up,0)+' m','Aufstieg')+cell(f.far==null?null:dist(f.far),'Am weitesten vom Start')+cell(f.best?dist(f.best.m):null,'Längster Tag')+'</div>'+
+   '<section class="st-hero tp-hero tp-one"><div class="st-hero-text"><div class="tp-facts">'+cell(plural(t.n,'Tag','Tage'),'Dauer')+cell(f.m==null?null:dist(f.m),'Strecke')+cell(f.up==null?null:num(f.up,0)+' m','Aufstieg')+cell(f.far==null?null:dist(f.far),'Am weitesten vom Start')+cell(f.best?dist(f.best.m):null,'Längster Tag')+'</div></div><div class="tp-globe"><div class="st-stage"></div></div></section>'+
    (rs.length?'<section class="card tp-map"><div class="tp-stage" role="region" aria-label="Karte der Reise">'+sketch(t)+'</div><div class="row wrap"><button type="button" class="ui-btn ui-btn--primary" data-do="film">Film ansehen</button><button type="button" class="ui-btn ui-btn--secondary" data-do="video">Video erstellen</button><button type="button" class="ui-btn ui-btn--secondary" data-do="map">Auf der großen Karte</button><button type="button" class="ui-btn ui-btn--secondary" data-do="gpx">GPX</button><button type="button" class="ui-btn ui-btn--secondary" data-do="book">Reisebuch (PDF)</button></div></section>':'')+
    '<section class="card"><h2>Tag für Tag</h2><ol class="tp-days">'+t.list.map((d,k)=>{const day=Rhythm.iso(Rhythm.ms(t.from)+k*DAY),w=WD[new Date(day+'T12:00Z').getUTCDay()]
     return '<li>'+(d?'<button type="button" data-day="'+day+'"><i style="background:'+color(k)+'"></i>':'<div><i></i>')+'<span class="grow"><b>Tag '+(k+1)+' · '+w+', '+date(day)+'</b><small>'+(d?dist(d.m)+(d.ele!==false&&d.up>=1?' · '+num(d.up,0)+' m Aufstieg':'')+(d.visits?' · '+plural(d.visits,'Aufenthalt','Aufenthalte'):''):'Keine Aufzeichnung')+'</small></span><span class="tp-wx" data-wx="'+k+'"></span>'+(d?'</button>':'</div>')+'</li>'}).join('')+'</ol><p class="muted tp-wxnote" hidden>Wetter: Modellwerte von Open-Meteo, Tiefst- und Höchstwert am Ort des Tages.</p></section><section class="card tp-photos" hidden></section>'
   el.onclick=e=>{const d=e.target.closest('[data-day]')?.dataset.day,a=e.target.closest('[data-do]')?.dataset.do
    if(d){selectedDay=d;filter={s:t.from,u:t.to};location.hash='tage'}
    else if(a==='gpx')exportDialog(rs);else if(a==='book')book(t);else if(a)big(t,a)}
+  const home=homeAt(t),aimed=goal(t,home)?.p,box=el.querySelector('.tp-globe')
+  if(aimed)globe=sphere(box.firstChild,aimed,{drift:0});if(!globe)box.hidden=true
+  else{globe.update({items:[{lat:aimed[0],lon:aimed[1],name:title(t),short:place(t)||MONTH[+t.from.slice(5,7)-1]}],home},'Globus: Lage der Reise '+title(t));aim([aimed,home],true)}
   weather(el,t,my);photos(el,t,my);if(rs.length)stage(el.querySelector('.tp-stage'),t,color,my)
  }
  // Das Reisebuch wird selten gebraucht: seine Dateien erst beim ersten Öffnen laden.
@@ -128,12 +182,12 @@ const Trips=(()=>{
   more.onclick=next;next()
  }
 
- function leave(){epoch++;key='';view?.remove();view=null;for(const u of urls)URL.revokeObjectURL(u);urls=[]}
+ function leave(){epoch++;key='';globe?.destroy();globe=null;const el=$('#reisen');el.onpointerover=el.onfocusin=null;view?.remove();view=null;for(const u of urls)URL.revokeObjectURL(u);urls=[]}
  function mount(){
   const el=$('#reisen'),m=KEY.exec(location.hash),ds=dated(),now=(m?m[1]+m[2]+Journey.trip(ds,m[1],m[2]).has.map(d=>d.day+d.m+d.items.length).join():'all'+ds.length+ds[0]?.day+ds.at(-1)?.day)+cfg.unit
   // Nachgeladene ältere Jahre bauen eine offene Reise nicht neu auf.
   if(now===key&&el.firstChild)return
-  leave();key=now;el.onclick=null;m?page(el,m[1],m[2]):overview(el)
+  leave();key=now;el.onclick=null;m?page(el,m[1],m[2]):overview(el);if(m)el.querySelector('.tp-stage')?.style.setProperty('view-transition-name','trip')
   document.title=el.querySelector('h1').textContent+' · LH2GPX'
  }
  return {mount,leave,play,record,inside,list,title,place,tracks,away,stays,homeAt,pictures,onRoads}

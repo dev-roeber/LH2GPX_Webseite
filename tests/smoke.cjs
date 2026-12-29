@@ -97,17 +97,17 @@ const server=createServer(async(req,res)=>{
   await mp.goto('http://127.0.0.1:'+server.address().port+'/#karte');await mp.locator('[data-sample][aria-pressed=true]').waitFor()
   await mp.evaluate(async()=>{await ready;cfg.wxConsent=true;cfg.trackMode='speed';$('#tilt').click();drawMap(false);$('#miniTime').click()})
   const wx=t=>mp.waitForFunction(t=>document.querySelector('.mx-wx3').innerText.startsWith(t),t).catch(async e=>{throw Error(t+' erwartet, Wetteranzeige zeigt: '+await mp.evaluate(()=>document.querySelector('.mx-wx3').innerText+' '+JSON.stringify([map.getCenter(),map.isMoving(),MX.radar.state,document.hidden,navigator.onLine,performance.now()|0]))+' '+(Date.now()-t0)+' '+calls.slice(-5).join(' | '),{cause:e})})
-  await wx('12°');assert.match(await mp.locator('.mx-wx3').innerText(),/Regen[\s\S]*jetzt, Kartenmitte/);await mp.locator('#mapLegend').waitFor()
+  await wx('12°');assert.match(await mp.locator('.mx-wx3').textContent(),/Regen[\s\S]*jetzt, Kartenmitte/);await mp.locator('#mapLegend').waitFor()
   const free=()=>mp.waitForFunction(()=>{const r=['#locate','#record','#mapLegend','.mx-scenehud','#timeChip','#liveHud','.maplibregl-ctrl-group','.maplibregl-ctrl-attrib','.mapbar','#dayStrip','.mx-wx3'].flatMap(q=>[...document.querySelectorAll('#geo '+q)]).map(e=>e.getBoundingClientRect()).filter(r=>r.width)
    return r.every((a,i)=>r.slice(i+1).every(b=>a.left>=b.right||a.right<=b.left||a.top>=b.bottom||a.bottom<=b.top))})
   assert.equal(await mp.locator('#map .maplibregl-ctrl-top-right .maplibregl-ctrl-group').count(),2,'Kompass in 3D');await free()
-  await mp.locator('#locate').click();await wx('7°');assert.match(await mp.locator('.mx-wx3').innerText(),/jetzt, hier/)
+  await mp.locator('#locate').click();await wx('7°');assert.match(await mp.locator('.mx-wx3').textContent(),/jetzt, hier/)
   await mp.waitForFunction(()=>{const c=map.getCenter();return Math.abs(c.lat-53.14)<.01&&Math.abs(c.lng-8.21)<.01},null,{timeout:20000}) // der Flug kommt an, auch wenn 3D dabei neu aufbaut
   await mp.evaluate(()=>drawMap(false));await mp.waitForTimeout(500);await wx('7°')
   await mp.evaluate(()=>seek(.4));await wx('20°')
   await mp.evaluate(()=>map.resize());await mp.waitForTimeout(800);await wx('20°') // Neuzeichnen ist kein Ortswechsel
   // Ortswechsel: Das Wetter folgt der Kartenmitte, auch wenn die Zeitachse gerade auf einem Weg stand
-  await mp.evaluate(()=>map.jumpTo({center:[10.75,60.15]}));await wx('-3°');await mp.locator('.mx-wx3 .wx-snow').waitFor();assert.match(await mp.locator('.mx-wx3').innerText(),/Schneefall/)
+  await mp.evaluate(()=>map.jumpTo({center:[10.75,60.15]}));await wx('-3°');await mp.locator('.mx-wx3 .wx-snow').waitFor();assert.match(await mp.locator('.mx-wx3').textContent(),/Schneefall/)
   // Ein Ausfall an einem Ort sperrt den nächsten Ort nicht
   await mp.route('**/api/v1/weather/day?lat=30.*',r=>r.fulfill({status:502,json:{}}));await mp.evaluate(()=>map.jumpTo({center:[31.25,30.05]}));await wx('Wetter gerade nicht abrufbar')
   await mp.evaluate(()=>map.jumpTo({center:[2.35,48.85]}));await wx('12°');await mp.locator('.mx-wx3 .wx-rain').waitFor()
@@ -134,7 +134,7 @@ const server=createServer(async(req,res)=>{
   {const c=await browser.newContext({locale:'de-DE',viewport:{width:1280,height:800}}),p=await c.newPage(),err=[],base='http://127.0.0.1:'+server.address().port;p.on('pageerror',e=>err.push(e.message))
    await p.goto(base+'/#karte');await p.locator('[data-sample][aria-pressed=true]').waitFor({timeout:20000});assert.ok(await p.evaluate(()=>days.length>300&&!records.length))
    await p.locator('[data-sample]').nth(1).click();await p.waitForFunction(()=>selected?.name.startsWith('Radtour'))
-   for(const [h,sel] of [['reisen','.tp-card'],['statistik','.st-big'],['tage','.dy-head h2']]){await p.evaluate(x=>{location.hash=x},h);await p.locator(sel).first().waitFor();assert.ok(await p.locator('#sampleNote').isVisible(),h+': sample note')}
+   for(const [h,sel] of [['reisen','.tp-card'],['statistik','#statistik .st-big'],['tage','.dy-head h2']]){await p.evaluate(x=>{location.hash=x},h);await p.locator(sel).first().waitFor();assert.ok(await p.locator('#sampleNote').isVisible(),h+': sample note')}
    await p.goto(base+'/share.html#'+'A'.repeat(32));await p.locator('.fly-hud').waitFor({timeout:20000})
    const vals=()=>p.locator('.fly-vals').innerText(),seek=v=>p.locator('.fly-hud input').evaluate((e,v)=>{e.value=v;e.oninput()},v)
    await seek(100);assert.match(await vals(),/km · 1\.\d+ m · \d+ km\/h/);assert.match(await p.locator('.fly-wx').innerText(),/9 °C · Bedeckt/)

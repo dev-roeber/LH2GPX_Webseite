@@ -99,16 +99,17 @@
 .ui-prog__close:hover,.ui-prog__toggle:hover{background:var(--surface-2);color:var(--ink)}
 .ui-prog__close:focus-visible,.ui-prog__toggle:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
 
-/* In-flow sticky status bar directly below <header>: zero overlap with map controls or page cards */
-.ui-activity-dock{position:sticky;top:var(--head);z-index:calc(var(--z-toast) - 2);display:grid;grid-template-columns:minmax(0,1fr);width:100%;max-width:100%;overflow-x:clip}
+/* Laufende Vorgänge schweben unten über der Seite. Sie schieben nichts: Karte und Inhalt behalten Größe und Lage. */
+.ui-activity-dock{position:fixed;right:16px;bottom:16px;z-index:calc(var(--z-toast) - 2);display:grid;grid-template-columns:minmax(0,1fr);gap:8px;width:min(400px,calc(100vw - 24px))}
 .ui-activity-dock:empty{display:none}
-.ui-activity-dock .ui-prog{gap:0;padding:0;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;background:color-mix(in srgb,var(--surface) 95%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px)}
-.ui-activity-dock .ui-prog__head{padding:var(--s2) max(3vw,var(--s4));min-height:40px}
+.ui-activity-dock .ui-prog{gap:0;padding:0;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:var(--shadow-3);background:color-mix(in srgb,var(--surface) 95%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);animation:uiDockIn .4s var(--ease) both}
+.ui-activity-dock .ui-prog__head{padding:var(--s1) var(--s2) var(--s1) var(--s4);min-height:44px}
 .ui-activity-dock .ui-prog__title{font-size:var(--fs-s)}
 .ui-activity-dock .ui-prog__track{height:3px;border-radius:0;background:color-mix(in srgb,var(--line) 65%,transparent)}
 .ui-activity-dock .ui-prog__fill{border-radius:0}
-.ui-activity-dock .ui-prog__body{padding:var(--s3) max(3vw,var(--s4)) var(--s4);border-top:1px solid color-mix(in srgb,var(--line) 55%,transparent);background:color-mix(in srgb,var(--surface-2) 45%,var(--surface))}
-@media(max-width:840px),(max-width:1000px) and (max-height:500px){.ui-activity-dock .ui-prog__head{padding:var(--s1) var(--s3)}.ui-activity-dock .ui-prog__body{padding:var(--s3)}}
+.ui-activity-dock .ui-prog__body{padding:var(--s3) var(--s4) var(--s4);max-height:50vh;overflow:auto;border-top:1px solid color-mix(in srgb,var(--line) 55%,transparent);background:color-mix(in srgb,var(--surface-2) 45%,var(--surface))}
+@media(max-width:840px),(max-width:1000px) and (max-height:500px){.ui-activity-dock{right:12px;bottom:calc(var(--nav-h) + 14px)}}
+@keyframes uiDockIn{from{opacity:0;transform:translateY(14px)}}
 @keyframes uiProgSweep{to{transform:translateX(220%)}}
 @keyframes uiProgFlow{0%{background-position:0% 50%}100%{background-position:200% 50%}}
 @keyframes uiProgWave{0%,100%{height:4px;opacity:.45}50%{height:12px;opacity:1}}
@@ -120,7 +121,7 @@
 .ui-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .ui-skip{position:fixed;left:var(--s3);top:var(--s3);z-index:calc(var(--z-toast) + 1);transform:translateY(-200%)}
 .ui-skip:focus{transform:none}
-@media(prefers-reduced-motion:reduce){.ui-skeleton,.ui-prog__dot,.ui-prog__wave i,.ui-prog__step[data-step="active"],.ui-prog__fill,.ui-prog__fill::after,.ui-prog[data-indeterminate="1"] .ui-prog__fill{animation:none}.ui-prog[data-indeterminate="1"] .ui-prog__fill{width:100%!important;opacity:.45}.ui-sheet[open],.ui-toast,.ui-activity-dock .ui-prog{animation:none}}
+@media(prefers-reduced-motion:reduce){.ui-activity-dock .ui-prog,.ui-skeleton,.ui-prog__dot,.ui-prog__wave i,.ui-prog__step[data-step="active"],.ui-prog__fill,.ui-prog__fill::after,.ui-prog[data-indeterminate="1"] .ui-prog__fill{animation:none}.ui-prog[data-indeterminate="1"] .ui-prog__fill{width:100%!important;opacity:.45}.ui-sheet[open],.ui-toast,.ui-activity-dock .ui-prog{animation:none}}
 @media(forced-colors:active){.ui-btn,.ui-card,.ui-toast,.ui-empty,.ui-error,.ui-prog,.ui-prog__track{border:1px solid CanvasText}.ui-prog__fill{background:Highlight}}
 @media print{.ui-activity-dock,.ui-toasts{display:none!important}}
 main[tabindex="-1"]:focus{outline:none}
