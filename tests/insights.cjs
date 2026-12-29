@@ -46,6 +46,8 @@ if(require.main===module)(async()=>{
    // Vom Seitenanfang aus messen: die feste Kopfzeile verdeckt sonst je nach Scrollstand Knöpfe zur Hälfte.
    await p.evaluate(()=>scrollTo(0,0))
    await p.addScriptTag({content:axe})
+   // Farbwechsel (Hover, Auswahl) erst zu Ende laufen lassen: mitten im Übergang ist kein Kontrast messbar.
+   await p.waitForTimeout(100);await p.waitForFunction(()=>!document.getAnimations().some(a=>a instanceof CSSTransition&&a.playState==='running'))
    const r=await p.evaluate(part=>axe.run(part||document,{runOnly:['wcag2a','wcag2aa','wcag21aa','wcag22aa']}),part)
    const bad=r.violations.map(v=>v.id+' '+v.nodes.slice(0,3).map(n=>n.target.join(' ')+' '+(n.any[0]?.message||'').slice(0,140)).join(' | '));if(bad.length)faults.push(name+': '+bad.join(' ; '))
    if(shots)await p.screenshot({path:resolve(shots,name+'.png')})
@@ -219,7 +221,9 @@ if(require.main===module)(async()=>{
   }
   const D='#dayDetail .rv',S='.st-curves svg',L='#shelf [aria-pressed=true]'
   await Promise.all([days(),stats(),trips(),lab()])
-  await Promise.all([memory(),life(),book(),month()])
+  await Promise.all([memory(),life(),month()])
+  // Das Reisebuch rechnet acht große Reliefs: ohne Grafikkarte über eine Minute, neben anderen 3D-Seiten über der Zeitgrenze.
+  await book()
   await Promise.all([['/#tage',390,'light','tage-handy-hell',D],['/#tage',1280,'dark','tage-desktop-dunkel',D],['/#statistik',390,'dark','statistik-handy-dunkel',S]].map(still))
   await Promise.all([['/#statistik',1280,'light','statistik-desktop-hell',S],['/tour.html',390,'dark','3d-handy-dunkel',L],['/tour.html',1280,'light','3d-desktop-hell',L]].map(still))
   assert.deepEqual([errors,faults],[[],[]])

@@ -344,10 +344,12 @@ const Stage3D=(()=>{
  const idle=(v,now)=>now-v.touched>1600
  function tick(dt,now){
   frame++;let any=false
+  const top=[...document.querySelectorAll('dialog[open]')].at(-1) // hinter einem offenen Dialog ruht das Zeichnen: Filme und Reisebuch brauchen die Grafikleistung
   for(const v of views){
    if(!v.el.isConnected){v.destroy();continue}
    if(!v.seen)continue
-   any=true;v.wait+=dt
+   any=true;if(top&&!top.contains(v.el))continue
+   v.wait+=dt
    if(v.to&&!v.drag){const k=1-Math.pow(.9955,dt),q=v.to,e=[q.turn-v.turn,q.tip-v.tip,q.far-v.far];v.turn+=e[0]*k;v.tip+=e[1]*k;v.far+=e[2]*k;v.touched=now;if(Math.abs(e[0])+Math.abs(e[1])+Math.abs(e[2])<.002)v.to=null}
    else if(!v.drag&&v.o.drift&&v.hover<0&&now-v.rest>2500)v.turn+=v.o.drift*dt*Math.min(1,(now-v.rest-2500)/1500)
    if(!v.drag&&Math.abs(v.spin)>.0002){v.turn+=v.spin*dt;v.spin*=Math.pow(.994,dt)}

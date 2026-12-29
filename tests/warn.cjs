@@ -48,8 +48,11 @@ const dot=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42
    await page.waitForTimeout(200);await apart()
    // Auf dem Handy steht das Radar kurz gefasst als runder Knopf in der Zeile, sobald nichts offen ist.
    const radar=async()=>{if(await page.locator('.mx-duo').isVisible())await page.locator('.mx-duo').click();else await page.locator('.rd-head').click()}
+   // Auch während des Nachrückens darf sich nichts überdecken: jedes Bild prüfen, nicht nur das Ende.
+   await page.evaluate(()=>{window.hits=0;window.watching=true;const r=s=>document.querySelector(s).getBoundingClientRect(),step=()=>{const a=r('.mx-radar'),b=r('.mx-warn');if(a.width&&b.width&&a.right>b.left+.5&&b.right>a.left+.5&&a.bottom>b.top+.5&&b.bottom>a.top+.5)hits++;if(watching)requestAnimationFrame(step)};requestAnimationFrame(step)})
    await radar();await page.waitForTimeout(200);assert.equal(await page.locator('.wn-body').isVisible(),false);await apart()
-   await page.locator('.wn-head').click();await page.waitForTimeout(200);assert.equal(await page.locator('.rd-body').isVisible(),false);await page.locator('.wn-head').click()
+   await page.locator('.wn-head').click();await page.waitForTimeout(200);assert.equal(await page.locator('.rd-body').isVisible(),false);await page.locator('.wn-head').click();await page.waitForTimeout(400)
+   assert.equal(await page.evaluate(()=>{watching=false;return hits}),0,name+': Radar und Warnung überdecken sich beim Nachrücken')
    // Andere Orte: Schwenken fragt nicht neu
    await jump([8.6,53]);await head('^Keine Warnung in der KartenmitteWarngebiete');assert.equal(await page.locator('.mx-warn').getAttribute('data-level'),'0')
    await jump([9.2,53]);await head('^Frostbis ')
