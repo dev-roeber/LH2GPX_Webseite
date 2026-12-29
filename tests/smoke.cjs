@@ -94,7 +94,7 @@ const server=createServer(async(req,res)=>{
    return r.fulfill({json:{time,temperature_2m:k(q.get('lat')==='53.14'?7:q.get('lat')>59?-3:q.get('day')<'2026-12'?20:12),weather_code:k(q.get('lat')>59?73:q.get('day')<'2026-12'?3:61),precipitation:k(1),wind_speed_10m:k(9),wind_direction_10m:k(225),cloud_cover:k(90)}})})
   await mp.goto('http://127.0.0.1:'+server.address().port+'/#karte');await mp.locator('[data-sample][aria-pressed=true]').waitFor()
   await mp.evaluate(async()=>{await ready;cfg.wxConsent=true;cfg.trackMode='speed';$('#tilt').click();drawMap(false);$('#miniTime').click()})
-  const wx=t=>mp.waitForFunction(t=>document.querySelector('.mx-wx3').innerText.startsWith(t),t)
+  const wx=t=>mp.waitForFunction(t=>document.querySelector('.mx-wx3').innerText.startsWith(t),t).catch(async e=>{throw Error(t+' erwartet, Wetteranzeige zeigt: '+await mp.evaluate(()=>document.querySelector('.mx-wx3').innerText+' '+JSON.stringify([tilted,map.getCenter(),map.isMoving()])),{cause:e})})
   await wx('12°');assert.match(await mp.locator('.mx-wx3').innerText(),/Regen[\s\S]*jetzt, Kartenmitte/);await mp.locator('#mapLegend').waitFor()
   const free=()=>mp.waitForFunction(()=>{const r=['#locate','#record','#mapLegend','.mx-scenehud','#timeChip','#liveHud','.maplibregl-ctrl-group','.maplibregl-ctrl-attrib','.mapbar','#dayStrip','.mx-wx3'].flatMap(q=>[...document.querySelectorAll('#geo '+q)]).map(e=>e.getBoundingClientRect()).filter(r=>r.width)
    return r.every((a,i)=>r.slice(i+1).every(b=>a.left>=b.right||a.right<=b.left||a.top>=b.bottom||a.bottom<=b.top))})

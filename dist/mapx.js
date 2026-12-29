@@ -805,9 +805,12 @@ const MX=(()=>{
   if(!cfg.wxConsent&&!await consent())return
   delete wx3Chip.dataset.ask
   const job=++wx3Job
-  try{const h=await Wx.day(q.p[0],q.p[1],q.t),w=Wx.pick(h,q.t);if(job!==wx3Job||!tilted)return
-   const dusk=lightNow().alt<-4,big=!wx3||wx3.kind!==w.kind||wx3.gale!==w.gale||dusk!==wx3Dusk;wx3Dusk=dusk;wx3Key=key;wx3=w;wx3H=h;wx3Bad=0;if(big)apply3D();else skyTo(sky(lightNow()));wx3Paint()}
-  catch(e){if(job!==wx3Job)return;wx3Bad=Date.now()+6e4;wx3BadKey=key;clearTimeout(wx3Again);wx3Again=setTimeout(()=>{if(wx3Bad&&!document.hidden)wx3Update()},61e3);wx3Fail('Wetter gerade nicht abrufbar')}
+  let h,w;try{h=await Wx.day(q.p[0],q.p[1],q.t);w=Wx.pick(h,q.t)}
+  catch(e){if(job!==wx3Job)return;wx3Bad=Date.now()+6e4;wx3BadKey=key;clearTimeout(wx3Again);wx3Again=setTimeout(()=>{if(wx3Bad&&!document.hidden)wx3Update()},61e3);wx3Fail('Wetter gerade nicht abrufbar');return}
+  if(job!==wx3Job||!tilted)return
+  const dusk=lightNow().alt<-4,big=!wx3||wx3.kind!==w.kind||wx3.gale!==w.gale||dusk!==wx3Dusk;wx3Dusk=dusk;wx3Key=key;wx3=w;wx3H=h;wx3Bad=0;
+  // Ein Fehler beim Zeichnen ist kein fehlendes Wetter: Die Anzeige stimmt trotzdem, der Fehler wird gemeldet.
+  try{if(big)apply3D();else skyTo(sky(lightNow()))}finally{wx3Paint()}
  }
  // Ohne Daten bleibt der Himmel neutral. Das Wetter vom vorigen Ort stehen zu lassen wäre falsch.
  function wx3Fail(t){wx3Off();wx3Chip.hidden=false;wx3Chip.dataset.ask='1';wx3Chip.setAttribute('aria-expanded','false');wx3Chip.innerHTML='<span class="wx3-row">'+wxIcon('cloud')+'<span><b>'+t+'</b><small>Tippen für neuen Versuch</small></span></span>'}
