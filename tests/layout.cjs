@@ -27,7 +27,8 @@ const compare=(page,a,b)=>page.evaluate(async([a,b])=>{
  let browser;const bad=[]
  try{
   await new Promise(ok=>server.listen(0,'127.0.0.1',ok));const url='http://127.0.0.1:'+server.address().port
-  browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
+  // Ohne Hinting sind Buchstaben auf jedem Rechner gleich breit, sonst verschieben sich Texte um 1 bis 3 Punkte
+  browser=await chromium.launch({args:['--font-render-hinting=none','--disable-lcd-text','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
   const blank=await(await browser.newContext()).newPage()
   // Nacheinander: mehrere 3D-Karten zugleich lasten Rechner ohne Grafikkarte aus
   for(const [width,height] of sizes){

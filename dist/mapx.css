@@ -437,7 +437,7 @@ dialog.lf{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padd
  #geo,#geo:has(#player:not([hidden])){height:calc(100dvh - var(--head) - var(--session,0px) + 26px);min-height:290px}
  #geo .mapbar{max-width:calc(50% - 46px)}
  #geo #dayStrip{left:calc(50% - 28px);right:68px;top:10px!important;padding:2px}#geo .ds-day{min-height:42px}
- #geo #player,#liveHud{right:auto;width:min(480px,calc(100% - 285px))}
+ #geo #player,#liveHud{right:auto;width:min(480px,calc(100% - 295px))}
  .mx-scenehud{left:auto!important;right:114px;bottom:78px}
  .mx-scenehud:not(.compact){bottom:calc(var(--player-h,0px) + 32px)}
  #map .maplibregl-ctrl-bottom-right{bottom:0}
