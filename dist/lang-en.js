@@ -3208,6 +3208,19 @@ const LANG_EN={
 "neun":"nine",
 "zehn":"ten",
 "elf":"eleven",
-"zwölf":"twelve"
+"zwölf":"twelve",
+"Split-Screen Trenner":"Split screen divider",
+"Split-Screen beenden":"End split screen",
+"Split-Screen öffnen":"Open split screen",
+"Vergleich, Split-Screen, Transparenz, Gebiet & Favoriten":"Comparison, split screen, opacity, area & favourites",
+"Höhe & Schnitt":"Elevation & profile",
+"Geländehöhe am Punkt und Querschnitt zwischen zwei Punkten. Tippe zweimal auf die Karte.":"Terrain elevation at a point and cross-section between two points. Tap the map twice.",
+"Höhen werden geladen …":"Loading elevations …",
+"Höhendaten sind gerade nicht verfügbar. Die Karte bleibt nutzbar.":"Elevation data is not available right now. The map still works.",
+"{}. Tippe einen zweiten Punkt für den Querschnitt.":"{}. Tap a second point for the cross-section.",
+"Die Punkte liegen zu nah beieinander. Tippe neu.":"The points are too close together. Tap again.",
+"Querschnitt":"Cross-section",
+"Höhe und Querschnitt":"Elevation and cross-section",
+"Tippe auf die Karte: ein Punkt zeigt die Höhe, zwei Punkte den Querschnitt.":"Tap the map: one point shows the elevation, two points the cross-section."
 }
 if(typeof module==='object')module.exports=LANG_EN
