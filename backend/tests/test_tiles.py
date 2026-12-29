@@ -223,7 +223,7 @@ def test_vector_lines_reach_borders_and_never_jump(client, monkeypatch):
 
     # Weather of past days is stored once per place and day.
     from datetime import date
-    key = (53.14, 8.21, date(2020, 5, 1))
+    key = (53.14, 8.21, date(1999, 5, 1))
     assert client.portal.call(weather.store.get, key) is None
     client.portal.call(weather.store.put, key, {"temperature_2m": [1.5]})
     client.portal.call(weather.store.put, key, {"temperature_2m": [9]})
