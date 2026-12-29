@@ -148,11 +148,17 @@ const Radar=(()=>{
    const bm=await createImageBitmap(await r.blob());w??=bm.width;h??=bm.height;tool.canvas.width=w;tool.canvas.height=h;tool.drawImage(bm,0,0);bm.close?.()
    return {d:tool.getImageData(0,0,w,h).data,w,h}
   }
+  // Welche Kacheln einer Zeit trocken, nass oder ohne Radar sind.
+  function marks(t){
+   let p=eu.maps.get(t);if(p)return p
+   const stop=new AbortController(),clock=setTimeout(()=>stop.abort(),20000);open.add(stop)
+   p=fetch('geo/radar/'+t/MIN+'/map',{credentials:'omit',signal:stop.signal}).then(r=>r.ok?r.text():Promise.reject(Error('Radar '+r.status)))
+   eu.maps.set(t,p);p.catch(()=>eu.maps.delete(t)).finally(()=>{clearTimeout(clock);open.delete(stop)});return p
+  }
   async function europe(b,t,stop){
    const dir='geo/radar/'+t/MIN+'/',v=new Uint8Array(b.w*b.h).fill(NONE);let wet=0
    if(b.far){const q=await pixels(dir+'eu.png',stop,b.w,b.h);return {v,wet:tile(v,b.w,q.d,q.w,q.h,0,0)}}
-   let marks=eu.maps.get(t);if(!marks){marks=fetch(dir+'map',{credentials:'omit',signal:stop.signal}).then(r=>r.ok?r.text():Promise.reject(Error('Radar '+r.status)));eu.maps.set(t,marks);marks.catch(()=>eu.maps.delete(t))}
-   const m=await marks,s=EU.size
+   const m=await marks(t),s=EU.size
    await Promise.all([...Array(9).keys()].map(async i=>{
     const x=i%3,y=i/3|0,c=b.c+x,r=b.r+y,n=r*EU.cols+c,k=c<0||r<0||c>=EU.cols||r>=EU.rows?'-':m[n]
     if(k==='0')for(let j=0;j<s;j++)v.fill(0,(y*s+j)*b.w+x*s,(y*s+j)*b.w+x*s+s)
@@ -292,6 +298,7 @@ const Radar=(()=>{
    // Fehlt danach noch ein Bild, wird es gleich noch einmal geholt, höchstens dreimal hintereinander. Sonst bliebe die Lücke bis zur nächsten Minute.
    let n=0;const tell=()=>{if(box!==b)return;++n;if(n%6===0||n>=l.length)hud()
     if(n>=l.length){if(l.every(t=>have(b,t)||!avail(b,t)))again=0;else if(bad<Date.now()&&++again<4)follow()}}
+   if(b.eu&&!b.far)for(const t of l)marks(t)
    for(const t of l)load(b,t).then(tell)
    const q=boltAt(when()??0);if(q!=null&&!have(b,q,'B'))load(b,q,'B').then(()=>{if(box===b&&!halt){drawn='';draw(when())}})
    if(all&&o.bolts())for(const t of new Set(steps().map(boltAt)))if(t!=null)load(b,t,'B')
