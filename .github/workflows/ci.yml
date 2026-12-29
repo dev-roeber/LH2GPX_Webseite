@@ -1,7 +1,13 @@
 name: Web quality gates
+# Zweige laufen nur über ihren Pull Request. Der push-Lauf auf main bleibt: Der Deploy-Dienst wartet genau auf ihn.
 on:
   push:
+    branches: [main]
   pull_request:
+# Ein neuer Stand im Pull Request bricht den alten Lauf ab, auf main nie (eigene Gruppe je Commit).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 jobs:
