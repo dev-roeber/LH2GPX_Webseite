@@ -101,7 +101,7 @@ const Fold=(()=>{
  new MutationObserver(()=>{if(!queued){queued=true;requestAnimationFrame(after)}}).observe(document.body,{childList:true,subtree:true})
 
  /* ---------- Attribution auf Mobilgeräten einklappen ---------- */
- ready.then(()=>setTimeout(()=>{const c=$('#map .maplibregl-ctrl-attrib.maplibregl-compact-show');if(c&&matchMedia('(max-width:840px)').matches)c.classList.remove('maplibregl-compact-show')},4000))
+ ready.then(()=>setTimeout(()=>{const c=$('#map .maplibregl-ctrl-attrib.maplibregl-compact-show');if(c&&matchMedia('(max-width:840px),(max-width:1000px) and (max-height:500px)').matches)c.classList.remove('maplibregl-compact-show')},4000))
 
 
  /* ---------- Konto & Freischaltungen ---------- */

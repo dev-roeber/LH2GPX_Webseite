@@ -273,9 +273,12 @@ function profile(cv,pts,line){
  g.textBaseline='top'
  const dk=document.documentElement.dataset.theme==='dark'||(document.documentElement.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)
  g.fillStyle=dk?'rgba(230,240,232,0.72)':'rgba(24,42,30,0.68)'
- g.fillText(Math.round(hi)+' m',4*dpr,2*dpr)
+ // Ein Saum in Flächenfarbe hält die Zahlen lesbar, wo die Linie durch sie läuft.
+ g.strokeStyle=dk?'rgba(16,28,38,.85)':'rgba(255,255,255,.85)';g.lineWidth=3*dpr
+ const mark=(v,y)=>{const t=Math.round(v)+' m';g.strokeText(t,8*dpr,y);g.fillText(t,8*dpr,y)}
+ mark(hi,2*dpr)
  g.textBaseline='bottom'
- g.fillText(Math.round(lo)+' m',4*dpr,H-2*dpr)
+ mark(lo,H-2*dpr)
 }
 const followTime=$('#followTime'),foldTime=$('#foldTime')
 function followPosition(p){
@@ -303,7 +306,7 @@ new ResizeObserver(()=>{
 function setupReplay(r){
  followTime.setAttribute('aria-pressed','false')
  replay=r;series=Engine.timeline(r.pts);replayGrades=Engine.grades(r.pts)
- $('#player').hidden=false;$('#track').textContent=label(r)+(r.start!=null?' · '+span(r).replace(/ \S+$/,''):'')
+ $('#player').hidden=false;$('#track').textContent=label(r)+(r.start!=null?' · '+span(r).replace(/ \S+$/,'').replace('–','\u2060–\u2060'):'')
  rate=series.timed?Math.max(1,Math.min(4096,2**Math.round(Math.log2(series.duration/35000)))):1
  $('#speed').textContent=rate+'×'
  setMarker(nearMap(r.pts[0]))
@@ -341,7 +344,7 @@ function syncLocal(){try{localStorage.setItem('lh2gpx-real-terrain',cfg.realTerr
 // Atlas: optional map focus, without changing selected track, layers or camera.
 {
  const focusButton=document.getElementById('mapFocus'),workspace=document.getElementById('karte')
- const desktop=matchMedia('(min-width:841px)')
+ const desktop=matchMedia('(min-width:1001px),(min-width:841px) and (min-height:501px)')
  const setFocus=on=>{
   workspace.classList.toggle('atlas-focus',on)
   focusButton.setAttribute('aria-pressed',String(on))

@@ -921,3 +921,10 @@ test('Ratgeber: gleiche Kopf- und Fußzeile, Bilder mit Maßen und Bildtext, eig
  const og=[...guides,'demo.html','tour.html','en.html'].map(f=>read(f).match(/property="og:image" content="https:\/\/lh2gpx\.devroeber\.de\/([^"]+)"/)[1]);assert.equal(new Set(og).size,og.length)
  for(const f of og){const b=fs.readFileSync('dist/'+f);assert.ok(b.length<300*1024,f);assert.deepEqual([b.readUInt32BE(16),b.readUInt32BE(20)],[1200,630],f)}
 })
+test('GitHub führt jede Browserprüfung aus',()=>{
+ const fs=require('node:fs'),ci=fs.readFileSync('.github/workflows/ci.yml','utf8'),scripts=require('./package.json').scripts
+ const run=b=>[...ci.matchAll(/browser: (\w+), tests: ([\w ]+)\}/g)].filter(m=>m[1]===b).flatMap(m=>m[2].split(' ')).sort()
+ const all=[...scripts['test:browser'].matchAll(/tests\/(\w+)\.cjs/g)].map(m=>m[1]).sort()
+ assert.deepEqual(run('chromium'),all)
+ assert.deepEqual(run('webkit'),all.filter(t=>fs.readFileSync('tests/'+t+'.cjs','utf8').includes('LH2GPX_BROWSER')))
+})

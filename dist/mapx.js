@@ -268,7 +268,15 @@ const MX=(()=>{
   })
   paintTracks();applyHeat()
  }
- function arrowImage(){const s=40,c=document.createElement('canvas');c.width=c.height=s;const g=c.getContext('2d');g.fillStyle='#000';g.beginPath();g.moveTo(10,8);g.lineTo(32,20);g.lineTo(10,32);g.lineTo(16,20);g.closePath();g.fill();return g.getImageData(0,0,s,s)}
+ /* Pfeil als Abstandsfeld, wie MapLibre es für einfärbbare Bilder erwartet: Rand bei 3/4 Deckkraft, 8 Pixel Verlauf.
+    Ein gewöhnliches Bild ergab ausgefranste Pfeile mit schwarzen Punkten. */
+ function arrowImage(){
+  const s=40,P=[[10,8],[32,20],[10,32],[16,20]],data=new Uint8Array(s*s*4)
+  for(let y=0;y<s;y++)for(let x=0;x<s;x++){let d=Infinity,inside=false
+   for(let i=0,j=3;i<4;j=i++){const [ax,ay]=P[j],[bx,by]=P[i],px=x+.5,py=y+.5,u=bx-ax,v=by-ay,t=Math.max(0,Math.min(1,((px-ax)*u+(py-ay)*v)/(u*u+v*v)))
+    d=Math.min(d,Math.hypot(px-ax-t*u,py-ay-t*v));if(ay>py!==by>py&&px<ax+(py-ay)*u/v)inside=!inside}
+   data[(y*s+x)*4+3]=Math.max(0,Math.min(255,Math.round(255*(.75+(inside?d:-d)/8))))}
+  return {width:s,height:s,data}}
  ready.then(layers)
 
  /* ---------- Wege ---------- */
@@ -474,7 +482,7 @@ const MX=(()=>{
  const lg=document.createElement('div');lg.id='mapLegend';lg.className='mx-legend';lg.hidden=true;$('#geo').append(lg)
  // Das Feld „3D-Gelände“ steht über der Legende, wenn beide sichtbar sind.
  new ResizeObserver(()=>$('#geo').style.setProperty('--legend-h',lg.offsetHeight?lg.offsetHeight+12+'px':'0px')).observe(lg)
- const legendMini=()=>cfg.legendMini??innerWidth<=840
+ const legendMini=()=>cfg.legendMini??(innerWidth<=840||innerHeight<=500)
  function place(){const pl=$('#player'),live=$('#liveHud'),mini=$('#geo').classList.contains('time-mini'),a=live.offsetHeight?live:mini?chip:pl,lowest=parseFloat(getComputedStyle(chip).bottom)||16
   lg.style.bottom=(a.offsetHeight?$('#geo').clientHeight-a.offsetTop+10:lowest)+'px'}
  const chip=document.createElement('button');chip.id='timeChip';chip.className='mx-chip';chip.innerHTML=icon('clock')+'<span>Zeitachse</span>';chip.title=chip.ariaLabel='Zeitachse einblenden';$('#geo').append(chip)
@@ -569,7 +577,7 @@ const MX=(()=>{
  const demSource=()=>({type:'raster-dem',tiles:['demterrain://'+(demFine?'fine':'world')+'/{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:demFine?Region3D.maxzoom:14,attribution:(demFine?Region3D.groundCredit(demFine)+' · ':'')+'<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen Terrain</a>'})
  function enableRotate(on){
   if(on){map.dragRotate.enable();map.touchZoomRotate.enableRotation();map.touchPitch?.enable?.();map.keyboard.enable()
-   if(!compass){compass=new maplibregl.NavigationControl({showZoom:false,visualizePitch:true});map.addControl(compass,'top-right')}}
+   if(!compass){compass=new maplibregl.NavigationControl({showZoom:false});map.addControl(compass,'top-right')}}
   else{if(compass){map.removeControl(compass);compass=null};map.dragRotate.disable();map.touchZoomRotate.disableRotation()}
  }
  function sun(t,lat,lon){
