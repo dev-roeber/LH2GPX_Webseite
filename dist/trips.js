@@ -34,6 +34,13 @@ const Trips=(()=>{
   const r={...Engine.metrics({id:'trip:'+range,kind:'track',name:title(t),source:'Reise',mode:'',pts,start:pts[0][2],end:pts.at(-1)[2],day:range}),m:sum(t.has,'m')}
   joined.set(t.has[0],{day:range,of:days,r});return r
  }
+ async function onRoads(r){
+  const rs=tracks(inside(r.day).filter(d=>d.items));if(cfg.roads===false||rs.length>60||!rs.every(x=>x.cloud))return r
+  const all=[];for(let i=0;i<rs.length;i+=8)all.push(...await Promise.all(rs.slice(i,i+8).map(x=>loadRoute(x,true))))
+  if(!all.some(x=>x.road))return r
+  const pts=all.flatMap(x=>x.pts),step=Math.max(1,Math.ceil(pts.length/12000))
+  return {...r,road:Engine.timeline(r.pts).d.at(-1),pts:pts.filter((p,i)=>i%step===0||i===pts.length-1||Engine.gap(p,pts[i+1])||Engine.gap(pts[i-1],p))}
+ }
  function inside(range){const [a,b]=range.split('..');return dated().filter(d=>d.day>=a&&d.day<=b)}
 
  function sketch(t){
@@ -129,5 +136,5 @@ const Trips=(()=>{
   leave();key=now;el.onclick=null;m?page(el,m[1],m[2]):overview(el)
   document.title=el.querySelector('h1').textContent+' · LH2GPX'
  }
- return {mount,leave,play,record,inside,list,title,place,tracks,away,stays,homeAt,pictures}
+ return {mount,leave,play,record,inside,list,title,place,tracks,away,stays,homeAt,pictures,onRoads}
 })()

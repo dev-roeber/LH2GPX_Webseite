@@ -41,6 +41,7 @@ Offene Vorschläge, gebaut wird nur nach Auswahl:
 - [ ] **N9** geführter Umzug von Dawarich, OwnTracks und Overland (Dateien sind schon lesbar)
 - [x] **N10** GPS-Ausreißer ausblenden
 - [x] **N11** Tage je Land
+- [x] **B16** Wege an Straßen anpassen (eigener Dienst, `deploy/enable-roads.sh`)
 - [x] **12** Monatsbericht in der App (per E-Mail erst mit Mail-Zugang)
 
 Größte offene Punkte: Abnahme mit echtem Konto und auf echten Geräten, Mail-Zugang für den Passwort-Reset, Benachrichtigung bei Fehlern außerhalb des Cockpits, vollständiges Staging.

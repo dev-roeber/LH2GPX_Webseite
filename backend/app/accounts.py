@@ -241,8 +241,10 @@ def routes(app):
     app.include_router(upload_routes(connect, account, guard, app.state.saver))
     from .geo import geo_routes
     app.include_router(geo_routes(connect, account, guard))
+    from .roads import Roads
     from .tiles import Ways, tile_routes
     app.state.ways = Ways(connect)
+    app.state.roads = Roads(connect)
     from .weather import store
     store.connect = connect
     app.include_router(tile_routes(connect, account))
