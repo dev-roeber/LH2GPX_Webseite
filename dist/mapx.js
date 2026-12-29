@@ -853,14 +853,22 @@ const MX=(()=>{
  Fold.add(radar.el,{key:'radar',name:'Regenradar',icon:'drop'})
  const radarFollow=()=>radar.follow(),radarPos=()=>{radar.el.style.top=wx3Chip.hidden?'':wx3Chip.offsetTop+wx3Chip.offsetHeight+8+'px'}
  new ResizeObserver(radarPos).observe(wx3Chip)
+ // Erscheint oder verschwindet die Tagesleiste, rückt das Wetter nach (--mx-top), ohne seine Größe zu ändern. Radar und Warnung ziehen mit.
+ new MutationObserver(()=>{radarPos();warnPos()}).observe($('#geo'),{attributes:true,attributeFilter:['style']})
  /* Wetterwarnungen (warn.js) stehen unter Wetter und Regenradar. Offen ist immer nur eine der beiden Leisten. */
  const warn=Warn.create({map,host:$('#geo'),icon,before,ready,on:()=>opt('warnings')&&cfg.online&&navigator.onLine,place:()=>warnPos(),opened:()=>{if(radar.el.classList.contains('is-open'))radar.el.querySelector('.rd-head').click()}})
  warn.el.fold=Fold.add(warn.el,{key:'warnings',name:'Wetterwarnungen',icon:'alert'})
  radar.el.querySelector('.rd-head').addEventListener('click',()=>{if(radar.el.classList.contains('is-open'))warn.close()})
- const warnPos=()=>{const u=radar.el.hidden?wx3Chip.hidden?null:wx3Chip:radar.el,g=$('#geo'),top=u?u.offsetTop+u.offsetHeight+8:0;warn.el.style.top=top?top+'px':''
+ // Schmale Handys: Radar und Warnung teilen sich eine Zeile, bis man eines davon öffnet.
+ const duo=document.createElement('button');duo.type='button';duo.className='mx-duo';duo.innerHTML=icon('drop');duo.title=duo.ariaLabel='Regenradar aufklappen';radar.el.append(duo);let apart=false
+ duo.onclick=e=>{e.stopPropagation();apart=true;warnPos();radar.el.querySelector('.rd-head').focus({preventScroll:true})}
+ const paired=()=>!apart&&innerWidth<560&&![radar.el,warn.el].some(x=>x.hidden||x.classList.contains('is-folded'))&&!radar.el.classList.contains('is-open')&&!warn.el.classList.contains('is-open')
+ const warnPos=()=>{const g0=$('#geo'),two=paired();g0.classList.toggle('wx-pair',two)
+  if(two){warn.el.style.top=radar.el.offsetTop+'px';return}
+  const u=radar.el.hidden?wx3Chip.hidden?null:wx3Chip:radar.el,g=$('#geo'),top=u?u.offsetTop+u.offsetHeight+8:0;warn.el.style.top=top?top+'px':''
   const low=$('#player'),end=low?.offsetHeight&&low.offsetParent===g?low.offsetTop:g.offsetHeight-90
   warn.el.style.setProperty('--wn-max',Math.max(120,end-warn.el.offsetTop-warn.el.querySelector('.wn-head').offsetHeight-30)+'px')}
- const stack=new ResizeObserver(()=>warnPos());stack.observe(wx3Chip);stack.observe(radar.el);stack.observe($('#geo'));new MutationObserver(()=>warnPos()).observe(radar.el,{attributes:true,attributeFilter:['style','hidden']})
+ const stack=new ResizeObserver(()=>warnPos());stack.observe(wx3Chip);stack.observe(radar.el);stack.observe($('#geo'));new MutationObserver(()=>warnPos()).observe(warn.el,{attributes:true,attributeFilter:['hidden','class']});new MutationObserver(()=>warnPos()).observe(radar.el,{attributes:true,attributeFilter:['style','hidden','class']})
  function wx3Off(){wx3Job++;const st=$('#wxStrip');if(st)st.hidden=true;const had=!!wx3;wx3=null;wx3H=null;wx3Key='';wx3Chip.hidden=true;wx3E?.destroy();wx3E=null;if(had&&tilted)apply3D()}
  function wx3Flash(i){if(!wx3L)return;try{map.setLight({...wx3L,color:'#e4ecff',intensity:Math.min(1,wx3L.intensity+.55*i)});clearTimeout(wx3Flash.t);wx3Flash.t=setTimeout(()=>{try{map.setLight(wx3L)}catch{}},90)}catch{}}
  const wsvg=(d,b)=>'<svg class="wx-wind" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17"/><text x="20" y="8.5">N</text><g style="transform:rotate('+(d-b)+'deg)"><path d="M20 7v22m-6-6 6 6 6-6"/></g></svg>'

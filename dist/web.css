@@ -167,7 +167,7 @@ html[data-theme=dark] #map :is(.maplibregl-ctrl-icon,.maplibregl-ctrl-attrib-but
 #side>h2{font-size:30px;margin-top:6px}
 .numbers{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:var(--s4) 0}
 .numbers>div{background:var(--surface-2);border-radius:16px;padding:14px 14px 12px;display:flex;flex-direction:column-reverse;gap:2px;min-width:0}
-.numbers strong{display:block;font-size:clamp(20px,2vw,25px);line-height:1.1;overflow-wrap:anywhere}
+.numbers>div{container-type:inline-size}.numbers strong{display:block;font-size:clamp(16px,17cqi,25px);line-height:1.1;overflow-wrap:break-word}
 .numbers small{display:block;font-size:12.5px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:var(--ink-2)}
 .list{display:grid;gap:8px;margin:var(--s3) 0}
 .item{width:100%;text-align:left;justify-content:start;padding:12px 14px;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow-wrap:anywhere;min-width:0;font-weight:400;min-height:60px}
@@ -195,7 +195,7 @@ main:not(#karte)>.row.spread:first-child,main:not(#karte)>h1:first-child{margin-
 #statistik select{width:auto;max-width:100%}
 #statistik .numbers{grid-template-columns:repeat(4,1fr);gap:12px;padding:0}
 #statistik .numbers>div{background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-1);padding:20px}
-#statistik .numbers strong{font-size:clamp(24px,3vw,36px);color:var(--accent)}
+#statistik .numbers strong{font-size:clamp(17px,17cqi,36px);color:var(--accent)}
 #statistik .line,#dayDetail .line{flex-wrap:wrap;overflow-wrap:anywhere}
 #statistik .grid{margin-top:var(--s4)}
 .bars{display:flex;overflow:auto;gap:6px;padding:var(--s3) 0;align-items:end;min-height:170px}
@@ -719,3 +719,15 @@ i.tc-a,i.tc-b{flex:none;width:18px;height:0;border-top:3px solid var(--accent)}i
 }
 @media(min-width:560px) and (max-width:700px) and (max-height:500px){nav a svg{display:none}}
 #tage>.row.spread>#toTrips{margin-left:auto}
+
+/* Aura (aura.js): Höhenlinien hinter der Seite, Karten heben sich beim Scrollen ins Bild. Nur mit Effekten, nie in Tests. */
+#aura{position:fixed;inset:0;z-index:-1;width:100%;height:100%;pointer-events:none}
+html.aura body{background:radial-gradient(1200px 600px at 85% -10%,color-mix(in srgb,var(--accent) 11%,transparent),transparent 70%)}
+#aura[hidden]{display:none}
+@media print{#aura{display:none}}
+@supports(animation-timeline:view()){@media(prefers-reduced-motion:no-preference){
+ html.aura:not(.still) main:not(#karte) :is(.card,.st-hero,.recap,.ui-card,.set-card){animation:auraRise linear both;animation-delay:0s;animation-timeline:view();animation-range:cover 0 cover 190px}
+}}
+@keyframes auraRise{from{opacity:.35;transform:translateY(44px) scale(.975)}to{opacity:1;transform:none}}
+/* Kopfzeile auf dem Handy: Die Suche steht vorn, das Design wechselt man in der Schnellsuche oder unter „Mehr“. */
+@media(max-width:520px){header:has(#quick) #themeToggle{display:none}}

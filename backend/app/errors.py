@@ -24,10 +24,10 @@ CATEGORIES = frozenset(("Error", "TypeError", "ReferenceError", "RangeError", "S
                         "QueryCanceled", "PoolTimeout", "SlowRequest"))
 SLOW = 5  # seconds; uploads and other writes may take longer and are not reported
 CLIENT_FILES = frozenset("""
-account.js admin-traffic.js admin.js analytics.js atlas.js book.js boot.js camera.js camguard.js cloud.js compare.js convert.js core.js daybar.js memory.js radar.js warn.js dayspage.js
+account.js admin-traffic.js admin.js analytics.js atlas.js aura.js book.js boot.js camera.js camguard.js cloud.js compare.js convert.js core.js daybar.js memory.js radar.js warn.js dayspage.js
 demo-week-routes.js demo-week.js demo-world.js demo-year.js demo.js engine.js extras.js flight.js freigaben.js gate.js geo.js gps.js import-worker.js
 insights.js kit.js landing-app.js landing.js lang-en.js lang.js lifefilm.js live.js lod2.js login.js login3d.js maplibre-gl-worker.js maplibre-gl.js maplibre.js maptools.js mapx.js
-mediabunny.js monthly.js motion.js my-data.js pdf.js perf.js places.js playback.js redirect.js region.js relief.js reliefview.js report.js rhythm.js scene3d.js settings.js
+mediabunny.js monthly.js motion.js my-data.js pdf.js perf.js places.js playback.js quick.js redirect.js region.js relief.js reliefview.js report.js rhythm.js scene3d.js settings.js
 shade.js share.js sharefly.js showmap.js stage3d.js statlab.js statpage.js storage.js terrain.js theme-sync.js tier.js tour.js tripcmp.js journey.js trips.js ui.js visits.js weather3d.js
 web.js wxfx.js wxsky.js year3d.js
 """.split())

@@ -53,7 +53,7 @@ dialog.rv-full[open]{display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px
 .lab-stage .rv-labels{z-index:1}.lab-stage .rv-tip{z-index:3}
 .lab-ways{margin-bottom:var(--s4);padding:14px 16px}
 /* Platz für die Wege freihalten, damit das Gelände beim Laden nicht nach unten springt. */
-.lab-ways:not(:has(#waysNote a)){min-height:220px}@media(max-width:600px){.lab-ways:not(:has(#waysNote a)){min-height:324px}}
+.lab-ways:not(:has(#waysNote a)){min-height:178px}@media(max-width:600px){.lab-ways:not(:has(#waysNote a)){min-height:270px}}
 .lab-ways-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.lab-ways-head h2{margin:0 auto 0 0;font-size:var(--fs-l)}
 .lab-ways-head .period{margin:0}.lab-ways-head select{width:auto;min-height:44px;margin:0}
 .lab-shelf{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(168px,1fr);gap:10px;margin:12px -4px 0;padding:4px;overflow-x:auto;scroll-snap-type:x proximity;overscroll-behavior-x:contain;scrollbar-width:thin}
@@ -86,7 +86,17 @@ dialog.rv-full[open]{display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px
 #statistik>*,#statistik .card{scroll-margin-top:calc(var(--head) + 80px)}
 
 /* ---------- Tage ---------- */
-.dy-filters .dy-find{flex:2 1 240px}
+.dy-filters{align-items:center}
+.dy-find{position:relative;flex:1 1 220px;min-width:0}.dy-find input{width:100%;min-height:44px;padding-left:42px}.dy-find svg{position:absolute;left:13px;top:12px;width:20px;height:20px;color:var(--ink-2);pointer-events:none}
+#dayMore svg{width:18px;height:18px}#dayMore b{display:grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--accent);color:var(--on-accent);font-size:12px}#dayMore[aria-expanded=true]{border-color:var(--accent);color:var(--accent)}
+.dy-more{display:flex;flex-wrap:wrap;gap:12px;flex-basis:100%;padding-top:var(--s3);border-top:1px solid var(--line)}.dy-more:not([hidden]){animation:appear .3s var(--ease) both}
+.st-pick{margin-left:auto}.st-pick svg{width:18px;height:18px}
+.lab-samples{display:grid;gap:4px;min-width:min(420px,100%)}.lab-samples small{padding-left:4px}
+@media(max-width:600px){
+ .dy-filters .pg-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:calc(var(--s4)*-1);padding-inline:var(--s4);width:calc(100% + 2*var(--s4));flex-basis:calc(100% + 2*var(--s4))}.dy-filters .pg-chips button{flex:none}
+ .dy-filters{gap:8px;padding:var(--s3) var(--s4)}.dy-find{flex-basis:150px}.dy-more label{flex:1 1 calc(50% - 8px)}
+ #statistik>.row.spread:first-child{flex-wrap:wrap}.st-pick{gap:8px;width:100%}.st-pick .pill{flex:1;padding:0 12px;white-space:nowrap}.st-pick select{flex:0 1 128px}
+}
 .dy-grid{display:grid;grid-template-columns:minmax(300px,.8fr) minmax(0,1.5fr);grid-template-areas:"cal day" "list day";grid-template-rows:auto 1fr;gap:var(--s4);align-items:start}
 .dy-cal{grid-area:cal;padding:16px}.dy-list{grid-area:list;min-width:0}.dy-grid #dayDetail{grid-area:day;position:static;min-width:0}
 .dy-cal-head{display:flex;align-items:center;gap:8px}.dy-cal-head select{flex:1;min-width:0;font-weight:700}.dy-cal-head button{font-size:22px}

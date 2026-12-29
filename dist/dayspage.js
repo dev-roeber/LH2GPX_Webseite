@@ -5,7 +5,7 @@
 const DaysPage=(()=>{
  const QUICK=[['','Alle'],['track','Mit Weg'],['long','Lange Tage'],['up','Mit Höhenmetern'],['visit','Mit Aufenthalten'],['week','Wochenende']]
  const SORT=[['new','Neueste zuerst'],['old','Älteste zuerst'],['m','Längste Strecke'],['up','Größter Aufstieg'],['moving','Längste Zeit in Bewegung']]
- let quick='',sort='new',month='',shown=[],relief=null,ring=null,bandObserver=null,epoch=0
+ let quick='',sort='new',more=false,month='',shown=[],relief=null,ring=null,bandObserver=null,epoch=0
  const zone=()=>cfg.timezone==='local'?'local':'UTC',real=d=>/^\d{4}-/.test(d.day)
  const long=s=>real({day:s})?new Date(s+'T12:00Z').toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}):'Ohne Datum'
  const hm=t=>clock(t).replace(/ \S+$/,''),span2=min=>{const m=Math.round(min);return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'')}
@@ -27,17 +27,20 @@ const DaysPage=(()=>{
   kept=held?$('#dayDetail'):null;held=false
   const opts=(l,c)=>l.map(([v,t])=>'<option value="'+v+'"'+(v===c?' selected':'')+'>'+t+'</option>').join('')
   $('#tage').innerHTML='<div class="row spread"><h1>Deine Tage</h1><a class="pill" href="#reisen" id="toTrips">Reisen</a><button id="rangeExport" class="ui-btn ui-btn--primary">Export</button></div>'+
-   '<div class="filters dy-filters"><label class="dy-find">Ort, Aktivität oder Titel<input type="search" id="query" placeholder="Suchen" value="'+esc(filter.q)+'"></label><label>Von<input id="since" type="date" value="'+esc(filter.s)+'"></label><label>Bis<input type="date" id="until" value="'+esc(filter.u)+'"></label><label>Sortierung<select id="daySort">'+opts(SORT,sort)+'</select></label><button class="ui-btn ui-btn--secondary" id="reset">Zurücksetzen</button>'+
+   '<div class="filters dy-filters"><div class="dy-find">'+icon('search')+'<input type="search" id="query" aria-label="Ort, Aktivität oder Titel" placeholder="Ort, Aktivität oder Titel" value="'+esc(filter.q)+'"></div><button type="button" class="ui-btn ui-btn--secondary" id="dayMore" aria-controls="dayMoreBox" aria-expanded="'+more+'">'+icon('more')+'<span>Filter</span><b hidden></b></button><button type="button" class="ui-btn ui-btn--ghost" id="reset" hidden>Zurücksetzen</button>'+
+   '<div class="dy-more" id="dayMoreBox"'+(more?'':' hidden')+'><label>Von<input id="since" type="date" value="'+esc(filter.s)+'"></label><label>Bis<input type="date" id="until" value="'+esc(filter.u)+'"></label><label>Sortierung<select id="daySort">'+opts(SORT,sort)+'</select></label></div>'+
    '<div class="pg-chips" role="group" aria-label="Schnellauswahl">'+QUICK.map(([v,t])=>'<button type="button" data-quick="'+v+'" aria-pressed="'+(quick===v)+'">'+t+'</button>').join('')+'</div></div>'+
    '<div class="dy-grid"><section id="dayCal" class="card dy-cal" aria-label="Monatskalender"></section><section id="dayDetail" class="card dy-day" aria-live="off"></section><section class="dy-list" aria-label="Tagesliste"><div id="results"></div></section></div>'
   for(const id of ['query','since','until'])$('#'+id).oninput=()=>{page=0;search(true)}
   $('#daySort').onchange=e=>{sort=e.target.value;page=0;search(true)}
   for(const b of all('[data-quick]'))b.onclick=()=>{quick=b.dataset.quick;page=0;for(const x of all('[data-quick]'))x.setAttribute('aria-pressed',x===b);search(true)}
+  $('#dayMore').onclick=e=>{more=!more;$('#dayMoreBox').hidden=!more;e.currentTarget.setAttribute('aria-expanded',more)}
   $('#reset').onclick=()=>{filter={};quick='';sort='new';page=0;view()}
   search();kept=null
  }
  function search(fresh){
   filter={q:$('#query').value,s:$('#since').value,u:$('#until').value}
+  const n=!!filter.s+!!filter.u+(sort!=='new'),badge=$('#dayMore b');badge.hidden=!n;badge.textContent=n;$('#reset').hidden=!n&&!filter.q&&!quick
   const mid=median(),by={new:(a,b)=>b.day.localeCompare(a.day),old:(a,b)=>a.day.localeCompare(b.day),m:(a,b)=>b.m-a.m,up:(a,b)=>(b.ele===false?0:b.up)-(a.ele===false?0:a.up),moving:(a,b)=>(b.moving||0)-(a.moving||0)}[sort]
   shown=days.filter(d=>matches(d,mid)).sort(by)
   let i=shown.findIndex(d=>d.day===selectedDay);if(i<0||fresh&&page===0&&i>=20){i=0;selectedDay=shown[0]?.day}
@@ -185,7 +188,9 @@ const DaysPage=(()=>{
  }
  // Einen bestimmten Tag öffnen, auch wenn Suche oder Schnellauswahl ihn gerade ausblenden.
  function open(day){filter={};quick='';selectedDay=day;if(location.hash==='#tage')view();else location.hash='tage'}
- return {hold,view,show,open}
+ // Ein Zeitraum aus der Schnellsuche: gefilterte Liste, neuester Tag offen.
+ function range(s,u){filter={s,u};quick='';page=0;selectedDay=null;if(location.hash==='#tage')view();else location.hash='tage'}
+ return {hold,view,show,open,range}
 })()
 function dayView(){DaysPage.view()}
 function displayDay(d){return DaysPage.show(d)}
