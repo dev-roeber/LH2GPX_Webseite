@@ -86,7 +86,7 @@ const Fold=(()=>{
  }
 
  /* ---------- Zahlen: nur vom zuletzt gezeigten echten Wert zum neuen, nie von 0 ---------- */
- const shown=new Map(),NUM='.numbers strong,.viz-kpis strong,.facts b',split=t=>{const m=t.match(/^([+-]?)([\d.]+(?:,\d+)?)(.*)$/s);return m&&{sign:m[1],unit:m[3],dec:(m[2].split(',')[1]||'').length,v:parseFloat(m[2].replace(/\./g,'').replace(',','.'))}}
+ const shown=new Map(),NUM='.numbers strong,.viz-kpis strong,.facts b',split=t=>{if(Lang.lang==='en')t=t.replace(/[.,]/g,c=>c==='.'?',':'.');const m=t.match(/^([+-]?)([\d.]+(?:,\d+)?)(.*)$/s);return m&&{sign:m[1],unit:m[3],dec:(m[2].split(',')[1]||'').length,v:parseFloat(m[2].replace(/\./g,'').replace(',','.'))}}
  function countFrom(el){
   if(el.dataset.counted)return;el.dataset.counted=1
   const now=split(el.textContent),name=(el.parentElement.textContent||'').replace(el.textContent,'').trim();if(!now||!name||!isFinite(now.v))return

@@ -20,7 +20,7 @@ const server=createServer(async(req,res)=>{
  try{
   await new Promise(ok=>server.listen(0,'127.0.0.1',ok))
   browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']})
-  const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message))
+  const page=await browser.newPage({locale:'de-DE'}),errors=[];page.on('pageerror',e=>errors.push(e.message))
   const own=()=>hits.filter(p=>!/^\/(api|auth)\//.test(p)&&p!=='/sw.js')
   const open=async()=>{await page.goto('about:blank');hits=[];await page.goto('http://127.0.0.1:'+server.address().port+'/#karte');await page.waitForFunction(()=>window.LH2GPXKit&&typeof map==='object'&&document.querySelector('#side'),null,{timeout:15000})}
   const stored=async name=>{for(let i=0;i<150;i++){if(await page.evaluate(async n=>{const k=(await caches.keys()).filter(n=>n.startsWith('lh2gpx-web-')),r=await navigator.serviceWorker.getRegistration();return !!navigator.serviceWorker.controller&&r?.active?.state==='activated'&&!r.installing&&!r.waiting&&k.length===1&&(!n||k[0]==='lh2gpx-web-'+n)},name))return;await page.waitForTimeout(100)}throw Error('service worker not ready')}

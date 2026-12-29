@@ -6,6 +6,7 @@ const Pdf=(()=>{
  const K=72/25.4,enc=new TextEncoder(),n=v=>String(+v.toFixed(3)),hex4=v=>v.toString(16).padStart(4,'0')
  const rgb=c=>[1,3,5].map(i=>n(parseInt(c.slice(i,i+2),16)/255)).join(' ')
  const utf16=s=>Array.from({length:s.length},(_,i)=>hex4(s.charCodeAt(i))).join('')
+ const tl=s=>typeof Lang==='object'?Lang.t(s):s // Texte im Buch stehen nicht auf der Seite
  const inflate=async b=>new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer())
 
  /* WOFF auspacken und als TrueType mit genau den Tabellen neu schreiben, die ein PDF braucht. */
@@ -42,7 +43,7 @@ const Pdf=(()=>{
   // Kürzen mit „…“, falls max (mm) nicht reicht.
   function cut(s,size,bold,max){s=String(s);if(!max||width(s,size,bold)<=max)return s;const c=[...s];while(c.length&&width(c.join('').trimEnd()+'…',size,bold)>max)c.pop();return c.join('').trimEnd()+'…'}
   function wrap(s,size,bold,max,lines=99){
-   const out=[];let l='';const words=String(s).split(/\s+/).filter(Boolean)
+   const out=[];let l='';const words=tl(String(s)).split(/\s+/).filter(Boolean)
    for(let i=0;i<words.length;i++){const t=l?l+' '+words[i]:words[i];if(!l||width(t,size,bold)<=max){l=t;continue}
     if(out.length===lines-1){l=[l,...words.slice(i)].join(' ');break}out.push(l);l=words[i]}
    if(l)out.push(l);return out.map(t=>cut(t,size,bold,max))}
@@ -51,7 +52,7 @@ const Pdf=(()=>{
    page(w,h){cur={w,h,ops:[],im:new Set()};pages.push(cur)},get pages(){return pages.length},width,wrap,
    // y ist die Grundlinie.
    text(x,y,s,{size=10,bold=false,color='#14211b',align='left',max}={}){
-    s=cut(s,size,bold,max);const w=width(s,size,bold);x-=align==='center'?w/2:align==='right'?w:0;const f=F[bold?'bold':'regular']
+    s=cut(tl(s),size,bold,max);const w=width(s,size,bold);x-=align==='center'?w/2:align==='right'?w:0;const f=F[bold?'bold':'regular']
     for(const r of runs(s,bold)){
      if(r.ok){const g=[...r.s].map(c=>{const u=c.codePointAt(0),i=f.map.get(u);f.used.set(i,u);return hex4(i)}).join('');put('BT '+rgb(color)+' rg /'+(bold?'B':'R')+' '+n(size)+' Tf '+X(x)+' '+Y(y)+' Td <'+g+'> Tj ET')}
      else{const m=mask(r.s,bold);if(m){const px=Uint8Array.from([1,3,5],i=>parseInt(color.slice(i,i+2),16)),k=size/m.em,i=image(px,1,1,m);cur.im.add(i);put('q '+n(m.w*k)+' 0 0 '+n(m.h*k)+' '+X(x)+' '+n((cur.h-y)*K-(m.h-m.em)*k)+' cm /I'+i+' Do Q')}}

@@ -3,7 +3,7 @@
 const extraJSON=(obj,name)=>download(new Blob([JSON.stringify(obj)],{type:'application/json'}),name)
 function csvCell(s){s=String(s??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'}
 function statsCSV(ds){
- const rows=[['Tag','Distanz_m','Aufstieg_m','Abstieg_m','Zeit_s','Aufenthalte','Lücken'],...ds.map(d=>[d.day,d.m,d.up,d.down,d.seconds,d.visits,d.gaps])]
+ const rows=[['Tag','Distanz_m','Aufstieg_m','Abstieg_m','Zeit_s','Aufenthalte','Lücken'].map(Lang.t),...ds.map(d=>[d.day,d.m,d.up,d.down,d.seconds,d.visits,d.gaps])]
  download(new Blob(['\ufeff'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}),'LH2GPX-Statistik.csv')
 }
 async function geoExport(kind){

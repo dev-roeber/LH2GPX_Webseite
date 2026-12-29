@@ -35,8 +35,8 @@ const Cloud=(()=>{
  }
  async function get(path,timeout=90000,version=generation,extSignal=null){return (await getWithSize(path,timeout,version,extSignal)).data}
  const fmtNum=n=>Number(n||0).toLocaleString('de-DE')
- const fmtBytes=b=>b>=1048576?(b/1048576).toFixed(1).replace('.',',')+' MB':b>=1024?Math.round(b/1024)+' KB':b+' B'
- const fmtRate=(b,ms)=>{const s=Math.max(0.2,ms/1000);const bps=b/s;return bps>=1048576?(bps/1048576).toFixed(1).replace('.',',')+' MB/s':Math.round(bps/1024)+' KB/s'}
+ const fmtBytes=b=>b>=1048576?(b/1048576).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})+' MB':b>=1024?Math.round(b/1024)+' KB':b+' B'
+ const fmtRate=(b,ms)=>{const s=Math.max(0.2,ms/1000);const bps=b/s;return bps>=1048576?(bps/1048576).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})+' MB/s':Math.round(bps/1024)+' KB/s'}
  const label=s=>s==='gpx'?'GPX':s==='google'||s==='mixed'?'Google':'Tracker'
  // Der Server glättet den Aufstieg. Der Abstieg folgt daraus und aus dem Höhenunterschied, sonst zählte er jedes Messrauschen mit.
  function falls(p,up){const a=p[0]?.[3],b=p.at(-1)?.[3];return p.length>1&&up!=null&&a!=null&&b!=null?{down:Math.max(0,Math.round(up-(b-a)))}:{}}

@@ -108,7 +108,7 @@ const StatLab=(()=>{
  }
  function open(a,b){selectedDay=iso(b);filter={s:iso(a),u:iso(b)};page=0;location.hash='tage'}
  function csv(){const M=METRICS[S.metric],old=S.cmp&&S.view!=='sky'?compare(all,S.metric,S.step==='auto'?auto(Math.round((to-from)/D)+1):S.step,list):[],q=v=>v==null?'':String(+(v/M.div()).toFixed(3)).replace('.',',')
-  const head=['Von','Bis',M.name+(M.unit()?' ('+M.unit()+')':''),'Ein Jahr davor','Tage mit Daten'],rows=list.map((b,i)=>[iso(b.from),iso(b.to),q(b.v),q(old[i]),b.n])
+  const head=['Von','Bis',M.name+(M.unit()?' ('+M.unit()+')':''),'Ein Jahr davor','Tage mit Daten'].map(Lang.t),rows=list.map((b,i)=>[iso(b.from),iso(b.to),q(b.v),q(old[i]),b.n])
   download(new Blob(['\ufeff'+[head,...rows].map(r=>r.map(csvCell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}),'LH2GPX-Verlauf-'+iso(from)+'-bis-'+iso(to)+'.csv')}
 
  /* ---------- 3D-Kalender ---------- */

@@ -65,7 +65,7 @@ const MX=(()=>{
  const styleCache={}
  const ofmStyle=n=>styleCache[n]??=fetch(OFM+'styles/'+n,{signal:AbortSignal.timeout?.(12000)}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).catch(e=>{delete styleCache[n];throw e})
  const ensureOfm=()=>{if(!map.getSource('ofm'))map.addSource('ofm',{type:'vector',url:OFM+'planet',attribution:OFM_ATTR})}
- const deLabel=tf=>JSON.stringify(tf||'').includes('"name')?['coalesce',['get','name:de'],['get','name:latin'],['get','name']]:tf
+ const deLabel=tf=>JSON.stringify(tf||'').includes('"name')?['coalesce',['get','name:'+Lang.lang],['get','name:latin'],['get','name']]:tf
  let baseEpoch=0,ofmWarned=false
  const gaps=new Map()
  function clearBase(){
@@ -119,7 +119,7 @@ const MX=(()=>{
   border('district',[['>=',lvl,5],['<=',lvl,8]],[8,.6,14,1.4],dk?'#b9a9c9':'#8a7a9c',[2,2],8)
   border('state',[['>=',lvl,3],['<=',lvl,4]],[3,.8,7,2,12,3.2],dk?'#e6ccff':'#7d4fa8',[5,1.5],3,[3,4.4])
   border('country',[['==',lvl,2]],[2,1.1,6,2.6,12,4.5],dk?'#ffcf70':'#a3324f')
-  const font=(b,i)=>['Noto Sans '+(b?'Bold':i?'Italic':'Regular')],name=['coalesce',['get','name:de'],['get','name:latin'],['get','name']]
+  const font=(b,i)=>['Noto Sans '+(b?'Bold':i?'Italic':'Regular')],name=['coalesce',['get','name:'+Lang.lang],['get','name:latin'],['get','name']]
   const ink=dk?'#ffffff':'#101c17',halo=dk?'rgba(5,10,14,.95)':'rgba(255,255,255,.96)',cls=(...c)=>['in',['get','class'],['literal',c]],rank=['to-number',['get','rank'],99]
   const label=(id,src,filter,size,o={})=>add(id+'-name',{type:'symbol','source-layer':src,filter,...(o.min?{minzoom:o.min}:{}),...(o.max?{maxzoom:o.max}:{}),
    layout:{'text-field':name,'text-font':font(o.bold,o.italic),'text-size':zoomed(...size),'text-max-width':o.wide||8,'text-padding':o.pad??3,...(o.line?{'symbol-placement':'line','symbol-spacing':350}:{'symbol-sort-key':rank}),...(o.caps?{'text-transform':'uppercase','text-letter-spacing':.12}:{})},

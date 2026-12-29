@@ -35,7 +35,7 @@ function atlasDialog(){
  const space={'sky-color':'#050b18','horizon-color':dk?'#1b3550':'#6fa7d8','fog-color':dk?'#0b1622':'#d9e7ef','sky-horizon-blend':.6,'horizon-fog-blend':.7,'fog-ground-blend':.35,'atmosphere-blend':['interpolate',['linear'],['zoom'],0,1,5,1,8,0]}
  map.on('style.load',()=>{try{map.setProjection({type:'globe'})}catch{};try{map.setSky(space)}catch{}
   // Ortsnamen deutsch wie auf der Karte, statt englisch und in Landesschrift
-  for(const l of map.getStyle().layers)if(l.type==='symbol'&&JSON.stringify(l.layout?.['text-field']||'').includes('"name'))map.setLayoutProperty(l.id,'text-field',['coalesce',['get','name:de'],['get','name:latin'],['get','name']])
+  for(const l of map.getStyle().layers)if(l.type==='symbol'&&JSON.stringify(l.layout?.['text-field']||'').includes('"name'))map.setLayoutProperty(l.id,'text-field',['coalesce',['get','name:'+Lang.lang],['get','name:latin'],['get','name']])
   map.addSource('atlas-lines',{type:'geojson',data:{type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:lines}}})
   map.addSource('atlas-dots',{type:'geojson',data:{type:'Feature',properties:{},geometry:{type:'MultiPoint',coordinates:dots}}})
   map.addLayer({id:'atlas-glow',type:'line',source:'atlas-lines',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#5cffb5','line-width':['interpolate',['linear'],['zoom'],0,4,10,12],'line-blur':6,'line-opacity':.35}})
