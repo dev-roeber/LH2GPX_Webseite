@@ -24,13 +24,13 @@ Geprüft am 29.12.2026, 03:40 MEZ: Website `472c3bb`, Backend `b359534` (Stand v
 
 Kartenvorschläge vom 29.12., von Sebastian ausgewählt, in Arbeit:
 
-- [ ] **K1** jeder Weg in voller Genauigkeit und mit Aktivitätsfarben, auch bei großen Konten
-- [ ] **K2** Karte beim ersten Aufruf sofort da
-- [ ] **K3** Wetterabrufe auf dem Server speichern
-- [ ] **K4** besuchte Kartenausschnitte offline
-- [ ] **K5** Regenradar außerhalb Deutschlands, nur falls kostenlos möglich
-- [ ] **K6** weißer Boden, wenn vor Ort Schnee liegt
-- [ ] **K7** schnelle Fahrten ohne Messpunkt im Ausschnitt trotzdem zeigen
+- [x] **K1** jeder Weg in voller Genauigkeit und mit Aktivitätsfarben, auch bei großen Konten (PR 208)
+- [x] **K2** Karte beim ersten Aufruf sofort da (PR 208)
+- [x] **K3** Wetterabrufe auf dem Server speichern (PR 208)
+- [x] **K4** besuchte Kartenausschnitte offline (PR 208)
+- [x] **K5** Regenradar außerhalb Deutschlands, kostenlos über EUMETNET OPERA, ohne Vorhersage (PR 208)
+- [x] **K6** weißer Boden, wenn vor Ort Schnee liegt (PR 208)
+- [x] **K7** schnelle Fahrten ohne Messpunkt im Ausschnitt trotzdem zeigen (PR 208)
 
 Offene Vorschläge, gebaut wird nur nach Auswahl:
 
