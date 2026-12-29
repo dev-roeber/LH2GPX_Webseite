@@ -32,6 +32,17 @@ Kartenvorschläge vom 29.12., von Sebastian ausgewählt, live seit 29.12., 07:20
 - [x] **K6** weißer Boden, wenn vor Ort Schnee liegt (PR 208)
 - [x] **K7** schnelle Fahrten ohne Messpunkt im Ausschnitt trotzdem zeigen (PR 208)
 
+Kartenfunktionen vom 29.12., von Sebastian ausgewählt:
+
+- [x] **F1** Vergleichsregler für Kartenstile und Jahre
+- [x] **F2** Messen mit Höhenprofil
+- [x] **F3** Kartenbild speichern
+- [x] **F4** Steilheit auf der großen Karte
+- [x] **F5** Freiflug mit Tastatur oder Gamepad
+- [x] **F6** Farben für Farbsehschwäche
+- [x] **F7** Wissen zum Ort (Wikipedia, braucht einmal `deploy/apply-csp-wikipedia.sh` auf dem Server)
+- [x] **F12** gemessen: Aufteilen des bestehenden Kartencodes bringt höchstens 0,2 s, deshalb laden nur die neuen Werkzeuge bei Bedarf
+
 Offene Vorschläge, gebaut wird nur nach Auswahl:
 
 - [ ] **N2** gemeinsame Reise
@@ -41,6 +52,7 @@ Offene Vorschläge, gebaut wird nur nach Auswahl:
 - [ ] **N9** geführter Umzug von Dawarich, OwnTracks und Overland (Dateien sind schon lesbar)
 - [x] **N10** GPS-Ausreißer ausblenden
 - [x] **N11** Tage je Land
+- [x] **B16** Wege an Straßen anpassen (eigener Dienst, `deploy/enable-roads.sh`)
 - [x] **12** Monatsbericht in der App (per E-Mail erst mit Mail-Zugang)
 
 Größte offene Punkte: Abnahme mit echtem Konto und auf echten Geräten, Mail-Zugang für den Passwort-Reset, Benachrichtigung bei Fehlern außerhalb des Cockpits, vollständiges Staging.

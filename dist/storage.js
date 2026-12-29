@@ -2,7 +2,7 @@
 let working=false,worker=null,halt=false
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 const device=()=>Engine.adapt(navigator.deviceMemory||4,navigator.hardwareConcurrency||4,document.hidden||performance.memory?.usedJSHeapSize>performance.memory?.jsHeapSizeLimit*.65)
-const loadRoute=async r=>r?.cloud?Cloud.full(r):r?.packed?{...r,pts:(await get(r.id,'geometry'))??(()=>{throw Error('Originalpunkte fehlen.')})(),packed:false}:r
+const loadRoute=async(r,road=false)=>r?.cloud?Cloud.full(r,null,road):r?.packed?{...r,pts:(await get(r.id,'geometry'))??(()=>{throw Error('Originalpunkte fehlen.')})(),packed:false}:r
 async function cachedDays(list){
  if(!db||!records.length||heightView.size)return C.summary(list).map(d=>({...d,...Engine.summarize(d.items.map(Engine.metrics))}))
  let yieldAt=performance.now()

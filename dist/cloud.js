@@ -162,11 +162,13 @@ const Cloud=(()=>{
   })
   return pending
  }
- async function full(r,signal=null){
+ // road: für die Karte auf Straßen gelegt, mit mehr Punkten dazwischen. road am Ergebnis = gemessene Strecke in Metern.
+ async function full(r,signal=null,road=false){
   const c=r?.cloud
-  if(!c||c.event!=null||r.pts.length>=r.count)return r
-  const pts=await get('tracks/'+encodeURIComponent(c.track)+'/points?segment='+c.segment+'&first='+c.first+'&last='+c.last,90000,generation,signal)
-  return {...r,pts,packed:false}
+  road=road&&r.kind==='track'&&typeof cfg!=='undefined'&&cfg.roads!==false
+  if(!c||c.event!=null||r.pts.length>=r.count&&!road)return r
+  const pts=await get('tracks/'+encodeURIComponent(c.track)+'/points?segment='+c.segment+'&first='+c.first+'&last='+c.last+(road?'&roads=true':''),90000,generation,signal)
+  return {...r,pts,packed:false,...(road&&pts.length>r.count?{road:r.m}:{})}
  }
  const api={records,full,clear:()=>{generation++;pending=loaded=null},onupdate:null,state:()=>state,failed:()=>failed,complete:()=>!!loaded}
  /* Anmeldung erst nach dem ersten Abruf erkannt (401 vorher): einmal neu laden statt leer bleiben */

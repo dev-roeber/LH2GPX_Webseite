@@ -112,7 +112,7 @@ else globalThis.PlaceTool=(()=>{
   map.stop();map.flyTo({center:view?.center||[h.lon,h.lat],zoom:view?.zoom??ZOOM[h.kind]??14,duration:anim?2200:0,essential:true})
   input().value=h.name;input().blur();input().setAttribute('aria-expanded','false');input().removeAttribute('aria-activedescendant')
   q('[role=listbox]').hidden=q('[data-pf-wide]').hidden=true;q('[data-pf-text]').textContent=[KINDS[h.kind],h.detail].filter(Boolean).join(' · ')
-  q('[data-pf-done]').hidden=!account()
+  q('[data-pf-done]').hidden=false;q('[data-pf-here]').hidden=!account();q('[data-pf-wiki]').hidden=h.kind==='own'||h.kind==='a'
  }
  function onKey(e){
   if(e.key==='Escape'&&!document.querySelector('dialog[open]'))return close()
@@ -127,13 +127,14 @@ else globalThis.PlaceTool=(()=>{
   box=document.createElement('section');box.className='pf-box';box.setAttribute('role','search');box.setAttribute('aria-label','Ort suchen')
   box.innerHTML='<div class="pf-head">'+icon('search')+'<input type="search" role="combobox" aria-label="Ort oder Adresse suchen" aria-autocomplete="list" aria-controls="pfList" aria-expanded="false" placeholder="Ort oder Adresse, weltweit" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="120"><button type="button" class="ui-btn icon" data-pf-x aria-label="Suche schließen">'+icon('close')+'</button></div>'+
    '<ul id="pfList" role="listbox" aria-label="Treffer" hidden></ul><button type="button" class="ui-btn ui-btn--sm" data-pf-wide hidden>Adressen weltweit suchen</button>'+
-   '<p role="status" data-pf-text></p><div data-pf-done hidden><button type="button" class="ui-btn ui-btn--sm" data-pf-here>Wann war ich hier?</button></div><small class="pf-src">Orte: GeoNames · Adressen: © OpenStreetMap, Photon</small>'
+   '<p role="status" data-pf-text></p><div data-pf-done hidden><button type="button" class="ui-btn ui-btn--sm" data-pf-here>Wann war ich hier?</button><button type="button" class="ui-btn ui-btn--sm" data-pf-wiki>Wissen zum Ort</button></div><small class="pf-src">Orte: GeoNames · Adressen: © OpenStreetMap, Photon</small>'
   document.querySelector('#geo').append(box);button.setAttribute('aria-pressed','true')
   input().oninput=typed
   box.onpointerdown=e=>{if(e.target.closest('[data-pf]'))e.preventDefault()} // Tastatur erst beim Auswählen schließen
   box.onclick=e=>{
    const t=e.target,item=t.closest('[data-pf]')
    if(t.closest('[data-pf-x]'))close();else if(item)pick(hits[+item.dataset.pf]);else if(t.closest('[data-pf-wide]'))remote(input().value.trim(),true)
+   else if(t.closest('[data-pf-wiki]')){const p=picked;close();MapTools.use('wiki',{lat:p.lat,lon:p.lon,name:p.kind==='x'?'':p.name})}
    else if(t.closest('[data-pf-here]')){const p=picked;close();HereTool.open();HereTool.at([p.lat,p.lon])}
   }
   addEventListener('keydown',onKey);hits=[];near=[];wide=[];asked='';picked=null;load();update();input().focus({preventScroll:true})

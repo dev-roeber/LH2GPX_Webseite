@@ -13,7 +13,7 @@ const api={
  'records/2021':{tracks:[['a1',0,0,3,t0,t0+180000,1200,3,4,'google',pts]],
   events:[['a1',0,'visit',t0-3600000,t0,53.1,8.2,null,null,'Café','',null,'google'],['a1',1,'activity',t0,t0+180000,53.1,8.2,53.109,8.209,null,'WALKING',1300,'google']]},
 }
-const near=[],found=[]
+const near=[],found=[],tiles=[],saved=[]
 const server=createServer(async(req,res)=>{
  const u=new URL(req.url,'http://localhost')
  if(u.pathname.startsWith('/api/v1/')){const key=u.pathname.slice(8);res.setHeader('content-type','application/json')
@@ -23,7 +23,9 @@ const server=createServer(async(req,res)=>{
    return res.end(JSON.stringify(wide?[{name:'Rue de Rivoli',detail:'75001 Paris, Frankreich',lat:48.86,lon:2.34,kind:'a',box:[2.33,48.85,2.35,48.87]}]:q.startsWith('Lange')?[{name:'Lange Straße <i>',detail:'26122 Oldenburg',lat:53.14,lon:8.21,kind:'a'}]:[]))}
   if(key==='tracks'&&u.searchParams.has('lat')){near.push(+u.searchParams.get('radius'));return res.end(JSON.stringify({total:2,seconds:5400,first:new Date(t0-864e5).toISOString(),day_count:2,days:[{day:'2021-05-01',start:new Date(t0).toISOString(),end:new Date(t0+54e5).toISOString(),seconds:5400,name:'Café <b>'},{day:'2021-04-30',start:new Date(t0-864e5).toISOString(),end:new Date(t0-864e5).toISOString(),seconds:0,name:null}]}))}
   if(key in api)return res.end(JSON.stringify(api[key]))
-  if(key==='tracks/a1/points')return res.end(JSON.stringify(pts.map(p=>[...p,null])))
+  if(key==='tracks/a1/points'){const on=u.searchParams.get('roads')==='true',row=p=>[...p,null];return res.end(JSON.stringify(on?[row(pts[0]),[53.1,8.21,t0+30000,10.5,null],...pts.slice(1).map(row)]:pts.map(row)))}
+  if(key.startsWith('map/vectors/')){tiles.push(u.search);res.setHeader('content-type','application/vnd.mapbox-vector-tile');return res.end('')}
+  if(key==='settings'){if(req.method==='PUT'){let t='';for await(const d of req)t+=d;saved.push(JSON.parse(t))}return res.end('{"data":{}}')}
   res.statusCode=404;return res.end('{}')}
  try{const p=resolve(root,'.'+u.pathname.replace(/\/$/,'/index.html'));if(!p.startsWith(root+sep))throw 0
   res.setHeader('content-type',mime[extname(p)]||'application/octet-stream');res.end(await readFile(p))}catch{res.statusCode=404;res.end('')}
@@ -50,6 +52,10 @@ const server=createServer(async(req,res)=>{
   await page.locator('.hw-box li button').first().click()
   assert.match(await page.evaluate(()=>cfg.range),/^2021-05-01\.\.2021-05-01$/)
   assert.equal(await page.locator('.hw-box').count(),0)
+  // An Straßen angepasst: mehr Punkte, aber die gemessenen Kilometer. Auch ein einzelner Tag kommt von den Serverkacheln.
+  await page.waitForFunction(()=>selected&&replay?.id===selected.id&&replay.pts.length===5&&!!map.getLayer('account-vectors'))
+  assert.equal(await page.evaluate(()=>Math.round(series.d.at(-1))),1200);assert.match(tiles.at(-1),/start=2021-05-01/)
+  assert.deepEqual(await page.evaluate(async()=>[(await loadRoute(selected)).pts.length,(await Cloud.full(selected)).road]),[4,undefined])
   // Ortssuche: Verzeichnis, eigene Orte, Adresse vom Server, weltweit nur wenn nötig
   await page.locator('#placeFind').click()
   const field=page.locator('.pf-box input'),first=page.locator('.pf-box li').first()
@@ -79,6 +85,9 @@ const server=createServer(async(req,res)=>{
   await page.waitForFunction(()=>document.querySelector('#mdCount')?.dataset.count==='4')
   assert.match(await page.locator('.md-caption').innerText(),/Im Webkonto/)
   assert.equal(await page.locator('#mdMove').count(),0)
+  await page.locator('[data-config=roads]').dispatchEvent('click');for(let i=0;i<100&&!saved.length;i++)await page.waitForTimeout(100) // erst speichern, dann neu laden
+  await page.waitForFunction(()=>cfg.roads===false&&Cloud.complete());assert.deepEqual(saved,[{roads:false}])
+  await page.locator('nav a[href="#karte"]').first().click();await page.waitForFunction(()=>replay?.pts.length===4&&!map.getLayer('account-vectors'));await page.locator('nav a[href="#mehr"]').click()
   const refreshed=page.waitForResponse(r=>r.url().includes('/api/v1/records?'))
   await page.locator('#mdSync').click()
   assert.equal((await refreshed).status(),200)

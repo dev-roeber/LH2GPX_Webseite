@@ -1623,6 +1623,7 @@ const LANG_EN={
 "Himmel":"Sky",
 "Sterne, Mond, Polarlicht und Regenbogen.":"Stars, moon, aurora and rainbow.",
 "Zeigt, wo es gerade regnet, mit Vorhersage für 2 Stunden. Spielst du einen Weg der letzten 3 Tage ab, siehst du den Regen von damals. Außerhalb Deutschlands die letzten 3 Stunden, ohne Vorhersage.":"Shows where it is raining right now, with a forecast for 2 hours. If you play a track from the last 3 days, you see the rain of that time. Outside Germany the last 3 hours, without a forecast.",
+"Radar abgebrochen":"Radar request cancelled",
 "Deckkraft des Radars":"Radar opacity",
 "Niedriger lässt die Karte unter dem Regen besser erkennen.":"Lower makes the map under the rain easier to see.",
 "Blitze im Radar":"Lightning on the radar",

@@ -1,5 +1,6 @@
 from .places import search as search_places
 from .quality import track_quality
+from .roads import lay
 from datetime import datetime,time,timedelta,timezone
 from uuid import UUID
 from zoneinfo import ZoneInfo
@@ -209,16 +210,22 @@ def routes(connect,account):
         return Response(body,media_type="application/json")
 
     @router.get("/tracks/{track}/points")
-    async def points(request:Request,track:UUID,segment:int=Query(ge=0),first:int=Query(ge=0),last:int=Query(ge=0)):
-        """Full resolution of one stretch for details, replay and export."""
+    async def points(request:Request,track:UUID,segment:int=Query(ge=0),first:int=Query(ge=0),last:int=Query(ge=0),
+                     roads:bool=False):
+        """Full resolution of one stretch for details, replay and export. With roads: laid onto the roads as the map
+        shows it, with more points in between; the original where nothing fits."""
         if last<first or last-first>200000:
             raise HTTPException(413)
         async with await connect() as db:
             await account(request,db)
             await db.execute("SET LOCAL statement_timeout='20s'")
-            return await (await db.execute("""SELECT ST_Y(position),ST_X(position),
+            rows = await (await db.execute("""SELECT ST_Y(position),ST_X(position),
                (extract(epoch FROM recorded_at)*1000)::bigint,coalesce(altitude_m,estimate),dem_source
                FROM web1.clean WHERE track_id=%s AND segment_no=%s AND seq BETWEEN %s AND %s
                ORDER BY seq""",(track,segment,first,last))).fetchall()
+            if roads and rows:
+                rows = lay(rows,await (await db.execute("SELECT * FROM web1.roads_of(%s,%s,%s,%s)",
+                                                        (track,segment,rows[0][2],rows[-1][2]))).fetchall())
+            return rows
 
     return router
