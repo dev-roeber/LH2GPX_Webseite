@@ -43,12 +43,12 @@ WITH bounds AS MATERIALIZED (
     FROM web1.visible, bounds
     WHERE position && near_box AND recorded_at >= %(first)s AND recorded_at < %(last)s
     WINDOW w AS (PARTITION BY track_id, segment_no ORDER BY seq)
-), entries AS MATERIALIZED (
-    SELECT n.track_id, n.segment_no, n.seq AS at, p.*
-    FROM near n CROSS JOIN LATERAL (
+), known AS MATERIALIZED (
+    SELECT n.*, e.seq AS eseq, e.recorded_at AS etime, e.position AS epos, e.hidden AS ehidden
+    FROM near n LEFT JOIN LATERAL (
         SELECT seq, recorded_at, position, hidden FROM web1.points q
-        WHERE q.track_id=n.track_id AND q.segment_no=n.segment_no AND q.seq<n.seq ORDER BY seq DESC LIMIT 1) p
-    WHERE n.pseq IS DISTINCT FROM n.seq-1
+        WHERE n.pseq IS DISTINCT FROM n.seq-1
+          AND q.track_id=n.track_id AND q.segment_no=n.segment_no AND q.seq<n.seq ORDER BY seq DESC LIMIT 1) e ON true
 ), exits AS (
     SELECT n.track_id, n.segment_no, p.*, n.recorded_at AS ptime, n.position AS ppos
     FROM near n CROSS JOIN LATERAL (
@@ -56,18 +56,16 @@ WITH bounds AS MATERIALIZED (
         WHERE q.track_id=n.track_id AND q.segment_no=n.segment_no AND q.seq>n.seq ORDER BY seq LIMIT 1) p
     WHERE n.nseq IS DISTINCT FROM n.seq+1 AND p.seq IS DISTINCT FROM n.nseq
 ), steps AS (
-    SELECT n.track_id, n.segment_no, n.seq, 0 AS kind, n.recorded_at, n.position,
-           CASE WHEN n.pseq=n.seq-1 THEN n.ptime WHEN NOT e.hidden THEN e.recorded_at END AS ptime,
-           CASE WHEN n.pseq=n.seq-1 THEN n.ppos ELSE e.position END AS ppos
-    FROM near n LEFT JOIN entries e ON e.track_id=n.track_id AND e.segment_no=n.segment_no AND e.at=n.seq
+    SELECT track_id, segment_no, seq, 0 AS kind, recorded_at, position,
+           CASE WHEN pseq=seq-1 THEN ptime WHEN NOT ehidden THEN etime END AS ptime,
+           CASE WHEN pseq=seq-1 THEN ppos ELSE epos END AS ppos
+    FROM known
     UNION ALL
     SELECT track_id, segment_no, seq, 1, recorded_at, position, ptime, ppos FROM exits
     WHERE NOT hidden AND recorded_at >= %(first)s AND recorded_at < %(last)s
     UNION ALL
-    SELECT e.track_id, e.segment_no, e.seq, 2, e.recorded_at, e.position, NULL, NULL FROM entries e
-    JOIN near n ON n.track_id=e.track_id AND n.segment_no=e.segment_no AND n.seq=e.at
-    WHERE NOT e.hidden AND e.seq IS DISTINCT FROM n.pseq
-      AND e.recorded_at >= %(first)s AND e.recorded_at < %(last)s
+    SELECT track_id, segment_no, eseq, 2, etime, epos, NULL, NULL FROM known
+    WHERE NOT ehidden AND eseq IS DISTINCT FROM pseq AND etime >= %(first)s AND etime < %(last)s
 ), runs AS (
     SELECT *, count(*) FILTER (WHERE (recorded_at>ptime AND recorded_at<=ptime+interval '300 s'
                AND abs(ST_X(position)-ST_X(ppos))<180) IS NOT TRUE)
