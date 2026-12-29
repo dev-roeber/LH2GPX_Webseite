@@ -16,15 +16,15 @@ from .yearcache import Cache,versions
 # like web1.legs() and the web app.
 SPANS = """
 WITH p AS (
- SELECT track_id,segment_no,seq,recorded_at,position,coalesce(altitude_m,estimate) alt,
+ SELECT track_id,segment_no,seq,recorded_at,position,bridge,coalesce(altitude_m,estimate) alt,
   lag(recorded_at) OVER w pt,lag(seq) OVER w ps,lag(position) OVER w pp,lag(coalesce(altitude_m,estimate)) OVER w pa
- FROM web1.visible WHERE recorded_at>=make_timestamptz(%(y)s,1,1,0,0,0,%(tz)s::text)
+ FROM web1.clean WHERE recorded_at>=make_timestamptz(%(y)s,1,1,0,0,0,%(tz)s::text)
   AND recorded_at<make_timestamptz(%(y)s+1,1,1,0,0,0,%(tz)s::text)
  WINDOW w AS (PARTITION BY track_id,segment_no ORDER BY seq)
 ), d AS (
  SELECT *,ST_Distance(pp::geography,position::geography) metres,extract(epoch FROM recorded_at-pt) secs FROM p OFFSET 0
 ), b AS (
- SELECT *,CASE WHEN pt IS NULL OR seq<>ps+1 OR secs<0 OR secs>300 OR metres/greatest(secs,1)>1200/3.6
+ SELECT *,CASE WHEN pt IS NULL OR seq<>ps+1 AND ps IS DISTINCT FROM bridge OR secs<0 OR secs>300 OR metres/greatest(secs,1)>1200/3.6
   OR (recorded_at AT TIME ZONE %(tz)s::text)::date<>(pt AT TIME ZONE %(tz)s::text)::date
   OR EXISTS(SELECT FROM web1.zones z WHERE ST_DWithin(z.center,ST_MakeLine(pp,position)::geography,z.radius))
   THEN 1 ELSE 0 END brk FROM d
@@ -124,7 +124,7 @@ def routes(connect,account):
                     "SELECT * FROM web1.visits_near(%s,%s,%s)",(lat,lon,radius))).fetchall(),tz)
             if place is None:
                 return await (await db.execute("""SELECT track_id,min(first),sum(n)::bigint FROM (
-                    SELECT track_id,min(recorded_at) first,count(*) n FROM web1.visible GROUP BY track_id
+                    SELECT track_id,min(recorded_at) first,count(*) n FROM web1.clean GROUP BY track_id
                     UNION ALL SELECT track_id,min(started),0 FROM web1.visible_events GROUP BY track_id) s
                     GROUP BY track_id ORDER BY 2 DESC NULLS LAST,1 LIMIT 100 OFFSET %s""",(offset,))).fetchall()
         # The database connection is back in the pool while Photon answers.
@@ -218,7 +218,7 @@ def routes(connect,account):
             await db.execute("SET LOCAL statement_timeout='20s'")
             return await (await db.execute("""SELECT ST_Y(position),ST_X(position),
                (extract(epoch FROM recorded_at)*1000)::bigint,coalesce(altitude_m,estimate),dem_source
-               FROM web1.visible WHERE track_id=%s AND segment_no=%s AND seq BETWEEN %s AND %s
+               FROM web1.clean WHERE track_id=%s AND segment_no=%s AND seq BETWEEN %s AND %s
                ORDER BY seq""",(track,segment,first,last))).fetchall()
 
     return router

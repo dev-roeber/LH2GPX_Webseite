@@ -13,16 +13,16 @@ from .yearcache import Cache, versions
 # OFFSET 0 keeps the planner from copying the distance and zone checks into every sum below (four times the work).
 DAYS = """
 WITH p AS (
- SELECT track_id,segment_no,seq,recorded_at,position,coalesce(altitude_m,estimate) alt,
+ SELECT track_id,segment_no,seq,recorded_at,position,bridge,coalesce(altitude_m,estimate) alt,
   lag(recorded_at) OVER w pt,lag(seq) OVER w ps,lag(position) OVER w pp,lag(coalesce(altitude_m,estimate)) OVER w pa
- FROM web1.visible WHERE recorded_at>=make_timestamptz(%(a)s,1,1,0,0,0,%(tz)s::text)
+ FROM web1.clean WHERE recorded_at>=make_timestamptz(%(a)s,1,1,0,0,0,%(tz)s::text)
   AND recorded_at<make_timestamptz(%(b)s,1,1,0,0,0,%(tz)s::text)
  WINDOW w AS (PARTITION BY track_id,segment_no ORDER BY seq)
 ), d AS (
  SELECT *,ST_Distance(pp::geography,position::geography) metres,extract(epoch FROM recorded_at-pt) secs FROM p OFFSET 0
 ), b AS (
  SELECT track_id,(recorded_at AT TIME ZONE %(tz)s::text)::date AS on_day,metres,secs,alt,pa,
-  CASE WHEN pt IS NULL OR seq<>ps+1 OR secs<0 OR secs>300 OR metres/greatest(secs,1)>1200/3.6
+  CASE WHEN pt IS NULL OR seq<>ps+1 AND ps IS DISTINCT FROM bridge OR secs<0 OR secs>300 OR metres/greatest(secs,1)>1200/3.6
   OR (recorded_at AT TIME ZONE %(tz)s::text)::date<>(pt AT TIME ZONE %(tz)s::text)::date
   OR EXISTS(SELECT FROM web1.zones z WHERE ST_DWithin(z.center,ST_MakeLine(pp,position)::geography,z.radius))
   THEN 0 ELSE 1 END ok FROM d OFFSET 0
@@ -63,6 +63,41 @@ FROM (SELECT name,position,started,ended,
  FROM web1.visible_events WHERE kind='visit' AND started>=make_timestamptz(%(a)s,1,1,0,0,0,%(tz)s::text)
   AND started<make_timestamptz(%(b)s,1,1,0,0,0,%(tz)s::text)) v
 GROUP BY cluster ORDER BY count(*) DESC,5 DESC LIMIT 12
+"""
+
+OUTLIERS = """
+SELECT count(*) FROM web1.points WHERE outlier AND NOT hidden
+ AND recorded_at>=make_timestamptz(%(a)s,1,1,0,0,0,%(tz)s::text) AND recorded_at<make_timestamptz(%(b)s,1,1,0,0,0,%(tz)s::text)
+"""
+
+# Rows: local day, country with at least two points or a stay there. A day on both sides of a border counts for both.
+# Points between two hops over 350 km/h are taken from a plane and count for no country. Places at sea or on a pier
+# belong to the nearest country within about 15 km. Rounded to 0.01° first: the borders are not finer than that.
+COUNTRIES = """
+WITH p AS (
+ SELECT recorded_at,position,ST_DistanceSphere(position,lag(position) OVER w)/greatest(extract(epoch FROM recorded_at-lag(recorded_at) OVER w),1) v
+ FROM web1.clean WHERE recorded_at>=make_timestamptz(%(a)s,1,1,0,0,0,%(tz)s::text)
+  AND recorded_at<make_timestamptz(%(b)s,1,1,0,0,0,%(tz)s::text)
+ WINDOW w AS (PARTITION BY track_id,segment_no ORDER BY seq)
+), q AS (
+ SELECT *,lead(v) OVER (ORDER BY recorded_at) next_v FROM p
+), cells AS MATERIALIZED (
+ SELECT (recorded_at AT TIME ZONE %(tz)s::text)::date AS on_day,round(ST_X(position)::numeric,2)::float8 x,
+  round(ST_Y(position)::numeric,2)::float8 y,count(*) n FROM q
+ WHERE NOT coalesce(v>350/3.6 AND next_v>350/3.6,false) GROUP BY 1,2,3
+ UNION ALL
+ SELECT d::date,round(ST_X(position)::numeric,2)::float8,round(ST_Y(position)::numeric,2)::float8,2
+ FROM web1.visible_events,LATERAL generate_series((started AT TIME ZONE %(tz)s::text)::date,
+  least((coalesce(ended,started) AT TIME ZONE %(tz)s::text)::date,(started AT TIME ZONE %(tz)s::text)::date+60),interval '1 day') d
+ WHERE kind='visit' AND started>=make_timestamptz(%(a)s-1,1,1,0,0,0,%(tz)s::text)
+  AND started<make_timestamptz(%(b)s,1,1,0,0,0,%(tz)s::text)
+), codes AS MATERIALIZED (
+ SELECT x,y,(SELECT code FROM web1.countries WHERE ST_DWithin(geom,ST_Point(x,y,4326),0.15)
+  ORDER BY ST_Distance(geom,ST_Point(x,y,4326)) LIMIT 1) code FROM (SELECT DISTINCT x,y FROM cells) c
+)
+SELECT on_day,code FROM cells JOIN codes USING(x,y)
+WHERE code IS NOT NULL AND on_day>=make_date(%(a)s,1,1) AND on_day<make_date(%(b)s,1,1)
+GROUP BY 1,2 HAVING sum(n)>=2 ORDER BY 1,2
 """
 
 
@@ -196,24 +231,37 @@ YEARS = """SELECT extract(year FROM min(recorded_at) AT TIME ZONE %(tz)s::text):
  extract(year FROM max(recorded_at) AT TIME ZONE %(tz)s::text)::int FROM web1.points"""
 
 
-async def day_rows(db, uid, year, tz, base, marks):
-    """Rows of DAYS for a year and the one before, or for all years. Finished years come from memory:
-    live tracking only changes the current one."""
-    if year == 0:
-        first, last = await (await db.execute(YEARS, {"tz": tz})).fetchone()
-        wanted = range(first, last+1) if first is not None else range(0)
-    else:
-        wanted = range(year-1, year+1)
-    parts = {y: ROWS.get((str(uid), y, tz), (base, marks.get(y))) for y in wanted}
+async def year_rows(db, uid, wanted, tz, base, marks, query=DAYS, name="days"):
+    """Rows of a query per year. Finished years come from memory: live tracking only changes the current one."""
+    parts = {y: ROWS.get((str(uid), name, y, tz), (base, marks.get(y))) for y in wanted}
     missing = [y for y in wanted if parts[y] is None]
     if missing:
         fresh = {y: [] for y in range(missing[0], missing[-1]+1)}
-        for row in await (await db.execute(DAYS, {"a": missing[0], "b": missing[-1]+1, "tz": tz})).fetchall():
+        for row in await (await db.execute(query, {"a": missing[0], "b": missing[-1]+1, "tz": tz})).fetchall():
             fresh[row[0].year].append(row)
         for y, rows in fresh.items():
             parts[y] = rows
-            ROWS.put((str(uid), y, tz), (base, marks.get(y)), rows, len(rows)+1)
+            ROWS.put((str(uid), name, y, tz), (base, marks.get(y)), rows, len(rows)+1)
     return [row for y in wanted for row in parts[y]]
+
+
+async def recorded_years(db, tz):
+    first, last = await (await db.execute(YEARS, {"tz": tz})).fetchone()
+    return range(first, last+1) if first is not None else range(0)
+
+
+async def day_rows(db, uid, year, tz, base, marks):
+    """Rows of DAYS for a year and the one before, or for all years."""
+    wanted = await recorded_years(db, tz) if year == 0 else range(year-1, year+1)
+    return await year_rows(db, uid, wanted, tz, base, marks)
+
+
+def country_months(rows):
+    """{year: {country: days in each of the twelve months}}, most days first."""
+    out = {}
+    for day, code in rows:
+        out.setdefault(str(day.year), {}).setdefault(code, [0]*12)[day.month-1] += 1
+    return {y: dict(sorted(c.items(), key=lambda x: (-sum(x[1]), x[0]))) for y, c in sorted(out.items(), reverse=True)}
 
 
 async def compute(db, uid, year, tz, today=None):
@@ -264,8 +312,11 @@ async def report(db, uid, year, tz):
     result["zone"] = tz
     result["photos"] = (await (await db.execute(PHOTOS, {**span(year), "tz": tz})).fetchone())[0]
     result["regions"] = await (await db.execute(REGIONS, {**span(year), "tz": tz})).fetchall()
+    base, marks = await versions(db)
+    wanted = await recorded_years(db, tz) if year == 0 else range(year, year+1)
+    result["countries"] = country_months(await year_rows(db, uid, wanted, tz, base, marks, COUNTRIES, "countries"))
+    result["outliers"] = (await (await db.execute(OUTLIERS, {**span(year), "tz": tz})).fetchone())[0]
     # Points never change the stays, so the clustering survives live tracking.
-    base, _ = await versions(db)
     key = (str(uid), "places", year, tz)
     places = ROWS.get(key, base)
     if places is None:
