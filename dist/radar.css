@@ -55,3 +55,13 @@
 #geo:has(.pf-box) .mx-warn{visibility:hidden}
 @media(max-width:840px),(max-width:1000px) and (max-height:500px){#geo:has(.mx-warn.is-open:not(.is-folded,[hidden])) .mx-scenehud{visibility:hidden}#geo:has(.lod2-pop) .mx-warn,#geo.cine-on .mx-warn{visibility:hidden}}
 @media(prefers-reduced-motion:reduce){.wn-head>svg{transition:none}}
+
+/* Handy: Stehen Radar und Warnung beide da, teilen sie sich eine Zeile. Das Radar wird zum runden Knopf, antippen klappt es wieder auf. */
+.mx-duo{display:none}
+@media(max-width:559px){
+ #geo.wx-pair .mx-radar{display:block;width:56px;height:56px;padding:6px;border-radius:28px}
+ #geo.wx-pair .mx-radar>:not(.mx-duo){display:none}
+ #geo.wx-pair .mx-duo{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--accent);color:var(--on-accent)}
+ .mx-duo svg{width:21px;height:21px}
+ #geo.wx-pair .mx-warn{left:76px;max-width:calc(100% - 152px)}
+}

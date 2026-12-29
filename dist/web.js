@@ -545,7 +545,14 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-action="import"
  }
  if(cfg.haptic&&e.target.closest('button'))navigator.vibrate?.(10)})
 window.onhashchange=()=>{scrollTo(0,0);if(!records.length&&!sampled&&!Cloud.failed()&&!document.documentElement.classList.contains('landing-mode'))reload();else render()}
+// Direkt auf „Tage“ oder „Statistik“ geöffnet: sofort diese Seite zeigen, nicht die Karte, bis die Jahre geladen sind.
+function early(){
+ const name=location.hash.slice(1).replace(/^(reise|monat)=.*/,(m,k)=>k==='reise'?'reisen':'monat');if(name==='karte'||!Object.hasOwn(TITLES,name)||document.documentElement.classList.contains('landing-mode'))return
+ all('main').forEach(el=>el.hidden=el.id!==name);$('#'+name).innerHTML='<div class="row spread"><h1>'+TITLES[name]+'</h1></div><p class="muted" role="status">Deine Daten werden geladen …</p><div class="ui-skeleton ui-skeleton--card" aria-hidden="true"></div><div class="ui-skeleton ui-skeleton--card" aria-hidden="true"></div>'
+ all('nav a').forEach(a=>a.classList.toggle('active',a.hash==='#'+(name==='reisen'?'tage':name==='monat'?'statistik':name)))
+}
 async function init(){
+ early()
  try{await openDB();Object.assign(cfg,await get('settings'))
  try{
   const theme=localStorage.getItem('lh2gpx-theme')

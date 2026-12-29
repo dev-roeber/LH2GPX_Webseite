@@ -1,5 +1,14 @@
 # Änderungen
 
+## 29.12.2026 · Neues Level: Schnellsuche, Höhenlinien, feinere 3D-Reliefs
+
+- Neu: Schnellsuche (Lupe oben, Strg+K oder „/“). Sie findet Funktionen, Einstellungen, Orte und Tage, auch über ein Datum oder einen Zeitraum.
+- Neu: Bewegte Höhenlinien als Hintergrund. Sie ruhen auf der Karte, auf schwachen Geräten und bei reduzierter Bewegung.
+- 3D-Reliefs: feinere Oberfläche mit Wald und Fels, Schnee nur nach echter Höhe und Breite, leuchtender Weg mit wandernden Lichtpunkten, das Gelände wächst beim Aufbau.
+- Geordnet: Filter in „Tage“ sind einklappbar, der Monatsbericht steht im Kopf der Statistik, Radar und Warnung teilen sich auf dem Handy eine Zeile. Alle Funktionen bleiben erhalten.
+- Behoben: Zahlen brachen mitten in der Ziffernfolge um, beim Laden erschien kurz die falsche Seite, Radar und Wetter überlappten auf dem Handy.
+- Behoben (Backend): Ein fehlerhaftes Konto hielt das Anpassen der Wege an Straßen für alle folgenden Konten auf, und einzelne aufgezeichnete Punkte gingen dabei verloren.
+
 ## 29.12.2026 · Fehlerprotokoll aufgeräumt, Karte wartet nicht mehr auf die Aufzeichnung
 
 - Behoben: Lief eine Live-Aufzeichnung, blieb die Karte des großen Kontos beim Öffnen rund fünf Sekunden ohne Wege. Sie zeigt die Wege jetzt nach höchstens einer Sekunde Wartezeit und trägt die neuesten Punkte von selbst nach. Löschen, Ausblenden und Privatzonen wirken weiterhin sofort.

@@ -994,3 +994,12 @@ test('Kartenwerkzeuge: Farbreihen für Farbsehschwäche, Steilheit und Freiflug 
  const w = X.read({query: {pages: [{title: 'Neustadt', extract: 'x', pageprops: {disambiguation: ''}}, {title: 'Rastede', extract: ' Ort. ', coordinates: [{lat: 53.24, lon: 8.2}]}, {title: 'Leer', missing: true}]}}, {lat: 53.25, lon: 8.2})
  assert.equal(w.length, 1); assert.equal(w[0].text, 'Ort.'); assert.ok(w[0].far > 1000 && w[0].far < 1200)
 })
+test('Schnellsuche: Datum, Zeitraum und Rang',()=>{
+ const Q=require('./dist/quick.js'),now=new Date(2026,11,29)
+ assert.deepEqual(Q.when('gestern',now),{from:'2026-12-28',to:'2026-12-28'})
+ assert.deepEqual(Q.when('23.12.'),{md:'12-23'});assert.deepEqual(Q.when('3.1.25'),{from:'2025-01-03',to:'2025-01-03'});assert.deepEqual(Q.when('5. März 2024'),{from:'2024-03-05',to:'2024-03-05'})
+ assert.deepEqual(Q.when('Juli 2025'),{from:'2025-07-01',to:'2025-07-31'});assert.deepEqual(Q.when('july'),{month:'07'});assert.deepEqual(Q.when('2025'),{from:'2025-01-01',to:'2025-12-31'})
+ for(const s of ['31.02.2025','31.2.','13/2025','messen','','9999'])assert.equal(Q.when(s),null,s)
+ assert.ok(Q.hits({md:'12-23'},'2024-12-23')&&!Q.hits({month:'07'},'2024-08-01'))
+ assert.equal(Q.rank('mess','Messen'),4);assert.equal(Q.rank('hohe','Messen','Höhenprofil'),0);assert.equal(Q.rank('hoehe','Messen','Höhenprofil'),1);assert.equal(Q.rank('foto xyz','Kartenbild','foto'),0)
+})

@@ -125,3 +125,44 @@ def test_roads(tmp_path, monkeypatch):
             assert client.get(url+"&roads=true").json() == raw
     finally:
         server.shutdown()
+
+
+def test_lay_keeps_recorded_points_when_no_laid_point_falls_into_the_stretch():
+    rows = [(53.0, 8.0, 1000, 5.0, "gps"), (53.1, 8.1, 2000, 6.0, "gps")]
+    assert lay(rows, [(0, 9000, [(53.0, 8.0, 0), (53.2, 8.2, 9000)])]) == rows
+
+
+def test_one_failing_account_does_not_hold_up_the_others(monkeypatch, tmp_path):
+    import asyncio
+    sock = tmp_path/"roads.sock"
+    sock.touch()
+    monkeypatch.setenv("WEB1_ROADS", str(sock))
+    done = []
+
+    class Db:
+        async def __aenter__(self): return self
+        async def __aexit__(self, *_): return None
+        async def execute(self, *_): return self
+        async def fetchall(self): return [("a", 1), ("b", 1)]
+
+    class Net:
+        def __init__(self, **_): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self, *_): return None
+        async def get(self, _): return self
+        def raise_for_status(self): return self
+        def json(self): return {"net": "test"}
+
+    async def connect(): return Db()
+
+    async def account(client, uid, net):
+        if uid == "a":
+            raise ValueError
+        done.append(uid)
+
+    monkeypatch.setattr("app.roads.httpx.AsyncClient", Net)
+    monkeypatch.setattr("app.roads.httpx.AsyncHTTPTransport", lambda **_: None)
+    roads = Roads(connect)
+    monkeypatch.setattr(roads, "account", account)
+    asyncio.run(roads.round())
+    assert done == ["b"] and roads.done == {"b": 1}

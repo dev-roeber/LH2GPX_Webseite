@@ -45,6 +45,8 @@ def lay(rows, laid):
             out.append(rows[i])
             i += 1
         part = [p for p in points if first <= p[2] <= last and (not out or p[2] > out[-1][2])]
+        if not part:  # nothing of this line falls into the stretch: keep what was recorded
+            continue
         for lat, lon, ms in part:
             while i+1 < len(rows) and rows[i+1][2] <= ms:
                 i += 1
@@ -93,9 +95,12 @@ class Roads:
         transport = httpx.AsyncHTTPTransport(uds=path)
         async with httpx.AsyncClient(transport=transport, trust_env=False, timeout=300, base_url="http://roads") as client:
             net = (await client.get("/")).raise_for_status().json()["net"]
-            for uid in ready:
-                await self.account(client, uid, net)
-                self.done[uid] = now[uid]
+            for uid in ready:  # one account that fails must not keep the others waiting
+                try:
+                    await self.account(client, uid, net)
+                    self.done[uid] = now[uid]
+                except Exception as error:
+                    log.warning("roads of an account not laid: %s", type(error).__name__)
 
     async def query(self, uid, sql, args):
         async with await self.connect() as db:

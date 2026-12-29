@@ -346,7 +346,7 @@
   addEventListener('hashchange',()=>{if(extra)use('stop')})
   placeTap()
  }
- const api={years,yearSummary,compareYears,filterByBounds,searchPlaces,buildView,toFC,use,open,clearCompare,startLasso}
+ const api={years,yearSummary,compareYears,filterByBounds,searchPlaces,buildView,toFC,use,runTool,open,clearCompare,startLasso}
  if(typeof module!=='undefined'&&module.exports)module.exports=api
  else root.MapTools=api
 })(typeof window!=='undefined'?window:globalThis)
