@@ -2,7 +2,7 @@
 
 ## 29.12.2026 · Kartenwerkzeuge: Vergleichen, Messen, Bild, Steilheit, Freiflug, Wissen zum Ort
 
-- Unter „Kartenstil“ gibt es den Reiter „Werkzeuge“. Die neuen Werkzeuge laden erst beim Öffnen.
+- Der Stern in der Kartenleiste öffnet den neuen Reiter „Werkzeuge“. Die neuen Werkzeuge laden erst beim Öffnen.
 - Vergleichsregler: zwei Kartenstile oder zwei Jahre liegen übereinander, der Regler in der Mitte teilt sie. Er ersetzt die geteilte Karte.
 - Messen: Punkte antippen, dazu Entfernung, Höhenunterschied und Höhenprofil.
 - Kartenbild: der Ausschnitt samt 3D als Bild, mit Quellenangabe und ohne Bedienknöpfe.
@@ -11,6 +11,13 @@
 - Farben für Farbsehschwäche: zweite Farbreihe für Wege, Tempo und Regenradar, einstellbar.
 - Wissen zum Ort: Kurzinfo aus der Wikipedia, Abruf nur nach Klick. Dafür muss auf dem Server einmal `deploy/apply-csp-wikipedia.sh` laufen, bis dahin erscheint nur ein Link.
 - Behoben: Die Auswahl per Lasso ließ nach dem Beenden einen Tastendruck-Abfänger zurück.
+
+## 29.12.2026 · Schnellere Prüfungen, Bildvergleich der Karte
+
+- Auf dem quer gehaltenen Handy verdeckt das Höhenfeld in 3D die Quellenangabe der Karte nicht mehr.
+- Die Bedienfelder der Karte werden bei jeder Änderung in sieben Bildschirmgrößen, flach und in 3D, automatisch mit geprüften Bildern verglichen.
+- Prüfungen laufen je Stand nur noch einmal und nebeneinander: gut 7 statt fast 30 Minuten.
+- Eine fehlgeschlagene Prüfung auf main meldet der Server einmal statt alle zwei Minuten.
 
 ## 29.12.2026 · Feinschliff: Handy quer, Tablet, Pfeile und Globus
 
