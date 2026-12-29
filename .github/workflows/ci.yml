@@ -32,7 +32,7 @@ jobs:
       matrix:
         include:
           - {name: start, browser: chromium, tests: smoke}
-          - {name: karte, browser: chromium, tests: browser webkonto offline radar warn}
+          - {name: karte, browser: chromium, tests: browser webkonto offline radar warn layout}
           - {name: seiten, browser: chromium, tests: cockpit insights login guide a11y}
           # Nur diese Dateien kennen LH2GPX_BROWSER, die übrigen starten immer Chromium
           - {name: alle, browser: webkit, tests: browser cockpit insights login}
@@ -47,6 +47,14 @@ jobs:
       - run: for t in ${{ matrix.tests }}; do node "tests/$t.cjs" || exit 1; done
         env:
           LH2GPX_BROWSER: ${{ matrix.browser }}
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kartenlayout-${{ matrix.browser }}-${{ matrix.name }}
+          path: .layout-diff
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
   # Diesen Namen verlangt der Schutz von main. Ohne always() gälte er bei einem Fehler oben als übersprungen und damit als bestanden.
   checks:
     if: always()

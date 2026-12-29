@@ -933,7 +933,7 @@ test('Ratgeber: gleiche Kopf- und Fußzeile, Bilder mit Maßen und Bildtext, eig
 test('GitHub führt jede Browserprüfung aus',()=>{
  const fs=require('node:fs'),ci=fs.readFileSync('.github/workflows/ci.yml','utf8'),scripts=require('./package.json').scripts
  const run=b=>[...ci.matchAll(/browser: (\w+), tests: ([\w ]+)\}/g)].filter(m=>m[1]===b).flatMap(m=>m[2].split(' ')).sort()
- const all=[...scripts['test:browser'].matchAll(/tests\/(\w+)\.cjs/g)].map(m=>m[1]).sort()
+ const all=[...(scripts['test:browser']+scripts['test:layout']).matchAll(/tests\/(\w+)\.cjs/g)].map(m=>m[1]).sort()
  assert.deepEqual(run('chromium'),all)
  assert.deepEqual(run('webkit'),all.filter(t=>fs.readFileSync('tests/'+t+'.cjs','utf8').includes('LH2GPX_BROWSER')))
 })
