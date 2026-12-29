@@ -2,7 +2,7 @@
 
 Plan: [ATLAS-2-ROADMAP.md](ATLAS-2-ROADMAP.md) (PR 147). Hier steht nur, was wirklich gebaut und wie es geprüft ist.
 
-Stand 29.12.2026, 01:55 MEZ: Alles in dieser Tabelle ist live (`bf6fa3e`). Seit dem 23.12. bauen Lebensfilm (#192), Reisebuch (#191), Rückblick (#188) und geteilte Links als 3D-Flug (#190) auf Atlas 2.0 auf. „Teilweise“ bleibt stehen, bis die offenen Punkte erledigt und auf echten Geräten abgenommen sind. Reliefs nehmen Meer, Flüsse und Seen seit PR #195 aus OpenStreetMap, Marsch unter 0 m bleibt Land.
+Stand 29.12.2026, 03:40 MEZ: Alles in dieser Tabelle ist live (`472c3bb`). Seit dem 23.12. bauen Lebensfilm (#192), Reisebuch (#191), Rückblick (#188) und geteilte Links als 3D-Flug (#190) auf Atlas 2.0 auf. „Teilweise“ bleibt stehen, bis die offenen Punkte erledigt und auf echten Geräten abgenommen sind. Reliefs nehmen Meer, Flüsse und Seen seit PR #195 aus OpenStreetMap, Marsch unter 0 m bleibt Land.
 
 | Paket | Stand | Umgesetzt | Offen |
 |---|---|---|---|
