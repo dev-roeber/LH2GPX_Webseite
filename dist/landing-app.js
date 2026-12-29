@@ -19,7 +19,7 @@ const LandingApp=(()=>{
  const ACTS={
   karte:[['Kameraflug','Die Kamera fliegt den Weg entlang, mit Tempo, Höhe und Uhrzeit.',async()=>{await choosing('Stilfser');await press('#heat',false);await until(()=>q('#flyBtn'));await sleep(still()?0:900);Flight.fly()}],
    ['Heatmap','Beide Beispieljahre übereinander. Je heller, desto öfter war jemand dort.',async()=>{Flight.close?.();cfg.range='all';selected=null;scope=null;await press('#heat')}],
-   ['Höhe & Schnitt','Geländehöhe am Punkt und Querschnitt zwischen zwei Punkten. Tippe zweimal auf die Karte.',async()=>{Flight.close?.();await press('#heat',false);await choosing('Stilfser');if(q('#tilt').getAttribute('aria-pressed')!=='true')await MX.setTilt(true);ReliefTool.open()}],
+   ['Messen & Höhe','Entfernung und Höhenprofil zwischen beliebigen Punkten. Tippe auf die Karte.',async()=>{Flight.close?.();await press('#heat',false);await choosing('Stilfser');if(q('#tilt').getAttribute('aria-pressed')!=='true')await MX.setTilt(true);ReliefTool.open()}],
    ['Kartenstile','Karte, Nacht, Satellit, Topo und alle 3D-Einstellungen.',()=>q('#style').click()]],
   tage:[['Bergtag','Der jüngste Tag am Stilfser Joch, mit Höhenprofil und 3D-Relief.',()=>goDay('Stilfser')],['Radtour','Hin und zurück ans Zwischenahner Meer, mit Pause am See.',()=>goDay('Radtour')],['Inselrunde','Ein Tag auf Sylt.',()=>goDay('Sylt')]],
   statistik:[['Verlauf','Zeitraum wählen, Vorjahr vergleichen, als Tabelle lesen.',()=>bring('#statLab')],['Wege vergleichen','Zwei Wege nebeneinander: Höhe, Tempo oder Zeit.',()=>bring('#tripCmp')],['Jahr in 3D','Der Jahresrückblick als Flug über die Karte, im Vollbild.',()=>Year3D.open(year)],['Lebensfilm','Alle Jahre als Lichtspuren über den Globus, als Video speicherbar.',()=>lifeFilm()]],

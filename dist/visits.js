@@ -34,7 +34,7 @@ const HereTool=(()=>{
   mark?.remove();const pin=document.createElement('i');pin.className='rt-pin';pin.setAttribute('aria-hidden','true')
   mark=new maplibregl.Marker({element:pin}).setLngLat([p[1],p[0]]).addTo(map);search()
  }
- // Wie bei „Höhe & Schnitt“: Klicks gehören dem Werkzeug, solange es offen ist. Ziehen bleibt Verschieben.
+ // Wie bei „Messen & Höhe“: Klicks gehören dem Werkzeug, solange es offen ist. Ziehen bleibt Verschieben.
  const onDown=e=>{down=[e.clientX,e.clientY]}
  const onClick=e=>{
   if(!e.target.closest('.maplibregl-canvas-container')||e.target.closest('.maplibregl-marker'))return

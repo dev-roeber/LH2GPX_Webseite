@@ -1,0 +1,31 @@
+/* LH2GPX · Kartenwerkzeuge, geladen mit maptools.js */
+.sl-pane{position:absolute!important;inset:0;z-index:1;pointer-events:none}
+.sl-line{position:absolute;top:0;bottom:0;z-index:2;width:44px;margin-left:-22px;cursor:ew-resize;touch-action:none;outline:none}
+.sl-line::before{content:"";position:absolute;inset:0 20px;background:#fff;box-shadow:0 0 0 1px #0004,0 0 14px #0006}
+.sl-line i{position:absolute;top:50%;left:0;width:44px;height:44px;margin-top:-22px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#10211a;box-shadow:0 2px 14px #0007}
+.sl-line i svg{width:24px;height:24px}
+.sl-line:focus-visible i{outline:var(--focus-w) solid var(--focus);outline-offset:3px}
+.sl-head,.fl-box{position:absolute;z-index:660;left:16px;top:76px;padding:8px 8px 8px 14px;border-radius:18px;background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:var(--shadow-3)}
+.sl-head{display:flex;flex-wrap:wrap;align-items:end;gap:8px 12px;max-width:calc(100% - 96px)}
+#geo .sl-head label,.sl-name{display:grid;gap:2px;margin:0;font-size:12px;color:var(--ink-2)}
+.sl-head label i{display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:50%}
+#geo .sl-head select{min-height:44px;margin:0;padding:0 8px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font:inherit;font-size:16px;font-weight:700}
+.sl-name b{min-height:44px;display:flex;align-items:center;font-size:15px;color:var(--ink)}
+.sl-head>.ui-btn{width:44px;height:44px;margin-left:auto}
+#geo:has(.sl-head) :is(#dayStrip,#wxCard,.mx-wx3,.mx-radar,.mx-warn,.mx-wxfold,.mx-scenehud,.mt-pill){visibility:hidden}
+.fl-box{width:min(380px,calc(100% - 96px))}
+#geo:has(.fl-box) :is(#dayStrip,#wxCard,.mx-wx3,.mx-radar,.mx-warn,.mx-wxfold){visibility:hidden}
+.fl-top{display:flex;align-items:center;gap:12px}.fl-top output{margin-left:auto;font-size:13px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.fl-box p{margin:6px 6px 6px 0;font-size:13px;line-height:1.45;color:var(--ink-2)}
+.fl-keys{display:flex;flex-wrap:wrap;gap:6px 14px}.fl-keys span{white-space:nowrap}
+.fl-keys kbd{display:inline-block;min-width:22px;margin-right:3px;padding:1px 5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;background:var(--surface-2);color:var(--ink);font:600 12px/1.5 inherit;font-family:inherit;text-align:center}
+@media(pointer:coarse){.fl-keys{display:none}}
+.shot-done img{display:block;width:100%;max-height:min(56vh,560px);object-fit:contain;border-radius:14px;background:var(--surface-2)}
+.wk{position:absolute;z-index:660;left:16px;top:76px;width:min(360px,calc(100% - 96px));padding:8px 8px 12px 16px;border-radius:18px;background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:var(--shadow-3);font-size:14px;line-height:1.45}
+.wk-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.wk-top b{font-size:17px}.wk-top .ui-btn{flex:none;width:44px;height:44px}
+.wk [role=status]{max-height:min(38vh,320px);overflow:auto;overscroll-behavior:contain;padding-right:8px}
+.wk p{margin:4px 0 8px}.wk small{display:block;font-size:12.5px;color:var(--ink-2)}.wk a{color:inherit;text-decoration:underline}
+.wk-more{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.wk-more .ui-btn{white-space:normal;text-align:left}
+#geo:has(.wk) :is(#dayStrip,#wxCard,.mx-wx3,.mx-radar,.mx-warn,.mx-wxfold){visibility:hidden}
+@media(max-width:840px),(max-width:1000px) and (max-height:500px){.sl-head,.fl-box,.wk{left:10px;top:64px}.fl-box,.wk{width:calc(100% - 80px)}.sl-head{gap:6px;padding:8px;flex-wrap:nowrap;max-width:calc(100% - 74px)}#geo .sl-head label{min-width:0}#geo .sl-head label:first-child{flex:none}#geo .sl-head select{width:100%;padding:0 2px;text-overflow:ellipsis}.sl-head>.ui-btn{flex:none}.sl-name b{font-size:14px}}
+@media(max-width:380px){.sl-head{max-width:calc(100% - 76px)}}

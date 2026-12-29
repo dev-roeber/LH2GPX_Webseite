@@ -139,6 +139,31 @@ const DEM=(()=>{
   return {type:'raster',tiles:['demcontour://'+(dark?'dark':'light')+'/{z}/{x}/{y}'],tileSize:256,minzoom:7,maxzoom:14,attribution:'<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen Terrain • Quellen</a>'}
  }
  
+ /* ---------- Steilheit ----------
+    Neigung in Grad, Untergrenze und Farbe je Stufe. Die Helligkeit fällt gleichmäßig: auch bei Farbsehschwäche lesbar. */
+ const STEEP=[[15,'#ffe45c'],[25,'#f79a2b'],[35,'#d1381f'],[45,'#5a1a78']]
+ // Neigung je Bildpunkt aus den Nachbarhöhen im Abstand s. Am Rand der Kachel einseitig, ohne Höhe NaN.
+ function slopes(h,cell,s=1,n=256){
+  const o=new Float32Array(n*n)
+  for(let j=0;j<n;j++){const a=Math.max(0,j-s),b=Math.min(n-1,j+s)
+   for(let i=0;i<n;i++){const l=Math.max(0,i-s),r=Math.min(n-1,i+s)
+    o[j*n+i]=Math.atan(Math.hypot((h[j*n+r]-h[j*n+l])/(r-l),(h[b*n+i]-h[a*n+i])/(b-a))/cell)*180/Math.PI}}
+  return o
+ }
+ let steepDone=false
+ function steep(){
+  if(!steepDone){steepDone=true
+   const RGB=STEEP.map(([d,c])=>[d,...[1,3,5].map(i=>parseInt(c.slice(i,i+2),16))])
+   maplibregl.addProtocol('demsteep',async(params,ac)=>{
+    const [z,x,y]=params.url.slice(11).split('/').map(Number),h=await tile(z,x,y,true,ac?.signal)
+    const lat=Math.atan(Math.sinh(Math.PI*(1-2*(y+.5)/2**z)))*180/Math.PI,cell=metresPerPixel(lat,z),deg=slopes(h,cell,Math.max(1,Math.round(25/cell)))
+    const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),img=g.createImageData(256,256),d=img.data
+    for(let k=0;k<65536;k++)for(let q=RGB.length-1;q>=0;q--)if(deg[k]>=RGB[q][0]){d[4*k]=RGB[q][1];d[4*k+1]=RGB[q][2];d[4*k+2]=RGB[q][3];d[4*k+3]=255;break}
+    g.putImageData(img,0,0);const b=await new Promise(ok=>c.toBlob(ok,'image/png'));if(!b)throw Error('Kachel leer.')
+    return {data:await b.arrayBuffer()}})}
+  return {type:'raster',tiles:['demsteep://{z}/{x}/{y}'],tileSize:256,minzoom:10,maxzoom:14,attribution:'<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen Terrain • Quellen</a>'}
+ }
+
  /* ---------- Gewässer ----------
     Ob eine Fläche unter 0 m Meer oder Marsch ist, verraten Höhen nicht. Das sagt OpenStreetMap: Flächen der Ebene
     „water“ aus denselben OpenFreeMap-Kacheln wie die Karte (© OpenStreetMap-Mitwirkende, OpenMapTiles). */
@@ -179,5 +204,5 @@ const DEM=(()=>{
   const d=g.getImageData(0,0,size,size).data;for(let i=3;i<d.length;i+=16)if(d[i]>127){any=true;break}
   return {canvas:c,any}
  }
-return {surface,water,shapes,contours,tile,sample,meshSize,metresPerPixel}
+return {surface,water,shapes,contours,steep,slopes,STEEP,tile,sample,meshSize,metresPerPixel}
 })()

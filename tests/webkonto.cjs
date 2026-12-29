@@ -85,7 +85,8 @@ const server=createServer(async(req,res)=>{
   await page.waitForFunction(()=>document.querySelector('#mdCount')?.dataset.count==='4')
   assert.match(await page.locator('.md-caption').innerText(),/Im Webkonto/)
   assert.equal(await page.locator('#mdMove').count(),0)
-  await page.locator('[data-config=roads]').dispatchEvent('click');await page.waitForFunction(()=>cfg.roads===false&&Cloud.complete());assert.deepEqual(saved,[{roads:false}])
+  await page.locator('[data-config=roads]').dispatchEvent('click');for(let i=0;i<100&&!saved.length;i++)await page.waitForTimeout(100) // erst speichern, dann neu laden
+  await page.waitForFunction(()=>cfg.roads===false&&Cloud.complete());assert.deepEqual(saved,[{roads:false}])
   await page.locator('nav a[href="#karte"]').first().click();await page.waitForFunction(()=>replay?.pts.length===4&&!map.getLayer('account-vectors'));await page.locator('nav a[href="#mehr"]').click()
   const refreshed=page.waitForResponse(r=>r.url().includes('/api/v1/records?'))
   await page.locator('#mdSync').click()

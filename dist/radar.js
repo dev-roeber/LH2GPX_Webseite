@@ -12,6 +12,8 @@ const Radar=(()=>{
  // Farbskala des Deutschen Wetterdienstes, Untergrenzen in mm/h.
  const MM=[[.1,'#33FFFF'],[.2,'#1ACC9A'],[.4,'#019934'],[1,'#4DB31B'],[2,'#99CC01'],[3,'#CCE601'],[5,'#FFFF01'],[7.5,'#FFC401'],[10,'#FF8901'],[15,'#FF4501'],[30,'#FE0000'],[45,'#E5004C'],[75,'#CC0098'],[100,'#6600CB']]
  const RGB=MM.map(([,c])=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)))
+ // Zweite Reihe für Farbsehschwäche: Blau wird mit dem Regen dunkler, ab 7,5 mm/h springt die Farbe auf Orange und wird heller.
+ const SAFE=['#bfe3ff','#98cffa','#6fb6f2','#4a9ae4','#2c7ccf','#1b60b3','#11468f','#a85a00','#c97400','#e59000','#f7ab1c','#ffc53d','#ffdd55','#fff176'],MAIN=MM.map(m=>m[1]);let COLS=MAIN
  const mx=lon=>lon*rad*R,my=lat=>R*Math.log(Math.tan(Math.PI/4+lat*rad/2)),lngLat=(x,y)=>[x/R/rad,(2*Math.atan(Math.exp(y/R))-Math.PI/2)/rad]
  const snap=t=>Math.floor(t/STEP)*STEP,iso=t=>new Date(t).toISOString()
  /* ---------- Rechnen (ohne Karte, geprüft in check.cjs) ---------- */
@@ -92,9 +94,10 @@ const Radar=(()=>{
   const top=Math.max(...f.slice(s,s+4).map(q=>q.l)),a=amount(top);return a[0].toUpperCase()+a.slice(1)+' in etwa '+about(f[s].t-now)
  }
  // Farbtabelle: 16 Zwischenstufen je Farbe, Rand der Zellen läuft weich aus. ABGR für Uint32Array.
- const LUT=(()=>{const o=new Uint32Array(256)
+ const table=cols=>{const RGB=cols.map(c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16))),o=new Uint32Array(256)
   for(let i=5;i<256;i++){const l=i/16,a=l<1?(l-.3)/.7*.62:Math.min(.95,.62+(l-1)*.045),k=Math.max(0,Math.min(13,l-1)),j=Math.min(12,k|0),f=k-j,c=RGB[j].map((x,q)=>Math.round(x+(RGB[j+1][q]-x)*f));o[i]=(Math.round(a*255)<<24|c[2]<<16|c[1]<<8|c[0])>>>0}
-  return o})()
+  return o}
+ let LUT=table(MAIN);const palette=safe=>{const next=safe?SAFE:MAIN;if(next===COLS)return false;COLS=next;LUT=table(next);return true}
  /* Zeichnet das Feld zwischen A und B (Anteil f). d ist die Verschiebung A → B: Der Regen zieht weiter, statt nur überzublenden. */
  function paint(out,W,A,B,f,d,w,h,s){
   out.fill(0)
@@ -141,7 +144,8 @@ const Radar=(()=>{
   addEventListener('beforeunload',leave);addEventListener('pagehide',leave);addEventListener('pageshow',()=>{leaving=0})
   async function grab(layer,b,t){
    const stop=new AbortController(),clock=setTimeout(()=>stop.abort(),20000);open.add(stop)
-   try{return await fetchOne(layer,b,t,stop)}finally{clearTimeout(clock);open.delete(stop)}
+   // Das Zeitlimit gilt auch für das Entpacken des Bildes: Sonst hielte ein hängendes Bild seinen Platz in der Warteschlange für immer.
+   try{return await Promise.race([fetchOne(layer,b,t,stop),new Promise((_,no)=>stop.signal.addEventListener('abort',()=>no(Error('Radar abgebrochen')),{once:true}))])}finally{clearTimeout(clock);open.delete(stop)}
   }
   async function pixels(address,stop,w,h){
    const r=await fetch(address,{credentials:'omit',signal:stop.signal});if(!r.ok||!/^image\//.test(r.headers.get('content-type')||''))throw Error('Radar '+r.status)
@@ -252,12 +256,15 @@ const Radar=(()=>{
    '<button type="button" class="rd-head" aria-expanded="false" aria-controls="rdBody"><span><b></b><small></small></span>'+icon('chev')+'</button>'+
    '<div class="rd-body" id="rdBody" hidden><div class="rd-chart"><svg preserveAspectRatio="none" aria-hidden="true"></svg><i class="rd-now" aria-hidden="true"></i><input type="range" step="5" aria-label="Zeit des Regenradars"></div>'+
    '<div class="rd-ticks" aria-hidden="true"><span></span><span></span><span></span></div><p class="rd-info"></p>'+
-   '<i class="mx-radar-bar" role="img" aria-label="Farbskala von 0,1 bis über 100 Millimeter pro Stunde" style="background:linear-gradient(90deg,'+MM.map(([,c],i)=>c+' '+(i/14*100).toFixed(1)+'% '+((i+1)/14*100).toFixed(1)+'%').join(',')+')"></i><small class="rd-scale"><span>0,1</span><span>2</span><span>10</span><span>100 mm/h</span></small>'+
+   '<i class="mx-radar-bar" role="img" aria-label="Farbskala von 0,1 bis über 100 Millimeter pro Stunde"></i><small class="rd-scale"><span>0,1</span><span>2</span><span>10</span><span>100 mm/h</span></small>'+
    '<div class="rd-foot"><small></small><button type="button" class="rd-reset">Jetzt</button></div></div>'
   host.append(el)
   const $=s=>el.querySelector(s),play=$('.rd-play'),head=$('.rd-head'),body=$('.rd-body'),title=head.querySelector('b'),sub=head.querySelector('small'),range=$('input'),svg=$('.rd-chart svg'),reset=$('.rd-reset'),ticks=el.querySelectorAll('.rd-ticks span'),put=(e,t)=>{if(e.textContent!==t)e.textContent=t}
   const hh=t=>new Date(t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})
   let chart=''
+  const scale=()=>{$('.mx-radar-bar').style.background='linear-gradient(90deg,'+COLS.map((c,i)=>c+' '+(i/14*100).toFixed(1)+'% '+((i+1)/14*100).toFixed(1)+'%').join(',')+')'}
+  const recolor=()=>{palette(!!o.safe?.());scale();chart='';drawn='';if(box)update()}
+  palette(!!o.safe?.());scale()
   function hud(){
    el.hidden=!shown&&!(lost&&box);if(el.hidden)return
    if(shown==null){put(title,'Regenradar');put(sub,'Gerade nicht erreichbar');return}
@@ -274,7 +281,7 @@ const Radar=(()=>{
    put($('.rd-foot small'),'Verlauf '+p.word+(to>now?', rechts die Vorhersage':'')+(box.eu?' · Vorhersage nur in Deutschland · Quelle: EUMETNET OPERA':' · Quelle: DWD'))
    reset.hidden=isNow&&!halt&&at==null
    const w=100*GRID/(to-from),X=(q,k)=>'x="'+((q.t-from)/(to-from)*100-w*k/2).toFixed(2)+'" width="'+(w*k).toFixed(2)+'"'
-   const c=s.filter(q=>q.t%GRID===0).map(q=>q.l==null?'<rect class="rd-wait" '+X(q,.7)+' y="37" height="3"/>':q.l<=0?'<rect class="rd-dry" '+X(q,.7)+' y="38.5" height="1.5"/>':'<rect '+X(q,.84)+' y="'+(34-q.l*2.4).toFixed(1)+'" height="'+(6+q.l*2.4).toFixed(1)+'" fill="'+MM[Math.min(13,Math.floor(q.l)-1)][1]+'"'+(q.t>now?' opacity=".6"':'')+'/>').join('')
+   const c=s.filter(q=>q.t%GRID===0).map(q=>q.l==null?'<rect class="rd-wait" '+X(q,.7)+' y="37" height="3"/>':q.l<=0?'<rect class="rd-dry" '+X(q,.7)+' y="38.5" height="1.5"/>':'<rect '+X(q,.84)+' y="'+(34-q.l*2.4).toFixed(1)+'" height="'+(6+q.l*2.4).toFixed(1)+'" fill="'+COLS[Math.min(13,Math.floor(q.l)-1)]+'"'+(q.t>now?' opacity=".6"':'')+'/>').join('')
    if(c!==chart){chart=c;svg.setAttribute('viewBox','0 0 100 40');svg.innerHTML=c}
   }
   /* ---------- Ablauf ---------- */
@@ -332,8 +339,8 @@ const Radar=(()=>{
   map.on('moveend',follow)
   setInterval(()=>{if(!document.hidden&&box&&!halt)update()},MIN)
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&box&&!halt)update()})
-  return {el,follow,now,update,again(){eu.asked=0;update()},rebuild(){drawn='';follow()},refresh(){drawn='';if(map.getLayer(ID))map.setPaintProperty(ID,'raster-opacity',ground());update()},moved(){if(map.getLayer(ID))try{map.moveLayer(ID,o.before())}catch{}},get state(){return {shown,at,box,eu:eu.times.length,playing:!!halt,frames:store.size,bytes}}}
+  return {el,follow,now,update,again(){eu.asked=0;update()},rebuild(){drawn='';follow()},recolor,refresh(){drawn='';if(map.getLayer(ID))map.setPaintProperty(ID,'raster-opacity',ground());update()},moved(){if(map.getLayer(ID))try{map.moveLayer(ID,o.before())}catch{}},get state(){return {shown,at,box,eu:eu.times.length,playing:!!halt,frames:store.size,bytes,busy,open:pend.size}}}
  }
- return {create,frame,tile,EU,url,level,decode,strikes,soften,flow,motion,probe,outlook,paint,MM,NONE}
+ return {create,frame,tile,EU,url,level,decode,strikes,soften,flow,motion,probe,outlook,paint,palette,SAFE,MM,NONE}
 })()
 if(typeof module!=='undefined')module.exports=Radar

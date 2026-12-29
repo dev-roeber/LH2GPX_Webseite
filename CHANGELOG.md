@@ -1,5 +1,19 @@
 # Änderungen
 
+## 29.12.2026 · Kartenwerkzeuge: Vergleichen, Messen, Bild, Steilheit, Freiflug, Wissen zum Ort
+
+- Der Stern in der Kartenleiste öffnet den neuen Reiter „Werkzeuge“. Die neuen Werkzeuge laden erst beim Öffnen.
+- Vergleichsregler: zwei Kartenstile oder zwei Jahre liegen übereinander, der Regler in der Mitte teilt sie. Er ersetzt die geteilte Karte.
+- Messen: Punkte antippen, dazu Entfernung, Höhenunterschied und Höhenprofil.
+- Kartenbild: der Ausschnitt samt 3D als Bild, mit Quellenangabe und ohne Bedienknöpfe.
+- Steilheit: vier Stufen ab 15 Grad auf der großen Karte. Das Höhenmodell hat rund 30 Meter Auflösung und ersetzt keinen Lawinenlagebericht.
+- Freiflug: mit Tastatur oder Gamepad durch die 3D-Karte.
+- Farben für Farbsehschwäche: zweite Farbreihe für Wege, Tempo und Regenradar, einstellbar.
+- Wissen zum Ort: Kurzinfo aus der Wikipedia, Abruf nur nach Klick. Dafür muss auf dem Server einmal `deploy/apply-csp-wikipedia.sh` laufen, bis dahin erscheint nur ein Link.
+- Behoben: Die Auswahl per Lasso ließ nach dem Beenden einen Tastendruck-Abfänger zurück.
+- Behoben: Schließt sich ein Fenster und öffnet sich sofort das nächste, bleibt es nicht mehr leer.
+- Behoben: Ein hängendes Radarbild blockiert die übrigen nicht mehr, nach 20 Sekunden wird es neu geholt.
+
 ## 29.12.2026 · Wege an Straßen anpassen
 
 - Auto-, Rad- und Fußwege liegen auf der Karte auf der wahrscheinlichsten Straße, auch in der Wiedergabe und im Kameraflug. Für Deutschland, die Niederlande, Dänemark, Schweden und Norwegen. Kilometer, Statistik, Export und Originalpunkte bleiben, wie sie gemessen wurden. Wo keine Straße passt, bleibt der Weg wie aufgezeichnet.
