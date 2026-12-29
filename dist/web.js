@@ -544,7 +544,8 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-action="import"
   location.href='freigaben.html'+(track?'#'+encodeURIComponent(track):'')
  }
  if(cfg.haptic&&e.target.closest('button'))navigator.vibrate?.(10)})
-window.onhashchange=()=>{scrollTo(0,0);if(!records.length&&!sampled&&!Cloud.failed()&&!document.documentElement.classList.contains('landing-mode'))reload();else render()}
+// Von der Startseite in die App gewechselt (landing.js): Dort fehlen die Beispieljahre noch. Seitenwechsel selbst: ui.js.
+function entered(){if(records.length||sampled||Cloud.failed())return;early();reload()}
 // Direkt auf „Tage“ oder „Statistik“ geöffnet: sofort diese Seite zeigen, nicht die Karte, bis die Jahre geladen sind.
 function early(){
  const name=location.hash.slice(1).replace(/^(reise|monat)=.*/,(m,k)=>k==='reise'?'reisen':'monat');if(name==='karte'||!Object.hasOwn(TITLES,name)||document.documentElement.classList.contains('landing-mode'))return

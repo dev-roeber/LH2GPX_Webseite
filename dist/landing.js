@@ -16,7 +16,7 @@ const Landing=(()=>{
    location.reload()
    return
   }
-  root.classList.remove('landing-mode');tok.off=true;spinId++;chIO?.disconnect();try{typeof DemoWorld==='object'&&DemoWorld.destroy();map?.remove()}catch{};map=null;scrollTo(0,0);dispatchEvent(new Event('resize'))}
+  root.classList.remove('landing-mode');tok.off=true;spinId++;chIO?.disconnect();try{typeof DemoWorld==='object'&&DemoWorld.destroy();map?.remove()}catch{};map=null;scrollTo(0,0);dispatchEvent(new Event('resize'));if(typeof entered==='function')entered()}
  // A full-page view-transition snapshot of a live WebGL canvas can block navigation.
  // Keep chapter camera/visual animations; release the map synchronously when opening the app.
  addEventListener('hashchange',e=>{if(!location.hash)return;if(typeof LandingApp==='object'&&LandingApp.hash(location.hash)){e.stopImmediatePropagation();history.replaceState(null,'',location.pathname+location.search);return}leave()})
