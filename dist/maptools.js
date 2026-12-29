@@ -115,7 +115,7 @@ const MapExtra=(()=>{
 
  /* ---------- Kartenbild ---------- */
  const frame=(m,draw)=>new Promise((ok,no)=>{const t=setTimeout(()=>no(Error('Kein Bild')),6000);m.once('render',()=>{clearTimeout(t);try{draw();ok()}catch(e){no(e)}});m.triggerRepaint()})
- function lines(g,text,width){const out=[''];for(const w of text.split(/\s+/)){const t=out.at(-1)?out.at(-1)+' '+w:w;if(g.measureText(t).width>width&&out.at(-1))out.push(w);else out[out.length-1]=t}return out}
+ function lines(g,text,width){text=Lang.t(text);const out=[''];for(const w of text.split(/\s+/)){const t=out.at(-1)?out.at(-1)+' '+w:w;if(g.measureText(t).width>width&&out.at(-1))out.push(w);else out[out.length-1]=t}return out}
  async function picture(){
   const cv=map.getCanvas(),host=map.getContainer(),k=cv.width/host.clientWidth,W=cv.width,H=cv.height
   const c=document.createElement('canvas'),g=c.getContext('2d'),fs=Math.round(11*k),font='500 '+fs+'px "DM Sans",system-ui,sans-serif',pad=Math.round(10*k)
@@ -191,8 +191,8 @@ const MapExtra=(()=>{
  function stopFly(){const f=fl;if(!f)return;fl=null;f.end?.();removeEventListener('keydown',f.key,true);removeEventListener('keyup',f.key,true);removeEventListener('blur',f.blur);if(f.was)map.keyboard.enable();f.box.remove();document.querySelector('#mapTools')?.focus({preventScroll:true})}
 
  /* ---------- Wissen zum Ort ---------- */
- const API='https://de.wikipedia.org/w/api.php?',ASK={action:'query',format:'json',formatversion:'2',origin:'*',redirects:'1',prop:'extracts|description|coordinates|pageprops',ppprop:'disambiguation',exintro:'1',explaintext:'1',exsentences:'3',colimit:'max'}
- const link=t=>'https://de.wikipedia.org/wiki/'+encodeURIComponent(t.replaceAll(' ','_'))
+ const API='https://'+Lang.lang+'.wikipedia.org/w/api.php?',ASK={action:'query',format:'json',formatversion:'2',origin:'*',redirects:'1',prop:'extracts|description|coordinates|pageprops',ppprop:'disambiguation',exintro:'1',explaintext:'1',exsentences:'3',colimit:'max'}
+ const link=t=>'https://'+Lang.lang+'.wikipedia.org/wiki/'+encodeURIComponent(t.replaceAll(' ','_'))
  const gap=(a,b)=>{const h=Math.sin((b.lat-a.lat)*rad/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin((b.lon-a.lon)*rad/2)**2;return 12742e3*Math.asin(Math.min(1,Math.sqrt(h)))}
  const read=(json,at)=>(json?.query?.pages||[]).filter(p=>!p.missing&&p.extract&&p.pageprops?.disambiguation==null).map(p=>{const c=p.coordinates?.[0];return {title:p.title,about:p.description||'',text:p.extract.trim(),far:c?gap(at,c):null}})
  async function ask(at,signal){
@@ -213,7 +213,7 @@ const MapExtra=(()=>{
   root.innerHTML='<div class="wk-top"><b></b><button type="button" class="ui-btn icon" aria-label="Schließen">'+icon('close')+'</button></div><div role="status"></div>'
   document.querySelector('#geo').append(root);wk={root,mark};root.querySelector('button').onclick=()=>{closeWiki();document.querySelector('#mapTools').focus({preventScroll:true})}
   const body=root.querySelector('[role=status]'),head=root.querySelector('b');head.textContent=at.name||'Rund um diesen Punkt'
-  const fail=t=>{const f=document.createElement('p'),a=document.createElement('a');f.textContent=t+' ';a.href='https://de.wikipedia.org/w/index.php?search='+encodeURIComponent(at.name||at.lat.toFixed(3)+', '+at.lon.toFixed(3));a.target='_blank';a.rel='noopener noreferrer';a.textContent='Auf Wikipedia suchen';if(at.name)f.append(a);body.replaceChildren(f)}
+  const fail=t=>{const f=document.createElement('p'),a=document.createElement('a');f.textContent=t+' ';a.href='https://'+Lang.lang+'.wikipedia.org/w/index.php?search='+encodeURIComponent(at.name||at.lat.toFixed(3)+', '+at.lon.toFixed(3));a.target='_blank';a.rel='noopener noreferrer';a.textContent='Auf Wikipedia suchen';if(at.name)f.append(a);body.replaceChildren(f)}
   const showOne=(list,i)=>{const p=list[i];head.textContent=p.title
    body.innerHTML='<small>'+esc([p.about,p.far!=null&&!at.wide&&p.far>=100?dist(p.far)+' entfernt':''].filter(Boolean).join(' · '))+'</small><p>'+esc(p.text)+'</p><p><a target="_blank" rel="noopener noreferrer" href="'+esc(link(p.title))+'">Weiterlesen</a></p>'+(list.length>1?'<div class="wk-more">'+list.map((q,j)=>j===i?'':'<button type="button" class="ui-btn ui-btn--sm" data-wk="'+j+'">'+esc(q.title)+'</button>').join('')+'</div>':'')+'<small class="wk-src">Wikipedia, <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by-sa/4.0/deed.de">CC BY-SA 4.0</a></small>'
    for(const b of body.querySelectorAll('[data-wk]'))b.onclick=()=>showOne(list,+b.dataset.wk)}

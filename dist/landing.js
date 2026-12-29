@@ -163,7 +163,7 @@ const Landing=(()=>{
   const stop=e=>{if(e.originalEvent){spinId++}};map.on('dragstart',stop);map.on('rotatestart',stop);map.on('pitchstart',stop)
   r.ready.then(()=>{if(!map)return
    try{map.setSky(SKY)}catch{}
-   for(const l of map.getStyle().layers)if(l.type==='symbol'&&l.layout?.['text-field'])try{map.setLayoutProperty(l.id,'text-field',['coalesce',['get','name:de'],['get','name']])}catch{}
+   for(const l of map.getStyle().layers)if(l.type==='symbol'&&l.layout?.['text-field'])try{map.setLayoutProperty(l.id,'text-field',['coalesce',['get','name:'+Lang.lang],['get','name']])}catch{}
    try{const sym=map.getStyle().layers.find(l=>l.type==='symbol')?.id
     map.addSource('lp-dop',{type:'raster',tiles:[DOP],tileSize:256,minzoom:12,maxzoom:19,bounds:[6.6,51.28,11.6,53.9],attribution:'Luftbild © <a href="https://ni-lgln-opengeodata.hub.arcgis.com/" target="_blank" rel="noopener">LGLN ('+new Date().getFullYear()+')</a> · CC BY 4.0'})
     map.addLayer({id:'lp-dop',type:'raster',source:'lp-dop',minzoom:12,layout:{visibility:'none'},paint:{'raster-opacity':['interpolate',['linear'],['zoom'],12,0,13.2,1],'raster-fade-duration':250}},map.getLayer('b3d')?'b3d':sym)}catch(e){console.warn(e)}

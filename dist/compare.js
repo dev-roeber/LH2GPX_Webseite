@@ -150,7 +150,7 @@
    const near=[[e.point.x-6,e.point.y-6],[e.point.x+6,e.point.y+6]],ids=map.getStyle().layers.filter(l=>l.type==='symbol'&&/^base-n-.*-name$/.test(l.id)).map(l=>l.id),own=['trk-hit','selseg','trk-dash','account-vectors'].filter(l=>map.getLayer(l))
    if(!ids.length||own.length&&map.queryRenderedFeatures(near,{layers:own}).length)return
    const f=map.queryRenderedFeatures(near,{layers:ids}).find(f=>f.sourceLayer!=='waterway');if(!f)return
-   const p=f.properties,name=p['name:de']||p['name:latin']||p.name;if(!name)return
+   const p=f.properties,name=p['name:'+Lang.lang]||p['name:latin']||p.name;if(!name)return
    const at=f.geometry.type==='Point'?f.geometry.coordinates:[e.lngLat.lng,e.lngLat.lat],wide=['country','state','province'].includes(p.class)||f.sourceLayer==='water_name'
    use('wiki',{lat:at[1],lon:at[0],name,wide,ask:true})
   })

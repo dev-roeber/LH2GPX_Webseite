@@ -224,7 +224,7 @@ void main(){float s=length(vec2(max(max(-v_at.x,v_at.x-v_at.z),0.0),v_at.y))/v_w
  }
 
  /* ---------- Karte ---------- */
- const FREE='https://tiles.openfreemap.org/',NAME=['coalesce',['get','name:de'],['get','name:latin'],['get','name']]
+ const FREE='https://tiles.openfreemap.org/',NAME=['coalesce',['get','name:'+(typeof Lang==='object'?Lang.lang:'de')],['get','name:latin'],['get','name']]
  const style=online=>online?{version:8,projection:{type:'globe'},glyphs:FREE+'fonts/{fontstack}/{range}.pbf',
   sources:{sat:{type:'raster',tiles:['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg'],tileSize:256,maxzoom:13,attribution:'© <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> (modified Copernicus Sentinel data 2016) · CC BY 4.0'},osm:{type:'vector',url:FREE+'planet'}},
   layers:[{id:'bg',type:'background',paint:{'background-color':'#06101c'}},{id:'sat',type:'raster',source:'sat',paint:{'raster-brightness-max':['interpolate',['linear'],['zoom'],2,.6,7,.85],'raster-saturation':-.35,'raster-contrast':.12,'raster-fade-duration':0}},

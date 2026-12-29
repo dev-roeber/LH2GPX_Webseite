@@ -124,7 +124,7 @@ const Flight=(()=>{
   LH2GPXKit.sheet({title:'Video erstellen',body,actions:[{label:'Abbrechen'},{label:'Video erstellen',kind:'primary',onClick:()=>{read();cfg.vid=v;Promise.resolve(save()).catch(()=>{});record(v)}}]})
  }
  // Quellen immer lesbar: erst kleiner, dann zwei Zeilen.
- function credits(g,text,W,fs){let z=fs*.72;const font=()=>g.font=Math.round(z)+'px system-ui,sans-serif';font();while(g.measureText(text).width>W&&z>fs*.5){z-=1;font()}
+ function credits(g,text,W,fs){text=Lang.t(text);let z=fs*.72;const font=()=>g.font=Math.round(z)+'px system-ui,sans-serif';font();while(g.measureText(text).width>W&&z>fs*.5){z-=1;font()}
   if(g.measureText(text).width<=W)return {z,rows:[text]};const w=text.split(' '),rows=[''];for(const x of w){if(rows.at(-1)&&g.measureText(rows.at(-1)+' '+x).width>W)rows.push(x);else rows[rows.length-1]+=(rows.at(-1)?' ':'')+x}return {z,rows}}
  function painter(cv,box,v){
   const g=cv.getContext('2d'),W=cv.width,H=cv.height,k=W/box.w,fs=Math.round(Math.min(W,H)/36),src=map.getCanvas(),cssW=map.getContainer().clientWidth

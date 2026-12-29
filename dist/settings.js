@@ -49,6 +49,7 @@ const Settings=(()=>{
   '<div class="set-grid">'+
   card('setLook','sun','Darstellung','So sieht LH2GPX bei dir aus.',
    '<fieldset class="set-row set-themes"><legend>Design</legend><div>'+theme('system','Wie Gerät')+theme('light','Hell')+theme('dark','Dunkel')+'</div></fieldset>'+
+   '<fieldset class="set-row set-seg"><legend>Sprache</legend><div translate="no">'+[['de','Deutsch'],['en','English']].map(([v,l])=>'<label><input type="radio" name="set-lang" data-lang="'+v+'" '+(Lang.lang===v?'checked':'')+'><span lang="'+v+'">'+l+'</span></label>').join('')+'</div></fieldset>'+
    seg('unit','Einheiten','Für Strecken und Tempo.',[['km','Kilometer'],['mi','Meilen']])+
    seg('timezone','Tagesgrenzen','Wann ein Tag beginnt: Ortszeit ist meist richtig.',[['local','Ortszeit'],['UTC','UTC (Weltzeit)']])+
    sw('motion','Animationen','Kamerafahrten, Übergänge und Effekte auf allen Seiten. Aus = ruhiger, spart Akku.')+

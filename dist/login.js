@@ -16,7 +16,7 @@
  const fmt=n=>Math.round(n).toLocaleString('de-DE')+' m'
  async function openScene(){
   const box=$('#scene'),cv=box.querySelector('canvas'),hud=$('#hud');let shown='',spot=0
-  scene=await Login3D.mount(cv,{ready:()=>box.classList.add('on'),head:(h,km)=>{if(performance.now()<spot)return;const t=fmt(h);if(t!==shown){shown=t;$('#hudAlt').textContent=t;$('#hudKm').textContent='km '+km.toFixed(1).replace('.',',')}}})
+  scene=await Login3D.mount(cv,{ready:()=>box.classList.add('on'),head:(h,km)=>{if(performance.now()<spot)return;const t=fmt(h);if(t!==shown){shown=t;$('#hudAlt').textContent=t;$('#hudKm').textContent='km '+km.toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})}}})
   if(!scene)return
   hud.hidden=false;scene.set(stage);if(won)scene.win()
   const toggle=$('#sceneToggle');toggle.hidden=!scene.moving()

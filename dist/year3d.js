@@ -62,7 +62,7 @@ const Year3D=(()=>{
   st={el,map,d,year,steps,i:-1,playing:true,timer:0,raf:0,job:0}
   el.querySelector('.y3d-dots').innerHTML=steps.map((_,i)=>'<i data-i="'+i+'"></i>').join('')
   map.on('style.load',()=>{
-   for(const l of map.getStyle().layers)if(l.type==='symbol'&&JSON.stringify(l.layout?.['text-field']||'').includes('"name'))map.setLayoutProperty(l.id,'text-field',['coalesce',['get','name:de'],['get','name:latin'],['get','name']])
+   for(const l of map.getStyle().layers)if(l.type==='symbol'&&JSON.stringify(l.layout?.['text-field']||'').includes('"name'))map.setLayoutProperty(l.id,'text-field',['coalesce',['get','name:'+Lang.lang],['get','name:latin'],['get','name']])
    try{map.setProjection({type:'globe'})}catch{}
    try{map.setSky({'sky-color':'#050b18','horizon-color':dark()?'#1b3550':'#7fb0dc','fog-color':dark()?'#0b1622':'#e3ecef','sky-horizon-blend':.6,'horizon-fog-blend':.7,'fog-ground-blend':.35,'atmosphere-blend':['interpolate',['linear'],['zoom'],0,1,5,1,8,0]})}catch{}
    const sym=map.getStyle().layers.find(l=>l.type==='symbol')?.id

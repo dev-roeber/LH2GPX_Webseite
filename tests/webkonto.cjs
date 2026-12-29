@@ -35,7 +35,7 @@ const server=createServer(async(req,res)=>{
  try{
   await new Promise(ok=>server.listen(0,'127.0.0.1',ok))
   browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
-  const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[]
+  const page=await browser.newPage({locale:'de-DE',viewport:{width:1280,height:900}}),errors=[]
   page.on('pageerror',e=>errors.push(e.message))
   await page.goto('http://127.0.0.1:'+server.address().port)
   await page.locator('#side .tag',{hasText:'Webkonto'}).waitFor()

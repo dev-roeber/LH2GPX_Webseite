@@ -19,7 +19,7 @@ const full={'/auth/providers':()=>[200,{providers:['google','apple'],password:tr
  '/auth/passkey/register/verify':()=>[201,{id:'1'}]}
 ;(async()=>{
  await new Promise(ok=>server.listen(0,'localhost',ok));const browser=await pw[engine].launch(),errors=[]
- const open=async(url,opt={})=>{const c=await browser.newContext({viewport:{width:1280,height:900},...opt}),p=await c.newPage();p.on('pageerror',e=>errors.push(url+': '+e.message));calls=[];await p.goto(base()+url);return p}
+ const open=async(url,opt={})=>{const c=await browser.newContext({locale:'de-DE',viewport:{width:1280,height:900},...opt}),p=await c.newPage();p.on('pageerror',e=>errors.push(url+': '+e.message));calls=[];await p.goto(base()+url);return p}
  const check=async(p,name)=>{if(!axe)return;await p.addScriptTag({content:axe});const v=await p.evaluate(()=>axe.run({runOnly:['wcag2a','wcag2aa','wcag21aa','wcag22aa']}).then(r=>r.violations.map(v=>v.id+' '+v.nodes.map(n=>n.target+' '+(n.any[0]?.message||'')).join(' | '))));assert.deepEqual(v,[],name+': axe')}
  try{
   api=full
@@ -68,7 +68,7 @@ const full={'/auth/providers':()=>[200,{providers:['google','apple'],password:tr
   assert.deepEqual(errors,[],'Seitenfehler')
 
   if(shots){
-   const snap=async(name,opt,fn,url='/login.html')=>{const c=await browser.newContext({viewport:{width:1440,height:900},...opt}),q=await c.newPage()
+   const snap=async(name,opt,fn,url='/login.html')=>{const c=await browser.newContext({locale:'de-DE',viewport:{width:1440,height:900},...opt}),q=await c.newPage()
     if(!opt.reducedMotion)await q.addInitScript(()=>{Object.defineProperty(navigator,'webdriver',{get:()=>false});sessionStorage.setItem('lh2gpx-fx-auto','2')})
     if(!opt.reducedMotion)await q.route('**/login3d.js',async r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync(path.join(dir,'login3d.js'),'utf8').replace('if(dt>30)slow+=dt;','')}))
     await q.goto(base()+url);await q.locator('#hud').waitFor();if(fn)await fn(q);else await q.waitForTimeout(9000);await q.screenshot({path:path.join(shots,name+'.png')});await c.close()}

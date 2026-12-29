@@ -14,7 +14,7 @@ const server=createServer(async(req,res)=>{
   const isWebKit=process.env.LH2GPX_BROWSER==='webkit'
   const launch=()=>(isWebKit?webkit:chromium).launch({headless:true,executablePath:(isWebKit?process.env.LH2GPX_WEBKIT:process.env.LH2GPX_CHROMIUM)||undefined,...(!isWebKit?{args:['--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}: {})})
   browser=await launch()
-  const ctx=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true})
+  const ctx=await browser.newContext({locale:'de-DE',viewport:{width:390,height:844},acceptDownloads:true})
   const page=await ctx.newPage(),errors=[]
   page.on('pageerror',e=>errors.push(e.message))
   page.on('dialog',d=>d.accept())
@@ -82,7 +82,7 @@ const server=createServer(async(req,res)=>{
   // Real navigation with synthetic verifier and Web-1 responses, no account writes.
   // Own browser process: WebKit's content process crashed here while the first page still held its WebGL maps.
   const second=await launch();side=second
-  const pair=await second.newPage({viewport:{width:390,height:844}})
+  const pair=await second.newPage({locale:'de-DE',viewport:{width:390,height:844}})
   pair.on('crash',()=>console.error('Browser content process crashed at',pair.url()))
   pair.on('pageerror',e=>errors.push('pairing: '+e.message))
   await pair.addInitScript(()=>{

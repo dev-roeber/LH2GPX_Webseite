@@ -937,6 +937,23 @@ test('GitHub führt jede Browserprüfung aus',()=>{
  assert.deepEqual(run('chromium'),all)
  assert.deepEqual(run('webkit'),all.filter(t=>fs.readFileSync('tests/'+t+'.cjs','utf8').includes('LH2GPX_BROWSER')))
 })
+test('Englisch: jeder sichtbare Text steht im Wörterbuch', () => {
+ const missing=[...require('./scripts/texts.cjs').collect()].filter(([t])=>!(t in require('./dist/lang-en.js')))
+ assert.deepEqual(missing,[],'Englischen Text in dist/lang-en.js ergänzen (0 = bleibt gleich)')
+ for(const [de,en] of Object.entries(require('./dist/lang-en.js')))if(en){const n=s=>s.split('{}').length;assert.ok(n(en)<=n(de),'Mehr Platzhalter als im Deutschen: '+de)}
+})
+test('Englisch: Übersetzung setzt Werte ein und lässt fremde Namen in Ruhe', () => {
+ const vm=require('node:vm'),load=(search,saved,extra={})=>{const store=new Map(Object.entries(saved)),handlers={},c={URLSearchParams,URL,WeakMap,LANG_EN:require('./dist/lang-en.js'),MutationObserver:class{observe(){}},
+  location:{search,href:'https://x.test/'+search},navigator:{language:'en-US'},localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},
+  document:{documentElement:{dataset:{},lang:'de'},querySelector:()=>null,readyState:'complete',...extra},addEventListener:(k,f)=>handlers[k]=f}
+  c.window=c;vm.createContext(c);vm.runInContext(require('node:fs').readFileSync('dist/lang.js','utf8')+';this.out=Lang;this.n=(1234.5).toLocaleString("de-DE")',c);return c}
+ const robot=load('',{}),de=load('',{'lh2gpx-lang':'de','lh2gpx-acct':'1'}),en=load('?lang=en',{})
+ assert.equal(robot.out.lang,'de','Suchmaschinen mit englischem Browser sehen die deutsche Seite deutsch');assert.equal(robot.n,'1.234,5');assert.equal(robot.out.t('Karte'),'Karte')
+ assert.equal(de.out.lang,'de');assert.equal(load('',{'lh2gpx-acct':'1'}).out.lang,'en');assert.equal(load('',{},{querySelector:()=>({})}).out.lang,'en','Seiten außerhalb der Suche folgen dem Browser')
+ assert.equal(en.out.lang,'en');assert.equal(en.n,'1,234.5')
+ for(const [a,b] of [['Karte','Map'],['  Karte ','  Map '],['Seite 2 von 9','Page 2 of 9'],['1.3 km auf 2 Wegen, 3 min in Bewegung, 1 Aufenthalt. Aufgezeichnet von 08:00 bis 09:03 Uhr.','1.3 km on 2 tracks, 3 min moving, 1 stay. Recorded from 08:00 to 09:03.'],
+  ['Zu Fuß · 14:06','Walking · 14:06'],['Sylt, Nordsee, Juli 2025','Sylt, North Sea, July 2025'],['Heute vor fünf Jahren','Five years ago today'],['Haus und Garten','Haus und Garten'],['Tour ab Hamburg','Tour ab Hamburg'],['Wanderung im Harz','Wanderung im Harz']])assert.equal(en.out.t(a),b)
+})
 test('Kartenwerkzeuge: Farbreihen für Farbsehschwäche, Steilheit und Freiflug rechnen richtig', () => {
  const vm = require('node:vm'), fs = require('node:fs'), R = require('./dist/radar.js')
  // Rot-Grün-Schwäche nachgestellt (Viénot 1999): Benachbarte Regenstufen bleiben unterscheidbar, Regen und Starkregen deutlich.
@@ -953,7 +970,7 @@ test('Kartenwerkzeuge: Farbreihen für Farbsehschwäche, Steilheit und Freiflug 
  assert.ok([...dem.slopes(h, 10, 1, n)].every(v => Math.abs(v - 45) < .01), '10 m Anstieg auf 10 m sind 45°, auch am Rand')
  assert.ok([...dem.slopes(h.fill(7), 10, 2, n)].every(v => v === 0))
  for (let i = 1; i < 4; i++) assert.ok(lab(dem.STEEP[i - 1][1])[0] - lab(dem.STEEP[i][1])[0] > 12, 'Steilheit wird stufenweise dunkler')
- const ctx = {eox: '', credits: '', addEventListener() {}}, X = vm.runInNewContext(fs.readFileSync('dist/maptools.js', 'utf8') + ';MapExtra', ctx)
+ const ctx = {Lang: {lang: 'de', t: x => x}, eox: '', credits: '', addEventListener() {}}, X = vm.runInNewContext(fs.readFileSync('dist/maptools.js', 'utf8') + ';MapExtra', ctx)
  let cam = {lat: 53, lng: 8, zoom: 14, pitch: 60, bearing: 90}; const v = {}
  for (let i = 0; i < 60; i++) cam = X.step(cam, v, {go: 1}, 1 / 60, 800, false)
  assert.ok(cam.lng > 8.005 && Math.abs(cam.lat - 53) < 1e-6 && cam.zoom === 14, 'Blick nach Osten: vorwärts heißt nach Osten ' + JSON.stringify(cam))

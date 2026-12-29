@@ -38,7 +38,7 @@ if(require.main===module)(async()=>{
   browser=await (wk?webkit:chromium).launch({executablePath:(wk?process.env.LH2GPX_WEBKIT:process.env.LH2GPX_CHROMIUM)||undefined,args:wk?[]:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
   const errors=[],faults=[]
   // Drei 3D-Seiten rechnen gleichzeitig ohne Grafikkarte; auf vollen CI-Rechnern dauert der Aufbau über 20 s.
-  const open=async(path,w,scheme,extra={},acct=true,before=()=>{})=>{const p=await browser.newPage({viewport:{width:w,height:w<500?844:900},colorScheme:scheme,...extra});p.setDefaultTimeout(60000);p.on('pageerror',e=>errors.push(path+': '+e.message))
+  const open=async(path,w,scheme,extra={},acct=true,before=()=>{})=>{const p=await browser.newPage({locale:'de-DE',viewport:{width:w,height:w<500?844:900},colorScheme:scheme,...extra});p.setDefaultTimeout(60000);p.on('pageerror',e=>errors.push(path+': '+e.message))
    if(!net)await p.route(u=>u.hostname!=='127.0.0.1',r=>r.abort())
    await p.addInitScript(a=>{localStorage.setItem('lh2gpx-fx','2');if(a)localStorage.setItem('lh2gpx-acct','1')},acct);await before(p);await p.goto(url+path);return p}
   const audited=async(p,name,part)=>{

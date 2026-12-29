@@ -82,7 +82,7 @@ function stats(){
   for(let k=0;k<8;k++){g.beginPath();g.ellipse(850,700,400+k*46,240+k*34,-.6,0,2*Math.PI);g.stroke()}
   function line(text,y,size,color){
    g.font='bold '+size+'px DM, sans-serif';g.fillStyle=color
-   let words=String(text).split(/\s+/),row='',dy=size*1.25
+   let words=Lang.t(String(text)).split(/\s+/),row='',dy=size*1.25
    for(const w of words){if(row&&g.measureText(row+' '+w).width>940){g.fillText(row,70,y);y+=dy;row=w}else row+=(row?' ':'')+w}
    if(row)g.fillText(row,70,y)
    return y+dy
