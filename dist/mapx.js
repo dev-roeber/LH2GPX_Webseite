@@ -209,13 +209,14 @@ const MX=(()=>{
  map.on('error',e=>{
   const id=String(e.sourceId||''),code=e.error?.status,c=e.tile?.tileID?.canonical
   if(!HEAL.test(id)||code>=400&&code<500&&code!==429||e.error?.name==='AbortError'||!c&&id!=='ofm')return
+  if(id==='account-vectors'&&!waysDown){waysDown=true;paintTracks()}
   if(!gaps.has(id))gaps.set(id,new Map());gaps.get(id).set(c?[c.z,c.x,c.y].join():'',c&&e.tile)
   if(healT)return
   if(healN>=1&&!healSaid&&navigator.onLine){healSaid=true;say('Der Kartendienst antwortet gerade nicht. Fehlende Teile der Karte werden nachgeladen.')}
   if(healN<WAIT.length)healT=setTimeout(heal,WAIT[healN++])
  })
  // Ruht die Karte ohne Lücken, beginnt die Zählung von vorn.
- map.on('idle',()=>{if(!healT&&!gaps.size){healN=0;healSaid=false}})
+ map.on('idle',()=>{if(!healT&&!gaps.size){healN=0;healSaid=false;if(waysDown){waysDown=false;paintTracks()}}})
  addEventListener('online',()=>{healN=0;heal()})
 
  /* ---------- Eigene Ebenen ---------- */
@@ -268,6 +269,7 @@ const MX=(()=>{
  const zw=(a,b,c)=>['interpolate',['linear'],['zoom'],4,a,10,b,16,c]
  const DAY_COLS=['#ff4d00','#0077ff','#00b85c','#a200ff','#ff9500','#00b8d4','#ff006e','#4c3aff']
  const DAY_COLS_DK=['#ff621f','#26a9ff','#00ff87','#cf5cff','#ffd000','#00f0ff','#ff3b9a','#7c6bff']
+ let waysDown=false // Serverkacheln der Wege fehlen gerade: dann zeichnet die Karte ihre eigenen, ausgedünnten Wege
  function paintTracks(){
   if(!map.getLayer('trk-glow'))return
   const sel=['==',['get','sel'],1],w=+opt('trackWidth')||1,seg=opt('trackMode')!=='solid'&&cache.seg,cw=!!opt('corridorWidth')
@@ -280,6 +282,8 @@ const MX=(()=>{
     ?['match',['get','dcol'],...(dk?DAY_COLS_DK:DAY_COLS).flatMap((c,i)=>[i,c]),baseCol]
     :baseCol
   const selCol=dk?'#00ff87':'#00b85c',halo=dk?'#040a07':'#ffffff'
+  // Wege, die schon als Serverkacheln in voller Genauigkeit daliegen, zeichnet die Karte nicht noch einmal ausgedünnt darüber.
+  const tiles=!!map.getLayer('account-vectors')&&!cw&&!waysDown,twice=['all',['==',['get','srv'],1],['!',sel]]
   const otherW=cw?['*',zw(2.2*w,3.6*w,5.6*w),['to-number',['get','cw'],1]]:zw(2.2*w,3.6*w,5.6*w)
   const casingW=cw?['+',['*',zw(2.2*w,3.6*w,5.6*w),['to-number',['get','cw'],1]],3.4]:zw(4.2*w,6.4*w,9.2*w)
   const focusMap={off:0,low:.11,mid:.26,high:.46}
@@ -291,12 +295,13 @@ const MX=(()=>{
   if(map.getLayer('trk-casing')){
    map.setPaintProperty('trk-casing','line-color',halo)
    map.setPaintProperty('trk-casing','line-width',casingW)
-   map.setPaintProperty('trk-casing','line-opacity',casingOn&&!heat?Math.min(1,op*(dk?.88:.95)):0)
+   const o=casingOn&&!heat?Math.min(1,op*(dk?.88:.95)):0
+   map.setPaintProperty('trk-casing','line-opacity',tiles&&o?['case',twice,0,o]:o)
   }
   for(const id of ['trk','trk-dash']){
    map.setPaintProperty(id,'line-color',['case',sel,selCol,otherCol])
    map.setPaintProperty(id,'line-width',['case',sel,zw(4.0*w,6.2*w,9.0*w),otherW])
-   map.setPaintProperty(id,'line-opacity',heat?.14:['case',sel,seg?0:1,op])
+   map.setPaintProperty(id,'line-opacity',heat?tiles?['case',twice,0,.14]:.14:['case',sel,seg?0:1,...(tiles?[twice,0]:[]),op])
   }
   map.setPaintProperty('trk-halo','line-color',halo)
   map.setPaintProperty('trk-halo','line-width',zw(7.6*w,11.2*w,15.6*w))
@@ -310,12 +315,12 @@ const MX=(()=>{
   }
   if(map.getLayer('live-halo'))map.setPaintProperty('live-halo','line-color',halo)
   if(map.getLayer('account-vectors')){
-   map.setPaintProperty('account-vectors','line-color',baseCol)
+   map.setPaintProperty('account-vectors','line-color',otherCol)
    map.setPaintProperty('account-vectors','line-width',zw(2.0*w,3.4*w,5.2*w))
    map.setPaintProperty('account-vectors','line-opacity',heat?.14:op)
    if(map.getLayer('account-vectors-casing')){map.setPaintProperty('account-vectors-casing','line-color',halo);map.setPaintProperty('account-vectors-casing','line-width',zw(4*w,6.2*w,8.4*w));map.setPaintProperty('account-vectors-casing','line-opacity',casingOn&&!heat?Math.min(1,op*(dk?.88:.95)):0)}
-   // Die Kacheln kennen weder Aktivität noch Tag. In diesen Farben würden sie unter den Wegen falsch hervorschauen.
-   for(const id of ['account-vectors','account-vectors-casing'])if(map.getLayer(id))map.setLayoutProperty(id,'visibility',['activity','day'].includes(colMode)?'none':'visible')
+   // Bei Breite nach Häufigkeit zeichnet die Karte selbst: Die Kacheln kennen sie nicht.
+   for(const id of ['account-vectors','account-vectors-casing'])if(map.getLayer(id))map.setLayoutProperty(id,'visibility',cw?'none':'visible')
   }
   if(map.getLayer('account-vectors-casing')){
    map.setPaintProperty('account-vectors-casing','line-color',halo)

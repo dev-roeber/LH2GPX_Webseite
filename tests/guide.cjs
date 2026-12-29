@@ -61,6 +61,19 @@ const cors={'access-control-allow-origin':'*'}
   for(let i=0;i<40&&!satOk;i++)await page.waitForTimeout(250);assert.ok(satOk>0,'fehlende Kacheln werden nachgeladen')
   await page.waitForTimeout(800)
   assert.equal(await page.evaluate(()=>Object.entries(map.style.tileManagers).filter(([id])=>id.startsWith('base-')&&map.getSource(id).type==='raster').every(([,m])=>m._inViewTiles.getAllTiles().every(t=>!t.hasData()||t.texture))),true,'jede gezeichnete Kachel hat ein Bild')
+  // Große Konten: Liegen die Wege als Serverkacheln da, zeichnet die Karte sie nicht doppelt. Fehlen die Kacheln, zeichnet sie selbst.
+  const ways=await page.evaluate(async()=>{
+   const op=()=>JSON.stringify(map.getPaintProperty('trk','line-opacity')),col=()=>JSON.stringify(map.getPaintProperty('account-vectors','line-color')),before=op()
+   cfg.allColorMode='activity'
+   map.addSource('account-vectors',{type:'vector',tiles:[location.origin+'/api/v1/map/vectors/{z}/{x}/{y}.mvt']})
+   map.addLayer({id:'account-vectors',type:'line',source:'account-vectors','source-layer':'tracks'},'trk-casing');MX.paintTracks()
+   const on=op(),paint=col();map.fire('error',{sourceId:'account-vectors',tile:{tileID:{canonical:{z:1,x:0,y:0}}},error:{status:502}});const down=op()
+   map.removeLayer('account-vectors');map.removeSource('account-vectors');delete cfg.allColorMode;MX.paintTracks()
+   const t=(m,s,x)=>({kind:'track',m,start:1e12,end:1e12+s*1e3,...x})
+   return {before,on,paint,down,after:op(),cat:[t(1e3,1e3),t(4e3,1e3),t(2e4,1e3),t(1e5,1e3),t(9,0),t(1,1,{mode:'IN_BUS'})].map(r=>wayCat(r)),ride:wayCat(t(2e4,1e3),[{start:1e12-1,end:1e12+2e6,mode:'IN_TRAIN'}])}})
+  assert.ok(!ways.before.includes('srv')&&ways.on.includes('srv')&&!ways.down.includes('srv')&&ways.after===ways.before,'Wege nie doppelt und nie weg: '+JSON.stringify(ways))
+  assert.ok(ways.paint.includes('"cat"'),'Serverkacheln nach Aktivität gefärbt')
+  assert.deepEqual(ways.cat,['walk','bike','car','air','other','transit']);assert.equal(ways.ride,'transit')
   // Der gewählte Weg liegt über parallelen anderen Wegen.
   assert.deepEqual(await page.evaluate(()=>map.getLayoutProperty('trk','line-sort-key')),['get','sel'])
   assert.deepEqual(errors,[])

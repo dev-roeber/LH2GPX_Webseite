@@ -1,8 +1,11 @@
+import asyncio
 import hashlib
+import logging
 from collections import OrderedDict
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import AwareDatetime, BaseModel
 
 
@@ -11,91 +14,87 @@ class Interval(BaseModel):
     end: AwareDatetime = datetime(9999,12,31,tzinfo=timezone.utc)
 
 
-def vector_simplify_tolerance(z: int) -> float:
-    """Zoom-dependent simplification tolerance in EPSG:3857 meters."""
-    if z <= 5:
-        return 1200.0
-    if z <= 8:
-        return 300.0
-    if z <= 11:
-        return 60.0
-    if z <= 13:
-        return 15.0
-    if z == 14:
-        return 4.0
-    return 0.0
+def way_level(z: int) -> int:
+    """Stored detail for a zoom: the coarsest level that still looks exact there."""
+    return next((level for level in LEVELS if z <= level), LEVELS[-1])
 
 
 MAX_TILE = 512*1024
 
-# Lines of one tile. Only the points near the tile are read, then each run is extended by the point just
-# before and just after it, so lines reach the tile border and never jump from an exit to the next entry.
-# Same breaks as in the browser (Engine.gap): over 300 s, clock not advancing. Also at hidden points
-# (privacy zones) and at the date line.
-# Real accounts fall into tens of thousands of short runs: one feature per track and year instead of one per
-# run, and of the runs smaller than a pixel only one per pixel.
+# The lines come ready-made from web1.ways (migration 033). One feature per colour: thousands of short ways
+# would otherwise each cost a header. Of the ways smaller than a pixel only the newest stays.
 VECTORS = """
-WITH bounds AS MATERIALIZED (
-    SELECT box, ST_Transform(ST_Expand(box, (ST_XMax(box)-ST_XMin(box))*64.0/4096), 4326) AS near_box
+WITH b AS (
+    SELECT box, ST_Expand(box, (ST_XMax(box)-ST_XMin(box))*64.0/4096) AS near_box, (ST_XMax(box)-ST_XMin(box))/512 AS pixel
     FROM (SELECT ST_TileEnvelope(%(z)s, %(x)s, %(y)s) AS box) t
-), near AS MATERIALIZED (
-    SELECT track_id, segment_no, seq, recorded_at, position,
-           lag(seq) OVER w AS pseq, lag(recorded_at) OVER w AS ptime, lag(position) OVER w AS ppos,
-           lead(seq) OVER w AS nseq
-    FROM web1.visible, bounds
-    WHERE position && near_box AND recorded_at >= %(first)s AND recorded_at < %(last)s
-    WINDOW w AS (PARTITION BY track_id, segment_no ORDER BY seq)
-), known AS MATERIALIZED (
-    SELECT n.*, e.seq AS eseq, e.recorded_at AS etime, e.position AS epos, e.hidden AS ehidden
-    FROM near n LEFT JOIN LATERAL (
-        SELECT seq, recorded_at, position, hidden FROM web1.points q
-        WHERE n.pseq IS DISTINCT FROM n.seq-1
-          AND q.track_id=n.track_id AND q.segment_no=n.segment_no AND q.seq<n.seq ORDER BY seq DESC LIMIT 1) e ON true
-), exits AS (
-    SELECT n.track_id, n.segment_no, p.*, n.recorded_at AS ptime, n.position AS ppos
-    FROM near n CROSS JOIN LATERAL (
-        SELECT seq, recorded_at, position, hidden FROM web1.points q
-        WHERE q.track_id=n.track_id AND q.segment_no=n.segment_no AND q.seq>n.seq ORDER BY seq LIMIT 1) p
-    WHERE n.nseq IS DISTINCT FROM n.seq+1 AND p.seq IS DISTINCT FROM n.nseq
-), steps AS (
-    SELECT track_id, segment_no, seq, 0 AS kind, recorded_at, position,
-           CASE WHEN pseq=seq-1 THEN ptime WHEN NOT ehidden THEN etime END AS ptime,
-           CASE WHEN pseq=seq-1 THEN ppos ELSE epos END AS ppos
-    FROM known
-    UNION ALL
-    SELECT track_id, segment_no, seq, 1, recorded_at, position, ptime, ppos FROM exits
-    WHERE NOT hidden AND recorded_at >= %(first)s AND recorded_at < %(last)s
-    UNION ALL
-    SELECT track_id, segment_no, eseq, 2, etime, epos, NULL, NULL FROM known
-    WHERE NOT ehidden AND eseq IS DISTINCT FROM pseq AND etime >= %(first)s AND etime < %(last)s
-), runs AS (
-    SELECT *, count(*) FILTER (WHERE (recorded_at>ptime AND recorded_at<=ptime+interval '300 s'
-               AND abs(ST_X(position)-ST_X(ppos))<180) IS NOT TRUE)
-           OVER (PARTITION BY track_id, segment_no ORDER BY seq, kind) AS run
-    FROM steps
-), lines AS (
-    SELECT track_id::text AS track_id, segment_no,
-           extract(year FROM min(recorded_at) AT TIME ZONE 'UTC')::int AS year, count(*)::int AS pts,
-           ST_MakeLine(ST_Transform(position, 3857) ORDER BY seq, kind) AS geom
-    FROM runs GROUP BY runs.track_id, segment_no, run HAVING count(*) >= 2
-), shaped AS (
-    SELECT l.*, greatest(ST_XMax(geom)-ST_XMin(geom), ST_YMax(geom)-ST_YMin(geom)) < pixel AS tiny,
-           floor(ST_XMin(geom)/pixel) AS px, floor(ST_YMin(geom)/pixel) AS py
-    FROM lines l, (SELECT box, (ST_XMax(box)-ST_XMin(box))/512*%(coarse)s AS pixel FROM bounds) b
-    WHERE ST_Intersects(geom, box)
+), w AS MATERIALIZED (
+    SELECT cat, web1.day_colour((started AT TIME ZONE %(tz)s::text)::date) AS dcol, ended, geom,
+           floor(ST_XMin(geom)/pixel) AS px, floor(ST_YMin(geom)/pixel) AS py,
+           greatest(ST_XMax(geom)-ST_XMin(geom), ST_YMax(geom)-ST_YMin(geom)) < pixel AS tiny
+    FROM web1.ways, b WHERE level=%(level)s AND geom && near_box AND ended > %(first)s AND started < %(last)s
 ), kept AS (
-    SELECT track_id, segment_no, year, pts, geom FROM shaped WHERE NOT tiny
+    SELECT cat, dcol, geom FROM w WHERE NOT tiny
     UNION ALL
-    SELECT * FROM (SELECT DISTINCT ON (track_id, segment_no, year, px, py) track_id, segment_no, year, pts, geom
-        FROM shaped WHERE tiny ORDER BY track_id, segment_no, year, px, py, pts DESC) t
+    SELECT * FROM (SELECT DISTINCT ON (px, py) cat, dcol, geom FROM w WHERE tiny ORDER BY px, py, ended DESC) t
 ), mvt AS (
-    SELECT track_id, segment_no, year, sum(pts)::int AS pts,
-           ST_AsMVTGeom(ST_Collect(CASE WHEN %(tol)s > 0 THEN ST_Simplify(geom, %(tol)s, true) ELSE geom END),
-                        (SELECT box FROM bounds), 4096, 64, true) AS geom
-    FROM kept GROUP BY track_id, segment_no, year
+    SELECT cat, dcol, ST_AsMVTGeom(ST_Collect(geom), (SELECT box FROM b), 4096, 64, true) AS geom
+    FROM kept GROUP BY cat, dcol
 )
 SELECT coalesce(ST_AsMVT(mvt, 'tracks', 4096, 'geom'), ''::bytea) FROM mvt WHERE geom IS NOT NULL
 """
+LEVELS = (5, 8, 11, 13, 14)
+LARGE = 100000  # points; from here on the map asks for these tiles (dist/geo.js)
+log = logging.getLogger("lh2gpx.ways")
+
+
+async def refresh(connect, uid, limit=None):
+    """Bring the ways up to date, newest year first, each year in its own short transaction."""
+    async def begin(db):
+        await db.execute("SELECT set_config('web1.user_id',%s,true)", (str(uid),))
+        await db.execute("SET LOCAL statement_timeout='60s'")
+    async with await connect() as db:
+        await begin(db)
+        if limit and (await (await db.execute(
+                "SELECT count(*) FROM (SELECT FROM web1.points LIMIT %s) p", (limit,))).fetchone())[0] < limit:
+            return
+        years = [r[0] for r in await (await db.execute("SELECT web1.stale_ways()")).fetchall()]
+    for year in years:
+        async with await connect() as db:
+            await begin(db)
+            await db.execute("SELECT web1.refresh_ways(%s)", (year,))
+
+
+class Ways:
+    """Prepares the ways of large accounts in the background, once a change is a minute old. A recording in
+    progress is thus left alone; whoever opens the map in between only waits for that one year."""
+    def __init__(self, connect):
+        self.connect, self.seen, self.done, self.task = connect, {}, {}, None
+
+    async def start(self):
+        self.task = asyncio.create_task(self._loop())
+
+    async def stop(self):
+        if self.task:
+            self.task.cancel()
+            await asyncio.gather(self.task, return_exceptions=True)
+
+    async def _loop(self):
+        while True:
+            await asyncio.sleep(60)
+            try:
+                await self.round()
+            except Exception as error:  # the next round tries again
+                log.warning("ways not prepared: %s", type(error).__name__)
+
+    async def round(self):
+        async with await self.connect() as db:
+            now = dict(await (await db.execute("SELECT * FROM web1.map_versions()")).fetchall())
+        ready = [u for u, v in now.items() if self.seen.get(u, v) == v and self.done.get(u) != v]
+        self.seen = now
+        for uid in ready:
+            await refresh(self.connect, uid, LARGE)
+            self.done[uid] = now[uid]
+        self.done = {u: v for u, v in self.done.items() if u in now}
 
 
 def tile_routes(connect, account):
@@ -136,7 +135,12 @@ def tile_routes(connect, account):
         year: int | None = None,
         start: AwareDatetime | None = None,
         end: AwareDatetime | None = None,
+        tz: str = Query(default="UTC", max_length=64),
     ):
+        try:
+            ZoneInfo(tz)
+        except Exception:
+            raise HTTPException(422) from None
         if year is not None:
             if not (1970 <= year <= 2100):
                 raise HTTPException(422)
@@ -147,7 +151,11 @@ def tile_routes(connect, account):
             p_start, p_end = period.start, period.end
         if not (0 <= z <= 18 and 0 <= x < 2**z and 0 <= y < 2**z and p_start < p_end):
             raise HTTPException(422)
-        tol = vector_simplify_tolerance(z)
+        async with await connect() as db:
+            uid, _ = await account(request, db)
+            stale = await (await db.execute("SELECT web1.stale_ways() LIMIT 1")).fetchone()
+        if stale:
+            await refresh(connect, uid)
         async with await connect() as db:
             await db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
             uid, _ = await account(request, db)
@@ -159,17 +167,17 @@ def tile_routes(connect, account):
             # does, and HTTP validators must distinguish the same start with a
             # different end. Bind the validator to the account too: tenant-local
             # map versions can match across accounts while their data differs.
-            etag = f'W/"s3-u{user_tag}-v{ver}-{z}-{x}-{y}-{year or 0}-{int(p_start.timestamp()) if year is None and start else 0}-{int(p_end.timestamp()) if year is None and end else 0}"'
+            etag = f'W/"s4-u{user_tag}-v{ver}-{z}-{x}-{y}-{year or 0}-{int(p_start.timestamp()) if year is None and start else 0}-{int(p_end.timestamp()) if year is None and end else 0}-{tz}"'
             headers = {"ETag": etag, "Cache-Control": "private, max-age=300", "Vary": "Cookie"}
             if request.headers.get("if-none-match") == etag:
                 return Response(status_code=304, headers=headers)
-            key = (uid, ver, z, x, y, p_start, p_end)
+            key = (uid, ver, z, x, y, p_start, p_end, tz)
             if key not in vec_cache:
                 # A very dense tile is drawn coarser instead of failing.
-                for coarse in (1, 4, 16):
+                level = way_level(z)
+                for level in LEVELS[LEVELS.index(level)::-1]:
                     row = await (await db.execute(VECTORS, dict(
-                        z=z, x=x, y=y, first=p_start, last=p_end, coarse=coarse,
-                        tol=tol if coarse == 1 else max(tol, 1.0)*coarse))).fetchone()
+                        z=z, x=x, y=y, first=p_start, last=p_end, level=level, tz=tz))).fetchone()
                     payload = bytes(row[0]) if row and row[0] else b""
                     if len(payload) <= MAX_TILE:
                         break

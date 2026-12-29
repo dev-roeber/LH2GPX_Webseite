@@ -5,9 +5,9 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from fastapi.testclient import TestClient
 
-from app import accounts
+from app import accounts, tiles, weather
 from app.api import create_app
-from app.tiles import vector_simplify_tolerance
+from app.tiles import way_level
 
 DB = pytest.mark.skipif(not os.getenv("WEB1_TEST_DB"), reason="requires disposable PostGIS")
 
@@ -21,12 +21,8 @@ def client(tmp_path, monkeypatch):
         yield c
 
 
-def test_vector_simplify_tolerance():
-    assert vector_simplify_tolerance(3) > vector_simplify_tolerance(7)
-    assert vector_simplify_tolerance(7) > vector_simplify_tolerance(10)
-    assert vector_simplify_tolerance(10) > vector_simplify_tolerance(13)
-    assert vector_simplify_tolerance(14) > 0
-    assert vector_simplify_tolerance(15) == 0.0
+def test_way_level():
+    assert [way_level(z) for z in (0, 5, 6, 9, 12, 14, 18)] == [5, 5, 8, 11, 13, 14, 14]
 
 
 def lines(tile):
@@ -181,3 +177,54 @@ def test_vector_lines_reach_borders_and_never_jump(client, monkeypatch):
     assert heat.status_code == 200 and "-v" in heat.headers["etag"]
     assert client.get("/api/v1/map/tiles/14/8565/5359",
                       headers={"If-None-Match": heat.headers["etag"]}).status_code == 304
+
+    # A tile that a fast way crosses without a point in it shows the line: from 10:00 to 10:01, 10 tiles further.
+    far = [{"lat": south+.5*height, "lon": west+a*width, "time": (datetime(2026, 6, 3, 10, tzinfo=timezone.utc)
+            + timedelta(seconds=t)).isoformat()} for a, t in ((-20.5, 0), (-.5, 200), (-2.5, 220))]
+    assert client.put("/api/v1/sync/tracks/12345678-0000-0000-0000-0000000000b4",
+                      headers={"Authorization": "Bearer " + token}, json={"start": 0, "points": far}).status_code == 200
+    r = client.get("/api/v1/map/vectors/14/8555/5359.mvt")
+    assert r.status_code == 200 and len(lines(r.content)) == 1
+    assert b"air" in r.content and b"cat" in r.content and b"dcol" in r.content
+    # Period and time zone: the third of June only, unknown zones are refused.
+    q = "?start=2026-06-04T00:00:00Z"
+    assert client.get("/api/v1/map/vectors/14/8555/5359.mvt"+q).content == b""
+    assert client.get("/api/v1/map/vectors/14/8555/5359.mvt?tz=Europe/Berlin").content
+    assert client.get("/api/v1/map/vectors/14/8555/5359.mvt?tz=Nowhere").status_code == 422
+    # A new privacy zone on the way takes the line out at once.
+    zone = client.post("/api/v1/privacy", json={"lat": south+.5*height, "lon": west-10*width, "radius": 200})
+    assert zone.status_code == 200
+    assert client.get("/api/v1/map/vectors/14/8555/5359.mvt").content == b""
+
+    # The background worker waits until an account has been quiet for a round, then leaves nothing to do.
+    async def stale():
+        async with await worker.connect() as db:
+            await db.execute("SELECT set_config('web1.user_id',%s,true)", (str(owner),))
+            return (await (await db.execute("SELECT count(*) FROM web1.stale_ways()")).fetchone())[0]
+
+    async def owners():
+        found = {}
+        async with await worker.connect() as db:
+            for (uid,) in await (await db.execute("SELECT owner_id FROM web1.map_versions()")).fetchall():
+                await db.execute("SELECT set_config('web1.user_id',%s,true)", (str(uid),))
+                found[uid] = (await (await db.execute("SELECT count(*) FROM web1.points")).fetchone())[0]
+        return found
+    worker = client.app.state.ways
+    monkeypatch.setattr(tiles, "LARGE", 10000)
+    assert client.delete("/api/v1/privacy/"+zone.json()["id"]).status_code == 200
+    counts = client.portal.call(owners)
+    owner = max(counts, key=counts.get)
+    assert client.portal.call(stale) == 1
+    worker.seen = {owner: -1}
+    client.portal.call(worker.round)
+    assert client.portal.call(stale) == 1
+    client.portal.call(worker.round)
+    assert client.portal.call(stale) == 0
+
+    # Weather of past days is stored once per place and day.
+    from datetime import date
+    key = (53.14, 8.21, date(2020, 5, 1))
+    assert client.portal.call(weather.store.get, key) is None
+    client.portal.call(weather.store.put, key, {"temperature_2m": [1.5]})
+    client.portal.call(weather.store.put, key, {"temperature_2m": [9]})
+    assert client.portal.call(weather.store.get, key) == {"temperature_2m": [1.5]}

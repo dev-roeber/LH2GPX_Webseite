@@ -1,5 +1,13 @@
 # Änderungen
 
+## 29.12.2026 · Große Konten: alle Wege genau, farbig und sofort da
+
+- Der Server bereitet die Wege großer Konten fertig auf, sobald sich etwas ändert. Die Karte zeigt sie dadurch auch beim ersten Öffnen schnell.
+- „Aktivität“ und „Nach Tag“ färben jetzt auch bei großen Konten jeden Weg in voller Genauigkeit.
+- Wege ohne eigene Angabe bekommen ihre Farbe aus der Google-Aktivität zur selben Zeit, sonst aus dem Tempo. Bisher hatten sie alle dieselbe.
+- Schnelle Fahrten erscheinen auch in Kartenausschnitten, in denen kein Messpunkt liegt.
+- Das Wetter vergangener Tage bleibt auf dem Server gespeichert (Ort auf etwa 1 km gerundet, ohne Bezug zum Konto). Gleichzeitige Anfragen teilen sich einen Abruf.
+
 ## 29.12.2026 · Feinschliff der gesamten Karte
 
 - Fehlende Kartenteile holt die Karte nach einer Störung von selbst nach, statt dauerhaft Lücken zu zeigen. Eine Meldung kommt erst, wenn auch der zweite Versuch scheitert.

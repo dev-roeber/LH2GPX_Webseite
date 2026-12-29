@@ -24,6 +24,7 @@ async def lifespan(app):
     await start_traffic(app)
     if hasattr(app.state, "saver"):
         await app.state.saver.start()
+        await app.state.ways.start()
     try:
         yield
     finally:
@@ -31,6 +32,7 @@ async def lifespan(app):
         if hasattr(app.state, "live_events"):
             await app.state.live_events.close()
         if hasattr(app.state, "saver"):
+            await app.state.ways.stop()
             await app.state.saver.stop()
         if hasattr(app.state, "traffic"):
             await app.state.traffic.stop()
