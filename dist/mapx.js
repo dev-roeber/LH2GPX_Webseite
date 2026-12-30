@@ -1047,7 +1047,7 @@ const MX=(()=>{
  async function cardSync(a){
   if(!wxState)return
   if(wxWay()){if(wxState.now)wxState.t=0;return wxFollow(a||series.at(percent))}
-  const job=++wxBusy,q=wx3Point();try{const s=await load([...q.p,q.t]);if(job===wxBusy&&wxState){wxState={...s,now:true};paintCard()}}
+  const job=++wxBusy,q=wx3Point();try{const s=await load([...q.p,q.t]);if(job===wxBusy&&wxState){const o=wxState,stay=o.now&&o.days&&C.meters(o.p,s.p)<2000;wxState={...s,now:true,days:stay?o.days:''};paintCard()}}
   catch{if(job===wxBusy){closeCard();say('Wetter an diesem Ort gerade nicht abrufbar.')}}
  }
  async function wxFollow(a){

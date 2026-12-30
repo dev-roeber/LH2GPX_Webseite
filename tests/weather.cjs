@@ -28,8 +28,11 @@ const H=36e5,DAY=24*H,iso=t=>new Date(t).toISOString().slice(0,10)
    if(force){await page.evaluate(()=>{cfg.wxPreview='storm';MX.apply3D()});await page.waitForFunction(()=>MX.wxLevel()>0);await page.waitForTimeout(1500);assert.deepEqual(errors,[],name+': Shader');return ctx.close()}
    await page.waitForFunction(()=>MX.isTilted())
    // Wetterkarte: Sonnenbogen, Ausblick über mehrere Tage, Knopf zur Vorschau
-   await page.evaluate(()=>MX.weather(null,true));await page.locator('#wxCard .wx-arc').waitFor();await page.locator('#wxCard .wx-days:not([hidden])').waitFor()
-   const days=await page.locator('#wxCard .wx-days').innerText();assert.match(days,/Heute/);assert.ok(await page.locator('#wxCard .wx-days>*').count()>=3,name+': Tagesausblick '+days)
+   await page.evaluate(()=>MX.weather(null,true));await page.locator('#wxCard .wx-arc').waitFor();await page.waitForFunction(()=>document.querySelectorAll('#wxCard .wx-days:not([hidden])>*').length>=3)
+   // Abends bleiben vom Tag weniger als 6 Stunden, dann beginnt der Ausblick mit morgen.
+   const [days,hour]=await page.evaluate(()=>[document.querySelector('#wxCard .wx-days').textContent,new Date().getHours()]);if(hour!==18)assert.equal(/Heute/.test(days),hour<18,name+': Tagesausblick um '+hour+' Uhr: '+days)
+   // Kleiner Schubs an der Karte: Der Ausblick bleibt stehen, ohne kurz zu verschwinden
+   await page.evaluate(()=>{window.gap=0;const c=document.querySelector('#wxCard');new MutationObserver(()=>{if(!c.querySelector('.wx-days:not([hidden])'))gap++}).observe(c,{childList:true});const m=map.getCenter();map.jumpTo({center:[m.lng+.0005,m.lat]})});await page.waitForTimeout(1500);assert.equal(await page.evaluate(()=>gap),0,name+': Ausblick bleibt stehen')
    await page.locator('#wxCard .wx-go').click()
    const bar=page.locator('.mx-cast'),now=bar.locator('.wc-now b'),info=bar.locator('.wc-now small'),range=bar.locator('input[type=range]')
    await bar.locator('.wc-temp').waitFor({state:'attached'});await page.waitForFunction(()=>MX.cast()?.set)
