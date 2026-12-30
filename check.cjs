@@ -921,6 +921,11 @@ test('Gewässer: Flächen aus Vektorkacheln lesen, Tunnel, Linien und andere Ebe
  const r=shapes(Uint8Array.from([...layer('landcover',feature(3)),...layer('water',feature(3),feature(3,[0,0]),feature(2))]).buffer)
  assert.equal(r.extent,512);assert.equal(r.shapes.length,1);assert.deepEqual(JSON.parse(JSON.stringify(r.shapes[0])),[[0,0,10,0,10,10,0,10],[2,2,5,2,5,5]])
  assert.equal(shapes(new ArrayBuffer(0)).shapes.length,0)
+ // Eigenschaften und Punkte: ein Ort mit Rang (Zahl), dazu die Auswahl der Namen
+ const spot=len(2,[...len(2,[0,0,1,1]),...num(3,1),...len(4,[...int(9),...zig(7),...zig(3)])]),place=len(3,[...str(1,'place'),...spot,...str(3,'name'),...str(3,'rank'),...len(4,str(1,'Oker')),...len(4,num(5,9))])
+ const l=JSON.parse(JSON.stringify(ctx.out.layers(Uint8Array.from(place).buffer,['place'])));assert.deepEqual(l.place.list,[{type:1,tags:{name:'Oker',rank:9},parts:[[7,3]]}])
+ const N=ctx.out.names([{text:'Oker',c:'lake',rank:.8},{text:'Oker',c:'lake',rank:.9},{text:'Goslar',c:'town',rank:2},...Array.from({length:30},(_,i)=>({text:'Dorf '+i,c:'town',rank:1}))])
+ assert.equal(N[0].text,'Goslar');assert.equal(N.length,23);assert.equal(N.filter(f=>f.text==='Oker').length,1)
 })
 
 test('Konverter: GPX, KML und GeoJSON sind vollständig, ohne Luftlinien und nach Zeitraum gefiltert',async()=>{
@@ -1008,4 +1013,10 @@ test('Schnellsuche: Datum, Zeitraum und Rang',()=>{
  for(const s of ['31.02.2025','31.2.','13/2025','messen','','9999'])assert.equal(Q.when(s),null,s)
  assert.ok(Q.hits({md:'12-23'},'2024-12-23')&&!Q.hits({month:'07'},'2024-08-01'))
  assert.equal(Q.rank('mess','Messen'),4);assert.equal(Q.rank('hohe','Messen','Höhenprofil'),0);assert.equal(Q.rank('hoehe','Messen','Höhenprofil'),1);assert.equal(Q.rank('foto xyz','Kartenbild','foto'),0)
+})
+
+test('Karte: Start und Ziel an allen Wegen, nahe Enden werden ein Zeichen',()=>{
+ const vm=require('node:vm'),fs=require('node:fs'),ctx={document:{documentElement:{dataset:{}}},matchMedia:()=>({matches:false}),navigator:{}};vm.runInNewContext(fs.readFileSync('dist/showmap.js','utf8')+'\n;globalThis.out=ShowMap',ctx)
+ const f=ctx.out.marks([[[10,50],[10.0001,50]],[[11,51],[12,52]]]);const k=(f.features||f).map(x=>(x.properties||x).k).sort().join('')
+ assert.equal(k,'bsz')
 })

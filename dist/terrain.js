@@ -169,42 +169,69 @@ const DEM=(()=>{
  /* ---------- Gewässer ----------
     Ob eine Fläche unter 0 m Meer oder Marsch ist, verraten Höhen nicht. Das sagt OpenStreetMap: Flächen der Ebene
     „water“ aus denselben OpenFreeMap-Kacheln wie die Karte (© OpenStreetMap-Mitwirkende, OpenMapTiles). */
- // Kleiner Leser für Vektorkacheln: nur Flächen einer Ebene. Rückgabe {extent,shapes:[[Ring aus x,y,x,y …]]}.
- function shapes(buffer,wanted='water'){
-  const u=new Uint8Array(buffer),text=new TextDecoder()
+ // Kleiner Leser für Vektorkacheln. Rückgabe {Ebene:{extent,list:[{type 1 Punkt | 2 Linie | 3 Fläche,tags,parts:[[x,y,x,y …]]}]}}, nur für die gewünschten Ebenen.
+ function layers(buffer,wanted){
+  const u=new Uint8Array(buffer),text=new TextDecoder(),out={}
   const reader=(i,end)=>({i,end,int(){let v=0,m=1,b;do{b=u[this.i++];v+=(b&127)*m;m*=128}while(b>127);return v},
    each(f){while(this.i<this.end){const t=this.int(),n=t>>>3,w=t&7;if(w===2){const l=this.int(),a=this.i;this.i+=l;f(n,a,a+l)}else if(w===0)f(n,this.int());else if(w===5)this.i+=4;else if(w===1)this.i+=8;else throw Error('Kachel nicht lesbar.')}}})
-  let out={extent:4096,shapes:[]}
+  const zig=v=>v%2?-(v+1)/2:v/2
   reader(0,u.length).each((n,a,z)=>{if(n!==3)return
    let name='',extent=4096;const features=[],keys=[],values=[]
-   reader(a,z).each((k,b,c)=>{if(k===1)name=text.decode(u.subarray(b,c));else if(k===2)features.push([b,c]);else if(k===3)keys.push(text.decode(u.subarray(b,c)));else if(k===4){let v=null;reader(b,c).each((q,d,e)=>{if(q===1)v=text.decode(u.subarray(d,e))});values.push(v)}else if(k===5)extent=b})
-   if(name!==wanted)return
-   out={extent,shapes:features.map(([b,c])=>{
-    let type=0,geo=null,tags=null;reader(b,c).each((k,d,e)=>{if(k===3)type=d;else if(k===4)geo=[d,e];else if(k===2)tags=[d,e]});if(type!==3||!geo)return null
-    if(tags){const r=reader(...tags);while(r.i<r.end){const k=keys[r.int()],v=values[r.int()];if(k==='brunnel'&&v==='tunnel'||k==='class'&&v==='swimming_pool')return null}}
-    const r=reader(...geo),rings=[];let x=0,y=0;const zig=()=>{const v=r.int();return v%2?-(v+1)/2:v/2}
-    while(r.i<r.end){const c=r.int(),id=c&7;if(id===7)continue;for(let k=c>>>3;k--;){x+=zig();y+=zig();if(id===1)rings.push([]);rings.at(-1).push(x,y)}}
-    return rings}).filter(Boolean)}})
+   reader(a,z).each((k,b,c)=>{if(k===1)name=text.decode(u.subarray(b,c));else if(k===2)features.push([b,c]);else if(k===3)keys.push(text.decode(u.subarray(b,c)));else if(k===4){let v=null;reader(b,c).each((q,d,e)=>{if(q===1)v=text.decode(u.subarray(d,e));else if(q===4||q===5||q===7)v=d;else if(q===6)v=zig(d)});values.push(v)}else if(k===5)extent=b})
+   if(!wanted.includes(name))return
+   out[name]={extent,list:features.map(([b,c])=>{
+    let type=0,geo=null,tag=null;const tags={};reader(b,c).each((k,d,e)=>{if(k===3)type=d;else if(k===4)geo=[d,e];else if(k===2)tag=[d,e]});if(!geo)return null
+    if(tag){const r=reader(...tag);while(r.i<r.end){const k=keys[r.int()];tags[k]=values[r.int()]}}
+    const r=reader(...geo),parts=[];let x=0,y=0
+    while(r.i<r.end){const c=r.int(),id=c&7;if(id===7)continue;for(let k=c>>>3;k--;){x+=zig(r.int());y+=zig(r.int());if(id===1)parts.push([]);parts.at(-1).push(x,y)}}
+    return {type,tags,parts}}).filter(Boolean)}})
   return out
  }
+ // Nur Flächen einer Ebene, ohne Tunnel und Schwimmbecken: {extent,shapes:[[Ring aus x,y,x,y …]]}
+ const areas=l=>({extent:l?.extent||4096,shapes:(l?.list||[]).filter(f=>f.type===3&&f.tags.brunnel!=='tunnel'&&f.tags.class!=='swimming_pool').map(f=>f.parts)})
+ const shapes=(buffer,wanted='water')=>areas(layers(buffer,[wanted])[wanted])
  let planet=null
  const template=()=>planet||=fetch('https://tiles.openfreemap.org/planet',{referrerPolicy:'no-referrer'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(j=>j.tiles[0]).catch(e=>{planet=null;throw e})
- // Wassermaske über dem Geländeblock (Deckkraft = Wasser): {canvas,any}. Fehlt eine Kachel, schlägt alles fehl statt Land vorzutäuschen.
+ // Was auf dem Relief steht, wichtigste zuerst: Orte, Gewässer, Gipfel. rank wie bei den Schildern der Spur (größer = wichtiger).
+ const TOWN={country:2.6,city:2.5,town:2.2,village:1.4,suburb:.9,hamlet:.6,quarter:.5}
+ function title(t){const l=typeof Lang==='object'?Lang.lang:'de';return String(t['name:'+l]||t['name:latin']||t.name||'').split(' - ')[0]}
+ function names(found){
+  const best=new Map();for(const f of found){const k=f.c+f.text,o=best.get(k);if(!o||f.rank>o.rank)best.set(k,f)}
+  const all=[...best.values()].sort((a,b)=>b.rank-a.rank),take=(c,n)=>all.filter(f=>f.c===c).slice(0,n);return [...take('town',22),...take('lake',7),...take('peak',4)]
+ }
+ /* Karte über dem Geländeblock aus einem Satz Kacheln: {canvas: Wasserflächen (Deckkraft), any, ink: Linien (Rot Flüsse, Grün Gemeinde- und Kreisgrenzen, Blau Landes- und Staatsgrenzen),
+    names: [{x,z,text,c: town|lake|peak,rank}]}. Fehlt eine Kachel, schlägt alles fehl statt Land vorzutäuschen. */
  async function water(geo,size=1024){
   const [n,w]=geo(-1,-1),[s,e]=geo(1,1);let z=14,a,b
   for(;;z--){a=project([n,w],z);b=project([s,e],z);if(z<=0||(Math.floor(b[0])-Math.floor(a[0])+1)*(Math.floor(b[1])-Math.floor(a[1])+1)<=9)break}
   const url=await template(),c=document.createElement('canvas'),g=c.getContext('2d'),all=2**z,jobs=[],stop=new AbortController(),timer=setTimeout(()=>stop.abort(),8000);c.width=c.height=size;let any=false
+  const ink=document.createElement('canvas'),q=ink.getContext('2d'),fine=typeof Tier==='object'&&Tier.level()<2?512:1024,k=fine/size,found=[],wide=(e-w)*111.32*Math.cos((n+s)/2*Math.PI/180)
+  ink.width=ink.height=fine;q.fillStyle='#000';q.fillRect(0,0,fine,fine);q.lineJoin=q.lineCap='round';q.globalCompositeOperation='lighter'
   // Der Block ist in Breite und Länge gleichmäßig geteilt, die Kacheln in Mercator: Hochwerte einzeln umrechnen.
   const X=x=>(x/all*360-180-w)/(e-w)*size,Y=y=>(n-Math.atan(Math.sinh(Math.PI*(1-2*y/all)))*180/Math.PI)/(n-s)*size
+  const put=(x,y,o)=>{const u=x/size*2-1,v=y/size*2-1;if(Math.abs(u)<.96&&Math.abs(v)<.96&&o.text)found.push({x:u,z:v,...o})}
   for(let ty=Math.max(0,Math.floor(a[1]));ty<=Math.min(all-1,Math.floor(b[1]));ty++)for(let tx=Math.floor(a[0]);tx<=Math.floor(b[0]);tx++)jobs.push((async()=>{
    const r=await fetch(url.replace('{z}',z).replace('{x}',(tx%all+all)%all).replace('{y}',ty),{signal:stop.signal,referrerPolicy:'no-referrer'});if(r.status===204||r.status===404)return;if(!r.ok)throw Error(r.status)
-   const t=shapes(await r.arrayBuffer());if(!t.shapes.length)return
-   const x0=Math.round(X(tx)),y0=Math.round(Y(ty));g.save();g.beginPath();g.rect(x0,y0,Math.round(X(tx+1))-x0,Math.round(Y(ty+1))-y0);g.clip()
-   for(const rings of t.shapes){g.beginPath();for(const q of rings){for(let i=0;i<q.length;i+=2)g[i?'lineTo':'moveTo'](X(tx+q[i]/t.extent),Y(ty+q[i+1]/t.extent));g.closePath()}g.fill('evenodd')}
-   g.restore()})())
+   const L=layers(await r.arrayBuffer(),['water','waterway','boundary','place','water_name','mountain_peak']),t=areas(L.water)
+   const x0=Math.round(X(tx)),y0=Math.round(Y(ty)),w0=Math.round(X(tx+1))-x0,h0=Math.round(Y(ty+1))-y0
+   if(t.shapes.length){g.save();g.beginPath();g.rect(x0,y0,w0,h0);g.clip()
+    for(const rings of t.shapes){g.beginPath();for(const q of rings){for(let i=0;i<q.length;i+=2)g[i?'lineTo':'moveTo'](X(tx+q[i]/t.extent),Y(ty+q[i+1]/t.extent));g.closePath()}g.fill('evenodd')}
+    g.restore()}
+   const at=(l,p,i)=>[X(tx+p[i]/l.extent),Y(ty+p[i+1]/l.extent)]
+   q.save();q.scale(k,k);q.beginPath();q.rect(x0,y0,w0,h0);q.clip()
+   const draw=(l,f,color,width,dash)=>{q.strokeStyle=color;q.lineWidth=width/k*(fine/1024);q.setLineDash(dash?dash.map(v=>v/k*(fine/1024)):[]);q.beginPath();for(const p of f.parts)for(let i=0;i<p.length;i+=2)q[i?'lineTo':'moveTo'](...at(l,p,i));q.stroke()}
+   for(const f of L.waterway?.list||[]){if(f.type!==2||f.tags.brunnel==='tunnel')continue;const big=f.tags.class==='river'
+    if(big||f.tags.class==='canal'&&wide<60||wide<14)draw(L.waterway,f,big?'#f00':f.tags.class==='canal'?'#c00000':'#800000',big?4:2.4)
+    const p=f.parts.reduce((m,p)=>p.length>m.length?p:m,[]);if(big&&p.length>7)put(...at(L.waterway,p,p.length>>2<<1),{text:title(f.tags),c:'lake',rank:.8+Math.min(.09,p.length/1e4)})}
+   for(const f of L.boundary?.list||[]){const v=f.tags.admin_level;if(f.type!==2||f.tags.maritime||!(v<=8))continue;v<=4?draw(L.boundary,f,'#0000ff',4.5,[15,8]):wide<90&&draw(L.boundary,f,v<=6?'#00ff00':'#009000',2.6,[9,8])}
+   q.restore()
+   for(const f of L.place?.list||[]){const v=TOWN[f.tags.class];if(v&&f.type===1&&(f.tags.class!=='country'||wide>500))put(...at(L.place,f.parts[0],0),{text:title(f.tags),c:'town',rank:v-Math.min(.19,(f.tags.rank||15)/100)})}
+   for(const f of L.water_name?.list||[]){const p=f.parts[0];put(...at(L.water_name,p,p.length>>2<<1),{text:title(f.tags),c:'lake',rank:2.35})}
+   for(const f of L.mountain_peak?.list||[]){const h=+f.tags.ele;if(f.type===1&&title(f.tags))put(...at(L.mountain_peak,f.parts[0],0),{text:title(f.tags),h:Number.isFinite(h)?h:null,c:'peak',rank:1.2+(Number.isFinite(h)?h/1e5:0)})}
+   })())
   try{await Promise.all(jobs)}finally{clearTimeout(timer);stop.abort()}
   const d=g.getImageData(0,0,size,size).data;for(let i=3;i<d.length;i+=16)if(d[i]>127){any=true;break}
-  return {canvas:c,any}
+  return {canvas:c,any,ink,names:names(found)}
  }
-return {surface,water,shapes,contours,steep,slopes,STEEP,tile,sample,meshSize,metresPerPixel}
+return {surface,water,shapes,layers,names,contours,steep,slopes,STEEP,tile,sample,meshSize,metresPerPixel}
 })()

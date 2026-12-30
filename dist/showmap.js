@@ -41,7 +41,7 @@ const ShowMap=(()=>{
    map.addLayer({id:'routes',type:'line',source:'routes',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['get','color'],'line-width':ZS(2.2,4.4,8,1.4),'line-opacity':F}})
    map.addLayer({id:'routes-core',type:'line',source:'routes',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-width':Z(.5,1.1,2.2),'line-opacity':['*',.38,F]}})
    map.addLayer({id:'routes-arrow',type:'symbol',source:'routes',minzoom:13.5,filter:['>=',['coalesce',['get','fade'],1],.5],layout:{'symbol-placement':'line','symbol-spacing':['interpolate',['linear'],['zoom'],14,70,18,110],'text-field':'›','text-font':font,'text-size':Z(12,15,24),'text-keep-upright':false,'text-allow-overlap':true,'text-ignore-placement':true,'text-rotation-alignment':'map','text-pitch-alignment':'map','text-offset':[0,-.08]},paint:{'text-color':'#fff','text-opacity':.85}})
-   map.addLayer({id:'ends',type:'circle',source:'ends',minzoom:11,paint:{'circle-radius':Z(3,5.5,8),'circle-color':['case',['==',['get','end'],true],'#07100b','#fff'],'circle-stroke-color':['case',['==',['get','end'],true],'#fff',['get','color']],'circle-stroke-width':Z(1.5,2.5,3.5),'circle-pitch-alignment':'map'}})
+   endLayer(map,{minzoom:9})
    map.addLayer({id:'routes-name',type:'symbol',source:'routes',minzoom:11.5,layout:{visibility:'none','symbol-placement':'line','symbol-spacing':260,'text-field':['coalesce',['get','name'],''],'text-font':font,'text-size':Z(11,13,16),'text-letter-spacing':.03,'text-max-angle':70,'text-offset':[0,-1.15]},paint:{'text-color':'#fff','text-halo-color':['get','color'],'text-halo-width':2.2,'text-halo-blur':.3,'text-opacity':['case',['>=',F,.5],1,0]}})
    map.addLayer({id:'run-case',type:'line',source:'run',filter:['==','$type','LineString'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#07100b','line-width':Z(5,9,15),'line-opacity':.8}})
    map.addLayer({id:'run',type:'line',source:'run',filter:['==','$type','LineString'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ff7a3d','line-width':Z(3,5.5,10),'line-opacity':.95}})
@@ -57,12 +57,47 @@ const ShowMap=(()=>{
  const empty=()=>({type:'FeatureCollection',features:[]})
  const line=(segs,props)=>({type:'Feature',properties:props,geometry:{type:'MultiLineString',coordinates:segs.map(s=>s.map(p=>[p[1],p[0]]))}})
  function bounds(segs){const b=new maplibregl.LngLatBounds();for(const s of segs)for(const p of s)b.extend([p[1],p[0]]);return b}
- // list: [{segs,color?,fade?,name?,sel?}] · sel hebt eine Strecke hervor (Leuchtsaum, breiter), Start/Ziel nur für deutlich sichtbare
+ // list: [{segs,color?,fade?,name?,sel?}] · sel hebt eine Strecke hervor (Leuchtsaum, breiter), Start/Ziel je Strecke, nur für deutlich sichtbare
 function routes(map,list){
   const props=(r,i)=>({color:r.color||COLORS[i%COLORS.length],fade:r.fade??1,name:r.name||null,sel:!!r.sel})
   map.getSource('routes')?.setData({type:'FeatureCollection',features:list.map((r,i)=>line(r.segs,props(r,i)))})
-  const pt=(p,o)=>({type:'Feature',properties:o,geometry:{type:'Point',coordinates:[p[1],p[0]]}})
-  map.getSource('ends')?.setData({type:'FeatureCollection',features:list.flatMap((r,i)=>(r.fade??1)>=.5?r.segs.filter(s=>s.length>1).flatMap(s=>[pt(s[0],{color:props(r,i).color}),pt(s.at(-1),{end:true})]):[])})
+  setEnds(map,list.filter(r=>(r.fade??1)>=.5).map(r=>r.segs.filter(s=>s.length>1)).filter(l=>l.length).map(l=>[l[0][0],l.at(-1).at(-1)]))
+ }
+ /* ---------- Start und Ziel ----------
+    marks([[Startpunkt, Zielpunkt] …]) fasst Enden zusammen, die näher als 60 m beieinander liegen: k = 's' Start, 'z' Ziel, 'b' beides.
+    main: erster Start und letztes Ziel der Reihe, sie tragen die Beschriftung t und liegen oben. */
+ function marks(pairs){
+  const out=[],grid=new Map(),cell=.0008,key=(a,b)=>a+','+b
+  const add=(p,k,main)=>{const x=Math.round(p[0]/cell),y=Math.round(p[1]*Math.cos(p[0]*Math.PI/180)/cell);let hit=null
+   for(let i=-1;i<2&&!hit;i++)for(let j=-1;j<2&&!hit;j++)hit=(grid.get(key(x+i,y+j))||[]).find(m=>metres(m.p,p)<60)
+   if(!hit){hit={p,k,main:'',rank:1};out.push(hit);const c=key(x,y);grid.has(c)?grid.get(c).push(hit):grid.set(c,[hit])}
+   else if(hit.k!==k)hit.k='b'
+   if(main&&!hit.main.includes(k))hit.main+=k}
+  pairs.forEach(([a,b],i)=>{add(a,'s',i===0);add(b,'z',i===pairs.length-1)})
+  for(const m of out){m.t=m.main==='s'?'Start':m.main==='z'?'Ziel':m.main?'Start & Ziel':'';if(m.main){m.rank=0;m.p=m.main==='z'?pairs.at(-1)[1]:pairs[0][0]}}
+  return out
+ }
+ // Kreis mit Pfeil (Start), Flagge (Ziel) oder geteilt (beides), 2-fach gezeichnet
+ function endImage(k){
+  const S=60,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d',{willReadFrequently:true}),m=S/2
+  const play=(x,y,r)=>{g.beginPath();g.moveTo(x-r*.55,y-r*.8);g.lineTo(x+r*.85,y);g.lineTo(x-r*.55,y+r*.8);g.closePath();g.fill()}
+  const flag=(x,y,r)=>{g.fillRect(x-r*.75,y-r*.95,r*.3,r*1.95);g.beginPath();g.moveTo(x-r*.5,y-r*.95);g.lineTo(x+r*.95,y-r*.4);g.lineTo(x-r*.5,y+r*.2);g.closePath();g.fill()}
+  g.shadowColor='#0007';g.shadowBlur=7;g.shadowOffsetY=2;g.fillStyle='#fff';g.beginPath();g.arc(m,m,24,0,7);g.fill();g.shadowColor='transparent'
+  g.save();g.beginPath();g.arc(m,m,19.5,0,7);g.clip();g.fillStyle=k==='z'?'#111827':'#16a34a';g.fillRect(0,0,S,S);if(k==='b'){g.fillStyle='#111827';g.fillRect(m,0,m,S)}g.restore()
+  g.fillStyle='#fff';if(k==='s')play(m,m,11);else if(k==='z')flag(m,m,10);else{play(m-9,m,7);flag(m+9,m,6.5)}
+  return g.getImageData(0,0,S,S)
+ }
+ function endLayer(map,{id='ends',minzoom=0,before}={}){
+  for(const k of 'szb')if(!map.hasImage('end-'+k))map.addImage('end-'+k,endImage(k),{pixelRatio:2})
+  if(!map.getSource(id))map.addSource(id,{type:'geojson',data:empty()})
+  map.addLayer({id,type:'symbol',source:id,minzoom,layout:{'icon-image':['concat','end-',['get','k']],'icon-size':['interpolate',['linear'],['zoom'],7,['case',['==',['get','rank'],0],.72,.4],14,['case',['==',['get','rank'],0],1,.74]],'icon-allow-overlap':true,'icon-ignore-placement':true,'symbol-sort-key':['-',['get','rank']],
+   'text-field':['get','t'],'text-font':['Noto Sans Bold'],'text-size':12.5,'text-anchor':'top','text-offset':[0,1.15],'text-optional':true},paint:{'text-color':'#0b2b20','text-halo-color':'#fff','text-halo-width':2}},before)
+ }
+ function setEnds(map,pairs,{id='ends',skip=[]}={}){
+  const say=t=>t&&typeof Lang==='object'?Lang.t(t):t,list=marks(pairs).filter(m=>!skip.some(p=>metres(p,m.p)<60))
+  // Bei vielen Wegen nur so viele Zeichen, wie Platz haben.
+  if(map.getLayer(id))map.setLayoutProperty(id,'icon-allow-overlap',list.length<=60)
+  map.getSource(id)?.setData({type:'FeatureCollection',features:list.map(m=>({type:'Feature',properties:{k:m.k,rank:m.rank,t:say(m.t)},geometry:{type:'Point',coordinates:[m.p[1],m.p[0]]}}))})
  }
  // Namen der Strecken entlang der Linie ein- oder ausblenden
  function names(map,on){try{map.setLayoutProperty('routes-name','visibility',on?'visible':'none')}catch{}}
@@ -114,5 +149,5 @@ function routes(map,list){
  const km=m=>(m/1000).toLocaleString('de-DE',{maximumFractionDigits:1})+' km'
  const dur=s=>{const h=Math.floor(s/3600),m=Math.round(s%3600/60);return h?h+' h '+m+' min':m+' min'}
  const isDark=map=>!!map.__dark
- return {create,isDark,routes,names,ink,heat,play,stop,fly,fit,metres,km,dur,COLORS,calm,sky,tier}
+ return {create,isDark,routes,marks,endLayer,setEnds,names,ink,heat,play,stop,fly,fit,metres,km,dur,COLORS,calm,sky,tier}
 })()

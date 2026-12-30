@@ -95,7 +95,7 @@ function select(n){
  stopPlay();sel=n;pct=0
  all('.trackList button').forEach((b,i)=>b.setAttribute('aria-pressed',i===n))
  scene?.dispose()
- const c=freshCanvas(),opts={interactive:true,detail:150,orbit,light}
+ const c=freshCanvas(),opts={interactive:true,detail:150,orbit,light,side:()=>innerWidth<700?46:0}
  $('#dem').hidden=true;pin=null;$('#signs').replaceChildren();speeds=null
  if(n===3){
   const d=local
@@ -107,7 +107,7 @@ function select(n){
   $('#terrainNote').innerHTML=allowDEM()?icon('mountain')+'Gelände wird geladen …':'Stilisiertes Gelände'
   if(!allowDEM()){$('#dem').hidden=false}
   if(scene)scene.onFail=()=>{$('#terrainNote').innerHTML=icon('mountain')+'Stilisiertes Gelände'}
-  if(scene)scene.onReal=g=>{dress();$('#terrainNote').innerHTML=icon('mountain')+'Echtes Gelände';$('#legend').innerHTML='Gelände: '+(g.regional?Region3D.pilot.attribution+' · ':'')+'<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen Terrain</a> (AWS)'+(g.mask?', Gewässer © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>':'')+', überhöht dargestellt. '+(d.missing?'Profil aus dem Gelände.':'Profil aus deiner Aufzeichnung.')
+  if(scene)scene.onReal=g=>{dress();$('#terrainNote').innerHTML=icon('mountain')+'Echtes Gelände';$('#legend').innerHTML='Gelände: '+(g.regional?Region3D.pilot.attribution+' · ':'')+'<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen Terrain</a> (AWS)'+(g.mask?', Karte © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>':'')+', überhöht dargestellt. '+(d.missing?'Profil aus dem Gelände.':'Profil aus deiner Aufzeichnung.')
    if(d.missing){const prep=Scene3D.prepare(d.pts),path=prep.path,dist=[0];for(let i=1;i<path.length;i++)dist.push(dist[i-1]+hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]))
     const vals=path.map(([x,z])=>{const i=clamp(round((x+1)/2*(g.hn-1)),0,g.hn-1),j=clamp(round((z+1)/2*(g.hn-1)),0,g.hn-1);return g.lo+g.heights[j*g.hn+i]*(g.hi-g.lo)})
     profile=resampleBy(dist,vals);let up=0;for(let i=1;i<profile.length;i++)up+=max(0,profile[i]-profile[i-1]);setInfo(d.name||'Meine Tour',d.km,d.up??round(up),['Start','25 %','75 %','Ziel']);analyse();paint()}}
@@ -179,7 +179,7 @@ function analyse(){
  if($('#series [aria-pressed=true]').disabled)pick('ele')
  // Schilder im Gelände
  if(scene?.kind==='webgl'){const L=stopsAt.map((v,i)=>({v,text:names[i],c:i?i===stopsAt.length-1?'z':'km':'s',rank:i&&i<stopsAt.length-1?1:3}));if(sel===3&&hypot(...(({0:a,length:n})=>[a[0]-local.pts[n-1][0],a[1]-local.pts[n-1][1]])(local.pts))<.0008){L[0].text='Start & Ziel';L.pop()}
-  if(show)for(const x of spots)if(x[0]==='Höchster Punkt')L.push({v:x[2],text:'▲ '+x[1],c:'top',rank:2});pin=ReliefView.signs($('#signs'),scene,L);scene.redraw()}
+  if(show)for(const x of spots)if(x[0]==='Höchster Punkt')L.push({v:x[2],text:'▲ '+x[1],c:'top',rank:2});pin=ReliefView.signs($('#signs'),scene,L,{free:[$('.lab-zoom'),...all('.lab-tools button'),...all('.lab-stage .caption>*')]});scene.redraw()}
 }
 function pick(k){series=k;for(const b of all('#series button'))b.setAttribute('aria-pressed',b.dataset.series===k)}
 for(const b of all('#series button'))b.onclick=()=>{pick(b.dataset.series);paint()}
@@ -217,7 +217,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.class
 let cine=false
 $('#cine').onclick=()=>{touched=true;if(cine)return wide(false);wide(true);cine=true;$('#cine').lastChild.data='Beenden';follow=true;scene?.setFollow(true);$('#follow').setAttribute('aria-pressed',true);pct=0;stopPlay();play()}
 function endCine(){if(!cine)return;cine=false;$('#cine').lastChild.data='Kinofahrt';stopPlay();follow=false;scene?.setFollow(false);$('#follow').setAttribute('aria-pressed',false)}
-$('#photo').onclick=()=>{if(scene)ReliefView.photograph(scene,$('#trailname').textContent,[fmt(totalKm)+' km',$('#terrainNote').textContent,$('#lookNote').textContent].filter(Boolean).join(' · '))}
+$('#photo').onclick=()=>{if(scene)ReliefView.photograph(scene,$('#trailname').textContent,[fmt(totalKm)+' km',$('#terrainNote').textContent,$('#lookNote').textContent].filter(Boolean).join(' · '),$('#signs'))}
 // Zeigen und Antippen auf der Spur (Ereignisse am Rahmen, weil die Leinwand je Strecke neu ist)
 {const box=$('.lab-stage .relief'),tip=$('#tip');let down=null
  box.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];touched=true})

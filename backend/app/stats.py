@@ -1,7 +1,9 @@
 """Statistics engine: per local day (tz), split like library.SPANS and the web app
 (segment changes, removed private points, gaps over 5 min, jumps over 1200 km/h,
 lines through privacy zones, local midnight). Numbers only, no coordinates."""
+import asyncio
 from datetime import datetime, timedelta
+from weakref import WeakValueDictionary
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Request
@@ -274,6 +276,7 @@ async def compute(db, uid, year, tz, today=None):
 
 CACHE = Cache(400)  # entries
 ROWS = Cache(60_000)  # rows of day_rows, about 12 MB
+BUSY = WeakValueDictionary()  # running computations, gone with the last one waiting
 
 
 async def cached(db, uid, year, tz):
@@ -285,9 +288,15 @@ async def cached(db, uid, year, tz):
     result = CACHE.get(key, version)
     if result:
         return result
-    result = await report(db, uid, year, tz)
-    CACHE.put(key, version, result, 1, 86400 if named(result["places"]) else 60)
-    return result
+    # Website and app often ask for the same year at once: one computes, the others wait for its result.
+    lock = BUSY.setdefault(key, asyncio.Lock())
+    async with lock:
+        result = CACHE.get(key, version)
+        if result:
+            return result
+        result = await report(db, uid, year, tz)
+        CACHE.put(key, version, result, 1, 86400 if named(result["places"]) else 60)
+        return result
 
 
 def stats_routes(connect, account):

@@ -53,7 +53,7 @@ const Memory=(()=>{
   // Nach dem Verwerfen eines Reliefs ist dessen Zeichenfläche verbraucht: je Tag eine neue.
   stage.innerHTML='<canvas aria-hidden="true"></canvas><span class="mem-wx" hidden></span>'
   try{scene=Scene3D.mount(stage.querySelector('canvas'),join.pts,{cuts:join.cuts,key:join.pts,dem:()=>cfg.realTerrain!==false&&navigator.onLine})}catch(e){console.warn(e)}
-  const sc=scene;if(sc){const dress=()=>ReliefView.dress(sc,()=>{},512);dress();sc.onReal=()=>{if(my===epoch)dress()}}
+  const sc=scene;if(sc){const dress=()=>ReliefView.dress(sc,()=>{},512);dress();ReliefView.tag(sc,join.pts,[stage.querySelector('.mem-wx')]);sc.onReal=()=>{if(my===epoch)dress()}}
   const mid=join.pts[join.pts.length>>1]
   if(cfg.weather3d!==false&&Wx.allowed()&&mid[2]!=null)Wx.at(mid[0],mid[1],mid[2]).then(w=>{if(my!==epoch)return;sc?.setWeather(w);const t=stage.querySelector('.mem-wx');t.hidden=false;t.innerHTML=icon(w.kind==='clear'?'sun':'cloud')+(w.temp!=null?'<b>'+num(w.temp,0)+' °C</b>':'')+'<span>'+esc(w.label)+'</span>'}).catch(()=>{})
   photo(d,stage,my)

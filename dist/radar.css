@@ -59,7 +59,7 @@
 /* Handy: Wetter, Radar und Warnung in einer Zeile (mapx.js, arrange). Kurz gefasst, Antippen öffnet das Ganze. */
 .mx-duo{display:none}
 #geo.wx-row .mx-radar{display:block;width:44px;height:44px;padding:0;border-radius:22px}
-#geo.wx-row .mx-radar>:not(.mx-duo){display:none}
+#geo.wx-row .mx-radar:not(.is-folded)>:not(.mx-duo){display:none}
 #geo.wx-row .mx-duo{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--accent);color:var(--on-accent)}
 .mx-duo svg{width:21px;height:21px}
 #geo.wx-row .mx-wx3{height:44px;padding:0 14px 0 8px;border-radius:22px}#geo.wx-row .mx-wx3.wx-min{padding:0}

@@ -5,9 +5,10 @@
    ReliefView.open({pts,cuts,title})  Großansicht als Dialog
    ReliefView.dress(scene)            Einstellungen auf eine Vorschau anwenden
    ReliefView.panel(host,scene,save)  nur die Einstellungen
+   ReliefView.tag(scene,pts)          Start, Ziel und einige Ortsnamen in eine kleine Vorschau
    Luftbilder werden erst geladen, wenn „Luftbild“ gewählt ist. Quelle steht immer dabei. */
 const ReliefView=(()=>{
- const KEY='lh2gpx-relief',BASE={look:0,color:'',light:0,ex:1,iso:false,labels:true,orbit:true}
+ const KEY='lh2gpx-relief',BASE={look:0,color:'',light:0,ex:1,iso:false,labels:true,map:true,orbit:true}
  let prefs;try{prefs={...BASE,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{prefs={...BASE}}
  const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(prefs))}catch{}}
  const LOOKS=[['Natur','Wiesen, Fels und Schnee nach Höhe gefärbt, frei gestaltet.'],['Luftbild','Echte Bilder von oben, auf das Gelände gelegt. Dafür laden wir Bilder für diesen Ausschnitt.'],['Höhenstufen','Farbe zeigt die Höhe: grün unten, braun und weiß oben.'],['Hangneigung','Farbe zeigt, wie steil es ist: grün flach, rot sehr steil.'],['Papier','Wie eine gedruckte Wanderkarte mit Höhenlinien.']]
@@ -51,7 +52,7 @@ const ReliefView=(()=>{
  function exFor(sc){return prefs.ex==='true'?sc.info?.tru||1:prefs.ex}
  function dress(sc,note=()=>{},size=1024){
   if(!sc||sc.kind!=='webgl')return
-  const code=CODE[prefs.look]??0,real=sc.real||code!==2;sc.setLook(real?code:0);sc.setColor(prefs.color);sc.setLight(prefs.light);sc.setContours(prefs.iso);sc.setScale(exFor(sc))
+  const code=CODE[prefs.look]??0,real=sc.real||code!==2;sc.setLook(real?code:0);sc.setColor(prefs.color);sc.setLight(prefs.light);sc.setContours(prefs.iso);sc.setInk?.(prefs.map);sc.setScale(exFor(sc))
   if(code!==4){sc.drapeKey='';sc.setDrape(null);note('');return}
   if(!sc.geo||!online()){note('Luftbild braucht eine Internetverbindung und echtes Gelände in den Einstellungen.');return}
   if(sc.drapeKey==='on')return
@@ -66,7 +67,7 @@ const ReliefView=(()=>{
   const tick=(k,t)=>'<label class="rv-tick"><input type="checkbox" data-rv="'+k+'"'+(prefs[k]?' checked':'')+'><span>'+t+'</span></label>'
   host.innerHTML=chips('Oberfläche','look',LOOKS.map((l,i)=>[i,l[0]]),prefs.look)+chips('Farbe der Spur','color',COLORS,prefs.color)+chips('Licht','light',LIGHT.map((t,i)=>[i,t]),prefs.light)+
    '<div class="rv-set"><label for="'+id+'ex">Überhöhung <output></output></label><div class="rv-ex"><input id="'+id+'ex" type="range" min="-2.3" max="1.6" step="0.05"><button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-true>Naturgetreu</button></div><small>Macht Berge deutlicher, als sie sind. „Naturgetreu“ zeigt das echte Verhältnis.</small></div>'+
-   '<div class="rv-ticks">'+tick('iso','Höhenlinien betonen')+tick('labels','Beschriftung')+tick('orbit','Langsam drehen')+'</div>'
+   '<div class="rv-ticks">'+tick('iso','Höhenlinien betonen')+tick('labels','Start, Ziel und Kilometer')+tick('map','Orte, Gewässer und Grenzen')+tick('orbit','Langsam drehen')+'</div>'
   const range=host.querySelector('[type=range]'),out=host.querySelector('output'),real=host.querySelector('[data-true]')
   function sync(){
    const sc=get(),tru=sc?.real&&sc.info?.tru,ex=sc?exFor(sc):1
@@ -81,20 +82,48 @@ const ReliefView=(()=>{
   sync();return {sync}
  }
 
- /* Schilder über der Spur: list = [{v: Anteil der Strecke, text, c: Klasse, rank}]. Liefert die Funktion, die sie je Bild setzt. */
- function signs(host,sc,list){
-  host.replaceChildren();const S=list.slice().sort((a,b)=>b.rank-a.rank).map(s=>{const e=document.createElement('span');e.className='rv-sign off '+s.c;e.textContent=s.text;host.append(e);return {...s,e}})
+ /* Schilder über der Spur: list = [{v: Anteil der Strecke, text, c: Klasse, rank}]. Dazu Orte, Gewässer und Gipfel aus sc.info.names, sobald das echte Gelände da ist.
+    o.free: Elemente, die kein Schild verdeckt · o.max: höchstens so viele Namen · o.least: ab welchem Rang. Liefert die Funktion, die sie je Bild setzt. */
+ function signs(host,sc,list,o={}){
+  host.replaceChildren();let S=[],from=null,rects=[],tick=0
+  const make=s=>{const e=document.createElement('span');e.className='rv-sign off '+s.c;if(s.name)e.translate=false;e.textContent=s.text;host.append(e);return {...s,e}},own=list.map(make)
+  function gather(){
+   from=sc.info.names;for(const s of S)if(s.name)s.e.remove()
+   const near=(sc.info.names||[]).filter(f=>f.rank>=(o.least||0)).slice(0,o.max||99).map(f=>make({...f,name:true,c:['geo',f.c].join(' '),text:f.c==='peak'?'▲ '+f.text+(f.h!=null?' '+n(f.h)+' m':''):f.text}))
+   S=[...own,...near].sort((a,b)=>b.rank-a.rank)
+  }
+  gather()
   return ()=>{
-   host.hidden=!prefs.labels;if(!prefs.labels||!sc.cam)return;const used=[]
-   for(const s of S){const a=sc.at(s.v),p=sc.project(a[0],a[1]+(s.rank===3?.05:.02),a[2]),w=s.w||=s.e.offsetWidth,W=sc.cam.w
-    const bad=!p||p.hidden&&s.rank<3||p.x<w/2||p.x>W-w/2||p.y<24||p.y>(sc.cam.h-30)||used.some(u=>Math.abs(u[0]-p.x)<(u[2]+w)/2+4&&Math.abs(u[1]-p.y)<24)
-    s.e.classList.toggle('off',!!bad);if(!bad){used.push([p.x,p.y,w]);s.e.style.transform='translate('+(p.x-w/2).toFixed(1)+'px,'+(p.y-30).toFixed(1)+'px)'}}
+   host.hidden=!prefs.labels&&!prefs.map;if(host.hidden||!sc.cam)return;if(from!==sc.info.names)gather()
+   if(o.free&&tick++%40===0){const b=host.getBoundingClientRect();rects=o.free.filter(e=>e?.isConnected&&!e.hidden).map(e=>{const r=e.getBoundingClientRect();return [r.left-b.left-3,r.top-b.top-3,r.right-b.left+3,r.bottom-b.top+3]})}
+   const used=[],W=sc.cam.w,K=sc.cam.h-(o.max?6:30)
+   for(const s of S){
+    if(!(s.name?prefs.map:prefs.labels)){s.e.classList.add('off');continue}
+    const a=s.name?[s.x,sc.ground(s.x,s.z),s.z]:sc.at(s.v),p=sc.project(a[0],a[1]+(s.rank===3?.05:.02),a[2]),w=s.w||=s.e.offsetWidth,l=p&&p.x-w/2,t=p&&p.y-30
+    const bad=!p||p.hidden&&s.rank!==3||l<0||l+w>W||p.y<24||p.y>K||used.some(u=>Math.abs(u[0]-p.x)<(u[2]+w)/2+4&&Math.abs(u[1]-p.y)<24)||rects.some(r=>l<r[2]&&l+w>r[0]&&t<r[3]&&t+24>r[1])
+    s.e.classList.toggle('off',!!bad);if(!bad){used.push([p.x,p.y,w]);s.at=[l,t];s.e.style.transform='translate('+l.toFixed(1)+'px,'+t.toFixed(1)+'px)'}}
   }
  }
+ // Start und Ziel als Schilder. Liegen beide beieinander, wird es eines.
+ function tips(sc,pts){const total=sc.info.vals?.d.at(-1)||0;if(!total)return [];const near=C2(pts)<Math.max(60,total*.02);return near?[{v:0,text:'Start & Ziel',c:'s',rank:3}]:[{v:0,text:'Start',c:'s',rank:3},{v:1,text:'Ziel',c:'z',rank:3}]}
+ // Kleine Vorschau: Start, Ziel und höchstens vier Namen
+ function tag(sc,pts,free=[]){
+  if(sc?.kind!=='webgl')return;const box=sc.canvas.parentElement;box.querySelector('.rv-labels')?.remove()
+  const e=document.createElement('div');e.className='rv-labels rv-mini';e.setAttribute('aria-hidden','true');box.append(e);sc.onframe=signs(e,sc,tips(sc,pts),{max:4,least:1.2,free});sc.redraw()
+ }
+ // Sichtbare Schilder ins Bild übernehmen
+ function print(g,host,k){
+  g.save();g.scale(k,k);g.textBaseline='middle';g.textAlign='center'
+  for(const e of host.querySelectorAll('.rv-sign:not(.off)')){const m=/translate\(([-\d.]+)px, ?([-\d.]+)px/.exec(e.style.transform);if(!m)continue;const S=getComputedStyle(e),x=+m[1],y=+m[2],w=e.offsetWidth,h=e.offsetHeight
+   g.font=S.fontStyle+' '+S.fontWeight+' '+S.fontSize+' DM,system-ui,sans-serif'
+   if(e.classList.contains('geo')){g.lineWidth=3;g.lineJoin='round';g.strokeStyle='#07141dcc';g.strokeText(e.textContent,x+w/2,y+h/2)}else{g.fillStyle=S.backgroundColor;g.beginPath();g.roundRect(x,y,w,h,9);g.fill()}
+   g.fillStyle=S.color;g.fillText(e.textContent,x+w/2,y+h/2)}
+  g.restore()
+ }
  /* Bild der aktuellen Ansicht mit Titel und Quelle speichern */
- function photograph(sc,title,note){
+ function photograph(sc,title,note,host){
   const s=sc.snapshot();if(!s)return;const w=Math.max(1200,s.width),h=Math.round(w*s.height/s.width),c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),k=w/1200,b=g.createRadialGradient(w/2,0,0,w/2,h*.3,w*.8)
-  b.addColorStop(0,'#1f4a5a');b.addColorStop(1,'#0a1a26');g.fillStyle=b;g.fillRect(0,0,w,h);g.drawImage(s,0,0,w,h);g.fillStyle='#fff';g.font='700 '+34*k+'px DM,system-ui,sans-serif';g.fillText(title||'LH2GPX',36*k,58*k,w-72*k);g.font=18*k+'px DM,system-ui,sans-serif';g.fillStyle='#d6e6ea';g.fillText('LH2GPX · '+note+(sc.real?' · Höhen: Mapzen Terrain, LGLN'+(sc.info.osm?' · Gewässer © OpenStreetMap':''):''),36*k,h-28*k,w-72*k)
+  b.addColorStop(0,'#1f4a5a');b.addColorStop(1,'#0a1a26');g.fillStyle=b;g.fillRect(0,0,w,h);g.drawImage(s,0,0,w,h);if(host&&!host.hidden)print(g,host,w/sc.cam.w);g.fillStyle='#fff';g.font='700 '+34*k+'px DM,system-ui,sans-serif';g.fillText(title||'LH2GPX',36*k,58*k,w-72*k);g.font=18*k+'px DM,system-ui,sans-serif';g.fillStyle='#d6e6ea';g.fillText('LH2GPX · '+note+(sc.real?' · Höhen: Mapzen Terrain, LGLN'+(sc.info.osm?' · Karte © OpenStreetMap':''):''),36*k,h-28*k,w-72*k)
   c.toBlob(x=>{if(!x)return;const a=document.createElement('a');a.href=URL.createObjectURL(x);a.download='LH2GPX-3D.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3e4)},'image/png')
  }
 
@@ -126,15 +155,15 @@ const ReliefView=(()=>{
   /* Beschriftung: Start, Ziel, höchster Punkt und runde Kilometer. Verdeckte Schilder verschwinden, enge weichen aus. */
   const list=[];if(!plain&&total){
    const add=(v,text,c,rank)=>list.push({v,text,c,rank})
-   const near=C2(o.pts)<Math.max(60,total*.02);add(0,near?'Start & Ziel':'Start','s',3);if(!near)add(1,'Ziel','z',3)
+   list.push(...tips(sc,o.pts))
    let hi=-1;V.ele.forEach((e,i)=>{if(e!=null&&(hi<0||e>V.ele[hi]))hi=i});if(hi>=0&&sc.info.hasEle)add(V.d[hi]/total,'▲ '+n(V.ele[hi])+' m','top',2)
    const step=[.5,1,2,5,10,20,50,100,200,500,1000,2000].find(k=>total/unit()/k<=5.5)||5000;for(let k=step;k*unit()<total*.97;k+=step)add(k*unit()/total,n(k,1)+(miles()?' mi':' km'),'km',1)
   }
-  const pin=signs(labels,sc,list)
+  const pin=signs(labels,sc,list,{free:[q('.rv-north'),q('.rv-info')]})
   sc.onframe=()=>{if(sc.cam)q('.rv-north i').style.transform='rotate('+sc.cam.ang+'rad)';pin()}
   function legend(){
    const c=prefs.color&&sc.scaleOf(prefs.color),fmt={speed:pace,ele:v=>n(v)+' m',grade:v=>n(v)+' %'}[prefs.color];key.hidden=!c;if(c)key.innerHTML='<small>'+fmt(c.lo)+'</small><i class="rv-ramp"></i><small>'+fmt(c.hi)+'</small>'
-   ground.textContent=(sc.real?(sc.info.regional?'Amtliches Gelände':'Echtes Gelände')+(sc.info.lo!=null?' '+n(sc.info.lo)+' bis '+n(sc.info.hi)+' m':'')+(sc.info.osm?' · Gewässer © OpenStreetMap':''):plain?'Einfache Darstellung ohne 3D':'Gelände frei gestaltet')+(photo?' · '+photo:'')
+   ground.textContent=(sc.real?(sc.info.regional?'Amtliches Gelände':'Echtes Gelände')+(sc.info.lo!=null?' '+n(sc.info.lo)+' bis '+n(sc.info.hi)+' m':'')+(sc.info.osm?' · Karte © OpenStreetMap':''):plain?'Einfache Darstellung ohne 3D':'Gelände frei gestaltet')+(photo?' · '+photo:'')
   }
   const paint=()=>{dress(sc,t=>{photo=t;legend()},o.embed?1024:2048);sc.setOrbit(prefs.orbit&&!stop);legend();setup?.sync()}
   sc.onReal=()=>{if(!dead)paint()}
@@ -146,7 +175,7 @@ const ReliefView=(()=>{
   cv.addEventListener('pointerleave',()=>{tip.hidden=true})
   cv.addEventListener('click',e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;const k=sc.nearest(e.clientX,e.clientY);if(k){halt();show(k.f)}})
   host.onclick=e=>{const b=e.target.closest('[data-do]'),k=b?.dataset.do;if(k==='play')play();else if(k==='big')open(o);else if(k==='photo')shot();else if(k==='tune'){pan.hidden=!pan.hidden;b.setAttribute('aria-expanded',!pan.hidden);if(!pan.hidden&&!setup)setup=panel(pan,()=>sc,()=>paint())}}
-  const shot=()=>photograph(sc,o.title,ground.textContent)
+  const shot=()=>photograph(sc,o.title,ground.textContent,labels)
   if(o.embed)listeners.add(paint)
   paint();show(1,'out')
   const mid=o.pts[Math.floor(o.pts.length/2)]
@@ -166,5 +195,5 @@ const ReliefView=(()=>{
  const listeners=new Set()
  /* Mehrere Aufzeichnungen zu einer Spur verbinden, mit Schnitten zwischen den Teilen und an GPS-Lücken. */
  function join(tracks){const pts=[],cuts=new Set();for(const r of tracks){r.pts.forEach((p,i)=>{if(!i?pts.length:Engine.gap(r.pts[i-1],p))cuts.add(pts.length);pts.push(p)})}return {pts,cuts}}
- return {mount,open,dress,panel,signs,photograph,join,drape,listeners,save:store,get prefs(){return prefs}}
+ return {mount,open,dress,panel,signs,tag,photograph,join,drape,listeners,save:store,get prefs(){return prefs}}
 })()

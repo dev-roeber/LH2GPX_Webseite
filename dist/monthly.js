@@ -60,7 +60,7 @@ const Monthly=(()=>{
   if(!ds.length){el.innerHTML=head+(loading()?'<p>Frühere Jahre laden noch …</p>':'<p>Für diesen Monat liegen keine Daten vor.</p>');return}
   const cellOf=(v,n)=>'<div><strong>'+v+'</strong><small>'+n+'</small></div>',n=length(m),top=Math.max(1,...ds.map(d=>d.m)),by=new Map(ds.map(d=>[+d.day.slice(8),d])),modes=breakdown(ds).filter(x=>x[1].m>0),sumModes=modes.reduce((a,b)=>a+b[1].m,0)||1
   const trips=Trips.list().filter(t=>t.from.slice(0,7)<=m&&t.to.slice(0,7)>=m),routes=ds.filter(d=>d.items.some(r=>r.kind==='track'&&r.pts.length>1))
-  el.innerHTML=head+'<p class="mo-line">'+sentence(m,c)+'</p><div class="numbers tp-facts">'+cellOf(dist(c.sum),'Strecke')+cellOf(ds.some(d=>d.ele!==false)?num(sum(ds,'up'),0)+' m':'–','Aufstieg')+cellOf(hours(sum(ds,'moving')),'In Bewegung')+cellOf(num(ds.filter(d=>d.m>0).length,0)+' von '+n,'Tage unterwegs')+'</div>'+
+  el.innerHTML=head+'<section class="st-hero mo-hero"><div class="st-hero-text"><span class="tag">'+plural(ds.filter(d=>d.m>0).length,'Tag','Tage')+' unterwegs</span><strong class="st-big">'+StatPage.round(c.sum)+'</strong><p class="mo-line">'+sentence(m,c)+'</p></div><div class="st-stage" id="moStage"></div><small class="st-tip">Jede Säule ist ein Tag, jede Reihe eine Woche. Ziehen dreht, Antippen öffnet.</small></section><div class="numbers tp-facts">'+cellOf(dist(c.sum),'Strecke')+cellOf(ds.some(d=>d.ele!==false)?num(sum(ds,'up'),0)+' m':'–','Aufstieg')+cellOf(hours(sum(ds,'moving')),'In Bewegung')+cellOf(num(ds.filter(d=>d.m>0).length,0)+' von '+n,'Tage unterwegs')+'</div>'+
    '<section class="card"><h2>Tag für Tag</h2><div class="mo-days" style="--n:'+n+';--first:'+((new Date(m+'-01T12:00Z').getUTCDay()+6)%7+1)+'">'+Array.from({length:n},(_,k)=>{const d=by.get(k+1),day=m+'-'+String(k+1).padStart(2,'0');return d?'<button type="button" data-day="'+day+'" aria-label="'+date(day)+': '+dist(d.m)+'" title="'+date(day)+' · '+dist(d.m)+'"><i style="--h:'+(d.m/top).toFixed(3)+'"></i><span>'+(k+1)+'</span></button>':'<div><i></i><span>'+(k+1)+'</span></div>'}).join('')+'</div></section>'+
    (routes.length?'<section class="card tp-map" hidden><h2>Deine Wege</h2><div class="tp-stage" role="region" aria-label="Karte des Monats"></div></section>':'')+
    '<section class="card"><h2>Rekorde des Monats</h2><div class="st-best">'+(records(ds,all,m)||'<p>Keine Strecke aufgezeichnet.</p>')+'</div></section>'+
@@ -68,7 +68,13 @@ const Monthly=(()=>{
    (trips.length?'<section class="card"><h2>Reisen</h2><div class="list">'+trips.map(t=>'<a class="item" href="#reise='+t.from+'..'+t.to+'">'+esc(Trips.title(Journey.trip(all,t.from,t.to)))+'<b class="end">'+date(t.from)+' bis '+date(t.to)+'</b></a>').join('')+'</div></section>':'')+
    '<section class="card" id="moLands" hidden></section><button type="button" class="ui-btn ui-btn--secondary" data-do="share">Bericht teilen</button>'
   el.onclick=e=>{const d=e.target.closest('[data-day]')?.dataset.day;if(d)StatPage.openDay(d);else if(e.target.closest('[data-do=share]'))share(el,m,c,ds)}
-  found(el,all,m,my);countries(el,m,my);if(routes.length)stage(el,routes,my)
+  calendar(el,m,n,by);found(el,all,m,my);countries(el,m,my);if(routes.length)stage(el,routes,my)
+ }
+ // 3D-Kalender: Wochen hintereinander, Montag links. Tage anderer Monate bleiben leer.
+ function calendar(el,m,n,by){
+  const box=el.querySelector('#moStage'),first=(new Date(m+'-01T12:00Z').getUTCDay()+6)%7,W=Math.ceil((first+n)/7),nr=(i,j)=>i*7+j-first+1,iso=k=>m+'-'+String(k).padStart(2,'0')
+  const s=typeof Stage3D==='object'?Stage3D.mount(box,{scene:'bars',yaw:-.42,pitch:.62,dist:4,y:.2,fit:1.4,label:'3D-Kalender '+title(m)+': Strecke je Tag',onPick:k=>{const d=nr(k.row,k.col);if(by.has(d))StatPage.openDay(iso(d))}}):null
+  s?.update({v:Array.from({length:W},(_,i)=>Array.from({length:7},(_,j)=>{const d=nr(i,j);return d<1||d>n?null:by.get(d)?.m||0})),cols:['Mo','Di','Mi','Do','Fr','Sa','So'],rows:Array.from({length:W},(_,i)=>Math.max(1,nr(i,0))+'.'),deep:1.75,high:.8,tip:(i,j,v)=>date(iso(nr(i,j)))+' · '+(v?dist(v):by.has(nr(i,j))?'keine Strecke':'keine Daten')})
  }
  async function share(el,m,c,ds){
   const news=[...el.querySelectorAll('#moNew b')].map(b=>b.textContent),text=['Mein '+title(m),dist(c.sum)+' an '+plural(ds.filter(d=>d.m>0).length,'Tag','Tagen'),news.length&&'Zum ersten Mal in: '+news.join(', ')].filter(Boolean).join('\n')

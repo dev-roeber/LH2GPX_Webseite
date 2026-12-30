@@ -50,6 +50,7 @@ const server=createServer(async(req,res)=>{
   const png=page.waitForEvent('download');await page.locator('#storyImage').click();assert.match((await png).suggestedFilename(),/\.png$/)
   await page.locator('nav a[href="#mehr"]').click()
   assert.equal(await page.locator('#mdCount').innerText(),'0')
+  await page.locator('#mehr [data-goto=alles]').click()
   await page.getByText(/Wir können deinen Speicher/).waitFor()
   await page.evaluate(()=>{
    const real=window.fetch

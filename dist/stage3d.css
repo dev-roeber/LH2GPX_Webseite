@@ -145,3 +145,4 @@ label.set-switch{flex-direction:row}
 .md .md-tile{justify-content:start}
 .md .set-ring{z-index:0}
 @media(max-width:820px){.md-space-cols{grid-template-columns:minmax(0,1fr);gap:8px}.md-space-cols .md-tower{height:240px}}
+.set-grid.is-one{grid-template-columns:minmax(0,1fr)}

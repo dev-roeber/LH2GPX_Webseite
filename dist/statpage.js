@@ -6,7 +6,7 @@ const StatPage=(()=>{
  const zone=()=>cfg.timezone==='local'?'local':'UTC',today=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}
  const MON=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'],WEEK=['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'],alt=v=>num(v,0)+' m',round=m=>num(m/(cfg.unit==='mi'?1609.344:1000),m<1e5?1:0)+' '+cfg.unit
  const NAV=[['stTop','Überblick'],['statLab','Verlauf'],['stWeek','Muster'],['stBest','Rekorde'],['tripDays','Reisen'],['stMonths','Monate'],['stYears','Vergleich'],['alles','Alles']]
- let view='stTop',stages=[],draft=null // draft: getipptes Jahresziel, übersteht das Nachladen älterer Jahre
+ let view='stTop',form='',stages=[],draft=null // draft: getipptes Jahresziel, übersteht das Nachladen älterer Jahre
  const openDay=k=>{selectedDay=k;filter={s:k,u:k};page=0;location.hash='tage'}
  const pct=(a,b)=>b>0?(a>=b?'+':'−')+num(Math.abs(a/b-1)*100,0)+' %':''
  const minutes=v=>{const m=Math.floor(v)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')+' Uhr'}
@@ -20,18 +20,28 @@ const StatPage=(()=>{
   const y0=String(+year-1),old=whole?[]:days.filter(d=>d.day.startsWith(y0+'-')&&(!cur||d.day.slice(5)<=now.slice(5))),om=sum(old,'m')
   const facts=[['Aufstieg',ds.some(d=>d.ele!==false)?alt(sum(ds,'up')):'–'],['In Bewegung',num(sum(ds,'moving')/3600,0)+' h'],['Tage mit Daten',num(ds.length)],['Pro Tag',dist(m/ds.length)]]
   return '<section class="st-hero" id="stTop"><div class="st-hero-text"><span class="tag">'+(records.length?(whole?'Alle Jahre':'Dein Jahr '+year):'Beispieldaten')+'</span><strong class="st-big">'+round(m)+'</strong>'+
-   '<p>'+(om>0?'<b>'+pct(m,om)+'</b> gegenüber '+y0+(cur?' bis zum selben Tag':'')+' ('+round(om)+')':whole&&c.years.length>1?'Aus '+c.years.length+' Jahren, seit '+c.years.at(-1):'Deine aufgezeichnete Strecke')+'</p><dl>'+facts.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('')+'</dl></div><div class="st-stage" id="stStage"></div><small class="st-tip">'+(whole?'Jede Säule ist ein Monat, jede Reihe ein Jahr.':'Jede Säule ist ein Tag, Januar beginnt hinten.')+' Ziehen dreht, Antippen öffnet.</small></section>'
+   '<p>'+(om>0?'<b>'+pct(m,om)+'</b> gegenüber '+y0+(cur?' bis zum selben Tag':'')+' ('+round(om)+')':whole&&c.years.length>1?'Aus '+c.years.length+' Jahren, seit '+c.years.at(-1):'Deine aufgezeichnete Strecke')+'</p><dl>'+facts.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('')+'</dl></div><div class="st-stage" id="stStage"></div>'+(c.years.length>1?'<div class="st-form" role="group" aria-label="3D-Ansicht">'+[['',whole?'Monate':'Jahresring'],['helix','Zeitspirale']].map(([k,t])=>'<button type="button" data-form="'+k+'" aria-pressed="'+(form===k)+'">'+t+'</button>').join('')+'</div>':'')+'<small class="st-tip"></small></section>'
+ }
+ const tipText=(c,spiral)=>(spiral?'Jeder Umlauf ist ein Jahr, jeder Strahl ein Tag. Das neueste Jahr liegt oben.':c.whole?'Jede Säule ist ein Monat, jede Reihe ein Jahr.':'Jede Säule ist ein Tag, Januar beginnt hinten.')+' Ziehen dreht, Antippen öffnet.'
+ // Einzelne Riesentage (Flüge) sollen den Rest nicht plattdrücken: Skala endet am 97. Perzentil, darüber volle Höhe.
+ const ceiling=ds=>{const so=ds.map(d=>d.m).sort((p,q)=>p-q);return Math.max(1,so[Math.min(so.length-1,Math.ceil(so.length*.97))]||1)}
+ function spiral(c,el){
+  const ys=c.years.slice().sort().slice(-10),at=new Map(ys.map((y,i)=>[y,i])),v=ys.map(y=>Array((Date.UTC(+y+1,0,1)-Date.UTC(+y,0,1))/864e5).fill(null)),used=days.filter(d=>at.has(d.day.slice(0,4)))
+  for(const d of used)v[at.get(d.day.slice(0,4))][(Rhythm.ms(d.day)-Date.UTC(+d.day.slice(0,4),0,1))/864e5]=d.m
+  const day=(k,i)=>Rhythm.iso(Date.UTC(+ys[k],0,1)+i*864e5)
+  const s=Stage3D.mount(el,{scene:'helix',yaw:.6,pitch:.36,dist:4.9,y:.66,sway:0,drift:.00009,reach:16,label:'3D-Zeitspirale: Strecke je Tag von '+ys[0]+' bis '+ys.at(-1),onPick:k=>openDay(day(k.row,k.col))})
+  s?.update({years:ys.map((y,k)=>({y,v:v[k]})),on:c.whole?-1:at.get(c.year)??-1,max:ceiling(used),marks:MON.map((t,i)=>({t,i:i*30.44+15})),tip:(k,i)=>date(day(k,i))+' · '+dist(v[k][i])});return s
  }
  function heroStage(c){
-  const {ds,whole,year,years}=c,el=$('#stStage')
+  const {ds,whole,year,years}=c,el=$('#stStage'),turn=form==='helix'&&years.length>1;el.parentElement.querySelector('.st-tip').textContent=tipText(c,turn)
+  if(turn)return spiral(c,el)
   if(whole){
    const ys=years.slice().sort().slice(-12),v=ys.map(y=>MON.map((_,i)=>sum(ds.filter(d=>d.day.startsWith(y+'-'+String(i+1).padStart(2,'0'))),'m')))
    const s=Stage3D.mount(el,{scene:'bars',yaw:.45,pitch:.55,dist:4.7,y:.22,label:'3D-Säulen: Strecke je Monat und Jahr',onPick:k=>c.open(ys[k.row],ys[k.row]+'-'+String(k.col+1).padStart(2,'0'))})
    s?.update({v,cols:MON,rows:ys,tip:(i,j,x)=>MON[j]+' '+ys[i]+' · '+(x?dist(x):'keine Strecke'),deep:Math.min(1.7,.35+ys.length*.2)});return s
   }
   const a=Date.UTC(+year,0,1),n=(Date.UTC(+year+1,0,1)-a)/864e5,v=Array(n).fill(null);for(const d of ds)v[(Rhythm.ms(d.day)-a)/864e5]=d.m
-  // Einzelne Riesentage (Flüge) sollen den Rest nicht plattdrücken: Skala endet am 97. Perzentil, darüber volle Höhe.
-  const so=ds.map(d=>d.m).sort((p,q)=>p-q),max=Math.max(1,so[Math.min(so.length-1,Math.ceil(so.length*.97))])
+  const max=ceiling(ds)
   const s=Stage3D.mount(el,{scene:'dial',yaw:0,pitch:.74,dist:4.3,y:.08,sway:.12,label:'3D-Jahresring '+year+': Strecke je Tag',onPick:k=>v[k]!=null&&openDay(Rhythm.iso(a+k*864e5))})
   s?.update({v,max,marks:MON.map((t,i)=>({t,i:(Date.UTC(+year,i,1)-a)/864e5+15})),center:year,sub:num(ds.length)+' Tage',tip:k=>date(Rhythm.iso(a+k*864e5))+' · '+(v[k]==null?'keine Daten':dist(v[k]))});return s
  }
@@ -62,6 +72,20 @@ const StatPage=(()=>{
   const m=sum(days,'m'),up=sum(days.filter(d=>d.ele!==false),'up'),next=WAYS.find(w=>w[0]>m),done=WAYS.filter(w=>w[0]<=m).at(-1),pk=PEAKS.filter(p=>p[0]<=up).at(-1),pn=PEAKS.find(p=>p[0]>up),x=v=>num(v,v<10?1:0)
   const row=(t,s,p)=>'<li><b>'+t+'</b><small>'+s+'</small>'+(p!=null?'<i style="--w:'+Math.min(1,p).toFixed(3)+'"></i>':'')+'</li>'
   return '<h2>Meilensteine</h2><p class="muted">Über alle Jahre: '+round(m)+(up>=1?' und '+alt(up)+' Aufstieg':'')+'</p><ul class="st-miles">'+(done?row(x(m/done[0])+'-mal','so weit wie '+done[1]):'')+(next?row('Noch '+round(next[0]-m),'dann hast du die Strecke: '+next[1],m/next[0]):'')+(pk?row(x(up/pk[0])+'-mal auf '+pk[1],'gemessen an der Gipfelhöhe über dem Meer'):up>=1&&pn?row('Noch '+alt(pn[0]-up),'bis hinauf '+pn[2],up/pn[0]):'')+'</ul>'
+ }
+
+ // Münzen: alle Marken im Kreis, mit dem Tag, an dem sie erreicht waren.
+ const COIN=['Marathon','Bodensee','Hamburg–München','Deutschland','Rhein','Donau','Nil','Äquator','Mond'],TOP=['Brocken','Zugspitze','Mont Blanc','Mount Everest']
+ const medalHTML=()=>'<section class="st-hero st-medal"><div class="st-hero-text"><span class="tag">Deine Münzen</span><strong class="st-big" id="stCoins"></strong><p id="stNext"></p></div><div class="st-stage" id="stMedals"></div><small class="st-tip">Gold für Strecken, Silber für Aufstieg. Ziehen dreht, Antippen öffnet den Tag, an dem du die Marke erreicht hast.</small></section>'
+ function medals(){
+  const el=$('#stMedals');if(!el)return null
+  const list=dated().slice().sort((a,b)=>a.day<b.day?-1:1),reach=(goals,f)=>{const out=[];let s=0,i=0;for(const d of list){s+=f(d)||0;while(i<goals.length&&s>=goals[i][0])out[i++]=d.day}return {out,s}}
+  const a=reach(WAYS,d=>d.m),b=reach(PEAKS,d=>d.ele!==false?d.up:0),big=v=>num(v,0),k=cfg.unit==='mi'?1609.344:1000
+  const put=(goals,r,names,cold)=>goals.map((g,i)=>({big:cold?num(g[0],0):big(g[0]/k),name:names[i],cold,done:r.out[i]!=null,day:r.out[i],part:Math.min(1,r.s/g[0]),tip:names[i]+' · '+(cold?alt(g[0])+' Aufstieg':round(g[0]))+' · '+(r.out[i]?'geschafft am '+date(r.out[i]):'noch '+(cold?alt(g[0]-r.s):round(g[0]-r.s)))}))
+  const items=[...put(WAYS,a,COIN,false),...put(PEAKS,b,TOP,true)],got=items.filter(x=>x.done).length,next=Math.max(0,items.findIndex(x=>!x.done))
+  $('#stCoins').textContent=got+' von '+items.length;const goal=items[next];$('#stNext').textContent=got<items.length?'Als Nächstes: '+goal.tip.replace(' · ',', ').replace(' · ',', ')+'.':'Alle Marken erreicht.'
+  const s=Stage3D.mount(el,{scene:'medals',yaw:(Math.max(0,next-1)+.25)/items.length*Math.PI*2,pitch:.2,low:.05,dist:3.7,y:.26,fit:1.5,sway:0,drift:.00012,reach:40,label:'3D-Münzen: '+got+' von '+items.length+' Meilensteinen erreicht',onPick:i=>items[i].day&&openDay(items[i].day)})
+  s?.update({items});if(!s)el.hidden=true;return s
  }
 
  /* ---------- Muster ---------- */
@@ -103,7 +127,8 @@ const StatPage=(()=>{
 
  /* ---------- Verdrahten ---------- */
  function mount(c){
-  for(const s of stages)s?.destroy();stages=[heroStage(c)];const root=$('#statistik')
+  for(const s of stages)s?.destroy();stages=[heroStage(c),medals()];const root=$('#statistik')
+  for(const b of root.querySelectorAll('[data-form]'))b.onclick=()=>{form=b.dataset.form;for(const x of root.querySelectorAll('[data-form]'))x.setAttribute('aria-pressed',x===b);stages[0]?.destroy();stages[0]=heroStage(c)}
   if(c.week?.best){const s=Stage3D.mount($('#stClock'),{scene:'bars',yaw:.24,pitch:.66,dist:3.15,y:.1,label:'3D-Wochenuhr: Strecke je Wochentag und Stunde'});s?.update({v:c.week.rows,cols:Array.from({length:24},(_,i)=>String(i)),rows:WEEK.map(w=>w.slice(0,2)),step:3,deep:1.1,high:.7,tip:(i,j,v)=>WEEK[i]+', '+j+' bis '+(j+1)+' Uhr · '+(v>=1?dist(v):'keine Strecke')});stages.push(s)}
   const m=breakdown(c.ds).slice(0,6);if($('#stTower')){const s=Stage3D.mount($('#stTower'),{scene:'tower',pitch:.42,dist:4,y:.62,label:'3D-Turm: Anteile der Fortbewegungsarten'});s?.update({items:m.map(([k,v],i)=>({v:v.m,c:i,tip:modeName(k.slice(2))+' · '+dist(v.m)}))});stages.push(s)}
   for(const b of root.querySelectorAll('[data-open]'))b.onclick=()=>openDay(b.dataset.open)
@@ -133,5 +158,5 @@ const StatPage=(()=>{
  // Den Bereich öffnen, in dem das Element liegt, damit man hinscrollen oder es bedienen kann.
  function reveal(e){const top=e?.closest('#statistik>*');if(top?.classList.contains('st-off'))show(areaOf(top));return e}
  const nextMile=()=>{const m=sum(days,'m'),w=WAYS.find(x=>x[0]>m);return w&&{left:w[0]-m,name:w[1],part:m/w[0]}}
- return {ring,round,nextMile,nav,head,kpis,goalHTML,miles,weekHTML,bestHTML,mount,openDay,show,reveal}
+ return {ring,round,nextMile,nav,head,kpis,goalHTML,miles,medalHTML,weekHTML,bestHTML,mount,openDay,show,reveal}
 })()

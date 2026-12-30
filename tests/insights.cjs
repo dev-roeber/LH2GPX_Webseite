@@ -76,9 +76,12 @@ if(require.main===module)(async()=>{
   }
   const stats=async()=>{
    const p=await open('/#statistik',1280,'light')
-   await p.locator('#stTop').waitFor();assert.match(await text(p,'.st-big'),/km/)
+   await p.locator('#stTop').waitFor();assert.match(await text(p,'#stTop .st-big'),/km/)
    // Ältere Jahre laden nach und bauen die Seite neu auf: erst danach bedienen.
    await p.waitForFunction(()=>new Set(days.map(d=>d.day.slice(0,4))).size>=4&&document.querySelector('[data-goto=tripDays]'))
+   // Zeitspirale: umschalten, Beschreibung wechselt, zurück. Münzen: nächste Marke steht als Text daneben.
+   await p.locator('[data-form=helix]').click();assert.match(await text(p,'.st-tip'),/Umlauf/);assert.match(await p.locator('#stStage canvas').getAttribute('aria-label'),/Zeitspirale/);await p.locator('[data-form=""]').click();assert.match(await p.locator('#stStage canvas').getAttribute('aria-label'),/Jahresring/)
+   assert.match(await text(p,'.st-medal'),/\d+ von 13[\s\S]*Als Nächstes: .+, noch /)
    // Bereiche: immer nur einer ist zu sehen, die Wahl übersteht das Neuzeichnen, reveal() öffnet den richtigen, gedruckt wird alles.
    const seen=()=>p.evaluate(()=>['stTop','statLab','stWeek','stBest','tripDays','stMonths','stYears','tripCmp'].filter(i=>document.getElementById(i).offsetParent).join())
    assert.equal(await seen(),'stTop')
@@ -109,7 +112,7 @@ if(require.main===module)(async()=>{
    await p.locator(J+'[data-side=b] [data-to]').fill(Y-3+'-01-02');await p.locator(J+'.jr-error:not([hidden])').waitFor()
    await p.locator(J+'[data-side=b] [data-from]').fill(Y-3+'-06-01');await p.locator(J+'[data-side=b] [data-to]').fill(Y-3+'-06-14')
    await p.waitForFunction(()=>document.querySelector('#tripDays [data-side=b] select').selectedOptions[0].text==='Eigener Zeitraum');assert.match(await text(p,J+'.jr-facts'),/14 Tage/)
-   await p.locator('#year').selectOption('all').catch(()=>{});await p.locator('.st-big').waitFor()
+   await p.locator('#year').selectOption('all').catch(()=>{});await p.locator('#stTop .st-big').waitFor()
    await p.locator('#stBest [data-open]').first().click();await p.locator('.dy-head h2').waitFor();await p.close()
   }
   // Reisen: Übersicht, eigene Seite, Weg zur großen Karte und zurück zu den Tagen
@@ -152,7 +155,7 @@ if(require.main===module)(async()=>{
     await p.evaluate(y=>{location.hash='monat='+y+'-07'},Y-3);await p.locator('.mo-new button').first().waitFor()
     await audited(p,'monat-neu-'+w,'#monat');if(shots)await p.screenshot({path:shots+'/monat-ganz-'+w+'.png',fullPage:true})
     await p.locator('.mo-days button').first().click();await p.locator('.dy-head h2').waitFor()
-    await p.evaluate(()=>{location.hash='mehr'});await Promise.all([p.waitForResponse(r=>r.request().method()==='PUT'&&r.url().endsWith('/settings')),p.locator('[data-config=hideOutliers]').dispatchEvent('click')]);await p.waitForFunction(()=>cfg.hideOutliers===false&&Cloud.complete());assert.deepEqual(sent,[{outliers:true}])
+    await p.evaluate(()=>{location.hash='mehr'});await p.locator('#mehr [data-goto=setLook]').click();await Promise.all([p.waitForResponse(r=>r.request().method()==='PUT'&&r.url().endsWith('/settings')),p.locator('[data-config=hideOutliers]').dispatchEvent('click')]);await p.waitForFunction(()=>cfg.hideOutliers===false&&Cloud.complete());assert.deepEqual(sent,[{outliers:true}])
     await p.evaluate(()=>{location.hash='monat=1999-01'});await p.getByText('liegen keine Daten vor').waitFor();await p.close()}))
   }
   // Reisebuch: abbrechen, dann ein echtes PDF mit Titel, Überblick, einer Seite je Tag und Quellen
