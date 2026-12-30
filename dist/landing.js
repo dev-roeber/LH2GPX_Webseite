@@ -178,10 +178,10 @@ const Landing=(()=>{
     map.addLayer({id:'lp-pins',type:'circle',source:'lp-pins',maxzoom:9,paint:{'circle-radius':['interpolate',['linear'],['zoom'],1,3,6,6],'circle-color':'#ffd27a','circle-stroke-color':'#ff8a3d','circle-stroke-width':2,'circle-blur':.15}})}catch(e){console.warn(e)}
    map.getContainer().querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show')
    $('.lp-stage')?.classList.add('lp-ready');controls();weekBars();picks();chapters()
-   // Außerhalb des Bildes ruht die Bühne: Rechenzeit und Akku gehören dann dem App-Fenster.
+   // Außerhalb des Bildes ruht die Bühne: kein Gelände, kein Satellit, kein neues Bild. Rechenzeit und Akku gehören dann dem App-Fenster.
    new IntersectionObserver(es=>rest(!es.at(-1).isIntersecting)).observe($('.lp-story'))})}
  let resting=false
- function rest(on){if(on===resting||!map)return;resting=on;if(paused)return;if(on)freeze();else thaw()}
+ function rest(on){if(on===resting||!map)return;resting=on;if(paused)return;if(on){freeze();if(typeof DemoWorld==='object')DemoWorld.stop(SKY);map.triggerRepaint=()=>{}}else{delete map.triggerRepaint;map.triggerRepaint();thaw()}}
  function freeze(){tok.off=true;spinId++;ShowMap.stop(map);if(typeof DemoWorld==='object')DemoWorld.hold?.(true);map.stop()}
  function thaw(){if(typeof DemoWorld==='object')DemoWorld.hold?.(false);if(cur)again()}
  /* ---------- iPhone-Modell: Tracks der Demo-Woche zeichnen sich ---------- */
