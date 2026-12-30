@@ -32,8 +32,11 @@
    html+='<button class="ds-day" role="option" aria-selected="'+(d.day===scope)+'" data-day="'+d.day+'" aria-label="'+esc(date(d.day)+(d.m>0?', '+dist(d.m):''))+'"><small>'+WD[t.getUTCDay()]+'</small><b>'+t.getUTCDate()+'</b><i>'+kmOf(d)+'</i></button>'}
   list.innerHTML=html
   const cur=list.querySelector('[aria-selected=true]:not(.ds-all)')
-  requestAnimationFrame(()=>{if(cur)list.scrollLeft=cur.offsetLeft-list.clientWidth/2+cur.offsetWidth/2;else list.scrollLeft=list.scrollWidth})
+  requestAnimationFrame(()=>{if(cur)list.scrollLeft=cur.offsetLeft-list.clientWidth/2+cur.offsetWidth/2;else list.scrollLeft=list.scrollWidth;fade()})
  }
+ // Abgeblendet wird nur an der Seite, an der noch Tage folgen.
+ const fade=()=>{list.style.setProperty('--ds-l',list.scrollLeft>2?'10px':'0px');list.style.setProperty('--ds-r',list.scrollLeft+list.clientWidth<list.scrollWidth-2?'10px':'0px')}
+ list.addEventListener('scroll',fade,{passive:true});new ResizeObserver(fade).observe(list)
  list.onclick=e=>{const b=e.target.closest('.ds-day');if(b)go(b.dataset.day||null)}
  list.onkeydown=e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;const bs=[...list.querySelectorAll('.ds-day')],i=bs.indexOf(document.activeElement);if(i<0)return;e.preventDefault();const n=bs[Math.max(0,Math.min(bs.length-1,i+(e.key==='ArrowRight'?1:-1)))];n.focus();go(n.dataset.day||null)}
  // Kalender

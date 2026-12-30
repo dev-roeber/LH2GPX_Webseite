@@ -4,7 +4,7 @@
 html.is-live #dayStrip{display:none}
 .ds-cal{flex:none;display:grid;place-items:center;width:44px;border:0;border-radius:12px;background:var(--accent-soft);color:var(--accent);cursor:pointer}
 .ds-cal svg{width:20px;height:20px}
-.ds-list{flex:1;min-width:0;display:flex;align-items:center;gap:2px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch;mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 10px),transparent)}
+.ds-list{flex:1;min-width:0;display:flex;align-items:center;gap:2px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch;mask-image:linear-gradient(90deg,transparent,#000 var(--ds-l,10px),#000 calc(100% - var(--ds-r,10px)),transparent)}
 .ds-list::-webkit-scrollbar{display:none}
 .ds-day{flex:none;white-space:nowrap;scroll-snap-align:center;display:grid;justify-items:center;align-content:center;gap:0;min-width:46px;min-height:52px;padding:3px 6px;border:0;border-radius:12px;background:transparent;color:var(--chrome-ink);font:inherit;line-height:1.1;cursor:pointer;transition:background var(--t-fast,.15s) var(--ease,ease)}
 .ds-day small{font-size:11px;color:var(--chrome-muted);font-weight:600}

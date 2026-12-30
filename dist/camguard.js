@@ -87,7 +87,7 @@ const CamGuard=(()=>{
        else if(h>fallbackRoof)fallbackRoof=h
       }
      }
-     if(typeof Lod2==='object')boxes.push(...Lod2.obstacles())
+     if(typeof Lod2==='object')boxes.push(...Lod2.obstacles(),...OsmHouses.obstacles())
     }
     const terrain=map.getTerrain()
         const padDeg=35/111320
