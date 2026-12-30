@@ -5,13 +5,13 @@
 const StatPage=(()=>{
  const zone=()=>cfg.timezone==='local'?'local':'UTC',today=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}
  const MON=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'],WEEK=['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'],alt=v=>num(v,0)+' m',round=m=>num(m/(cfg.unit==='mi'?1609.344:1000),m<1e5?1:0)+' '+cfg.unit
- const NAV=[['stTop','Überblick'],['statLab','Verlauf'],['stWeek','Muster'],['stBest','Rekorde'],['tripDays','Reisen'],['stMonths','Monate'],['stYears','Vergleich']]
- let stages=[],watch=null,draft=null // draft: getipptes Jahresziel, übersteht das Nachladen älterer Jahre
+ const NAV=[['stTop','Überblick'],['statLab','Verlauf'],['stWeek','Muster'],['stBest','Rekorde'],['tripDays','Reisen'],['stMonths','Monate'],['stYears','Vergleich'],['alles','Alles']]
+ let view='stTop',stages=[],draft=null // draft: getipptes Jahresziel, übersteht das Nachladen älterer Jahre
  const openDay=k=>{selectedDay=k;filter={s:k,u:k};page=0;location.hash='tage'}
  const pct=(a,b)=>b>0?(a>=b?'+':'−')+num(Math.abs(a/b-1)*100,0)+' %':''
  const minutes=v=>{const m=Math.floor(v)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')+' Uhr'}
 
- const nav=()=>'<div class="pg-nav" role="navigation" aria-label="Bereiche der Statistik">'+NAV.map(([id,t],i)=>'<button type="button" data-goto="'+id+'"'+(i?'':' aria-current="true"')+'>'+t+'</button>').join('')+'</div>'
+ const nav=()=>'<div class="pg-nav" role="navigation" aria-label="Bereiche der Statistik">'+NAV.map(([id,t],i)=>'<button type="button" data-goto="'+id+'"'+(id===view?' aria-current="true"':'')+'>'+t+'</button>').join('')+'</div>'
 
  /* ---------- Auftakt ---------- */
  function head(c){
@@ -109,10 +109,27 @@ const StatPage=(()=>{
   $('#stGoal').oninput=e=>{draft=e.target.value};if(draft!=null)$('#stGoal input').value=draft
   root.querySelector('.st-goal-form').onsubmit=async e=>{e.preventDefault();const v=+e.target.querySelector('input').value;draft=null;cfg.goalYear=v>0?Math.round(v*(cfg.unit==='mi'?1609.344:1000)):0;const g=$('#stGoal'),f=e.target.onsubmit;g.innerHTML=goalHTML(c);g.querySelector('form').onsubmit=f;await save();say(cfg.goalYear?'Jahresziel gespeichert.':'Jahresziel entfernt.')}
   curves($('#stCurves'),c)
-  watch?.disconnect();const chips=[...root.querySelectorAll('.pg-nav button')],mark=id=>{for(const b of chips)b.dataset.goto===id?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current')}
-  for(const b of chips)b.onclick=()=>{document.getElementById(b.dataset.goto)?.scrollIntoView({behavior:Motion.still()?'auto':'smooth',block:'start'});mark(b.dataset.goto)}
-  watch=new IntersectionObserver(es=>{const e=es.filter(x=>x.isIntersecting).at(-1);if(e)mark(e.target.id)},{rootMargin:'-30% 0px -60%'});for(const [id] of NAV){const e=document.getElementById(id);if(e)watch.observe(e)}
+  for(const b of root.querySelectorAll('.pg-nav button'))b.onclick=()=>show(b.dataset.goto,true)
+  show(view)
  }
+
+ /* ---------- Bereiche: immer nur einer ist zu sehen, „Alles“ zeigt die ganze Seite. Gedruckt wird immer alles (insights.css). ---------- */
+ const AREA=[['statLab','#statLab'],['stWeek','.st-two--wide'],['stBest','#stBest,#stLands'],['tripDays','#tripDays'],['stMonths','#stMonths,#stCal'],['stYears','#stYears,.st-pair,#tripCmp']]
+ const areaOf=e=>AREA.find(([,s])=>e.matches(s))?.[0]||'stTop'
+ function show(id=view,moved){
+  const root=$('#statistik'),bar=root.querySelector('.pg-nav');if(!bar)return
+  if(!bar.querySelector('[data-goto="'+id+'"]'))id='stTop'
+  view=id;const seen=[];let after=false
+  for(const e of root.children){if(e===bar){after=true;continue}if(!after)continue;const off=id!=='alles'&&areaOf(e)!==id;e.classList.toggle('st-off',off);if(!off)seen.push(e)}
+  for(const b of bar.children){const on=b.dataset.goto===id;if(!on){b.removeAttribute('aria-current');continue}
+   b.setAttribute('aria-current','true');if(bar.scrollWidth>bar.clientWidth)bar.scrollTo({left:b.offsetLeft-bar.clientWidth/2+b.offsetWidth/2,behavior:moved&&!Motion.still()?'smooth':'auto'})}
+  if(!moved)return
+  // Klebt die Leiste schon oben, beginnt der neue Bereich direkt darunter statt mitten im Inhalt.
+  const top=bar.previousElementSibling.getBoundingClientRect().bottom,stop=parseFloat(getComputedStyle(bar).top)||0;if(top<stop)scrollTo({top:scrollY+top-stop+12,behavior:'instant'})
+  if(!Motion.still())seen.slice(0,5).forEach((e,i)=>e.animate([{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],{duration:380,delay:i*55,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}))
+ }
+ // Den Bereich öffnen, in dem das Element liegt, damit man hinscrollen oder es bedienen kann.
+ function reveal(e){const top=e?.closest('#statistik>*');if(top?.classList.contains('st-off'))show(areaOf(top));return e}
  const nextMile=()=>{const m=sum(days,'m'),w=WAYS.find(x=>x[0]>m);return w&&{left:w[0]-m,name:w[1],part:m/w[0]}}
- return {ring,round,nextMile,nav,head,kpis,goalHTML,miles,weekHTML,bestHTML,mount,openDay}
+ return {ring,round,nextMile,nav,head,kpis,goalHTML,miles,weekHTML,bestHTML,mount,openDay,show,reveal}
 })()

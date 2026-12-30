@@ -1,5 +1,13 @@
 # Änderungen
 
+## 30.12.2026 · Statistik in Bereichen, Reisen mit echtem Gelände
+
+- Statistik: Überblick, Verlauf, Muster, Rekorde, Reisen, Monate und Vergleich sind jetzt eigene Bereiche statt einer sehr langen Seite. „Alles“ zeigt weiterhin die ganze Seite, gedruckt wird immer alles.
+- Reisen: Die Karten zeigen das echte 3D-Gelände der Reise statt nur einer Skizze (nacheinander gezeichnet, höchstens ein zusätzlicher WebGL-Kontext). Auf dem Handy stehen Bild und Text nebeneinander, die Liste ist deutlich kürzer.
+- Übersicht: Das 3D-Gebirge lässt sich zwischen Strecke, Aufstieg und Zeit umschalten. Die letzte Reise erscheint als Relief.
+- Große Reliefs (3D-Seite, Tag, Großansicht): Die Kamera hält den Weg aus jeder Richtung im Bild.
+- Behoben: Auf der 3D-Seite fehlte das Symbol für „Start“. Ohne erkannte Reise war die Reisen-Seite fast leer. Jahresauswahl der Statistik brach auf dem Handy in eine eigene Zeile um.
+
 ## 30.12.2026 · Übersicht als Startseite, Wege in 3D ganz im Bild
 
 - Neu: Seite „Übersicht“ (Navigation „Start“). Die letzten zwölf Monate stehen als 3D-Gebirge da, jeder Gipfel ist ein Tag. Darunter letzter Tag als Relief, letzte sieben Tage im Vergleich, Jahresziel, Rückblick, nächster Meilenstein, letzte Reise und Monatsbericht. Angemeldete sehen sie beim Öffnen zuerst, abschaltbar unter „Mehr“ › Darstellung.

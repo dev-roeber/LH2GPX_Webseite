@@ -78,7 +78,14 @@ if(require.main===module)(async()=>{
    const p=await open('/#statistik',1280,'light')
    await p.locator('#stTop').waitFor();assert.match(await text(p,'.st-big'),/km/)
    // Ältere Jahre laden nach und bauen die Seite neu auf: erst danach bedienen.
-   await p.waitForFunction(()=>document.querySelectorAll('.st-line').length>=4)
+   await p.waitForFunction(()=>new Set(days.map(d=>d.day.slice(0,4))).size>=4&&document.querySelector('[data-goto=tripDays]'))
+   // Bereiche: immer nur einer ist zu sehen, die Wahl übersteht das Neuzeichnen, reveal() öffnet den richtigen, gedruckt wird alles.
+   const seen=()=>p.evaluate(()=>['stTop','statLab','stWeek','stBest','tripDays','stMonths','stYears','tripCmp'].filter(i=>document.getElementById(i).offsetParent).join())
+   assert.equal(await seen(),'stTop')
+   for(const [tab,want] of [['Verlauf','statLab'],['Muster','stWeek'],['Rekorde','stBest'],['Reisen','tripDays'],['Monate','stMonths'],['Vergleich','stYears,tripCmp']]){await p.locator('.pg-nav button',{hasText:tab}).click();assert.equal(await seen(),want,tab);assert.equal(await p.locator('.pg-nav [aria-current]').innerText(),tab)}
+   await p.waitForFunction(()=>{const s=document.querySelector('.st-curves svg');return s&&Math.abs(s.getBoundingClientRect().width-s.parentNode.clientWidth)<2})
+   await p.evaluate(()=>stats());assert.equal(await seen(),'stYears,tripCmp');await p.emulateMedia({media:'print'});assert.equal((await seen()).split(',').length,8,'Druck zeigt alles');await p.emulateMedia({media:'screen'})
+   await p.evaluate(()=>{StatPage.reveal(document.querySelector('#stGoal'))});assert.equal(await seen(),'stTop');await p.locator('.pg-nav button',{hasText:'Alles'}).click();assert.equal((await seen()).split(',').length,8)
    await p.locator('.st-goal-form input').fill('9000')
    // Laden Jahre genau beim Klicken nach, darf der Klick nicht verloren gehen.
    await p.locator('.st-goal-form button').hover();await p.mouse.down();await p.evaluate(()=>{window.reloaded=reload(true)});await p.waitForTimeout(400);await p.mouse.up()
@@ -115,6 +122,11 @@ if(require.main===module)(async()=>{
     await p.locator('.tp-bar [data-year="'+(Y-1)+'"]').click();assert.ok(await p.locator('.tp-card').count()<cards&&(await at()).includes('='+(Y-1)));await p.locator('.tp-bar [data-year=all]').click()
     await p.locator('.tp-bar select').selectOption('long');const len=await p.evaluate(()=>[...document.querySelectorAll('.tp-card>span:last-child')].map(e=>parseInt(e.textContent)));assert.deepEqual(len,len.slice().sort((a,b)=>b-a));await p.locator('.tp-bar select').selectOption('new')
     await p.locator('.tp-globe canvas').waitFor();await audited(p,'reisen-'+w,'#reisen')
+    // Echtes Gelände: aus der Skizze wird ein Reliefbild, kein WebGL-Kontext bleibt übrig, beim Sortieren kommt es aus dem Speicher.
+    await p.evaluate(()=>{localStorage.setItem('lh2gpx-fx','2');DEM.surface=async(g,n)=>Object.assign(Float32Array.from({length:n*n},(_,i)=>400+300*Math.sin(i%n/9)*Math.cos(i/n/9)),{res:30,regional:false});DEM.water=async()=>null;document.querySelector('.tp-bar [data-year=all]').click()})
+    await p.locator('.tp-grid').scrollIntoViewIfNeeded();await p.locator('.tp-relief').first().waitFor();await p.waitForFunction(()=>!document.querySelector('.tp-dark')&&!Scene3D.live.size)
+    assert.ok(await p.evaluate(()=>{const c=document.querySelector('.tp-relief'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4)n+=d[i]>200;return n/(d.length/4)})>.15,'Relief ist gezeichnet')
+    assert.ok(await p.evaluate(()=>{document.querySelector('.tp-bar [data-year=all]').click();return document.querySelectorAll('.tp-relief').length})>0)
     await p.locator('.tp-globe [data-zoom=in]').click();await p.locator('.tp-globe [data-zoom=fit]').click();await p.locator('.tp-card').first().click();await p.locator('.tp-days li').first().waitFor()
     assert.match(p.url(),/#reise=\d{4}-\d\d-\d\d\.\.\d{4}/);assert.match(await p.title(),/Juli \d{4}/);assert.match(await text(p,'.tp-facts'),/Tage[\s\S]*km/)
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'Reise passt in die Breite')
@@ -131,7 +143,7 @@ if(require.main===module)(async()=>{
    await Promise.all([[390,'light'],[1280,'dark']].map(async([w,scheme])=>{
     const sent=[],p=await open('/#statistik',w,scheme,{reducedMotion:'reduce',serviceWorkers:'block'},true,p=>Promise.all([p.route(u=>u.pathname.startsWith('/api/v1/stats/'),r=>r.fulfill({json:stat(new URL(r.request().url()).pathname.split('/').pop())})),
      p.route(u=>u.pathname==='/api/v1/settings',r=>{if(r.request().method()==='PUT')sent.push(r.request().postDataJSON());return r.fulfill({json:{data:{}}})})]))
-    await p.waitForFunction(()=>Cloud.complete()&&document.querySelectorAll('.st-line').length>=4);await p.locator('#year').selectOption(String(Y-1));await p.locator('#stLands').waitFor()
+    await p.locator('.pg-nav button',{hasText:'Alles'}).click();await p.waitForFunction(()=>Cloud.complete()&&document.querySelectorAll('.st-line').length>=4);await p.locator('#year').selectOption(String(Y-1));await p.locator('#stLands').waitFor()
     assert.match(await text(p,'#stLands'),/2 Ländern[\s\S]*Deutschland[\s\S]*240 Tage[\s\S]*Österreich[\s\S]*6 Tage/);assert.match(await text(p,'#serverStats'),/7 GPS-Ausreißer sind ausgeblendet/)
     await p.evaluate(y=>{location.hash='monat='+y+'-07'},Y-1);await p.locator('#monat .st-best button').first().waitFor();assert.match(await p.title(),/^Monatsbericht Juli/)
     assert.match(await text(p,'.mo-line'),/(mehr|weniger|genauso viel)[\s\S]*Juni[\s\S]*Juli/);assert.equal(await p.locator('.mo-days>*').count(),31);await p.locator('#moNew',{hasText:'schon kanntest'}).waitFor();assert.match(await text(p,'#moLands'),/Österreich[\s\S]*6 Tage/)
@@ -182,6 +194,7 @@ if(require.main===module)(async()=>{
    const p=await open('/#statistik',390,'light',{serviceWorkers:'block'},true,p=>Promise.all([p.route(u=>u.pathname==='/mediabunny.js',r=>r.fulfill({contentType:'text/javascript',body:`export const QUALITY_HIGH=1,canEncodeVideo=async()=>true;export class Mp4OutputFormat{}export class BufferTarget{constructor(){this.buffer=new ArrayBuffer(8)}}
     export class CanvasSource{constructor(c){this.c=c}async add(t){(window.film??=[]).push([t,this.c.width,this.c.height])}}export class Output{constructor(o){this.target=o.target}addVideoTrack(){}async start(){}async cancel(){window.filmEnd='cancel'}async finalize(){window.filmEnd='done'}}`})),
     p.addInitScript(()=>{window.VideoEncoder??=class{}})]))
+   await p.locator('.pg-nav button',{hasText:'Alles'}).click()
    await p.waitForFunction(()=>Cloud.complete()&&document.querySelectorAll('.st-line').length>=4)
    await p.evaluate(()=>{cfg.online=false});await p.locator('#lifeFilm').click();await p.waitForFunction(()=>typeof LifeFilm==="object"&&LifeFilm.ui?.playing);await p.locator('.lf [data-l=play]').click()
    const at=()=>p.locator('.lf input').getAttribute('aria-valuetext');await p.locator('.lf input').fill('1000');assert.match(await at(),/Abspann, [\d.]+ km/)
@@ -206,7 +219,7 @@ if(require.main===module)(async()=>{
    const q=await open('/tour.html',390,'light',{},false);await q.locator('#waysHint a').waitFor();await q.locator('#shelf [aria-pressed=true]').waitFor();assert.match(await text(q,'#kind'),/Beispieltour/i);assert.match(await text(q,'#trailname'),/Stilfser Joch/);assert.ok(await q.locator('#shelf button').count()>20);await q.close()
   }
   const still=async([path,w,s,name,ready])=>{
-   const p=await open(path,w,s,{reducedMotion:'reduce'});await p.locator(ready).first().waitFor();await p.waitForTimeout(900)
+   const p=await open(path,w,s,{reducedMotion:'reduce'});if(path==='/#statistik')await p.locator('.pg-nav button',{hasText:'Alles'}).click();await p.locator(ready).first().waitFor();await p.waitForTimeout(900)
    if(path==='/tour.html')await p.locator('#look').click()
    if(path==='/#tage'){
     const segments=await p.locator('.dy-lane .dy-segment').evaluateAll(nodes=>nodes.map(n=>{

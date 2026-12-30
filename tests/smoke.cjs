@@ -73,7 +73,7 @@ const server=createServer(async(req,res)=>{
    await lp.evaluate(()=>document.querySelector('[data-lp-win]').scrollIntoView({block:'center'}))
    await lp.locator('.lp-win.on').waitFor({timeout:20000})
    assert.ok(await lp.evaluate(()=>days.length>300&&!records.length),name+': sample years')
-   for(const [tab,sel] of [['tage','#dayDetail h2'],['statistik','#statLab'],['relief','#lpRelief canvas'],['karte','#geo']]){await lp.locator('.lp-win [data-tab='+tab+']').click();await lp.locator('.lp-win '+sel).first().waitFor({timeout:15000})}
+   for(const [tab,sel] of [['tage','#dayDetail h2'],['statistik','#stTop'],['relief','#lpRelief canvas'],['karte','#geo']]){await lp.locator('.lp-win [data-tab='+tab+']').click();await lp.locator('.lp-win '+sel).first().waitFor({timeout:15000})}
    await lp.locator('.lp-win [data-tab=tage]').click();await lp.locator('.lp-win #dayMap').click()
    await lp.waitForFunction(()=>LandingApp.tab==='karte')
    assert.ok(await lp.evaluate(()=>!location.hash&&document.documentElement.classList.contains('landing-mode')),name+': window clicks stay on landing')
@@ -169,7 +169,7 @@ const server=createServer(async(req,res)=>{
   // Ohne WebGL 2 fehlt nur die Karte (Regression: Die ganze Seite startete nicht)
   const plain=await chromium.launch({args:['--disable-3d-apis']})
   try{
-   await Promise.all([['#karte','#side .list > *'],['#tage','#dayDetail h2'],['#statistik','#statLab'],['demo.html','.show-nomap'],['','#landing h1']].map(async([path,sel])=>{
+   await Promise.all([['#karte','#side .list > *'],['#tage','#dayDetail h2'],['#statistik','#stTop'],['demo.html','.show-nomap'],['','#landing h1']].map(async([path,sel])=>{
     const gp=await plain.newPage(),gerr=[];gp.on('pageerror',e=>gerr.push(e.message))
     await gp.goto('http://127.0.0.1:'+server.address().port+'/'+path);await gp.locator(sel).first().waitFor({timeout:15000})
     if(path==='#karte'){await gp.waitForFunction(()=>!document.querySelector('#mapNotice').hidden);assert.match(await gp.locator('#mapNotice').innerText(),/WebGL 2/)}

@@ -2,6 +2,11 @@
 /* Englisches Wörterbuch für lang.js: deutscher Text → englischer Text, {} steht für eingesetzte Werte. 0 = bleibt gleich.
    Fehlt ein Text, meldet es check.cjs; node scripts/texts.cjs listet ihn. */
 const LANG_EN={
+"Was das Gebirge zeigt":"What the mountains show",
+"3D-Gebirge: {} je Tag in den letzten zwölf Monaten":"3D mountains: {} per day over the last twelve months",
+"Alles":"Everything",
+"Noch keine Reise erkannt":"No trip found yet",
+"Sobald du mindestens eine Nacht weiter als {} von deinem häufigsten Ort verbringst, erscheint sie hier.":"As soon as you spend at least one night more than {} away from your most frequent place, it will appear here.",
 "Suchen und Funktionen":"Search and features",
 "Suchen und Funktionen (Strg + K)":"Search and features (Ctrl + K)",
 "Regenradar aufklappen":"Expand rain radar",

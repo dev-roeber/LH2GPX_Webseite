@@ -337,6 +337,18 @@ const Scene3D=(()=>{
   const vW=vao(gl,[[0,wseeds,4]])
   const U={};for(const [k,p] of Object.entries({tp,rp,pp,qp,dp,wp}))U[k]=n=>gl.getUniformLocation(p,n)
   const head=new Float32Array(3)
+  /* Große Ansichten: Der Weg soll aus jeder Richtung ganz im Bild sein. Liefert [Höhe der Bildmitte, Faktor für den Abstand]. */
+  let fitKey='',fitTo=[-.02,1],fitS=null
+  function fit(aspect,base,el){
+   const key=[aspect.toFixed(2),el.toFixed(1),ex.toFixed(2),total.toFixed(3),y0.toFixed(3)].join();if(key===fitKey)return fitTo
+   fitKey=key;const q=Array.from({length:41},(_,i)=>at(i/40)),hi=Math.max(...q.map(p=>p[1]))*ex,mid=Math.max(-.02,Math.min(.35,hi*.45)),t=1/Math.tan(.3);let k=1
+   for(let n=0;n<3;n++){let over=0
+    for(let a=0;a<12;a++){const g=a*Math.PI/6,D=base*k,c=[0,mid,0],e=[Math.sin(g)*D*Math.cos(el),mid+Math.sin(el)*D,Math.cos(g)*D*Math.cos(el)],m=lookAt(e,c)
+     for(const p of q){const x=p[0],y=p[1]*ex+.06,z=p[2],w=-(m[2]*x+m[6]*y+m[10]*z+m[14]);if(w<=.05)continue
+      over=Math.max(over,Math.abs(m[0]*x+m[4]*y+m[8]*z+m[12])*t/aspect/w/.92,Math.abs(m[1]*x+m[5]*y+m[9]*z+m[13])*t/w/.8)}}
+    k=Math.min(1.7,Math.max(1,k*over))}
+   return fitTo=[mid,k]
+  }
   // Zustand
   let raf=0,visible=true,start=performance.now(),px=0,py=0,tx=0,ty=0,yaw=0,pitch=0,zoomF=1,zoomS=1,disposed=false,lost=false,res=Math.min(2,typeof Tier==='object'?[1,1.5,2][Tier.level()]:2),gap=31
   let orbit=opts.orbit!==false,orbitT=0,lastNow=start,iso=0,follow=false,ext=null,introDone=false
@@ -382,9 +394,10 @@ const Scene3D=(()=>{
    const intro=still||opts.noIntro?1:1-Math.pow(1-Math.min(1,t/1.8),3),aspect=w/h;if(intro>=1)introDone=true
    const prog=ext!=null?ext:still?1:Math.min(1,((t%12)/8))
    headAt(prog)
-   const want=follow?[head[0],head[1]*exS,head[2]]:[0,-.02,0];for(let i=0;i<3;i++)tgt[i]+=(want[i]-tgt[i])*.08
    const ang=.75+orbitT*.08+px*.3+yaw+(1-intro)*-.9,el=Math.min(1.45,Math.max(.12,.62+py*.08+pitch+(1-intro)*.35)),base=(aspect<1.6?3.5:aspect>2.6?2.55:2.95)*(opts.interactive?.92:1)
-   const dist=base*(follow?.55:1)/zoomS*(1+(1-intro)*.45)
+   if(opts.interactive){const f=fit(aspect,base,el);if(!fitS||still)fitS=[...f];else for(let i=0;i<2;i++)fitS[i]+=(f[i]-fitS[i])*.08}
+   const want=follow?[head[0],head[1]*exS,head[2]]:[0,fitS?fitS[0]:-.02,0];for(let i=0;i<3;i++)tgt[i]+=(want[i]-tgt[i])*(still?1:.08)
+   const dist=base*(follow?.55:fitS?fitS[1]:1)/zoomS*(1+(1-intro)*.45)
    const eye=[tgt[0]+Math.sin(ang)*dist*Math.cos(el),tgt[1]+Math.sin(el)*dist,tgt[2]+Math.cos(ang)*dist*Math.cos(el)]
    exS+=(ex-exS)*(still?1:rise?1-Math.exp(-dt*3.4):.16);if(Math.abs(ex-exS)<.002){exS=ex;rise=false}
    const mat=mul(persp(.6,aspect,.05,30),lookAt(eye,tgt));for(let i=4;i<8;i++)mat[i]*=exS

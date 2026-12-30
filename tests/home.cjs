@@ -18,6 +18,10 @@ const {server,chromium}=require('./insights.cjs'),assert=require('node:assert/st
    const r=await p.evaluate(()=>axe.run(document.querySelector('#start'),{runOnly:['wcag2a','wcag2aa','wcag21aa','wcag22aa']}));assert.deepEqual(r.violations.map(v=>v.id+' '+v.nodes[0].target+' '+(v.nodes[0].any[0]?.message||'')),[],name+': axe')
    // Nachladen lässt Relief und Gebirge stehen
    await p.evaluate(()=>{document.querySelector('.hm-last canvas').dataset.same='1';document.querySelector('#hmStage canvas').dataset.same='1';return reload(true)});assert.equal(await p.locator('#start canvas[data-same]').count(),2)
+   // Gebirge umschalten: Strecke, Aufstieg, Zeit
+   const sum=()=>p.locator('.hm-hero dd').first().innerText(),km=await sum();assert.match(km,/km$/);assert.equal(await p.locator('.hm-what button:visible').count(),3)
+   await p.locator('[data-show=up]').click();assert.match(await sum(),/\d m$/);assert.match(await p.locator('#hmStage canvas').getAttribute('aria-label'),/Aufstieg je Tag/);await p.locator('[data-show=moving]').click();assert.match(await sum(),/ h$/)
+   assert.equal(await p.locator('.hm-what [aria-pressed=true]').innerText(),'Zeit');await p.locator('[data-show=m]').click();assert.equal(await sum(),km)
    // Sprünge: Balken öffnet den Tag, Jahresziel setzt den Fokus, „Auf der Karte“ zeigt den Weg
    const day=await p.locator('.hm-list [data-day]').first().getAttribute('data-day');await p.locator('.hm-list [data-day]').first().click();await p.waitForFunction(d=>location.hash==='#tage'&&selectedDay===d,day)
    await p.locator('nav a[href="#start"]').click();await p.locator('[data-do=ziel]').click();await p.waitForFunction(()=>document.activeElement?.closest('.st-goal-form'))

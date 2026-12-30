@@ -68,7 +68,7 @@ dialog.rv-full[open]{display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px
 .lab-slope{display:flex;height:34px;margin:14px 0 10px;border-radius:12px;overflow:hidden;gap:2px;background:var(--surface-2)}.lab-slope i{flex:var(--w) 0 0;min-width:0;transition:flex .6s var(--ease)}
 .lab-slope+ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:8px 16px;font-size:14px}.lab-slope+ul li{display:grid;grid-template-columns:12px 1fr;gap:0 8px;align-items:center}.lab-slope+ul i{width:12px;height:12px;border-radius:4px}.lab-slope+ul small{grid-column:2;color:var(--ink-2);font-size:13.5px}
 .lab-check .k0{background:#3d6fd1}.lab-check .k1{background:#58b5cf}.lab-check .k2{background:#57ae78}.lab-check .k3{background:#e59a35}.lab-check .k4{background:#d3492f}
-.lab-spots{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:18px}
+.lab-spots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,44%),1fr));gap:10px;margin-top:18px}
 .lab-page header .pill{white-space:nowrap;flex:none}.lab-page header .pill svg{flex:none;width:20px;height:20px}
 @media(max-width:840px),(max-width:1000px) and (max-height:500px){.lab-look{max-height:38dvh;overflow:auto;scroll-margin-bottom:96px}}
 .lab-spots>*{justify-content:start;display:grid;gap:2px;align-content:center;justify-items:start;min-height:78px;padding:10px 14px;border:1px solid var(--line);border-radius:16px;background:var(--surface-2);color:var(--ink);text-align:left}
@@ -232,6 +232,10 @@ dialog.rv-full[open]{display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px
 .tp-plane{position:absolute;inset:-16% -12%;display:grid;place-items:center;transform:rotateX(52deg) rotateZ(-14deg);transition:transform .7s cubic-bezier(.2,.8,.2,1);background:repeating-linear-gradient(0deg,#7cf0da1f 0 1px,transparent 1px 26px),repeating-linear-gradient(90deg,#7cf0da1f 0 1px,transparent 1px 26px);-webkit-mask:radial-gradient(closest-side,#000 45%,transparent);mask:radial-gradient(closest-side,#000 45%,transparent)}
 .tp-plane svg{width:76%;filter:drop-shadow(0 0 5px #5ff0d6aa)}.tp-plane .jr-way{stroke-width:2.6}.tp-plane .jr-night{fill:#ffd27a}.tp-none{display:grid;place-items:center;color:var(--ink-2);font-size:var(--fs-s)}.tp-scene .tp-none{color:#c3d9e2}
 :is(.tp-card:hover,.tp-card:focus-visible) .tp-plane{transform:rotateX(18deg) rotateZ(0)}
+.tp-dark{position:absolute;inset:0;opacity:0;pointer-events:none}.tp-dark canvas,.tp-relief{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tp-relief{animation:tpRelief .9s var(--ease) both;transition:scale .7s cubic-bezier(.2,.8,.2,1)}.has-relief :is(.tp-plane,svg){opacity:0;transition:opacity .5s}.has-relief em{z-index:1}:is(a:hover,a:focus-visible)>.has-relief .tp-relief{scale:1.07}
+@keyframes tpRelief{from{opacity:0;transform:translateY(12%)}}
+.tp-empty{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:center;gap:var(--s5)}.tp-empty .st-stage{position:relative;height:320px;min-height:0;margin:0;border-radius:18px;background:radial-gradient(80% 110% at 50% 45%,#17485a 0,#0e2636 55%,#081622);--accent-2:#7cf0da}
 .tp-plane .jr-way{stroke-dasharray:1;animation:jr-draw 1.5s var(--ease) calc(var(--i)*70ms + .15s) both}
 ::view-transition-group(trip){animation-duration:.45s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}::view-transition-old(trip),::view-transition-new(trip){height:100%;object-fit:cover;overflow:clip}
 @media(max-width:840px),(max-width:1000px) and (max-height:500px){.tp-hero{grid-template-columns:minmax(0,1fr)}.tp-hero dl{grid-template-columns:1fr 1fr}.tp-globe .st-stage{position:relative;height:min(104vw,420px);margin-bottom:12px}.tp-one .tp-globe .st-stage{height:240px;margin:0;-webkit-mask:linear-gradient(transparent,#000 22%,#000 86%,transparent);mask:linear-gradient(transparent,#000 22%,#000 86%,transparent)}.tp-zoom{grid-auto-flow:column;right:16px;top:auto;bottom:0}#reisen .tp-bar label{margin-left:0;flex:1 1 100%;justify-content:space-between}.tp-bar .pg-chips{flex-basis:100%}}
@@ -243,7 +247,10 @@ dialog.rv-full[open]{display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px
 .bk-scene{position:fixed;left:-9999px;top:0;pointer-events:none}.bk-scene canvas{width:100%;height:100%;display:block}
 .bk-run progress{appearance:none;-webkit-appearance:none;height:8px;border:0;border-radius:4px;overflow:hidden;background:var(--surface-2)}.bk-run progress::-webkit-progress-bar{background:var(--surface-2)}.bk-run progress::-webkit-progress-value{background:var(--accent)}.bk-run progress::-moz-progress-bar{background:var(--accent)}
 .bk-run{display:grid;gap:var(--s3)}.bk-run[hidden]{display:none}.bk-view{border-radius:14px;overflow:hidden;background:#0a1a26;aspect-ratio:16/10;display:grid;place-items:center}.bk-page{width:100%;height:100%;object-fit:cover;animation:fade .5s both}.bk-run progress{width:100%}.bk-run progress[hidden]{display:none}.bk-run p{margin:0}
-@media(prefers-reduced-motion:reduce){.bk-page{animation:none}.tp-card,.tp-live,.tp-plane{transition:none}.tp-card:hover{transform:none}.tp-plane .jr-way{animation:none;stroke-dasharray:none}}
+@media screen{#statistik>.st-off{display:none!important}}
+@media(max-width:640px){.tp-empty{grid-template-columns:minmax(0,1fr)}.tp-empty .st-stage{height:240px}
+ .tp-card{grid-template-columns:minmax(0,132px) minmax(0,1fr);column-gap:14px;align-content:center;padding:12px}.tp-card .tp-scene{grid-row:1/4;aspect-ratio:1;margin:0}.tp-card>b{align-self:end}.tp-card>span:last-child{align-self:start}}
+@media(prefers-reduced-motion:reduce){.tp-relief{animation:none;transition:none}.bk-page{animation:none}.tp-card,.tp-live,.tp-plane{transition:none}.tp-card:hover{transform:none}.tp-plane .jr-way{animation:none;stroke-dasharray:none}}
 
 /* Monatsbericht und Tage je Land */
 .mo-line{font-size:clamp(17px,2vw,21px);line-height:1.45;max-width:62ch;margin:0 0 var(--s4)}
@@ -259,4 +266,4 @@ dialog.rv-full[open]{display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px
 /* Unter 1000 px wären die Balken schmaler als ein Finger: dann ein Kalender mit sieben Spalten. */
 @media(max-width:1000px){.mo-days{grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.mo-days>*{grid-template-rows:34px auto;padding:6px 6px 4px;background:var(--surface-2)}.mo-days>div{background:none}.mo-days>:first-child{grid-column-start:var(--first)}}
 .st-more{margin-top:var(--s3)}.st-more summary{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:700;cursor:pointer;color:var(--accent)}.st-more summary::before{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform var(--t-fast)}.st-more[open] summary::before{transform:rotate(45deg)}.st-more summary::-webkit-details-marker{display:none}
-.st-pick{flex-wrap:wrap}.st-pick select{flex:0 0 auto;min-width:92px}
+.st-pick{flex-wrap:wrap}.st-pick select{flex:0 0 auto;min-width:92px}@media(max-width:480px){.st-pick{flex-wrap:nowrap}.st-pick .pill{min-width:0;gap:6px}.st-pick .pill span{overflow:hidden;text-overflow:ellipsis}.st-pick .pill svg{display:none}}
