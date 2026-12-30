@@ -42,6 +42,8 @@ const Quick=(()=>{
   ['Ansehen','calendar','Deine Tage','Kalender und einzelne Tage','liste monat kalender',go('tage')],
   ['Ansehen','route','Deine Reisen','Mehrtägige Reisen','urlaub ausflug',go('reisen')],
   ['Ansehen','chart','Statistik','Kilometer, Rekorde, Vergleiche','zahlen auswertung jahr',go('statistik')],
+  ['Ansehen','play','Rundflug durch alle Reisen','Ziel für Ziel über den Globus','globus film',()=>{go('reisen')();setTimeout(()=>el('[data-tour]')?.click(),700)}],
+  ['Ansehen','spark','Rekorde','Längster Tag, höchster Punkt in 3D','bestwerte serie',stat(()=>StatPage.show('stBest',true))],
   ['Ansehen','calendar','Monatsbericht','Ein Monat im Überblick','bericht pdf',go('monat')],
   ['Ansehen','cube','3D-Streckenlabor','Wege als Relief drehen','tour gelände',()=>{location.href='tour.html'}],
   ['Ansehen','spark','Jahr in 3D','Dein Jahr als 3D-Kalender','rückblick',stat(()=>el('#year3d')?.click())],

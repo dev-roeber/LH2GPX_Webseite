@@ -609,15 +609,7 @@ const MX=(()=>{
    if(!compass){compass=new maplibregl.NavigationControl({showZoom:false});map.addControl(compass,'top-right')}}
   else{if(compass){map.removeControl(compass);compass=null};map.dragRotate.disable();map.touchZoomRotate.disableRotation()}
  }
- function sun(t,lat,lon){
-  const n=t/864e5+2440587.5-2451545,L=(280.46+.9856474*n)%360,g=((357.528+.9856003*n)%360)*rad
-  const lam=(L+1.915*Math.sin(g)+.02*Math.sin(2*g))*rad,eps=23.439*rad
-  const dec=Math.asin(Math.sin(eps)*Math.sin(lam)),ra=Math.atan2(Math.cos(eps)*Math.sin(lam),Math.cos(lam))
-  const gmst=(18.697374558+24.06570982441908*n)%24,H=(gmst*15+lon)*rad-ra,f=lat*rad
-  const alt=Math.asin(Math.sin(f)*Math.sin(dec)+Math.cos(f)*Math.cos(dec)*Math.cos(H))
-  const az=Math.atan2(Math.sin(H),Math.cos(H)*Math.sin(f)-Math.tan(dec)*Math.cos(f))
-  return {alt:alt/rad,az:(az/rad+180)%360}
- }
+ const sun=Core.sun
  function lightNow(){
   const m=opt('light')
   if(lapse)return sun(lapse.t,lapse.lat,lapse.lon)

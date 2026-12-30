@@ -65,6 +65,10 @@ if(require.main===module)(async()=>{
     await p.locator('.rv [data-do=tune]').click();await p.locator('[data-rv=color][value=speed]').check({force:true})
     assert.match(await text(p,'[data-key]'),/km\/h/);assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('lh2gpx-relief')).color),'speed')
     await p.locator('.rv [data-do=big]').click();await p.locator('dialog.rv-full canvas').waitFor();await p.keyboard.press('Escape');await p.locator('dialog.rv-full').waitFor({state:'detached'})}
+   // Echte Uhrzeit: Die Sonne steht an jeder Stelle anders. Andere Wege der Gegend lassen sich abschalten.
+   if(!wk){const sun=()=>p.locator('.rv [data-sun]').innerText();await p.locator('.rv .rv-seek').fill('0');await p.waitForFunction(()=>/hoch|Dämmerung|Nacht/.test(document.querySelector('.rv [data-sun]').textContent));const a=await sun();await p.locator('.rv .rv-seek').fill('1000');await p.waitForFunction(a=>document.querySelector('.rv [data-sun]').textContent!==a,a)
+    assert.match(await text(p,'.rv [data-ways]'),/weiterer? Weg/);await p.locator('[data-rv=ways]').uncheck({force:true});await p.locator('.rv [data-ways]').waitFor({state:'hidden'});await p.locator('[data-rv=ways]').check({force:true})
+    await p.locator('[data-rv=light][value="0"]').check({force:true});await p.locator('.rv canvas').scrollIntoViewIfNeeded();await p.locator('.rv [data-sun]').waitFor({state:'hidden'})}
    await p.locator('.rv .rv-seek').fill('500');assert.match(await text(p,'.rv-now'),/km .*m/)
    // Bleibt der Tageswechsel aus (bisher nur in WebKit auf CI), zeigt das Protokoll, wo der Klick geblieben ist.
    await p.evaluate(()=>{const log=window.clickLog=[],at=()=>Math.round(performance.now());for(const t of ['pointerdown','pointerup','pointercancel','click'])addEventListener(t,e=>log.push([at(),t,e.target.outerHTML.slice(0,80)]),true)
@@ -98,7 +102,7 @@ if(require.main===module)(async()=>{
     await reloaded;const top=()=>document.querySelector('main:not([hidden])').getBoundingClientRect().top+scrollY,was=top(),a=LH2GPXKit.activity.start('probe',{title:'Probe'}),n=()=>[...document.querySelectorAll('.ui-activity-dock .ui-prog__name')].filter(e=>e.textContent==='Probe').length
     const shown=n(),moved=top()-was;a.remove();return {shown,moved:Math.round(moved),after:n(),back:Math.round(top()-was)}})
    assert.deepEqual(bar,{shown:1,moved:0,after:0,back:0})
-   assert.ok(await p.locator('#stBest [data-open]').count()>=8)
+   assert.ok(await p.locator('#stBest [data-rec]').count()>=8)
    // Das Neuladen von eben baut die Seite noch einmal auf, die Jahreslinien kommen erst im nächsten Bild.
    await p.waitForFunction(()=>document.querySelectorAll('.st-line').length>=4)
    // Beim Fokussieren scrollt die Seite. Läge die Maus dann über einem Diagramm, wählte sie dort schon einen Tag.
@@ -113,7 +117,10 @@ if(require.main===module)(async()=>{
    await p.locator(J+'[data-side=b] [data-from]').fill(Y-3+'-06-01');await p.locator(J+'[data-side=b] [data-to]').fill(Y-3+'-06-14')
    await p.waitForFunction(()=>document.querySelector('#tripDays [data-side=b] select').selectedOptions[0].text==='Eigener Zeitraum');assert.match(await text(p,J+'.jr-facts'),/14 Tage/)
    await p.locator('#year').selectOption('all').catch(()=>{});await p.locator('#stTop .st-big').waitFor()
-   await p.locator('#stBest [data-open]').first().click();await p.locator('.dy-head h2').waitFor();await p.close()
+   // Vitrine: Rekord wählen wechselt Titel und Relief, dasselbe Relief übersteht das Neuzeichnen, der Knopf öffnet den Tag.
+   const rec=p.locator('#stBest [data-rec]').nth(2);await rec.click();assert.equal(await rec.getAttribute('aria-pressed'),'true');assert.equal(await text(p,'.rk-text strong'),await rec.locator('b').innerText())
+   assert.equal(await p.locator('.rk-relief canvas').count(),1);await p.evaluate(()=>{document.querySelector('.rk-relief canvas').dataset.same='1';return stats()});assert.equal(await p.locator('.rk-relief canvas[data-same]').count(),1);assert.equal(await p.locator('#stBest [aria-pressed=true]').count(),1)
+   await p.locator('#stBest [data-open]').click();await p.locator('.dy-head h2').waitFor();await p.close()
   }
   // Reisen: Übersicht, eigene Seite, Weg zur großen Karte und zurück zu den Tagen
   const trips=async()=>{
@@ -124,7 +131,13 @@ if(require.main===module)(async()=>{
     const cards=await p.locator('.tp-card').count(),at=()=>p.locator('.tp-card').first().getAttribute('href');assert.match(await text(p,'.tp-hero'),/\d Reisen[\s\S]*Weiteste Reise/)
     await p.locator('.tp-bar [data-year="'+(Y-1)+'"]').click();assert.ok(await p.locator('.tp-card').count()<cards&&(await at()).includes('='+(Y-1)));await p.locator('.tp-bar [data-year=all]').click()
     await p.locator('.tp-bar select').selectOption('long');const len=await p.evaluate(()=>[...document.querySelectorAll('.tp-card>span:last-child')].map(e=>parseInt(e.textContent)));assert.deepEqual(len,len.slice().sort((a,b)=>b-a));await p.locator('.tp-bar select').selectOption('new')
-    await p.locator('.tp-globe canvas').waitFor();await audited(p,'reisen-'+w,'#reisen')
+    await p.locator('.tp-globe canvas').waitFor();
+    // Rundflug: Karte zeigt die erste Reise, erneutes Drücken beendet ihn
+    // Alles in der Seite mitschreiben: Auf vollen Rechnern vergeht zwischen zwei Abfragen von außen mehr als eine Etappe.
+    const seen=await p.evaluate(async()=>{const b=document.querySelector('[data-tour]'),c=document.querySelector('.tp-now'),log=[];const o=new MutationObserver(()=>{const t=c.innerText;if(t&&t!==log.at(-1))log.push(t)});o.observe(c,{childList:true});b.click();const on=b.getAttribute('aria-pressed')
+     while(log.length<2)await new Promise(k=>setTimeout(k,50));if(!c.hidden)b.click();o.disconnect();return {on,log,off:b.getAttribute('aria-pressed'),hidden:c.hidden}})
+    assert.deepEqual([seen.on,seen.off,seen.hidden],['true','false',true]);assert.match(seen.log[0],/^1 von \d+[\s\S]*Auf Reisen bisher/);assert.match(seen.log[1],/^2 von/)
+    await audited(p,'reisen-'+w,'#reisen')
     // Echtes Gelände: aus der Skizze wird ein Reliefbild, kein WebGL-Kontext bleibt übrig, beim Sortieren kommt es aus dem Speicher.
     await p.evaluate(()=>{localStorage.setItem('lh2gpx-fx','2');DEM.surface=async(g,n)=>Object.assign(Float32Array.from({length:n*n},(_,i)=>400+300*Math.sin(i%n/9)*Math.cos(i/n/9)),{res:30,regional:false});DEM.water=async()=>null;document.querySelector('.tp-bar [data-year=all]').click()})
     await p.locator('.tp-grid').scrollIntoViewIfNeeded();await p.locator('.tp-relief').first().waitFor();await p.waitForFunction(()=>!document.querySelector('.tp-dark')&&!Scene3D.live.size)

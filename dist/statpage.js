@@ -99,7 +99,24 @@ const StatPage=(()=>{
  function bestHTML(c){
   const R=Rhythm.records(c.ds,zone(),today()),by=new Map(c.ds.map(d=>[d.day,d])),L=[['day','Längster Tag',v=>dist(v)],['track','Längster Weg am Stück',v=>dist(v)],['up','Größter Aufstieg',alt],['high','Höchster Punkt',v=>alt(v)],['moving','Längste Zeit in Bewegung',v=>hours(v)],['speed','Höchstes Tempo',v=>cfg.unit==='mi'?num(v/1.609344,0)+' mph':num(v,0)+' km/h'],['away','Am weitesten weg',v=>dist(v)],['early','Frühester Aufbruch',minutes],['late','Späteste Ankunft',minutes],['streak','Längste Serie',v=>v+' Tage']]
   const note={away:'Luftlinie von deiner häufigsten Gegend',speed:'aus GPS-Messungen, kann ausreißen'}
-  return '<section class="card" id="stBest"><h2>'+(c.whole?'Deine Rekorde':'Deine Rekorde '+c.year)+'</h2><div class="st-best">'+L.filter(([k])=>R[k]).map(([k,t,f],i)=>{const r=R[k],d=by.get(r.day);return '<button type="button" data-open="'+r.day+'" style="--i:'+i+'">'+(d?dayGlyph(d):icon('calendar'))+'<span><small>'+t+'</small><b>'+f(r.v)+'</b><small>'+(k==='streak'?date(r.from)+' bis '+date(r.to):date(r.day))+(note[k]?' · '+note[k]:'')+'</small></span></button>'}).join('')+'</div></section>'
+  best=L.filter(([k])=>R[k]).map(([k,t,f])=>{const r=R[k];return {k,t,v:f(r.v),day:r.day,d:by.get(r.day),when:k==='streak'?date(r.from)+' bis '+date(r.to):date(r.day),note:note[k]||''}})
+  const on=Math.max(0,best.findIndex(b=>b.k===pick0))
+  return '<section class="card" id="stBest"><h2>'+(c.whole?'Deine Rekorde':'Deine Rekorde '+c.year)+'</h2>'+(best.length?'<div class="rk"><div class="rk-show"><div class="rk-text" aria-live="polite"></div><div class="rk-relief"></div></div><div class="st-best" role="group" aria-label="Rekord auswählen">'+best.map((b,i)=>'<button type="button" data-rec="'+i+'" aria-pressed="'+(i===on)+'" style="--i:'+i+'">'+(b.d?dayGlyph(b.d):icon('calendar'))+'<span><small>'+b.t+'</small><b>'+b.v+'</b><small>'+b.when+'</small></span></button>').join('')+'</div></div>':'<p>Keine Strecke aufgezeichnet.</p>')+'</section>'
+ }
+
+ /* Vitrine: der gewählte Rekord mit seinem Tag als Relief. Beim Neuzeichnen der Seite bleibt dasselbe Relief stehen. */
+ let best=[],pick0='',vit=null
+ const drop=()=>{vit?.view?.dispose();vit=null}
+ function vitrine(){
+  const root=$('#stBest .rk');if(!root||root.closest('.st-off'))return drop()
+  const b=best.find(x=>x.k===pick0)||best[0],box=root.querySelector('.rk-relief'),rows=(b.d?.items||[]).filter(r=>r.kind==='track'&&r.pts?.length>1),key=b.k+b.day+rows.length+'|'+sum(rows,'m')
+  for(const x of root.querySelectorAll('[data-rec]'))x.setAttribute('aria-pressed',best[x.dataset.rec]===b)
+  const text='<small>'+b.t+'</small><strong>'+b.v+'</strong><span>'+b.when+(b.note?' · '+b.note:'')+'</span><div class="row wrap"><button type="button" class="ui-btn ui-btn--primary" data-open="'+b.day+'">'+icon('calendar')+'<span>Tag öffnen</span></button></div>',t=root.querySelector('.rk-text')
+  t.innerHTML=text;t.querySelector('[data-open]').onclick=()=>openDay(b.day)
+  if(vit?.key===key&&!vit.view?.scene?.gone){if(vit.box!==box)box.replaceWith(vit.box);return}
+  drop();box.replaceChildren();if(!rows.length||typeof ReliefView!=='object'){box.innerHTML='<p class="muted">Zu diesem Tag gibt es keinen Weg zum Zeigen.</p>';return}
+  const own=ReliefView.join(rows),el=document.createElement('div');box.append(el);vit={key,box,view:ReliefView.mount(el,{...own,title:b.t+' · '+date(b.day),embed:true,others:q=>ReliefView.around(records,rows,q)})}
+  if(b.k==='high'){let hi=-1;own.pts.forEach((p,i)=>{if(p[3]!=null&&(hi<0||p[3]>own.pts[hi][3]))hi=i});if(hi>=0)vit.view?.index(hi)}
  }
 
  /* ---------- Jahre im Vergleich: aufsummierte Strecke ---------- */
@@ -132,6 +149,7 @@ const StatPage=(()=>{
   if(c.week?.best){const s=Stage3D.mount($('#stClock'),{scene:'bars',yaw:.24,pitch:.66,dist:3.15,y:.1,label:'3D-Wochenuhr: Strecke je Wochentag und Stunde'});s?.update({v:c.week.rows,cols:Array.from({length:24},(_,i)=>String(i)),rows:WEEK.map(w=>w.slice(0,2)),step:3,deep:1.1,high:.7,tip:(i,j,v)=>WEEK[i]+', '+j+' bis '+(j+1)+' Uhr · '+(v>=1?dist(v):'keine Strecke')});stages.push(s)}
   const m=breakdown(c.ds).slice(0,6);if($('#stTower')){const s=Stage3D.mount($('#stTower'),{scene:'tower',pitch:.42,dist:4,y:.62,label:'3D-Turm: Anteile der Fortbewegungsarten'});s?.update({items:m.map(([k,v],i)=>({v:v.m,c:i,tip:modeName(k.slice(2))+' · '+dist(v.m)}))});stages.push(s)}
   for(const b of root.querySelectorAll('[data-open]'))b.onclick=()=>openDay(b.dataset.open)
+  for(const b of root.querySelectorAll('[data-rec]'))b.onclick=()=>{pick0=best[b.dataset.rec].k;vitrine();if(innerWidth<=840)root.querySelector('.rk').scrollIntoView({block:'start',behavior:Motion.still()?'auto':'smooth'})}
   $('#stGoal').oninput=e=>{draft=e.target.value};if(draft!=null)$('#stGoal input').value=draft
   root.querySelector('.st-goal-form').onsubmit=async e=>{e.preventDefault();const v=+e.target.querySelector('input').value;draft=null;cfg.goalYear=v>0?Math.round(v*(cfg.unit==='mi'?1609.344:1000)):0;const g=$('#stGoal'),f=e.target.onsubmit;g.innerHTML=goalHTML(c);g.querySelector('form').onsubmit=f;await save();say(cfg.goalYear?'Jahresziel gespeichert.':'Jahresziel entfernt.')}
   curves($('#stCurves'),c)
@@ -149,6 +167,7 @@ const StatPage=(()=>{
   for(const e of root.children){if(e===bar){after=true;continue}if(!after)continue;const off=id!=='alles'&&areaOf(e)!==id;e.classList.toggle('st-off',off);if(!off)seen.push(e)}
   for(const b of bar.children){const on=b.dataset.goto===id;if(!on){b.removeAttribute('aria-current');continue}
    b.setAttribute('aria-current','true');if(bar.scrollWidth>bar.clientWidth)bar.scrollTo({left:b.offsetLeft-bar.clientWidth/2+b.offsetWidth/2,behavior:moved&&!Motion.still()?'smooth':'auto'})}
+  vitrine()
   if(!moved)return
   // Klebt die Leiste schon oben, beginnt der neue Bereich direkt darunter statt mitten im Inhalt.
   const top=bar.previousElementSibling.getBoundingClientRect().bottom,stop=parseFloat(getComputedStyle(bar).top)||0;if(top<stop)scrollTo({top:scrollY+top-stop+12,behavior:'instant'})

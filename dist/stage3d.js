@@ -54,14 +54,14 @@ const Stage3D=(()=>{
 
  /* ---------- Gemeinsamer WebGL-Kontext ---------- */
  const VS='attribute vec3 p,n;uniform mat4 V,M;uniform vec3 S;varying vec3 N,W,L;void main(){vec4 w=M*vec4(p,1.);W=w.xyz;L=p;N=mat3(M)*(n/(S*S));gl_Position=V*w;}'
- const FS=`precision highp float;varying vec3 N,W,L;uniform vec3 C,E;uniform float A,I,G;uniform int K;
+ const FS=`precision highp float;varying vec3 N,W,L;uniform vec3 C,E,D;uniform float A,I,G;uniform int K;
  void main(){
   if(K==1){float f=pow(max(0.,1.-length(L.xy)),2.4)*A;gl_FragColor=vec4(C*f,f);return;}
   if(K==2){float r=length(L.xz),l=1.-smoothstep(0.,.035,abs(fract(r*5.)-.5)*2.);float f=(max(0.,1.-r)*.55+l*.22*max(0.,1.-r))*A;gl_FragColor=vec4(C*f,f);return;}
   if(K==5){float l=length(L.xy),f=(l<I?smoothstep(I*.8,I,l):pow(max(0.,1.-(l-I)/(1.-I)),3.2))*A;gl_FragColor=vec4(C*f,f);return;}
   vec3 n=normalize(N),v=normalize(E-W),s=normalize(vec3(.5,.9,.4));
-  if(K==4){float f=max(dot(n,v),0.),r=pow(1.-f,3.);vec3 c=C*(.55+.6*f)+vec3(.1,.42,.42)*r*.9;gl_FragColor=vec4(c,1.);return;}
-  if(K==6){float f=A*smoothstep(.02,.45,dot(n,v));gl_FragColor=vec4(C*f,f);return;}
+  if(K==4){float f=max(dot(n,v),0.),r=pow(1.-f,3.),q=dot(n,D),w=smoothstep(-.14,.24,q);vec3 c=C*(.55+.6*f)*mix(.42,1.5,w)+vec3(.1,.42,.42)*r*mix(.45,1.1,w)+vec3(.42,.20,.12)*exp(-q*q*150.)*.10;gl_FragColor=vec4(c,1.);return;}
+  if(K==6){float f=A*smoothstep(.02,.45,dot(n,v)),w=smoothstep(-.14,.2,dot(n,D));vec3 c=C;if(I>.5){vec3 g=floor(n*220.+.5);float h=fract(sin(dot(g,vec3(12.9,78.2,37.7)))*43758.5),l=step(.74,h)*(1.-w);f*=mix(mix(.42,1.25,w),2.2,l);c=mix(c,vec3(1.,.77,.36),l);}else f*=mix(.62,1.1,w);f=min(f,1.);gl_FragColor=vec4(c*f,f);return;}
   if(K==7){float y=clamp(L.y,0.,1.),sl=length(n.xz)/max(.12,n.y),l=1.-smoothstep(0.,.0075*(.6+sl)*I,abs(fract(y*9.+.5)-.5)/9.),u=max(dot(n,s),0.),e=pow(1.-max(dot(n,v),0.),2.5);
    vec3 c=mix(C*.16,C,smoothstep(.0,.5,y));c=mix(c,vec3(1.,.79,.36),smoothstep(.5,.92,y));c=c*(.34+.85*u)+C*e*.35+vec3(.75,1.,.94)*l*.3*smoothstep(.01,.07,y);
    float a=smoothstep(.004,.05,y)*A;gl_FragColor=vec4(min(c,1.)*a,a);return;}
@@ -78,7 +78,7 @@ const Stage3D=(()=>{
   for(const [t,s] of [[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,FS]]){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);gl.attachShader(pr,o)}
   gl.bindAttribLocation(pr,0,'p');gl.bindAttribLocation(pr,1,'n');gl.linkProgram(pr)
   if(!gl.getProgramParameter(pr,gl.LINK_STATUS)){console.warn('3D-Bühne:',gl.getProgramInfoLog(pr));failed=true;return gl=null}
-  gl.useProgram(pr);for(const k of 'VMSCEAIGK')U[k]=gl.getUniformLocation(pr,k)
+  gl.useProgram(pr);for(const k of 'VMSCEAIGKD')U[k]=gl.getUniformLocation(pr,k)
   gl.enableVertexAttribArray(0);gl.enableVertexAttribArray(1);gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
   return gl
  }
@@ -108,11 +108,11 @@ const Stage3D=(()=>{
     const f=new Float32Array(v);f.lines=true;return f}
    // Land als Punktraster: Umrisse in ein kleines Bild füllen und an gleichmäßig verteilten Stellen nachsehen.
    const c=document.createElement('canvas');c.width=1440;c.height=720;const g=c.getContext('2d',{willReadFrequently:true});g.beginPath();for(const l of land){l.forEach(([x,y],i)=>g[i?'lineTo':'moveTo']((x+180)*4,(90-y)*4));g.closePath()}g.fill('evenodd')
-   const px=g.getImageData(0,0,1440,720).data,v=[],step=1.05,h=.0052
+   const px=g.getImageData(0,0,1440,720).data,v=[],step=1.05,h=.005,hex=[[1,0],[.5,.866],[-.5,.866],[-1,0],[-.5,-.866],[.5,-.866]]
    for(let lat=-60;lat<84;lat+=step){const n=Math.round(360*Math.cos(lat*RAD)/step),odd=Math.round(lat/step)&1
     for(let i=0;i<n;i++){const lon=(i+odd/2)/n*360-180;if(!px[(Math.min(719,Math.floor((90-lat)*4))*1440+Math.min(1439,Math.max(0,Math.floor((lon+180)*4))))*4+3])continue
      const p=on(lat,lon,1.0015),e=norm(cross([0,1,0],p)),u=cross(p,e),q=(a,b)=>[0,1,2].map(k=>p[k]+e[k]*a*h+u[k]*b*h)
-     for(const t of [q(-.87,-.5),q(.87,-.5),q(0,1)])v.push(...t,...p)}}
+     const ps=hex.map(([a,b])=>q(a,b));for(let k=1;k<5;k++)for(const t of [ps[0],ps[k],ps[k+1]])v.push(...t,...p)}}
    const dots=new Float32Array(v),coast=wire(land),bord=wire(border)
    shapes.wdots=()=>dots;shapes.wcoast=()=>coast;shapes.wborder=()=>bord;world=true
    for(const v of views)if(v.o.scene==='globe')refresh(v)
@@ -382,7 +382,7 @@ const Stage3D=(()=>{
   },
   globe(){
    /* items: [{lat,lon,name,gold}], home: [lat,lon] oder null. pick/key liefern die Nummer. Bögen wachsen beim ersten Zeigen. */
-   let d=null,since=0,arc='',thick=0
+   let d=null,since=0,arc='',thick=0,fly=null,lit=0,sunD=[0,0,1]
    const id=++globes,at=(lat,lon,q=1)=>{const a=lat*RAD,b=lon*RAD;return [Math.sin(b)*Math.cos(a)*q,Math.sin(a)*q,Math.cos(b)*Math.cos(a)*q]},N=36
    function drop(){if(arc){if(gl&&buf[arc])gl.deleteBuffer(buf[arc].b);if(bound===arc)bound='';delete buf[arc];delete shapes[arc];arc=''}}
    // Alle Bögen als ein Netz aus dreikantigen Röhren, je Reise N Abschnitte: ein Aufruf zeichnet sie zusammen, ein Ausschnitt eine einzelne.
@@ -399,25 +399,31 @@ const Stage3D=(()=>{
    return {
     update(n,now){if(!d)since=now;d=n;d.items.forEach(it=>it.p=at(it.lat,it.lon));thick=0;loadWorld()},
     done:drop,
+    // Rundflug: Bogen k wächst jetzt, done sind die schon gezeigten. null beendet ihn.
+    fly(k,done,now){fly=k==null?null:{k,done:new Set(done),since:now};if(!fly)since=now-2500},
     draw(r,now){
      if(!d)return
+     if(!lit||now-lit>3e4){lit=now;if(typeof Core==='object'&&Core.overhead)sunD=at(...Core.overhead(Date.now()))} // Tag und Nacht wie gerade jetzt
+     r.sun(sunD)
      const c=r.c,z=Math.max(.12,(r.far-1)/2.9),rim=1/Math.sqrt(Math.max(.05,1-1/(r.far*r.far)))
      r.disc([0,0,0],rim*1.3,c.accent2,.5,1/1.3)
      r.mesh('globe',[0,0,0],[1,1,1],c.sea||[.04,.13,.19],{k:4})
-     if(world){r.mesh('wdots',[0,0,0],[1,1,1],mix(c.accent,c.accent2,.35),{k:6,a:.5*clamp((r.far-1)/.75,.3,1)});r.mesh('wborder',[0,0,0],[1,1,1],c.accent2,{k:6,a:.28});r.mesh('wcoast',[0,0,0],[1,1,1],c.accent2,{k:6,a:.75})}
+     if(world){r.mesh('wdots',[0,0,0],[1,1,1],mix(c.accent,c.accent2,.35),{k:6,i:1,a:.5*clamp((r.far-1)/.75,.3,1)});r.mesh('wborder',[0,0,0],[1,1,1],c.accent2,{k:6,a:.28});r.mesh('wcoast',[0,0,0],[1,1,1],c.accent2,{k:6,a:.75})}
      const w=.0062*Math.pow(z,.9);if(!thick||w/thick>1.35||thick/w>1.35)build(w)
-     const on=r.hover>=0?r.hover:d.on??-1,grow=ease((now-since-250)/1700),seg=Math.max(1,Math.round(N*grow))
-     if(arc)d.items.forEach((it,i)=>{if(grow<1||i===on)r.mesh(arc,[0,0,0],[1,1,1],i===on?mix(c.gold,[1,1,1],.35):c.gold,{from:i*N*18,n:seg*18,i:i===on?.7:.35,a:on>=0&&i!==on?.3:.9})})
-     if(arc&&grow>=1){if(on>0)r.mesh(arc,[0,0,0],[1,1,1],c.gold,{n:on*N*18,i:.3,a:.3});if(on>=0&&on<d.items.length-1)r.mesh(arc,[0,0,0],[1,1,1],c.gold,{from:(on+1)*N*18,n:(d.items.length-1-on)*N*18,i:.3,a:.3});if(on<0)r.mesh(arc,[0,0,0],[1,1,1],c.gold,{i:.35,a:.85})}
+     const on=fly?fly.k:r.hover>=0?r.hover:d.on??-1,out=fly?r.still?1:clamp((now-fly.since-250)/1500):1,gone=i=>fly&&i!==fly.k&&!fly.done.has(i),grow=ease((now-since-250)/1700),seg=Math.max(1,Math.round(N*grow))
+     if(arc&&fly)d.items.forEach((it,i)=>{if(!gone(i))r.mesh(arc,[0,0,0],[1,1,1],i===fly.k?mix(c.gold,[1,1,1],.35):c.gold,{from:i*N*18,n:Math.max(1,Math.round(N*(i===fly.k?out:1)))*18,i:i===fly.k?.7:.3,a:i===fly.k?.95:.34})})
+     else if(arc)d.items.forEach((it,i)=>{if(grow<1||i===on)r.mesh(arc,[0,0,0],[1,1,1],i===on?mix(c.gold,[1,1,1],.35):c.gold,{from:i*N*18,n:seg*18,i:i===on?.7:.35,a:on>=0&&i!==on?.3:.9})})
+     if(arc&&!fly&&grow>=1){if(on>0)r.mesh(arc,[0,0,0],[1,1,1],c.gold,{n:on*N*18,i:.3,a:.3});if(on>=0&&on<d.items.length-1)r.mesh(arc,[0,0,0],[1,1,1],c.gold,{from:(on+1)*N*18,n:(d.items.length-1-on)*N*18,i:.3,a:.3});if(on<0)r.mesh(arc,[0,0,0],[1,1,1],c.gold,{i:.35,a:.85})}
      const seen=p=>p[0]*r.eye[0]+p[1]*r.eye[1]+p[2]*r.eye[2]>1.02,s=.0145*Math.pow(z,.85)
      if(d.home){const h=at(...d.home,1.004);r.mesh('ball',h,[s*1.15,s*1.15,s*1.15],[1,1,1],{i:.4});if(seen(h))r.glow(h,s*7*(1+.12*Math.sin(now/600)),c.accent2,.7)}
      d.items.forEach((it,i)=>{
-      const p=it.p.map(x=>x*1.004),hot=i===on,q=s*(hot?1.5:1),vis=seen(it.p);if(grow<.55)return
+      const p=it.p.map(x=>x*1.004),hot=i===on,q=s*(hot?1.5:1),vis=seen(it.p);if(grow<.55||gone(i))return
+      if(fly&&hot&&out<1){if(it.pt)r.glow(it.pt(out),s*9,[1,1,1],1);return}
       r.mesh('ball',p,[q,q,q],hot?[1,1,1]:c.gold,{i:.45});if(!vis)return
       if(hot||d.items.length<40)r.glow(p,q*(hot?8:4.5),c.gold,hot?.95:.5)
       r.pick(i,...p)
       if(!r.still&&it.pt&&(hot||i%3===Math.floor(now/2600)%3)){const f=(now/2600+i*.37)%1;r.glow(it.pt(f),s*3.4,[1,1,1],.8*Math.sin(f*Math.PI))}})
-     const list=d.items.map((it,i)=>[it,i]).filter(([it])=>seen(it.p));if(on>=0)list.sort((a,b)=>(b[1]===on)-(a[1]===on))
+     const list=d.items.map((it,i)=>[it,i]).filter(([it,i])=>seen(it.p)&&!gone(i)&&!(fly&&i===fly.k&&out<1));if(on>=0)list.sort((a,b)=>(b[1]===on)-(a[1]===on))
      const names=new Set();for(const [it,i] of list){if(names.has(it.short||it.name)||names.size>=(d.labels??7))continue;names.add(it.short||it.name);const u=it.p.map(x=>x*(1+.052*z+s));r.text(it.short||it.name,...u,'center',i===on?1:0)}
     },
     tip:k=>d.items[k].name,key:k=>k,
@@ -445,7 +451,7 @@ const Stage3D=(()=>{
     put(k,new Float32Array([ca*s[0],st*sa*s[0],-ct*sa*s[0],0,0,ct*s[1],st*s[1],0,sa*s[2],-st*ca*s[2],ct*ca*s[2],0,p[0],p[1],p[2],1]),s,c,op)},
    glow(p,s,c,a){put('quad',new Float32Array([cam.x[0]*s,cam.x[1]*s,cam.x[2]*s,0,cam.y[0]*s,cam.y[1]*s,cam.y[2]*s,0,0,0,1,0,p[0],p[1],p[2],1]),[1,1,1],c,{k:1,a})},
    disc(p,s,c,a,i){put('quad',new Float32Array([cam.x[0]*s,cam.x[1]*s,cam.x[2]*s,0,cam.y[0]*s,cam.y[1]*s,cam.y[2]*s,0,0,0,1,0,p[0],p[1],p[2],1]),[1,1,1],c,{k:5,a,i})},
-   eye,far,floor(s,c,a){put('plate',new Float32Array([s,0,0,0,0,1,0,0,0,0,s,0,0,-.07,0,1]),[1,1,1],c,{k:2,a})},
+   sun(d){gl.uniform3fv(U.D,d)},eye,far,floor(s,c,a){put('plate',new Float32Array([s,0,0,0,0,1,0,0,0,0,s,0,0,-.07,0,1]),[1,1,1],c,{k:2,a})},
    pick(k,x,y,z,b){v.picks.push([k,...proj(x,y,z),...proj(...(b||[x,0,z]))])},
    text(s,x,y,z,al='center',big=0,ink=''){texts.push([s,...proj(x,y,z),al,big,ink])}}
   v.scene.draw(r,now,dt)
@@ -509,6 +515,7 @@ const Stage3D=(()=>{
    // Kamera auf Länge/Breite (Bogenmaß) drehen, auf dem kürzeren Weg um den Globus. Ohne Bewegung sofort.
    face(lon,lat,far=v.far,now=false){const turn=lon-o.yaw,near=turn+Math.round((v.turn-turn)/TAU)*TAU,q={turn:near,tip:lat-o.pitch,far};v.spin=0;v.rest=performance.now();if(now||still()){v.turn=q.turn;v.tip=q.tip;v.far=q.far;refresh(v)}else{v.to=q;wake()}},
    zoom(k){const t=v.to||v;v.to={turn:t.turn,tip:t.tip,far:clamp(1+(t.far-1)*k,1.12,o.dist)};v.rest=performance.now();if(still()){v.far=v.to.far;v.to=null;refresh(v)}else wake()},
+   fly(k,done=[]){v.scene.fly?.(k,done,performance.now());refresh(v)},
    mark(k){if(v.hover!==k){v.hover=k;refresh(v)}}}
  }
  return {mount,active:()=>views.size}

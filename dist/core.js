@@ -169,6 +169,21 @@ function convertGPX(xml,format){
  const seg=s=>s.every(p=>p.time)?'<gx:Track>'+s.map(p=>'<when>'+p.time+'</when>').join('')+s.map(p=>'<gx:coord>'+c(p).join(' ')+'</gx:coord>').join('')+'</gx:Track>':'<LineString><coordinates>'+s.map(p=>c(p).join(',')).join(' ')+'</coordinates></LineString>'
  return '<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2"><Document><name>LH2GPX</name>'+wpts.map(pm).join('')+trks.map(t=>'<Placemark>'+(t.name?'<name>'+xe(t.name)+'</name>':'')+'<MultiGeometry>'+t.segs.map(seg).join('')+'</MultiGeometry></Placemark>').join('')+'</Document></kml>'
 }
-return {record,point,google,gpx,hash,meters,summary,exportXML,convertGPX,stitch,valid,day,time,crossesZone}
+/* Sonnenstand: Höhe über dem Horizont und Himmelsrichtung in Grad (Norden 0, Osten 90). Auf etwa ein halbes Grad genau. */
+function solar(t){
+ const rad=Math.PI/180,n=t/864e5+2440587.5-2451545,L=(280.46+.9856474*n)%360,g=((357.528+.9856003*n)%360)*rad
+ const lam=(L+1.915*Math.sin(g)+.02*Math.sin(2*g))*rad,eps=23.439*rad
+ const dec=Math.asin(Math.sin(eps)*Math.sin(lam)),ra=Math.atan2(Math.cos(eps)*Math.sin(lam),Math.cos(lam))
+ return {rad,dec,ra,gmst:(18.697374558+24.06570982441908*n)%24}
+}
+// Ort, über dem die Sonne gerade senkrecht steht: [Breite, Länge]
+function overhead(t){const {rad,dec,ra,gmst}=solar(t);return [dec/rad,((ra/rad-gmst*15)%360+540)%360-180]}
+function sun(t,lat,lon){
+ const {rad,dec,ra,gmst}=solar(t),H=(gmst*15+lon)*rad-ra,f=lat*rad
+ const alt=Math.asin(Math.sin(f)*Math.sin(dec)+Math.cos(f)*Math.cos(dec)*Math.cos(H))
+ const az=Math.atan2(Math.sin(H),Math.cos(H)*Math.sin(f)-Math.tan(dec)*Math.cos(f))
+ return {alt:alt/rad,az:(az/rad+180)%360}
+}
+return {record,point,google,gpx,hash,meters,summary,exportXML,convertGPX,stitch,valid,day,time,crossesZone,sun,overhead}
 })()
 if(typeof module!=='undefined')module.exports=Core
