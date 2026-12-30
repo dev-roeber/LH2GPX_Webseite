@@ -41,7 +41,10 @@ const MX=(()=>{
  const dark=()=>root.dataset.theme==='dark'||(root.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)
  const chosen=()=>cfg.online?(cfg.layer||'vector'):'local'
  /* Nachtkarte: „Modern“ wird nach Sonnenuntergang (Sonne unter −6°, am Kartenmittelpunkt, jetzt) von selbst „Nacht“. */
- const nightNow=()=>{if(!opt('autoNight'))return false;let c=null;try{c=map.getCenter()}catch{};return sun(Date.now(),c?c.lat:52.2,c?c.lng:8.2).alt<-6}
+ // Wetter-Vorschau und Sonnenlauf zeigen eine andere Stunde als jetzt: Sie laufen auf der hellen Karte und dunkeln sie selbst ab.
+ let otherHour=false
+ const nightNow=()=>{if(otherHour||!opt('autoNight'))return false;let c=null;try{c=map.getCenter()}catch{};return sun(Date.now(),c?c.lat:52.2,c?c.lng:8.2).alt<-6}
+ const hourOf=on=>{const was=base();otherHour=on;if(base()!==was)mapBase()}
  const base=()=>{const b=chosen();return b==='vector'&&nightNow()?'night':b}
  const darkBase=()=>['sat','hybrid','night'].includes(base())||(base()==='local'&&dark())
  const before=()=>map.getLayer('trk-focus')?'trk-focus':map.getLayer('heat-dim')?'heat-dim':'heat'
@@ -889,7 +892,7 @@ const MX=(()=>{
   const mo=WxFx.moon(mt,la,lo),au=w.preview&&w.kp?1:WxFx.aurora(w.kp,la);wx3Moon=mo
   // Vorschau „Regenbogen“: Die Sonne steht dafür im Rücken der Kamera. Sonst gilt immer der echte Stand.
   const bow=w.preview&&w.shower&&w.kind==='rain'
-  if(T>0){wx3E||=WxFx.create(map,{clear:true,vol:opt('wxVol'),sunAz:()=>lightNow().az,tier:()=>typeof Tier==='object'?Tier.level():2,still:()=>calm()||!opt('wxRun'),deep:opt('wxDeep')&&T>0,onFlash:wx3Flash});wx3E.set(w,{amount:opt('wxFx'),flashes:opt('wxFlash'),hide:{rain:!opt('wxRain'),wind:!opt('wxWind'),clouds:!opt('wxClouds'),fog:!opt('wxFog'),sky:!opt('wxSky')},dark:dark()||s.alt<-4,time:mt,sunAlt:w.night?-20:bow?17:s.alt,sunAz:bow?(map.getBearing()+200)%360:null,moon:w.preview&&w.night?{phase:.5,illum:1,alt:9,az:(map.getBearing()+10+360)%360}:mo,aurora:au})}
+  if(T>0){wx3E||=WxFx.create(map,{clear:true,vol:opt('wxVol'),sunAz:()=>lightNow().az,tier:()=>typeof Tier==='object'?Tier.level():2,still:()=>calm()||!opt('wxRun'),deep:opt('wxDeep')&&T>0,onFlash:wx3Flash});wx3E.set(w,{amount:opt('wxFx'),flashes:opt('wxFlash'),hide:{rain:!opt('wxRain'),wind:!opt('wxWind'),clouds:!opt('wxClouds'),fog:!opt('wxFog'),sky:!opt('wxSky')},dark:dark()||s.alt<-4,time:mt,dim:cast&&!darkBase()?Math.max(0,Math.min(1,(-s.alt-1)/9)):0,sunAlt:w.night?-20:bow?17:s.alt,sunAz:bow?(map.getBearing()+200)%360:null,moon:w.preview&&w.night?{phase:.5,illum:1,alt:9,az:(map.getBearing()+10+360)%360}:mo,aurora:au})}
   wx3Chip.hidden=false;wx3Chip.setAttribute('aria-expanded',wx3Open);wxStrip()
   const no=k=>!!w.miss?.includes(k)
   const bar=(l,v)=>v==null?'':'<span class="wx3-bar"><small>'+l+'</small><i style="--v:'+Math.round(v)+'%"></i></span>'
@@ -916,7 +919,7 @@ const MX=(()=>{
   let M;try{M=await castCode()}catch{return say('Das Werkzeug ließ sich nicht laden. Prüfe die Verbindung.')}
   if(cast)return
   lapse?.stop();if(playing)stop();if(!opt('wx3d'))cfg.wx3d=true
-  closeCard();wx3Job++;const mine=cast={close(){},place:()=>wxCenter()};radarFollow()
+  closeCard();wx3Job++;const mine=cast={close(){},place:()=>wxCenter()};hourOf(true);radarFollow()
   if(!tilted){setTilt(true);await new Promise(ok=>setTimeout(ok,calm()?0:1500))}
   let last=0,night=null,kind=''
   const my=await M.open({host:$('#geo'),icon,wxIcon,wx:Wx,sun,tr,say,still:calm,place:()=>wxNow(),
@@ -924,7 +927,7 @@ const MX=(()=>{
     lapse={t,lat:p[0],lon:p[1],stop(){cast?.close()}};wx3H=null;wx3Key='';wx3=w
     const now=performance.now(),n=sun(t,p[0],p[1]).alt<-4,k=w.kind+w.gale
     if(seek||now-last>220||n!==night||k!==kind){last=now;night=n;kind=k;try{apply3D()}finally{wx3Paint()}}},
-   end(focus){lapse=null;cast=null;wx3Key='';if(tilted){apply3D();wx3Update()}radarFollow();if(focus)$('#sky')?.focus({preventScroll:true})}})
+   end(focus){lapse=null;cast=null;wx3Key='';hourOf(false);if(tilted){apply3D();wx3Update()}radarFollow();if(focus)$('#sky')?.focus({preventScroll:true})}})
   // Schon während des Ladens geschlossen oder gescheitert: Dann hat end() alles zurückgestellt.
   if(cast===mine)cast=my
  }
@@ -945,7 +948,7 @@ const MX=(()=>{
   $('#geo').append(hud)
   let halt=null,ran=0,lastA=0,wasNight=null
   const cv=map.getCanvas(),f0=cv.style.filter,tr0=cv.style.transition;cv.style.transition='filter .3s linear'
-  lapse={t:t0,lat,lon,stop(){halt?.();hud.remove();lapse=null;cv.style.filter=f0;setTimeout(()=>{cv.style.transition=tr0},400);apply3D()}}
+  hourOf(true);lapse={t:t0,lat,lon,stop(){halt?.();hud.remove();lapse=null;hourOf(false);cv.style.filter=f0;setTimeout(()=>{cv.style.transition=tr0},400);apply3D()}}
   hud.querySelector('button').onclick=()=>lapse?.stop()
   const step=(dt,now)=>{if(!lapse)return false;ran+=dt;const k=Math.min(1,ran/dur),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2
    lapse.t=t0+(t1-t0)*e;const s=sun(lapse.t,lat,lon),night=s.alt<-4

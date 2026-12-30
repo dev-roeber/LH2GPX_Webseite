@@ -63,8 +63,10 @@ const WxFx=(()=>{
    if(w!==W||h!==H||cv.width!==Math.round(w*dpr)){W=w;H=h;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
   }
   // Aus dem Wetterobjekt (weather3d.js pick) werden Zielwerte 0…1.
+  // dim (0 bis 1): Die Wetter-Vorschau zeigt Nachtstunden auf der hellen Karte und dunkelt sie dafür stärker ab.
+  let dim=0
   function set(w,opt={}){
-   amount={low:.55,mid:1,high:1.6}[opt.amount]||1;flashes=opt.flashes!==false;hide=opt.hide||{};sunAlt=opt.sunAlt??30;dark=!!opt.dark;when=opt.time??null;sunAz=opt.sunAz??null
+   amount={low:.55,mid:1,high:1.6}[opt.amount]||1;flashes=opt.flashes!==false;hide=opt.hide||{};sunAlt=opt.sunAlt??30;dark=!!opt.dark;when=opt.time??null;dim=opt.dim||0;sunAz=opt.sunAz??null
    const day=(opt.sunAlt??30)>-2
    if(opt.moon)mo=opt.moon
    if(!w){tgt=Z()}else{
@@ -115,7 +117,7 @@ const WxFx=(()=>{
    if(!mc)return;const t=tgt
    // clear: Auf der Arbeitskarte dürfen Nacht und Unwetter nur so weit abdunkeln und entfärben, dass Namen, Grenzen und Wasser lesbar bleiben.
    const lo=o.clear?.86:0,ls=o.clear?.75:.25,lc=o.clear?.95:0
-   const br=Math.max(lo,1-t.night*.25+t.moon*.08-t.dark*.32+t.cover*.07+t.heat*.04-t.wet*.04),sa=1-.3*t.wet-.5*t.cover-.3*t.fog-.25*t.dark+.3*t.heat-.15*t.frost,ct=Math.max(lc,1+.1*t.dark-.18*t.fog+.04*t.cover)
+   const br=Math.max(lo,1-t.night*.25+t.moon*.08-t.dark*.32+t.cover*.07+t.heat*.04-t.wet*.04)*(1-.36*dim),sa=1-.3*t.wet-.5*t.cover-.3*t.fog-.25*t.dark+.3*t.heat-.15*t.frost,ct=Math.max(lc,1+.1*t.dark-.18*t.fog+.04*t.cover)
    const hue=t.frost*-10+t.heat*-6+t.night*12,sp=t.heat*.22
    mc.style.filter=t===null?'':'brightness('+br.toFixed(3)+') saturate('+clamp(sa,ls,1.4).toFixed(3)+') contrast('+ct.toFixed(3)+')'+(sp>.01?' sepia('+sp.toFixed(2)+')':'')+(Math.abs(hue)>.5?' hue-rotate('+hue.toFixed(1)+'deg)':'')
   }
