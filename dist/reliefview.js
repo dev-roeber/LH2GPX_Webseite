@@ -5,16 +5,17 @@
    ReliefView.open({pts,cuts,title})  Großansicht als Dialog
    ReliefView.dress(scene)            Einstellungen auf eine Vorschau anwenden
    ReliefView.panel(host,scene,save)  nur die Einstellungen
+   ReliefView.around(records,own,bounds)  andere eigene Wege im Ausschnitt, für scene.setWays
    ReliefView.tag(scene,pts)          Start, Ziel und einige Ortsnamen in eine kleine Vorschau
    Luftbilder werden erst geladen, wenn „Luftbild“ gewählt ist. Quelle steht immer dabei. */
 const ReliefView=(()=>{
- const KEY='lh2gpx-relief',BASE={look:0,color:'',light:0,ex:1,iso:false,labels:true,map:true,orbit:true}
+ const KEY='lh2gpx-relief',BASE={look:0,color:'',light:3,ex:1,iso:false,labels:true,map:true,ways:true,orbit:true}
  let prefs;try{prefs={...BASE,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{prefs={...BASE}}
  const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(prefs))}catch{}}
  const LOOKS=[['Natur','Wiesen, Fels und Schnee nach Höhe gefärbt, frei gestaltet.'],['Luftbild','Echte Bilder von oben, auf das Gelände gelegt. Dafür laden wir Bilder für diesen Ausschnitt.'],['Höhenstufen','Farbe zeigt die Höhe: grün unten, braun und weiß oben.'],['Hangneigung','Farbe zeigt, wie steil es ist: grün flach, rot sehr steil.'],['Papier','Wie eine gedruckte Wanderkarte mit Höhenlinien.']]
  const CODE=[0,4,1,2,3] // Reihenfolge in der Auswahl → Oberfläche in Scene3D
  const COLORS=[['','Verlauf','Der gelaufene Teil leuchtet grün.'],['speed','Tempo','Blau langsam, rot schnell. Grau: keine Zeit aufgezeichnet.'],['ele','Höhe','Blau tief, rot hoch. Grau: keine Höhe aufgezeichnet.'],['grade','Steigung','Blau bergab, rot bergauf.']]
- const LIGHT=['Tag','Abend','Nacht']
+ const LIGHT=[[3,'Echte Uhrzeit','Die Sonne steht wie zur Aufnahmezeit an diesem Ort. Beim Abspielen wandern die Schatten.'],[0,'Tag',''],[1,'Abend',''],[2,'Nacht','']]
  const D={play:'M8 5v14l11-7z',pause:'M8 5v14M16 5v14',tune:'M4 7h10m4 0h2M4 17h2m4 0h10M14 4v6M6 14v6',big:'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',photo:'M4 7h4l2-3h4l2 3h4v13H4zM12 10a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7Z',close:'M6 6l12 12M18 6 6 18'}
  const svg=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+D[k]+'"/></svg>'
  const n=(v,d=0)=>v.toLocaleString('de-DE',{maximumFractionDigits:d}),miles=()=>typeof cfg==='object'&&cfg.unit==='mi',unit=()=>miles()?1609.344:1000
@@ -62,12 +63,12 @@ const ReliefView=(()=>{
 
  /* ---------- Einstellungen ---------- */
  let uid=0
- function panel(host,get,change){
+ function panel(host,get,change,o={}){
   const id='rv'+(++uid),chips=(name,k,list,cur)=>'<fieldset class="rv-set"><legend>'+name+'</legend><div class="rv-chips">'+list.map(([v,t])=>'<label><input type="radio" name="'+id+k+'" data-rv="'+k+'" value="'+v+'"'+(String(v)===String(cur)?' checked':'')+'><span>'+t+'</span></label>').join('')+'</div><small data-hint="'+k+'"></small></fieldset>'
   const tick=(k,t)=>'<label class="rv-tick"><input type="checkbox" data-rv="'+k+'"'+(prefs[k]?' checked':'')+'><span>'+t+'</span></label>'
-  host.innerHTML=chips('Oberfläche','look',LOOKS.map((l,i)=>[i,l[0]]),prefs.look)+chips('Farbe der Spur','color',COLORS,prefs.color)+chips('Licht','light',LIGHT.map((t,i)=>[i,t]),prefs.light)+
+  host.innerHTML=chips('Oberfläche','look',LOOKS.map((l,i)=>[i,l[0]]),prefs.look)+chips('Farbe der Spur','color',COLORS,prefs.color)+chips('Licht','light',LIGHT,prefs.light)+
    '<div class="rv-set"><label for="'+id+'ex">Überhöhung <output></output></label><div class="rv-ex"><input id="'+id+'ex" type="range" min="-2.3" max="1.6" step="0.05"><button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-true>Naturgetreu</button></div><small>Macht Berge deutlicher, als sie sind. „Naturgetreu“ zeigt das echte Verhältnis.</small></div>'+
-   '<div class="rv-ticks">'+tick('iso','Höhenlinien betonen')+tick('labels','Start, Ziel und Kilometer')+tick('map','Orte, Gewässer und Grenzen')+tick('orbit','Langsam drehen')+'</div>'
+   '<div class="rv-ticks">'+tick('iso','Höhenlinien betonen')+tick('labels','Start, Ziel und Kilometer')+tick('map','Orte, Gewässer und Grenzen')+(o.ways?tick('ways','Meine anderen Wege hier'):'')+tick('orbit','Langsam drehen')+'</div>'
   const range=host.querySelector('[type=range]'),out=host.querySelector('output'),real=host.querySelector('[data-true]')
   function sync(){
    const sc=get(),tru=sc?.real&&sc.info?.tru,ex=sc?exFor(sc):1
@@ -76,6 +77,7 @@ const ReliefView=(()=>{
    for(const i of host.querySelectorAll('[data-rv=color]'))i.disabled=!!i.value&&!(sc&&sc.scaleOf(i.value))
    for(const i of host.querySelectorAll('[data-rv=look]'))i.disabled=i.value==='3'&&!sc?.real||i.value==='1'&&!sc?.geo
    host.querySelector('[data-hint=look]').textContent=LOOKS[prefs.look][1];host.querySelector('[data-hint=color]').textContent=(COLORS.find(c=>c[0]===prefs.color)||COLORS[0])[2]
+   host.querySelector('[data-hint=light]').textContent=prefs.light===3&&sc&&!sc.timed?'Für diesen Weg fehlen Uhrzeiten oder er dauert mehrere Tage. Deshalb scheint die Sonne wie am Tag.':LIGHT.find(l=>l[0]===prefs.light)?.[2]||''
   }
   host.oninput=e=>{const k=e.target.dataset.rv;if(e.target===range)prefs.ex=2**range.value;else if(!k)return;else prefs[k]=e.target.type==='checkbox'?e.target.checked:k==='color'?e.target.value:+e.target.value;store();sync();change(k||'ex')}
   real.onclick=()=>{prefs.ex=prefs.ex==='true'?1:'true';store();sync();change('ex')}
@@ -132,7 +134,7 @@ const ReliefView=(()=>{
   host.classList.add('rv');host.classList.toggle('rv--embed',!!o.embed)
   host.innerHTML='<div class="rv-stage viewport relief-card"><div class="relief"><canvas tabindex="0" role="application" aria-label="3D-Relief '+safe(o.title)+'. Ziehen dreht, Pfeiltasten drehen und neigen, Plus und Minus zoomen."></canvas></div><div class="rv-labels" aria-hidden="true"></div><div class="rv-tip" hidden aria-hidden="true"></div>'+
    '<button type="button" class="rv-north" aria-label="Ansicht zurücksetzen, Norden oben" title="Zurücksetzen"><i>N</i></button>'+
-   '<div class="rv-info"><span data-ground>Gelände wird vorbereitet …</span><span data-wx hidden></span><span data-key hidden></span></div></div>'+
+   '<div class="rv-info"><span data-ground>Gelände wird vorbereitet …</span><span data-wx hidden></span><span data-sun hidden></span><span data-ways hidden></span><span data-key hidden></span></div></div>'+
    '<div class="rv-bar"><button type="button" class="ui-btn ui-btn--primary ui-btn--icon icon" data-do="play" aria-label="Strecke abfahren">'+svg('play')+'</button><input type="range" class="rv-seek" min="0" max="1000" value="1000" aria-label="Stelle auf der Strecke"><button type="button" class="ui-btn ui-btn--secondary" data-do="tune" aria-label="Ansicht einstellen" aria-expanded="false">'+svg('tune')+'<span>Ansicht</span></button><button type="button" class="ui-btn ui-btn--secondary ui-btn--icon icon" data-do="photo" aria-label="Bild speichern" title="Bild speichern">'+svg('photo')+'</button>'+(o.embed?'<button type="button" class="ui-btn ui-btn--secondary ui-btn--icon icon" data-do="big" aria-label="Großansicht" title="Großansicht">'+svg('big')+'</button>':'')+'</div>'+
    '<output class="rv-now"></output><div class="rv-panel" hidden></div>'
   const q=s=>host.querySelector(s),cv=q('canvas'),seek=q('.rv-seek'),now=q('.rv-now'),tip=q('.rv-tip'),labels=q('.rv-labels'),pan=q('.rv-panel'),key=q('[data-key]'),ground=q('[data-ground]')
@@ -147,7 +149,7 @@ const ReliefView=(()=>{
    const u=Math.min(1,Math.max(0,(T-d[a])/((d[b]-d[a])||1))),i=u>.5?b:a,A=o.pts[sc.info.src[a]],B=o.pts[sc.info.src[b]],t=A[2]!=null&&B[2]!=null&&!sc.info.breaks.has(b)?A[2]+(B[2]-A[2])*u:(u>.5?B:A)[2]
    return {m:T,i,src:sc.info.src[i],t,ele:V.ele[i],speed:V.speed[i],grade:V.grade[i]}}
   const words=p=>[far(p.m),p.t!=null&&typeof clock==='function'?clock(p.t).replace(/ \S+$/,''):'',p.ele!=null?n(p.ele)+' m':'',p.speed!=null?pace(p.speed):''].filter(Boolean)
-  function show(v,by){f=Math.min(1,Math.max(0,v));sc.setProgress(f);const p=at(f),t=words(p).join(' · ');now.textContent=t;seek.value=Math.round(f*1000);seek.setAttribute('aria-valuetext',t);seek.style.setProperty('--p',f);if(by!=='out')o.onseek?.({...p,f})}
+  function show(v,by){f=Math.min(1,Math.max(0,v));sc.setProgress(f);const p=at(f),t=words(p).join(' · ');now.textContent=t;seek.value=Math.round(f*1000);seek.setAttribute('aria-valuetext',t);seek.style.setProperty('--p',f);sunny();if(by!=='out')o.onseek?.({...p,f})}
   function halt(){stop?.();stop=null;const b=q('[data-do=play]');b.innerHTML=svg('play');b.setAttribute('aria-label','Strecke abfahren')}
   function play(){if(stop)return halt();if(f>=.999)show(0);const b=q('[data-do=play]');b.innerHTML=svg('pause');b.setAttribute('aria-label','Anhalten');const s=Math.min(45,Math.max(14,sc.info.path.length/25));stop=Motion.loop(dt=>{if(dead||!host.isConnected){halt();return false}show(f+dt/1000/s);if(f>=1){halt();return false}})}
   seek.oninput=()=>{halt();show(seek.value/1000)}
@@ -160,12 +162,21 @@ const ReliefView=(()=>{
    const step=[.5,1,2,5,10,20,50,100,200,500,1000,2000].find(k=>total/unit()/k<=5.5)||5000;for(let k=step;k*unit()<total*.97;k+=step)add(k*unit()/total,n(k,1)+(miles()?' mi':' km'),'km',1)
   }
   const pin=signs(labels,sc,list,{free:[q('.rv-north'),q('.rv-info')]})
+  let sunText='';const sunE=q('[data-sun]');function sunny(){const s=sc.sun,t=!s?'':s.alt>=0?'Sonne '+Math.max(1,Math.round(s.alt))+'° hoch':s.alt>-6?'Dämmerung':'Nacht';if(t===sunText)return;sunText=t;sunE.hidden=!t;sunE.textContent=t}
   sc.onframe=()=>{if(sc.cam)q('.rv-north i').style.transform='rotate('+sc.cam.ang+'rad)';pin()}
   function legend(){
    const c=prefs.color&&sc.scaleOf(prefs.color),fmt={speed:pace,ele:v=>n(v)+' m',grade:v=>n(v)+' %'}[prefs.color];key.hidden=!c;if(c)key.innerHTML='<small>'+fmt(c.lo)+'</small><i class="rv-ramp"></i><small>'+fmt(c.hi)+'</small>'
    ground.textContent=(sc.real?(sc.info.regional?'Amtliches Gelände':'Echtes Gelände')+(sc.info.lo!=null?' '+n(sc.info.lo)+' bis '+n(sc.info.hi)+' m':'')+(sc.info.osm?' · Karte © OpenStreetMap':''):plain?'Einfache Darstellung ohne 3D':'Gelände frei gestaltet')+(photo?' · '+photo:'')
   }
-  const paint=()=>{dress(sc,t=>{photo=t;legend()},o.embed?1024:2048);sc.setOrbit(prefs.orbit&&!stop);legend();setup?.sync()}
+  // Andere eigene Wege im Ausschnitt: einmal suchen, dann nur noch ein- und ausblenden.
+  let around=null,shown=null
+  function others(){
+   if(!o.others||plain||!sc.geo)return;const want=!!prefs.ways;if(want===shown)return;shown=want
+   if(!want){sc.setWays(null);q('[data-ways]').hidden=true;return}
+   const put=()=>{if(dead||shown!==true)return;const [N,W]=sc.geo(-1,-1),[S,E]=sc.geo(1,1);around??=o.others({N,W,S,E});sc.setWays(around);const e=q('[data-ways]');e.hidden=!around.length;e.textContent=around.length===1?'1 weiterer Weg':n(around.length)+' weitere Wege'}
+   typeof requestIdleCallback==='function'?requestIdleCallback(put,{timeout:900}):setTimeout(put,200)
+  }
+  const paint=()=>{dress(sc,t=>{photo=t;legend()},o.embed?1024:2048);sc.setOrbit(prefs.orbit&&!stop);legend();sunny();others();setup?.sync()}
   sc.onReal=()=>{if(!dead)paint()}
   q('.rv-north').onclick=()=>{sc.reset();sc.redraw()}
   // Zeigen und Antippen: Werte an der nächsten Stelle der Spur
@@ -174,7 +185,7 @@ const ReliefView=(()=>{
   cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||e.buttons||plain)return;const k=sc.nearest(e.clientX,e.clientY);tip.hidden=!k;if(k){tip.textContent=words(at(k.f)).join(' · ');const b=cv.getBoundingClientRect();tip.style.transform='translate('+Math.min(b.width-90,Math.max(90,e.clientX-b.left))+'px,'+Math.max(34,e.clientY-b.top-12)+'px) translate(-50%,-100%)'}})
   cv.addEventListener('pointerleave',()=>{tip.hidden=true})
   cv.addEventListener('click',e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;const k=sc.nearest(e.clientX,e.clientY);if(k){halt();show(k.f)}})
-  host.onclick=e=>{const b=e.target.closest('[data-do]'),k=b?.dataset.do;if(k==='play')play();else if(k==='big')open(o);else if(k==='photo')shot();else if(k==='tune'){pan.hidden=!pan.hidden;b.setAttribute('aria-expanded',!pan.hidden);if(!pan.hidden&&!setup)setup=panel(pan,()=>sc,()=>paint())}}
+  host.onclick=e=>{const b=e.target.closest('[data-do]'),k=b?.dataset.do;if(k==='play')play();else if(k==='big')open(o);else if(k==='photo')shot();else if(k==='tune'){pan.hidden=!pan.hidden;b.setAttribute('aria-expanded',!pan.hidden);if(!pan.hidden&&!setup)setup=panel(pan,()=>sc,()=>paint(),{ways:!!o.others})}}
   const shot=()=>photograph(sc,o.title,ground.textContent,labels)
   if(o.embed)listeners.add(paint)
   paint();show(1,'out')
@@ -193,7 +204,15 @@ const ReliefView=(()=>{
  }
  // Nach der Großansicht übernehmen offene Ansichten die neuen Einstellungen.
  const listeners=new Set()
+ /* Alle Wege aus list ohne own, die durch den Ausschnitt führen: nur die Stücke darin, null trennt sie. */
+ function around(list,own,{N,W,S,E}){
+  const skip=new Set(own.map(r=>r.id??r)),out=[]
+  for(const r of list){if(r.kind!=='track'||skip.has(r.id??r)||!(r.pts?.length>1))continue
+   const l=[];let near=false,last=null;for(const p of r.pts){const on=p[0]<=N&&p[0]>=S&&p[1]>=W&&p[1]<=E;if(on||near){if(!near&&last)l.push(last);if(last&&Engine.gap(last,p))l.push(null);l.push(p);if(!on)l.push(null)}near=on;last=p}
+   if(l.filter(Boolean).length>1&&out.push(l)>=3000)break}
+  return out
+ }
  /* Mehrere Aufzeichnungen zu einer Spur verbinden, mit Schnitten zwischen den Teilen und an GPS-Lücken. */
  function join(tracks){const pts=[],cuts=new Set();for(const r of tracks){r.pts.forEach((p,i)=>{if(!i?pts.length:Engine.gap(r.pts[i-1],p))cuts.add(pts.length);pts.push(p)})}return {pts,cuts}}
- return {mount,open,dress,panel,signs,tag,photograph,join,drape,listeners,save:store,get prefs(){return prefs}}
+ return {mount,open,dress,panel,around,signs,tag,photograph,join,drape,listeners,save:store,get prefs(){return prefs}}
 })()

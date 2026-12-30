@@ -10,6 +10,8 @@
    mount(canvas, pts, opts) · opts: {path,heights,hn,water,relief,detail,interactive,orbit,light,stops,key,cuts,embed}
    embed: Teil einer scrollenden Seite (Mausrad zoomt nur mit Strg, senkrechtes Wischen scrollt).
    cuts: Set der Punktindizes, an denen ein neues Stück beginnt (keine Linie über GPS-Lücken).
+   Licht 3 = echte Uhrzeit: Sonne nach Aufnahmezeit und Ort, sie wandert mit der Stelle auf der Strecke (nur in bedienbaren Ansichten).
+   setWays(linien): weitere eigene Wege als warmes Leuchten auf dem Gelände, je öfter, desto heller.
    Rückgabe: {setProgress,setOrbit,setLight,setContours,setFollow,setLook,setColor,setScale,setDrape,setInk (Flüsse und Grenzen),zoom,reset,
    project,nearest,fraction,snapshot,onframe,info,geo,kind,dispose,redraw} */
 const Scene3D=(()=>{
@@ -33,7 +35,7 @@ const Scene3D=(()=>{
   const k=Math.cos((la0+la1)/2*Math.PI/180)||1e-6,w=(lo1-lo0)*k||1e-6,h=(la1-la0)||1e-6,span=Math.max(w,h)*1.38,cx=(lo0+lo1)/2,cy=(la0+la1)/2
   const hasEle=e1>e0+3
   const path=s.map(p=>[((p[1]-cx)*k)/span*2,-((p[0]-cy)/span)*2,hasEle&&p[3]!=null?(p[3]-e0)/(e1-e0):null])
-  return {path,hasEle,breaks,src,vals:measure(s,breaks),span:span*111320,e0:hasEle?e0:null,e1:hasEle?e1:null,relief:hasEle?Math.min(1,Math.max(.3,(e1-e0)/900)):.5,geo:(x,z)=>[cy-z*span/2,cx+x*span/2/k]}
+  return {path,hasEle,breaks,src,vals:measure(s,breaks),span:span*111320,e0:hasEle?e0:null,e1:hasEle?e1:null,relief:hasEle?Math.min(1,Math.max(.3,(e1-e0)/900)):.5,geo:(x,z)=>[cy-z*span/2,cx+x*span/2/k],place:(lat,lon)=>[(lon-cx)*k/span*2,-(lat-cy)/span*2]}
  }
 
  /* Messwerte je Spurpunkt, null = unbekannt. Tempo km/h (über mindestens 60 m geglättet), Höhe m, Steigung %. */
@@ -85,8 +87,16 @@ const Scene3D=(()=>{
  const LIGHTS=[
   {name:'Tag',L:[-.55,.8,.35],sun:[1,1,.96],sky:[.05,.09,.08],fog:[.07,.16,.12]},
   {name:'Abend',L:[-.85,.32,.25],sun:[1.25,.78,.5],sky:[.09,.05,.07],fog:[.2,.11,.1]},
-  {name:'Nacht',L:[.35,.62,-.45],sun:[.42,.52,.82],sky:[.02,.04,.08],fog:[.03,.05,.1]}
+  {name:'Nacht',L:[.35,.62,-.45],sun:[.42,.52,.82],sky:[.02,.04,.08],fog:[.03,.05,.1]},
+  {name:'Echte Uhrzeit'}
  ]
+ // Stimmungen nach Sonnenhöhe in Grad, dazwischen wird gemischt. x = Osten, z = Süden. Unter dem Horizont scheint blasses Licht von oben.
+ const SKY=[[-9,[.40,.50,.80],[.02,.04,.09],[.03,.05,.1]],[-3,[.62,.52,.72],[.06,.05,.10],[.12,.09,.16]],[1,[1.25,.66,.42],[.10,.05,.06],[.24,.12,.09]],[9,[1.25,.94,.68],[.07,.07,.06],[.13,.14,.11]],[24,[1.02,1,.94],[.05,.09,.08],[.07,.16,.12]]]
+ function sunLight({alt,az}){
+  let i=1;while(i<SKY.length-1&&alt>SKY[i][0])i++;const a=SKY[i-1],b=SKY[i],f=Math.min(1,Math.max(0,(alt-a[0])/(b[0]-a[0]))),m=k=>a[k].map((v,q)=>v+(b[k][q]-v)*f)
+  const h=(alt<-2?Math.min(48,8+(-2-alt)*5):Math.max(8,alt))*Math.PI/180,r=az*Math.PI/180
+  return {name:'Echte Uhrzeit',alt,az,L:[Math.sin(r)*Math.cos(h),Math.sin(h),-Math.cos(r)*Math.cos(h)],sun:m(1),sky:m(2),fog:m(3)}
+ }
  /* Gelände + Seitenwände. w<0: Oberfläche, w in [0,1]: Wandtiefe. */
  const VS_T=`#version 300 es
  layout(location=0) in vec3 p;layout(location=1) in vec3 n;layout(location=2) in float w;layout(location=3) in vec3 sh;
@@ -94,7 +104,7 @@ const Scene3D=(()=>{
  void main(){vn=n;vs=sh;vh=p.y;vxy=p.xz;vw=w;vd=distance(eye,p);vp=p;gl_Position=m*vec4(p,1.);}`
  const FS_T=`#version 300 es
  precision highp float;in vec3 vn;in float vh;in vec2 vxy;in float vw;in float vd;in vec3 vp;in vec3 vs;
- uniform int look;uniform float ex;uniform float tru;uniform float shmix;uniform sampler2D drape;uniform float drapeA;uniform sampler2D wmask;uniform float wmode;uniform sampler2D ink;uniform float inkA;
+ uniform int look;uniform float ex;uniform float tru;uniform float shmix;uniform sampler2D drape;uniform float drapeA;uniform sampler2D wmask;uniform float wmode;uniform sampler2D ink;uniform float inkA;uniform sampler2D ways;uniform float waysA;
  uniform float relief;uniform float time;uniform vec3 fogc;uniform float fogd;uniform vec3 L0;uniform vec3 sunc;uniform vec3 skyc;
  uniform float water;uniform float iso;uniform vec3 eye;uniform float fogk;uniform float snowc;uniform vec2 alt;uniform float flash;out vec4 o;
  float band(float x,float w){return 1.-smoothstep(0.,w,x);}
@@ -142,6 +152,7 @@ const Scene3D=(()=>{
     vec3 q=mix(vec3(.10,.36,.40),vec3(.04,.18,.26),depth)*(.55+.45*d)+skyc*2.+sunc*spec+vec3(.08,.16,.16)*rip*.25;
     q+=vec3(.6,.9,.9)*(wmode>.5?(1.-smoothstep(.5,.95,soft))*.22:band(abs(vh-water+.002),.003)*.5);c=mix(c,q,wa);
    }
+   if(waysA>0.){float q=texture(ways,vxy*.5+.5).a*waysA;c=mix(c,look==3?vec3(.80,.36,.10):mix(vec3(.95,.50,.16),vec3(1.,.90,.62),q),min(.72,q*1.25));}
    vec3 rim=look==3?vec3(.45,.25,.5):vec3(.95,.88,1.)*(.55+.45*clamp(sunc.r,0.,1.));c=mix(c,rim,min(.8,pen.g*.42+pen.b*.72));
   }else{
    float y=vh,st=.5+.5*sin(y*95.+sin(vxy.x*7.+vxy.y*5.)*1.6);
@@ -218,7 +229,7 @@ const Scene3D=(()=>{
  function fallback(canvas,info){
   const g=canvas.getContext('2d');let prog=1
   const noop=()=>{}
-  if(!g)return {kind:'none',dispose:noop,redraw:noop,setProgress:noop,setOrbit:noop,setLight:noop,setContours:noop,setFollow:noop,setWeather:noop,setLook:noop,setInk:noop,setColor:noop,setScale:noop,setDrape:noop,project:()=>null,nearest:()=>null,fraction:()=>0,snapshot:()=>null,at:()=>[0,0,0],scaleOf:()=>null,info,zoom:noop,reset:noop,geo:info.geo}
+  if(!g)return {kind:'none',dispose:noop,redraw:noop,setProgress:noop,setOrbit:noop,setLight:noop,setContours:noop,setFollow:noop,setWeather:noop,setLook:noop,setInk:noop,setColor:noop,setScale:noop,setDrape:noop,setWays:noop,project:()=>null,nearest:()=>null,fraction:()=>0,snapshot:()=>null,at:()=>[0,0,0],scaleOf:()=>null,info,zoom:noop,reset:noop,geo:info.geo}
   const draw=()=>{const r=canvas.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);canvas.width=Math.max(1,r.width*d);canvas.height=Math.max(1,r.height*d)
    const W=canvas.width,H=canvas.height,s=Math.min(W,H)*.36,cx=W/2,cy=H*.48,iso=([x,y])=>[cx+(x-y)*s*.9,cy+(x+y)*s*.42]
    g.clearRect(0,0,W,H)
@@ -227,7 +238,7 @@ const Scene3D=(()=>{
    const n=Math.max(1,Math.round(info.path.length*prog))
    g.strokeStyle='#9fbfb1';g.shadowColor='transparent';g.beginPath();info.path.forEach((p,i)=>{const [x,y]=iso(p);g[i&&!info.breaks?.has(i)?'lineTo':'moveTo'](x,y)});g.stroke()
    g.strokeStyle='#6fd08f';g.shadowColor='#6fd08f';g.beginPath();info.path.slice(0,n).forEach((p,i)=>{const [x,y]=iso(p);g[i&&!info.breaks?.has(i)?'lineTo':'moveTo'](x,y)});g.stroke()}
-  draw();return {kind:'canvas',dispose:noop,redraw:draw,setProgress(f){prog=f;draw()},setOrbit:noop,setLight:noop,setContours:noop,setFollow:noop,setWeather:noop,setLook:noop,setInk:noop,setColor:noop,setScale:noop,setDrape:noop,project:()=>null,nearest:()=>null,fraction:()=>0,snapshot:()=>null,at:()=>[0,0,0],scaleOf:()=>null,info,zoom:noop,reset:noop,geo:info.geo}
+  draw();return {kind:'canvas',dispose:noop,redraw:draw,setProgress(f){prog=f;draw()},setOrbit:noop,setLight:noop,setContours:noop,setFollow:noop,setWeather:noop,setLook:noop,setInk:noop,setColor:noop,setScale:noop,setDrape:noop,setWays:noop,project:()=>null,nearest:()=>null,fraction:()=>0,snapshot:()=>null,at:()=>[0,0,0],scaleOf:()=>null,info,zoom:noop,reset:noop,geo:info.geo}
  }
 
  function geometry(info,opts){
@@ -278,16 +289,25 @@ const Scene3D=(()=>{
   let tone='',look=0,ex=1,exS=opts.noIntro||reduce()||navigator.webdriver?1:.06,rise=exS<1,drape=null,drapeA=0,shBuf,shMix=1,shOld=null,L3=null,shScale=1,cam=null
   // Schatten zum Licht berechnen; beim Lichtwechsel blendet der alte Schatten in den neuen über.
   function lightUp(fresh){
-   if(fresh)shOld=null;const {ao,sun}=shade(G,LIGHTS[light].L,shScale),old=shOld||sun
+   if(fresh)shOld=null;const {ao,sun}=shade(G,mood().L,shScale),old=shOld||sun
+   if(shOld&&shNow&&shMix<1)for(let i=0;i<old.length;i++)old[i]=shNow[i]+(old[i]-shNow[i])*shMix // mitten im Übergang vom sichtbaren Stand aus weiter
    for(let i=0;i<ao.length;i++){shBuf[i*3]=ao[i];shBuf[i*3+1]=old[i];shBuf[i*3+2]=sun[i]}
-   shOld=sun;shMix=fresh||reduce()?1:0;gl.bindVertexArray(null);gl.bindBuffer(gl.ARRAY_BUFFER,vT.bufs[3]);gl.bufferSubData(gl.ARRAY_BUFFER,0,shBuf)
+   shNow=Float32Array.from(old);shOld=sun;shMix=fresh||reduce()?1:0;gl.bindVertexArray(null);gl.bindBuffer(gl.ARRAY_BUFFER,vT.bufs[3]);gl.bufferSubData(gl.ARRAY_BUFFER,0,shBuf)
   }
   function tint(){
    const sc=tone&&scaleOf(info,tone),v=info.vals?.[tone]
    for(const b of [core,halo]){const c=new Float32Array(b.at.length);if(sc)b.at.forEach((i,k)=>{const x=v[i<0?b.at[k<b.at.length-2?k+2:k]:i];c[k]=x==null?-1:Math.min(1,Math.max(0,(x-sc.lo)/(sc.hi-sc.lo)))})
     gl.bindVertexArray(null);gl.bindBuffer(gl.ARRAY_BUFFER,b.vao.bufs[3]);gl.bufferSubData(gl.ARRAY_BUFFER,0,c)}
   }
-  let light=opts.light|0
+  let light=opts.light|0,shNow=null,sunL=null,sunAt=0,ways=null,waysA=0,wayList=null,spot=1,solo=false
+  // Aufnahmezeit an der Stelle f. Ohne Uhrzeit oder über mehr als anderthalb Tage gibt es keinen sinnvollen Sonnenstand.
+  const times=info.src&&pts?info.src.map(i=>pts[i][2]):[],first=times.find(t=>t!=null),final=times.findLast?.(t=>t!=null),timed=typeof Core==='object'&&!!Core.sun&&first!=null&&final-first<1296e5&&times.filter(t=>t!=null).length>times.length*.8
+  function moment(f){if(!len)return first;const T=Math.min(1,Math.max(0,f))*total;let a=0,b=len.length-1;while(b-a>1){const m=(a+b)>>1;len[m]<=T?a=m:b=m}const u=(T-len[a])/((len[b]-len[a])||1),x=times[a]??times[b]??first,y=times[b]??x;return breaks.has(b)?(u<1?x:y):x+(y-x)*Math.min(1,Math.max(0,u))}
+  const place0=timed&&info.geo(0,0)
+  function sunNow(){const f=opts.interactive?spot:.5;return sunLight(Core.sun(moment(f),place0[0],place0[1]))}
+  function mood(){if(light!==3)return LIGHTS[light];if(!timed)return LIGHTS[0];return sunL||=sunNow()}
+  // Beim Abspielen: Farbe sofort, Schatten neu, sobald die Sonne sichtbar weitergezogen ist.
+  function sunStep(now){if(light!==3||!timed||!opts.interactive||!reduce()&&now-sunAt<260)return;const n=sunNow(),o=sunL||n,d=n.L[0]*o.L[0]+n.L[1]*o.L[1]+n.L[2]*o.L[2];if(sunL&&d>.9997)return;sunAt=now;sunL=n;lightUp()}
   let mask=null,ink=null,inkOn=0,inkA=0
   let G,N,H,vT,nT,P,len,total,core,halo,profileBand,y0,y1,vE,at,vStops,bS,bE,reliefU=opts.heights?(opts.relief??.75):info.relief
   const breaks=info.breaks,stops=(opts.stops||[]).slice(1,-1),groundAt=(x,z)=>sample(H,N,x,z)
@@ -385,8 +405,8 @@ const Scene3D=(()=>{
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(disposed)return;lost=true;cancelAnimationFrame(raf);raf=0;host.classList.add('relief-lost')})
   canvas.addEventListener('webglcontextrestored',()=>{if(disposed)return
    // Gleiche Steuerung weiterverwenden, sonst zeigen Player und Regler nach dem Kontextverlust ins Leere.
-   const s={ext,orbit,ink:inkOn,light,iso,follow,wx,look,tone,ex,img:drapeSrc};ctl.dispose();host.classList.remove('relief-lost');if(!mount(canvas,pts,opts,ctl))return
-   if(s.ext!=null)ctl.setProgress(s.ext);ctl.setOrbit(s.orbit);ctl.setLight(s.light);ctl.setContours(s.iso);ctl.setFollow(s.follow);ctl.setLook(s.look);ctl.setInk(s.ink);ctl.setColor(s.tone);ctl.setScale(s.ex);ctl.setDrape(s.img);if(s.wx)ctl.setWeather(s.wx)})
+   const s={ext,orbit,ink:inkOn,light,iso,follow,wx,look,tone,ex,img:drapeSrc,ways:wayList};ctl.dispose();host.classList.remove('relief-lost');if(!mount(canvas,pts,opts,ctl))return
+   if(s.ext!=null)ctl.setProgress(s.ext);ctl.setOrbit(s.orbit);ctl.setLight(s.light);ctl.setContours(s.iso);ctl.setFollow(s.follow);ctl.setLook(s.look);ctl.setInk(s.ink);ctl.setColor(s.tone);ctl.setScale(s.ex);ctl.setDrape(s.img);ctl.setWays(s.ways);if(s.wx)ctl.setWeather(s.wx)})
   /* Farben nach echter Höhe: Flaches Land bleibt grün, Schnee liegt nur im Hochgebirge (zum Pol hin tiefer). Ohne Höhen bleibt das Bild stilisiert. */
   function altitude(){const lo=info.lo??info.e0,hi=info.hi??info.e1;if(lo==null||hi==null)return [1,.4]
    const lat=Math.abs(info.geo?.(0,0)?.[0]??47),line=Math.max(300,3000-Math.max(0,lat-42)*95);return [.5+.5*soft(60,700,hi-lo),soft(line-350,line+250,hi)]}
@@ -410,16 +430,17 @@ const Scene3D=(()=>{
  const mat=mul(persp(.6,aspect,.05,30),lookAt(eye,tgt)),side=follow?0:(opts.side?.()||0)/b.width;if(side)for(let i=0;i<16;i+=4)mat[i]-=side*mat[i+3];for(let i=4;i<8;i++)mat[i]*=exS
    const eyeM=[eye[0],eye[1]/exS,eye[2]];cam={mat,eye:eyeM,w:b.width,h:b.height,ang}
    // Licht gleitet zur neuen Stimmung
-   const La=LIGHTS[light],mixTo=still?1:Math.min(1,dt*3.2);if(!L3)L3={L:[...La.L],sun:[...La.sun],sky:[...La.sky],fog:[...La.fog]};else for(const q of ['L','sun','sky','fog'])for(let i=0;i<3;i++)L3[q][i]+=(La[q][i]-L3[q][i])*mixTo
+   sunStep(now);const La=mood(),tone3=La.alt==null?light:La.alt<-3?2:La.alt<7?1:0,mixTo=still?1:Math.min(1,dt*3.2);if(!L3)L3={L:[...La.L],sun:[...La.sun],sky:[...La.sky],fog:[...La.fog]};else for(const q of ['L','sun','sky','fog'])for(let i=0;i<3;i++)L3[q][i]+=(La[q][i]-L3[q][i])*mixTo
+   if(host.dataset.sky!==String(tone3))host.dataset.sky=tone3
    shMix=still?1:Math.min(1,shMix+dt/.7);drapeA=still?+!!drape:Math.min(1,Math.max(0,drapeA+(drape?dt:-dt)/.8))
    const Lp=L3,k=wx?.kind||'clear'
    const sunK={clear:1,cloud:.72,fog:.6,rain:.55,snow:.78,storm:.42}[k],fogK={clear:.55,cloud:.72,fog:1.25,rain:.85,snow:.85,storm:.95}[k]
    const flash=k==='storm'&&!still&&hash(Math.floor(t*2),7)>.9?Math.exp(-(t*2%1)*7):0
    const sunc=Lp.sun.map(v=>v*sunK),fogc=k==='fog'||k==='cloud'||k==='rain'?Lp.fog.map(v=>v*.7+.12):Lp.fog
    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
-   gl.disable(gl.DEPTH_TEST);gl.useProgram(qp);gl.uniformMatrix4fv(U.qp('m'),false,mat);gl.uniform1f(U.qp('kind'),1);gl.uniform1f(U.qp('time'),t);gl.uniform3fv(U.qp('col'),light===2?[.16,.28,.6]:light===1?[.6,.34,.18]:[.10,.52,.44]);gl.bindVertexArray(vS);gl.drawArrays(gl.TRIANGLES,0,6)
+   gl.disable(gl.DEPTH_TEST);gl.useProgram(qp);gl.uniformMatrix4fv(U.qp('m'),false,mat);gl.uniform1f(U.qp('kind'),1);gl.uniform1f(U.qp('time'),t);gl.uniform3fv(U.qp('col'),tone3===2?[.16,.28,.6]:tone3===1?[.6,.34,.18]:[.10,.52,.44]);gl.bindVertexArray(vS);gl.drawArrays(gl.TRIANGLES,0,6)
    gl.enable(gl.DEPTH_TEST);gl.depthMask(true)
-   gl.useProgram(tp);gl.uniformMatrix4fv(U.tp('m'),false,mat);gl.uniform3fv(U.tp('eye'),eyeM);gl.uniform1i(U.tp('look'),look);gl.uniform1f(U.tp('ex'),exS);gl.uniform1f(U.tp('tru'),info.tru||0);gl.uniform1f(U.tp('shmix'),shMix);gl.uniform1f(U.tp('drapeA'),drape?drapeA:0);gl.uniform1i(U.tp('drape'),0);gl.uniform1i(U.tp('wmask'),1);gl.uniform1i(U.tp('ink'),2);inkA=still?inkOn:inkA+Math.sign(inkOn-inkA)*Math.min(dt/.7,Math.abs(inkOn-inkA));gl.uniform1f(U.tp('inkA'),ink?inkA:0);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,ink);gl.uniform1f(U.tp('wmode'),mask?1:0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,mask);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,drape);gl.uniform1f(U.tp('relief'),reliefU);gl.uniform2fv(U.tp('alt'),altitude());gl.uniform1f(U.tp('time'),t)
+   gl.useProgram(tp);gl.uniformMatrix4fv(U.tp('m'),false,mat);gl.uniform3fv(U.tp('eye'),eyeM);gl.uniform1i(U.tp('look'),look);gl.uniform1f(U.tp('ex'),exS);gl.uniform1f(U.tp('tru'),info.tru||0);gl.uniform1f(U.tp('shmix'),shMix);gl.uniform1f(U.tp('drapeA'),drape?drapeA:0);gl.uniform1i(U.tp('drape'),0);gl.uniform1i(U.tp('wmask'),1);gl.uniform1i(U.tp('ink'),2);inkA=still?inkOn:inkA+Math.sign(inkOn-inkA)*Math.min(dt/.7,Math.abs(inkOn-inkA));gl.uniform1f(U.tp('inkA'),ink?inkA:0);waysA=ways?still?1:Math.min(1,waysA+dt/1.2):0;gl.uniform1i(U.tp('ways'),3);gl.uniform1f(U.tp('waysA'),solo?0:waysA);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,ways);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,ink);gl.uniform1f(U.tp('wmode'),mask?1:0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,mask);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,drape);gl.uniform1f(U.tp('relief'),reliefU);gl.uniform2fv(U.tp('alt'),altitude());gl.uniform1f(U.tp('time'),t)
    gl.uniform3fv(U.tp('fogc'),fogc);gl.uniform1f(U.tp('fogd'),k==='fog'?dist*.7:dist);gl.uniform3fv(U.tp('L0'),Lp.L);gl.uniform3fv(U.tp('sunc'),sunc);gl.uniform1f(U.tp('fogk'),fogK);gl.uniform1f(U.tp('snowc'),k==='snow'?.75:0);gl.uniform1f(U.tp('flash'),flash);gl.uniform3fv(U.tp('skyc'),Lp.sky);gl.uniform1f(U.tp('water'),water);gl.uniform1f(U.tp('iso'),iso)
    gl.bindVertexArray(vT);gl.drawElements(gl.TRIANGLES,nT,gl.UNSIGNED_INT,0)
    gl.depthMask(false)
@@ -434,7 +455,7 @@ const Scene3D=(()=>{
    gl.useProgram(qp);gl.uniformMatrix4fv(U.qp('m'),false,mat);gl.uniform1f(U.qp('kind'),0);gl.uniform1f(U.qp('time'),t)
    gl.uniform3f(U.qp('col'),.55,1,.7);gl.bindVertexArray(bS);gl.drawArrays(gl.TRIANGLES,0,12)
    gl.uniform3f(U.qp('col'),1,.78,.38);gl.bindVertexArray(bE);gl.drawArrays(gl.TRIANGLES,0,12)
-   if(!still){gl.useProgram(dp);gl.uniformMatrix4fv(U.dp('m'),false,mat);gl.uniform1f(U.dp('time'),t);gl.uniform1f(U.dp('dpr'),d);gl.uniform3fv(U.dp('tint'),light===2?[.7,.8,1]:light===1?[1,.85,.7]:[.75,1,.85]);gl.bindVertexArray(vD);gl.drawArrays(gl.POINTS,0,160)}
+   if(!still){gl.useProgram(dp);gl.uniformMatrix4fv(U.dp('m'),false,mat);gl.uniform1f(U.dp('time'),t);gl.uniform1f(U.dp('dpr'),d);gl.uniform3fv(U.dp('tint'),tone3===2?[.7,.8,1]:tone3===1?[1,.85,.7]:[.75,1,.85]);gl.bindVertexArray(vD);gl.drawArrays(gl.POINTS,0,160)}
    if(!still&&(k==='rain'||k==='snow'||k==='storm')){const n=Math.min(900,Math.round((k==='storm'?700:180)+(wx.precip||0)*260)),a=(wx.dir||0)*Math.PI/180,ws=Math.min(1.2,(wx.wind||0)/40)
     gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(wp);gl.uniformMatrix4fv(U.wp('m'),false,mat);gl.uniform1f(U.wp('time'),t);gl.uniform1f(U.wp('dpr'),d);gl.uniform1f(U.wp('kind'),k==='snow'?1:0);gl.uniform2f(U.wp('wind'),-Math.sin(a)*ws,-Math.cos(a)*ws);gl.bindVertexArray(vW);gl.drawArrays(gl.POINTS,0,n)}
    gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
@@ -459,9 +480,17 @@ const Scene3D=(()=>{
   const vis=()=>{if(!document.hidden&&!raf)loop()};document.addEventListener('visibilitychange',vis)
   const kick=()=>{if(!raf)loop()}
   const ctl=Object.assign(self,{canvas,kind:'webgl',geo:info.geo,visible:()=>visible&&canvas.isConnected,busy:()=>ptr.size>0,
-   setProgress(f){ext=Math.min(1,Math.max(0,f));kick()},
-   setOrbit(on){orbit=!!on;kick()},setWeather(w){wx=w||null;host.dataset.weather=wx?.kind||'';kick()},setLight(i){i=((i|0)%3+3)%3;if(i!==light){light=i;lightUp()}kick()},setInk(on){inkOn=on?1:0;kick()},setLook(i){look=i|0;kick()},setColor(k){tone=scaleOf(info,k)?k:'';tint();kick()},
+   setProgress(f){ext=spot=Math.min(1,Math.max(0,f));kick()},
+   setOrbit(on){orbit=!!on;kick()},setWeather(w){wx=w||null;host.dataset.weather=wx?.kind||'';kick()},setLight(i){i=((i|0)%4+4)%4;if(i!==light){light=i;sunL=null;lightUp()}kick()},setInk(on){inkOn=on?1:0;kick()},setLook(i){look=i|0;kick()},setColor(k){tone=scaleOf(info,k)?k:'';tint();kick()},
    setScale(v){ex=Math.min(4,Math.max(.05,+v||1));clearTimeout(shTimer);if(Math.abs(ex-shScale)>.01)shTimer=setTimeout(()=>{if(disposed)return;shScale=ex;lightUp();kick()},180);kick()},
+   // Weitere Wege in eine Textur malen: Jeder Durchgang macht die Stelle heller.
+   setWays(list){wayList=list||null;if(ways){gl.deleteTexture(ways);ways=null}waysA=0;if(!list?.length||!info.place){kick();return}
+    const s=typeof Tier==='object'&&Tier.level()<1?512:1024,c=document.createElement('canvas');c.width=c.height=s;const g=c.getContext('2d');g.lineJoin=g.lineCap='round';g.strokeStyle='#fff'
+    // Viele Wege auf engem Raum: jeden schwächer zeichnen, damit das Gelände und die Unterschiede sichtbar bleiben.
+    let sum=0;for(const l of list)for(let i=1;i<l.length;i++)if(l[i]&&l[i-1]){const a=info.place(...l[i-1]),b=info.place(...l[i]);sum+=Math.hypot(a[0]-b[0],a[1]-b[1])*s/2}
+    const top=Math.max(.012,Math.min(.4,.1/(sum*s/420/(s*s)+.01)));for(const [w,a] of [[s/170,top*.3],[s/420,top]]){g.lineWidth=w;g.globalAlpha=a;for(const l of list){g.beginPath();let on=false;for(const p of l){if(!p){on=false;continue}const [x,z]=info.place(p[0],p[1]);g[on?'lineTo':'moveTo']((x+1)/2*s,(z+1)/2*s);on=true}g.stroke()}}
+    ways=gl.createTexture();gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,ways);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D)
+    for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);gl.activeTexture(gl.TEXTURE0);kick()},
    setDrape(img){drapeSrc=img||null;if(drape){gl.deleteTexture(drape);drape=null}if(!img){kick();return}
     drape=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,drape);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D)
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);drapeA=0;kick()},
@@ -470,12 +499,14 @@ const Scene3D=(()=>{
    fraction(i){const s=info.src;if(!s)return 0;let a=0,b=s.length-1;while(b-a>1){const m=(a+b)>>1;s[m]<=i?a=m:b=m}const u=(i-s[a])/((s[b]-s[a])||1);return (len[a]+(len[b]-len[a])*Math.min(1,Math.max(0,u)))/total},
    nearest(cx,cy,reach=30){const b=canvas.getBoundingClientRect();let best=null,near=reach;P.forEach((p,i)=>{const q=project(p[0],groundAt(p[0],p[1])+.02,p[1],false);if(!q)return;const d=Math.hypot(q.x-(cx-b.left),q.y-(cy-b.top));if(d<near&&!project(p[0],groundAt(p[0],p[1])+.02,p[1]).hidden){near=d;best={f:len[i]/total,i}}});return best},
    // Bild im selben Zug zeichnen und kopieren, sonst ist der Zeichenpuffer schon leer
-   snapshot(){exS=ex;rise=false;frame(performance.now());const c=document.createElement('canvas');c.width=canvas.width;c.height=canvas.height;c.getContext('2d').drawImage(canvas,0,0);return c},setContours(on){iso=on?1:0;kick()},setFollow(on){follow=!!on;kick()},
+   // Fremde Betrachter sollen auf gespeicherten Bildern nur diesen Weg sehen, nicht die übrigen eigenen.
+   snapshot(){exS=ex;rise=false;solo=true;frame(performance.now());solo=false;const c=document.createElement('canvas');c.width=canvas.width;c.height=canvas.height;c.getContext('2d').drawImage(canvas,0,0);return c},setContours(on){iso=on?1:0;kick()},setFollow(on){follow=!!on;kick()},
    zoom(f){zoomF=Math.min(3.5,Math.max(.55,zoomF*f));kick()},reset(){zoomF=1;yaw=0;pitch=0;orbitT=0;follow=false;kick()},
-   dispose(){if(disposed)return;disposed=true;clearTimeout(shTimer);cancelAnimationFrame(raf);io.disconnect();document.removeEventListener('visibilitychange',vis);evTarget.removeEventListener('pointermove',move);evTarget.removeEventListener('pointerdown',down);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);canvas.removeEventListener('wheel',wheel);canvas.removeEventListener('keydown',key);live.delete(ctl);if(!lost)gl.getExtension('WEBGL_lose_context')?.loseContext()},
+   get gone(){return disposed},dispose(){if(disposed)return;disposed=true;clearTimeout(shTimer);cancelAnimationFrame(raf);io.disconnect();document.removeEventListener('visibilitychange',vis);evTarget.removeEventListener('pointermove',move);evTarget.removeEventListener('pointerdown',down);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);canvas.removeEventListener('wheel',wheel);canvas.removeEventListener('keydown',key);live.delete(ctl);if(!lost)gl.getExtension('WEBGL_lose_context')?.loseContext()},
    // Echtes Gelände im selben WebGL-Kontext einsetzen (kein zweiter Kontext, wichtig für Safari-Limits)
    setTerrain(d){if(disposed)return;info.tru=info.span?(d.hi-d.lo||1)/(d.relief*.55)/(info.span/2):0;info.lo=d.lo;info.hi=d.hi;info.regional=d.regional;info.osm=!!(d.mask||d.names);info.names=d.names||[];const o={...opts,detail:Math.max(96,d.hn-1),heights:d.heights,hn:d.hn,relief:d.relief,water:d.water,mask:d.mask,ink:d.ink};build(o);opts=o;reliefU=d.relief??.75;if(!opts.noIntro&&!reduce()&&!navigator.webdriver){exS=Math.min(exS,ex*.3);rise=true}water=d.water!=null?d.water:-1;kick()},
    redraw:kick})
+  Object.defineProperty(ctl,'sun',{get:()=>light===3&&timed?sunNow():null,configurable:true});ctl.timed=timed
   Object.defineProperty(ctl,'cam',{get:()=>cam,configurable:true})
   live.add(ctl);host.classList.add('relief-on');loop()
   return ctl
@@ -516,9 +547,9 @@ const Scene3D=(()=>{
  function mountReal(canvas,pts,opts={}){
   let cur=mount(canvas,pts,opts),swapped=false
   if(!cur)return null
-  const proxy={get kind(){return cur.kind},get geo(){return cur.geo},get real(){return swapped},get info(){return cur.info},get cam(){return cur.cam},canvas,
+  const proxy={get kind(){return cur.kind},get geo(){return cur.geo},get real(){return swapped},get info(){return cur.info},get cam(){return cur.cam},get sun(){return cur.sun},get timed(){return cur.timed},get gone(){return !!cur.gone},canvas,
    get onframe(){return cur.onframe},set onframe(f){cur.onframe=f},onReal:null}
-  for(const k of ['Progress','Orbit','Light','Contours','Follow','Weather','Look','Ink','Color','Scale','Drape'])proxy['set'+k]=v=>cur['set'+k](v)
+  for(const k of ['Progress','Orbit','Light','Contours','Follow','Weather','Look','Ink','Color','Scale','Drape','Ways'])proxy['set'+k]=v=>cur['set'+k](v)
   for(const k of ['zoom','reset','redraw','dispose','project','nearest','fraction','snapshot','at','ground','scaleOf'])proxy[k]=(...a)=>cur[k](...a)
   const ok=typeof opts.dem==='function'?opts.dem():opts.dem!==false
   if(!ok||typeof DEM==='undefined'||cur.kind!=='webgl'||!cur.geo)return proxy

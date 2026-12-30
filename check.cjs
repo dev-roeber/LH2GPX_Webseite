@@ -1020,3 +1020,13 @@ test('Karte: Start und Ziel an allen Wegen, nahe Enden werden ein Zeichen',()=>{
  const f=ctx.out.marks([[[10,50],[10.0001,50]],[[11,51],[12,52]]]);const k=(f.features||f).map(x=>(x.properties||x).k).sort().join('')
  assert.equal(k,'bsz')
 })
+
+test('Sonnenstand: Mittag und Mitternacht, Mittsommer und Tag-Nacht-Gleiche',()=>{
+ const C=require('./dist/core.js'),near=(a,b,d,t)=>assert.ok(Math.abs(a-b)<d,t+': '+a+' statt '+b)
+ // Oldenburg (53,14° N, 8,21° O), 21.06.2026: Sonnenhöchststand gegen 11:29 UTC bei etwa 60,3°, nachts knapp unter dem Horizont im Norden
+ const noon=C.sun(Date.UTC(2026,5,21,11,29),53.14,8.21),night=C.sun(Date.UTC(2026,5,21,23,29),53.14,8.21)
+ near(noon.alt,60.3,.5,'Höhe mittags');near(noon.az,180,2,'Richtung mittags');near(night.alt,-13.4,.6,'Höhe nachts');assert.ok(Math.min(night.az,360-night.az)<3,'nachts im Norden')
+ near(C.sun(Date.UTC(2026,5,21,5),53.14,8.21).az,75,12,'morgens im Osten')
+ const [lat,lon]=C.overhead(Date.UTC(2026,2,20,12));near(lat,0,.5,'Tag-Nacht-Gleiche');near(lon,2,3,'mittags über Greenwich');near(C.overhead(Date.UTC(2026,5,21,0))[0],23.4,.2,'Mittsommer')
+ for(const h of [0,5,11,18]){const t=Date.UTC(2026,8,3,h),p=C.overhead(t);assert.ok(Math.abs(p[1])<=180);near(C.sun(t,p[0],p[1]).alt,90,.2,'senkrecht')}
+})

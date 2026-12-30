@@ -4,7 +4,7 @@
    wenn erlaubt (Einstellung „Echtes Gelände in 3D-Ansichten“). Beispieltouren: fiktives Alpengelände. */
 ;(()=>{
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)]
-const P={home:'M3 11l9-7 9 7v10H3zM9 21v-6h6v6',map:'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17',calendar:'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M8 15h2m4 0h2',chart:'M3 21v-8h4v8zM10 21V8h4v13zM17 21V3h4v18Z',more:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM7 12h.6m4 0h.6m4 0h.6',cube:'M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5M12 12v10',globe:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',sun:'M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',moon:'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z',auto:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 3v18',dusk:'M3 18h18M6 14a6 6 0 0 1 12 0M12 4v3M4.2 8.2l2 2M19.8 8.2l-2 2',layers:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',fit:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',plus:'M4 12h16M12 4v16',minus:'M5 12h14',reset:'M4 4v6h6M4 10a8 8 0 1 1 1 7',mountain:'M2 20 9 7l4 6 3-4 6 11ZM7.5 11l1.5 1.5L11 10',play:'M6 3v18l15-9Z',pause:'M7 4v16m10-16v16',target:'M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM12 1v5m0 12h0v5M1 12h5m12 0h5',photo:'M4 7h4l2-3h4l2 3h4v13H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z',close:'M5 5l14 14M5 19 19 5',cloud:'M7 18h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 7 18Z'}
+const P={clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 7v5l3 2',home:'M3 11l9-7 9 7v10H3zM9 21v-6h6v6',map:'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17',calendar:'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M8 15h2m4 0h2',chart:'M3 21v-8h4v8zM10 21V8h4v13zM17 21V3h4v18Z',more:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM7 12h.6m4 0h.6m4 0h.6',cube:'M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5M12 12v10',globe:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',sun:'M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',moon:'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z',auto:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 3v18',dusk:'M3 18h18M6 14a6 6 0 0 1 12 0M12 4v3M4.2 8.2l2 2M19.8 8.2l-2 2',layers:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',fit:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',plus:'M4 12h16M12 4v16',minus:'M5 12h14',reset:'M4 4v6h6M4 10a8 8 0 1 1 1 7',mountain:'M2 20 9 7l4 6 3-4 6 11ZM7.5 11l1.5 1.5L11 10',play:'M6 3v18l15-9Z',pause:'M7 4v16m10-16v16',target:'M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM12 1v5m0 12h0v5M1 12h5m12 0h5',photo:'M4 7h4l2-3h4l2 3h4v13H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z',close:'M5 5l14 14M5 19 19 5',cloud:'M7 18h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 7 18Z'}
 const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+P[k]+'"/></svg>'
 all('[data-icon]').forEach(b=>b.insertAdjacentHTML('afterbegin',icon(b.dataset.icon)))
 const {sin,cos,hypot,floor,max,min,abs,round,PI}=Math,clamp=(n,a,b)=>max(a,min(n,b))
@@ -78,13 +78,16 @@ function parseGPX(xml){
 
 /* ---------- Zustand ---------- */
 let sel=0,scene=null,local=null,pct=0,playing=false,rate=1,follow=false,orbit=!still(),light=0,iso=false,profile=[],speeds=null,grades=[],series='ele',totalKm=0,stopsAt=[],names=[],playRaf=null,pin=null,touched=false
-const lightNames=['Tag','Abend','Nacht'],lightIcons=['sun','dusk','moon']
+const lightNames=['Tag','Abend','Nacht','Uhrzeit'],lightIcons=['sun','dusk','moon','clock']
 const stage=$('.lab-stage'),legendDemo='Die Beispiele zeigen erfundene Landschaften. Für deine Wege laden wir echte Geländehöhen.'
 function freshCanvas(){const old=$('#relief'),c=old.cloneNode();old.replaceWith(c);return c}
 /* Oberfläche, Spurfarbe, Licht und Überhöhung wie in allen Reliefs (reliefview.js) */
 let look=null
-function dress(){ReliefView.dress(scene,t=>{$('#lookNote').textContent=t},2048);light=ReliefView.prefs.light;iso=ReliefView.prefs.iso;paintLight();$('#iso').setAttribute('aria-pressed',iso);look?.sync()}
-function paintLight(){stage.dataset.light=light;$('#light').innerHTML=icon(lightIcons[light])+lightNames[light]}
+function dress(){ReliefView.dress(scene,t=>{$('#lookNote').textContent=t},2048);light=ReliefView.prefs.light;iso=ReliefView.prefs.iso;paintLight();$('#iso').setAttribute('aria-pressed',iso);look?.sync();others()}
+// Eigene Wege in derselben Gegend, einmal je Szene
+let myWays=[],waysFor=null
+function others(){const on=sel===3&&local?.recs&&ReliefView.prefs.ways&&scene?.geo;if(!on){if(waysFor)waysFor.setWays?.(null);waysFor=null;return}if(waysFor===scene)return;waysFor=scene;const [N,W]=scene.geo(-1,-1),[S,E]=scene.geo(1,1);scene.setWays(ReliefView.around(myWays,local.recs,{N,W,S,E}))}
+function paintLight(){$('#light').innerHTML=icon(lightIcons[light])+lightNames[light]}
 function applyState(){if(!scene)return;scene.setOrbit(orbit);scene.setLight(light);scene.setFollow(follow);dress();scene.setProgress(pct);scene.onframe=()=>pin?.()}
 // Höhenprofil (300 Werte über die Distanz)
 function resampleBy(dist,vals,n=300){const out=[],T=dist.at(-1)||1;let k=0
@@ -205,9 +208,9 @@ $('#position').oninput=e=>{stopPlay();seek(e.target.value/1000)}
 $('#follow').onclick=()=>{follow=!follow;$('#follow').setAttribute('aria-pressed',follow);scene?.setFollow(follow)}
 $('#orbit').onclick=()=>{orbit=!orbit;$('#orbit').setAttribute('aria-pressed',orbit);scene?.setOrbit(orbit)}
 const keep=()=>{ReliefView.save();if(!$('#lookPanel').hidden)openLook();dress()}
-$('#light').onclick=()=>{ReliefView.prefs.light=(light+1)%3;keep()}
+$('#light').onclick=()=>{ReliefView.prefs.light=(light+1)%4;keep()}
 $('#iso').onclick=()=>{ReliefView.prefs.iso=!iso;keep()}
-function openLook(){look=ReliefView.panel($('#lookPanel'),()=>scene,k=>{dress();if(k==='orbit'){orbit=ReliefView.prefs.orbit;$('#orbit').setAttribute('aria-pressed',orbit);scene?.setOrbit(orbit)}})}
+function openLook(){look=ReliefView.panel($('#lookPanel'),()=>scene,k=>{dress();if(k==='orbit'){orbit=ReliefView.prefs.orbit;$('#orbit').setAttribute('aria-pressed',orbit);scene?.setOrbit(orbit)}},{ways:true})}
 $('#look').onclick=()=>{const p=$('#lookPanel');p.hidden=!p.hidden;$('#look').setAttribute('aria-expanded',!p.hidden);if(!p.hidden){openLook();p.scrollIntoView({block:'nearest',behavior:still()?'auto':'smooth'})}}
 $('#zin').onclick=()=>scene?.zoom(1.25);$('#zout').onclick=()=>scene?.zoom(.8);$('#zreset').onclick=()=>{scene?.reset();follow=false;$('#follow').setAttribute('aria-pressed',false)}
 function wide(on){if(!on)endCine();document.body.classList.toggle('lab-wide',on);$('#wide').setAttribute('aria-pressed',on);$('#wide').setAttribute('aria-label',on?'Großansicht schließen':'Großansicht');if(!on)stage.scrollIntoView({block:'center'})}
@@ -275,14 +278,14 @@ async function openWay(w){
  let simple=false;const recs=await Promise.all(w.recs.map(r=>Cloud.full(r).catch(()=>{simple=true;return r})));if(id!==revision)return
  const {pts,cuts}=ReliefView.join(recs),dist=[0];for(let i=1;i<pts.length;i++)dist.push(dist[i-1]+(cuts.has(i)?0:Core.meters(pts[i-1],pts[i])))
  const heights=pts.some(p=>p[3]!=null);note.textContent=simple?'Die genaue Spur war nicht erreichbar, du siehst eine vereinfachte.':''
- local={id:w.id,pts,cuts,dist,km:w.km,up:heights?round(w.up||0):null,count:pts.length,missing:!heights,kind:sample?(w.recs.length>1?'Beispieltag':'Beispieltour'):w.recs.length>1?'Ganzer Tag aus deinem Webkonto':'Aus deinem Webkonto',name:(sample&&w.recs.length===1?w.recs[0].name+' · ':'')+dayName(w.day,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
+ local={id:w.id,recs:w.recs,pts,cuts,dist,km:w.km,up:heights?round(w.up||0):null,count:pts.length,missing:!heights,kind:sample?(w.recs.length>1?'Beispieltag':'Beispieltour'):w.recs.length>1?'Ganzer Tag aus deinem Webkonto':'Aus deinem Webkonto',name:(sample&&w.recs.length===1?w.recs[0].name+' · ':'')+dayName(w.day,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
  select(3)
 }
 const redo=()=>{limit=24;shelf();$('#shelf').scrollLeft=0}
 $('#waysSort').onchange=$('#waysYear').onchange=redo
 for(const b of all('#waysKind button'))b.onclick=()=>{wayKind=b.dataset.kind;for(const x of all('#waysKind button'))x.setAttribute('aria-pressed',x===b);redo()}
 function fill(recs,first){
- collect(recs);if(!ways.length){$('#waysNote').innerHTML='Noch keine Wege im Webkonto. <a href="./#mehr">Daten importieren</a> oder unten eine GPX-Datei öffnen.';return}
+ myWays=recs;collect(recs);if(!ways.length){$('#waysNote').innerHTML='Noch keine Wege im Webkonto. <a href="./#mehr">Daten importieren</a> oder unten eine GPX-Datei öffnen.';return}
  const y=$('#waysYear'),was=y.value;y.innerHTML='<option value="">Alle Jahre</option>'+[...new Set(ways.map(w=>w.day.slice(0,4)))].sort().reverse().map(v=>'<option>'+v+'</option>').join('');y.value=was
  for(const e of ['#waysKind','#waysSort','#waysYear','#shelf'])$(e).hidden=false
  shelf()

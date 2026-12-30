@@ -170,7 +170,7 @@ const DaysPage=(()=>{
   function place(i){relief?.index(i);const p=joined.pts[i],s=relief?.scene;follow({f:s?.fraction?s.fraction(i):0,t:p[2],src:i})}
   async function load(list){
    tracks=list;joined=ReliefView.join(list);relief?.dispose();const box=$('#dayRelief');box.hidden=false
-   relief=ReliefView.mount(box,{...joined,title:list.length>1?long(d.day):label(list[0])+' · '+date(d.day),embed:true,onseek:follow})
+   relief=ReliefView.mount(box,{...joined,title:list.length>1?long(d.day):label(list[0])+' · '+date(d.day),embed:true,onseek:follow,others:b=>ReliefView.around(records,tracks,b)})
    const draw=pts=>{const P=Scene3D.prepare(pts.pts,pts.cuts);if(!P)return;const [a,b]=$('#dayCharts').children;plots=[chart(a,P.vals,P.breaks,'ele','Höhe',alt),chart(b,P.vals,P.breaks,'speed','Tempo',v=>cfg.unit==='mi'?num(v/1.609344,0)+' mph':num(v,0)+' km/h')]
     for(const c of plots)if(c){const at=e=>{const b=c.box.getBoundingClientRect();relief?.set((e.clientX-b.left)/b.width);const f=Math.min(1,Math.max(0,(e.clientX-b.left)/b.width)),V=P.vals,m=f*V.d.at(-1);let i=V.d.findIndex(q=>q>=m);if(i<0)i=V.d.length-1;follow({f,t:pts.pts[P.src[i]][2]})};c.box.onpointerdown=at;c.box.onpointermove=e=>{if(e.pointerType==='mouse'||e.buttons)at(e)}}
     if(here)for(const c of plots)c?.set(here.f)}

@@ -101,14 +101,26 @@ const Trips=(()=>{
   el.innerHTML=head+
    '<section class="st-hero tp-hero"><div class="st-hero-text"><span class="tag">'+(records.length?'Alle Jahre':'Beispieldaten')+'</span><strong class="st-big">'+plural(found.length,'Reise','Reisen')+'</strong><p>'+plural(found.reduce((a,q)=>a+q.t.n,0),'Tag','Tage')+' unterwegs</p><dl>'+
     cell('Weiteste Reise',dist(Math.round(far.away/1e3)*1e3),far.short)+cell('Längste Reise',plural(long.t.n,'Tag','Tage'),long.short)+cell('Strecke',dist(Math.round(km/1e3)*1e3),'auf allen Reisen')+'</dl></div>'+
-    '<div class="tp-globe"><div class="st-stage"></div><div class="tp-zoom" role="group" aria-label="Globus"><button type="button" data-zoom="in" aria-label="Globus vergrößern">'+icon('plus')+'</button><button type="button" data-zoom="out" aria-label="Globus verkleinern">'+icon('minus')+'</button><button type="button" data-zoom="fit" aria-label="Alle Ziele zeigen">'+icon('target')+'</button></div></div>'+
-    '<small class="st-tip">Ziehen dreht, Antippen öffnet die Reise. Karte: Natural Earth</small></section>'+
+    '<div class="tp-globe"><div class="st-stage"></div><div class="tp-now" hidden></div><div class="tp-zoom" role="group" aria-label="Globus">'+(found.filter(q=>q.at).length>1?'<button type="button" data-tour aria-label="Rundflug durch alle Reisen" title="Rundflug durch alle Reisen" aria-pressed="false">'+icon('play')+'</button>':'')+'<button type="button" data-zoom="in" aria-label="Globus vergrößern">'+icon('plus')+'</button><button type="button" data-zoom="out" aria-label="Globus verkleinern">'+icon('minus')+'</button><button type="button" data-zoom="fit" aria-label="Alle Ziele zeigen">'+icon('target')+'</button></div></div>'+
+    '<small class="st-tip">Ziehen dreht, Antippen öffnet die Reise. Tag und Nacht wie gerade jetzt. Karte: Natural Earth</small></section>'+
    '<div class="tp-bar">'+(years.length>1?'<div class="pg-chips" role="group" aria-label="Jahr">'+['all',...years].map(y=>'<button type="button" data-year="'+y+'" aria-pressed="'+(pickOf.year===y)+'">'+(y==='all'?'Alle':y)+'</button>').join('')+'</div>':'')+
     '<label>Sortierung<select>'+Object.entries(ORDER).map(([k,[n]])=>'<option value="'+k+'"'+(k===pickOf.sort?' selected':'')+'>'+n+'</option>').join('')+'</select></label></div>'+
    '<div class="tp-grid"></div><p class="muted">Als Reise gilt, wenn du mindestens eine Nacht weiter als '+dist(30e3)+' von deinem häufigsten Ort warst.</p>'
   let shown=[],focus=null
   const fit=now=>{const v=shown.filter(q=>q.at);if(v.length)aim([...v.map(q=>q.at),v[0].home],now)}
-  const draw=first=>{
+  /* Rundflug: vom ältesten zum neuesten Ziel, Bogen für Bogen, die Strecke zählt mit. Anfassen oder erneutes Drücken beendet ihn. */
+  const card=el.querySelector('.tp-now'),btn=el.querySelector('[data-tour]');let timer=0,touring=false
+  function halt(back=true){if(!touring)return;touring=false;clearTimeout(timer);globe?.fly(null);card.hidden=true;btn.setAttribute('aria-pressed','false');btn.innerHTML=icon('play');if(back)fit()}
+  function tour(){
+   if(touring)return halt()
+   const v=shown.filter(q=>q.at),way=v.map((q,i)=>i).sort((a,b)=>v[a].x.from.localeCompare(v[b].x.from)),pace=Math.max(1700,Math.min(3600,9e4/way.length));if(!globe||!way.length)return
+   touring=true;btn.setAttribute('aria-pressed','true');btn.innerHTML=icon('pause');let n=0,km=0
+   const next=()=>{if(!el.isConnected||el.hidden||!touring)return halt(false);if(n>=way.length)return halt();const q=v[way[n]];km+=q.f.m||0
+    globe.fly(way[n],way.slice(0,n));aim([q.at,q.home])
+    card.hidden=false;card.innerHTML='<small>'+(n+1)+' von '+way.length+'</small>'+facts(q)+'<i class="hm-line" style="--w:'+((n+1)/way.length).toFixed(3)+'"></i><small>Auf Reisen bisher '+dist(Math.round(km/1e3)*1e3)+'</small>';n++;timer=setTimeout(next,pace)}
+   next()
+  }
+  const draw=first=>{halt(false)
    const [,order]=ORDER[pickOf.sort];shown=found.filter(q=>pickOf.year==='all'||q.x.from.startsWith(pickOf.year)).sort(order)
    let y='';el.querySelector('.tp-grid').innerHTML=shown.map((q,i)=>{const mark=q.x.from.slice(0,4)!==y;y=q.x.from.slice(0,4);return '<a class="card tp-card" href="'+link(q.x)+'" data-k="'+i+'" style="--i:'+Math.min(i,11)+'"><span class="tp-scene"><span class="tp-plane">'+sketch(q.t)+'</span>'+(mark||pickOf.sort!=='new'?'<em>'+y+'</em>':'')+'</span>'+facts(q)+'</a>'}).join('')
    el.querySelectorAll('.tp-card').forEach((a,i)=>relief(a.querySelector('.tp-scene'),shown[i].t))
@@ -116,11 +128,14 @@ const Trips=(()=>{
   globe=sphere(el.querySelector('.st-stage'),v0(found),{onPick:k=>{const q=shown.filter(q=>q.at)[k];if(q)location.hash=link(q.x)}})
   if(!globe)el.querySelector('.tp-globe').hidden=true
   draw(true)
+  el.querySelector('.st-stage').addEventListener('pointerdown',()=>halt(false))
   el.querySelector('select').onchange=e=>{pickOf.sort=e.target.value;draw()}
   // Karte und Globus gehören zusammen: Wer eine Reise ansieht, sieht ihren Bogen.
   const look=e=>{const a=e.target.closest?.('.tp-card'),k=a?shown.filter(q=>q.at).indexOf(shown[a.dataset.k]):-1;if(k===focus)return;focus=k;globe?.mark(k)}
   el.onpointerover=e=>{if(e.pointerType==='mouse')look(e)};el.onfocusin=look
-  el.onclick=e=>{const b=e.target.closest('[data-year],[data-zoom],.tp-card');if(!b)return
+  el.onclick=e=>{const b=e.target.closest('[data-year],[data-zoom],[data-tour],.tp-card');if(!b)return
+   if('tour' in b.dataset)return tour()
+   if(b.dataset.zoom)halt(false)
    if(b.dataset.year){pickOf.year=b.dataset.year;for(const x of el.querySelectorAll('[data-year]'))x.setAttribute('aria-pressed',x===b);draw()}
    else if(b.dataset.zoom)b.dataset.zoom==='fit'?fit():globe?.zoom(b.dataset.zoom==='in'?.62:1.6)
    else name(b)}

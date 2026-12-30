@@ -2,6 +2,23 @@
 /* Englisches Wörterbuch für lang.js: deutscher Text → englischer Text, {} steht für eingesetzte Werte. 0 = bleibt gleich.
    Fehlt ein Text, meldet es check.cjs; node scripts/texts.cjs listet ihn. */
 const LANG_EN={
+"globus film":"globe film",
+"bestwerte serie":"best values streak",
+"Ziel für Ziel über den Globus":"Stop by stop across the globe",
+"Längster Tag, höchster Punkt in 3D":"Longest day, highest point in 3D",
+"Ziehen dreht, Antippen öffnet die Reise. Tag und Nacht wie gerade jetzt. Karte: Natural Earth":"Drag to rotate, tap to open a trip. Day and night as they are right now. Map: Natural Earth",
+"Rundflug durch alle Reisen":"Tour of all trips",
+"Auf Reisen bisher {}":"Travelled so far: {}",
+"Echte Uhrzeit":"Real time of day",
+"Die Sonne steht wie zur Aufnahmezeit an diesem Ort. Beim Abspielen wandern die Schatten.":"The sun stands where it was when you recorded this. Shadows move as you play.",
+"Für diesen Weg fehlen Uhrzeiten oder er dauert mehrere Tage. Deshalb scheint die Sonne wie am Tag.":"This track has no times or lasts several days, so it is shown in daylight.",
+"Meine anderen Wege hier":"My other tracks here",
+"Sonne {}° hoch":"Sun {}° high",
+"Dämmerung":"Twilight",
+"1 weiterer Weg":"1 more track",
+"{} weitere Wege":"{} more tracks",
+"Rekord auswählen":"Choose a record",
+"Zu diesem Tag gibt es keinen Weg zum Zeigen.":"There is no track to show for this day.",
 "Jede Säule ist ein Tag, jede Reihe eine Woche. Ziehen dreht, Antippen öffnet.":"Each column is a day, each row a week. Drag to turn, tap to open.",
 "3D-Kalender {}: Strecke je Tag":"3D calendar {}: distance per day",
 "3D-Ansicht":"3D view",

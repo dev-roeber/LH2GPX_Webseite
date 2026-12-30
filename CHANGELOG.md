@@ -1,5 +1,14 @@
 # Änderungen
 
+## 30.12.2026 · Echte Sonne im Relief, Globus bei Tag und Nacht, Rekorde in 3D
+
+- 3D-Reliefs: neues Licht „Echte Uhrzeit“ (Vorgabe). Die Sonne steht wie zur Aufnahmezeit am Ort des Wegs, beim Abspielen wandern Schatten und Himmelsfarbe mit. Ohne Uhrzeit oder bei Wegen über mehr als anderthalb Tage bleibt es bei Tageslicht. Eine gespeicherte Lichtwahl gilt weiter.
+- 3D-Reliefs: Alle anderen eigenen Wege der Gegend leuchten warm auf dem Gelände, je öfter, desto heller. Abschaltbar unter „Ansicht“. Gespeicherte Bilder enthalten sie bewusst nicht.
+- Reisen-Globus: Tag und Nacht wie gerade jetzt, Lichter auf der Nachtseite. Der Rundflug fliegt alle Reisen der Reihe nach ab.
+- Statistik › Rekorde: Vitrine mit dem Tag des gewählten Rekords als echtes Gelände.
+- Schnellsuche: Rundflug und Rekorde.
+- Behoben: sichtbare Kante am Rand des Globus, grobe Dreiecke statt runder Landpunkte, Monatsbalken passen auf dem Handy ohne Wischen ins Bild.
+
 ## 30.12.2026 · Orte im 3D-Gelände, Zeitspirale, Münzen, Monatsbericht in 3D
 
 - 3D-Reliefs: Ortsnamen, Flüsse, Seen, Gipfel sowie Gemeinde-, Landes- und Staatsgrenzen liegen dezent auf dem Gelände (OpenStreetMap über OpenFreeMap, dieselben Kacheln wie das Wasser). Abschaltbar unter „Ansicht“. Gespeicherte Bilder enthalten die Schilder, kleine Vorschauen zeigen Start, Ziel und bis zu vier Namen.
