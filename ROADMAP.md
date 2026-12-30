@@ -29,6 +29,7 @@ Kartenvorschläge vom 29.12., von Sebastian ausgewählt, live seit 29.12., 07:20
 - [x] **K3** Wetterabrufe auf dem Server speichern (PR 208)
 - [x] **K4** besuchte Kartenausschnitte offline (PR 208)
 - [x] **K5** Regenradar außerhalb Deutschlands, kostenlos über EUMETNET OPERA, ohne Vorhersage (PR 208)
+- [x] **R1 bis R5** Regenradar weltweit, Radar der USA, Niederschlagsarten, Vorhersage überall, Regen auf alten Reisen (nur kostenlose Quellen)
 - [x] **K6** weißer Boden, wenn vor Ort Schnee liegt (PR 208)
 - [x] **K7** schnelle Fahrten ohne Messpunkt im Ausschnitt trotzdem zeigen (PR 208)
 

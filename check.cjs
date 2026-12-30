@@ -926,6 +926,28 @@ test('Regenradar: ein Bild je Zeitpunkt, Umgebung bleibt beim Schwenken gleich',
  for (const [lon, lat] of [[8, 53], [6.1, 50.8], [14.9, 51.2], [11, 47.5]]) { const f = R.frame(lon, lat, 10, 900), x = lon * Math.PI / 180 * 6378137, y = 6378137 * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)); assert.ok(x - f.x > 19e4 && f.x + 512e3 - x > 19e4 && f.y - y > 19e4 && y - f.y + 512e3 > 19e4) }
 })
 
+test('Regenradar weltweit: Ausschnitt, Bilder und Arten', () => {
+ const R = require('./dist/radar.js'), src = (...a) => R.frame(...a).src
+ assert.equal(src(8, 53, 11, 900, true, true), 'de'); assert.equal(src(2.35, 48.85, 10, 900, true, true), 'eu'); assert.equal(src(151, -34, 10, 900, true, true), 'world'); assert.equal(src(2.35, 48.85, 10, 900, false, true), 'world')
+ assert.equal(R.frame(-122, 47, 10, 900, true, true).w, 576, 'USA mit feinerem Radar'); assert.equal(R.frame(0, 20, 1, 900, true, true).key, 'ww'); assert.equal(src(8, 53, 11, 900, true, true, true), 'past')
+ // Fidschi: Der Ausschnitt reicht über die Datumsgrenze, die Mitte liegt darin.
+ const f = R.frame(179.9, -17, 10, 900, true, true), X = 179.9 * Math.PI / 180 * 6378137; assert.ok(X > f.x + f.w * f.px / 4 && X < f.x + f.w * f.px * .75)
+ const b = { x: 0, y: 40, w: 4, h: 4, px: 10 }, v = new Uint8Array(16).fill(R.NONE), k = new Uint8Array(16), px = (...l) => l.flatMap(q => [q, q, q, 255])
+ assert.equal(R.stamp(b, v, k, px(5 | 3 << 4 | 128, 0, 15, 2), 2, 2, 0, 40, 10), 2)
+ assert.deepEqual([...v.slice(0, 6)], [80, 0, R.NONE, R.NONE, R.NONE, 32]); assert.equal(k[0], 3 | R.SAT); assert.equal(k[5], 0)
+ R.stamp(b, v, k, px(7), 1, 1, 0, 40, 40, true); assert.equal(v[0], 80, 'Messung bleibt'); assert.equal(v[2], 112, 'Lücke gefüllt')
+})
+test('Regenradar: Vorhersage mischt Stunden, verschiebt Regen und behält die Art', () => {
+ const R = require('./dist/radar.js'), A = { v: new Uint8Array(16), k: new Uint8Array(16) }, B = { v: new Uint8Array(16), k: new Uint8Array(16) }
+ A.v[5] = 96; A.k[5] = 3; B.v[5] = 32; B.v[6] = 64
+ const m = R.mix(A, B, .5); assert.equal(m.v[5], 64); assert.equal(m.k[5], 3); assert.equal(m.v[6], 32); assert.equal(m.k[6], 0)
+ const s = R.shift(A, 4, 4, 1, 1); assert.equal(s.v[10], 96); assert.equal(s.k[10], 3); assert.equal(s.v[5], 0)
+ assert.equal(R.spread(A.v, A.k, 4, 4)[10], 3, 'weicher Rand übernimmt die Art')
+ const b = R.frame(151, -34, 10, 900, true, true), g = R.cells(b), n = R.needs(g), t = new Map(n.map(i => [i, Uint8Array.from({ length: 362 * 181 * 4 }, (_, q) => q < 181 * 181 * 4 ? 80 : 3)])), f = R.model(b, g, t)
+ assert.ok(n.every(i => i >= 0 && i < 32)); assert.ok(f.v.every(x => x === 80) && f.k.every(x => x === 3))
+ assert.equal(R.amount(3, 3), 'leichter Schneefall'); assert.equal(R.amount(8, 0), 'mäßiger Regen'); assert.equal(R.amount(6, 5), 'Hagel')
+ const now = Date.UTC(2026, 11, 28, 18, 33); assert.equal(R.outlook([{ t: now, l: 0 }, { t: now + 15e5, l: 5, k: 3 }, { t: now + 2e6, l: 5, k: 3 }], now), 'Mäßiger Schneefall in etwa 25 Min')
+})
 test('Wetterwarnungen: lesen, Ort, Reihenfolge, Höhenlage und Klartext', () => {
  const W = require('./dist/warn.js'), now = new Date(2026, 11, 28, 19).getTime(), iso = h => new Date(now + h * 36e5).toISOString()
  const box = (a, b, c, d) => [[a, b], [c, b], [c, d], [a, d], [a, b]], f = (EVENT, SEVERITY, a, b, o = {}, polys = [[box(8, 52, 9, 53), box(8.4, 52.4, 8.6, 52.6)]]) => ({ properties: { IDENTIFIER: EVENT + a, EVENT, SEVERITY, STATUS: 'Actual', MSGTYPE: 'Alert', ONSET: iso(a), EXPIRES: b == null ? null : iso(b), ALTITUDE: 0, CEILING: 9842.5197, ...o }, geometry: { type: 'MultiPolygon', coordinates: polys } })

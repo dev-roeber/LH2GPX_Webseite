@@ -1,5 +1,13 @@
 # Änderungen
 
+## 30.12.2026 · Regenradar weltweit, Niederschlagsarten, Regen auf alten Reisen
+
+- Regenradar für die ganze Erde: Deutschland (DWD) und Europa (OPERA) wie bisher, neu das Radar der USA samt Alaska, Hawaii, Karibik und Guam (NOAA MRMS). Überall sonst schätzt ein Satellit den Regen (NOAA), die Leiste sagt dann „geschätzt“.
+- Niederschlagsarten in eigenen Farben mit Legende: Regen, Schneeregen, Schnee, gefrierender Regen, Graupel und Hagel. In Deutschland und den USA vom Radar bestimmt, sonst aus dem Wettermodell GFS.
+- Vorhersage überall: eine Stunde aus der Zugrichtung, danach bis zu 6 Stunden aus dem Wettermodell.
+- Alte Wege zeigen den Regen von damals, halbstündlich, weltweit, zurück bis Juni 2000 (NASA GPM IMERG, über den eigenen Server).
+- Alle Quellen sind kostenlos und brauchen keinen Schlüssel.
+
 ## 30.12.2026 · Plastisches Wetter und Wetter-Vorschau in 3D
 
 - 3D-Karte: Wolken sind räumlich, mit Licht und Schatten je nach Sonnenstand, Wolkenschatten auf dem Boden, Regen- und Schneeschleiern, Nebel in den Tälern, Blitzen zwischen den Bergen, Regenbogen und 758 echten Sternen samt Milchstraße. Auf langsamen Geräten schaltet es sich selbst zurück, abschaltbar unter Kartenstil › Wetter „Plastische Wolken“.
