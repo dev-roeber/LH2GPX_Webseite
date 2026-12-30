@@ -1,5 +1,11 @@
 # Änderungen
 
+## 30.12.2026 · 3D-Himmel: kein Streifen mehr am Horizont
+
+- Behoben: Bei Regen und flachem Blick lag zwischen Himmel und Boden ein körniger Streifen mit harter Kante. Regenfahnen werden mit der Entfernung weicher, ferner Boden verschwindet im selben Dunst wie der Himmel.
+- Bei bedecktem Himmel leuchtet der Horizont nicht mehr weiß, die Wolken gehen ohne Kante in den Dunst über.
+- Das feine Raster in den Wolken ist weicher.
+
 ## 30.12.2026 · Landingpage überarbeitet
 
 - Auftakt: Anflug aus dem All aufs Stilfser Joch, echtes Gelände unter Satellitenbild. Die Kapitel stehen auf breiten Bildschirmen ohne Kasten abwechselnd links und rechts und führen zur passenden Funktion der App.
@@ -7,6 +13,7 @@
 - Schritte und Datei-Test stehen nebeneinander, der Aufruf zum Ausprobieren am Ende. Die englische Startseite zeigt dieselben Kacheln.
 - Titel, Beschreibungen, strukturierte Daten, Überschriften, vorhandene Texte und Links sind unverändert.
 - Aktuell halten: `node scripts/landing-shots.cjs` erneuert die Kachelbilder. `check.cjs` schlägt fehl, wenn eine Seite der App auf der Landingpage fehlt.
+- Geräte ohne Grafikkarte oder mit niedriger Bildrate sehen den leichteren Auftakt in Oldenburg, damit die Seite sofort bedienbar ist.
 
 ## 30.12.2026 · Lebensfilm: Video geht nicht mehr verloren, Film wie im Kino
 

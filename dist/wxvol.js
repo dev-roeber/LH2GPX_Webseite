@@ -71,7 +71,7 @@ const WxVol=(()=>{
  float dens(vec3 p,float lod,bool fine){float h=(p.z-slab.x)/(slab.y-slab.x);if(h<=0.||h>=1.)return 0.;
   float d=mixL<.99?body(p,l0,h,lod,fine):0.;if(mixL>.01)d=mix(d,body(p,l1,h,lod,fine),mixL);return d;}
  float column(vec2 q){return clamp(dens(vec3(q,mix(slab.x,slab.y,.28)),2.2,false)*1.5,0.,1.);}
- float lane(vec2 q){vec2 u=q*l0.z+l0.xy;float c=textureLod(vol,vec3(u*.25,.31),0.).b;if(mixL>.5)c=textureLod(vol,vec3((q*l1.z+l1.xy)*.25,.31),0.).b;return smoothstep(.46-rain*.2,.66,c);}
+ float lane(vec2 q,float s){float k=max(0.,log2(s)*1.3);vec2 u=q*l0.z+l0.xy;float c=textureLod(vol,vec3(u*.25,.31),k).b;if(mixL>.5)c=textureLod(vol,vec3((q*l1.z+l1.xy)*.25,.31),k).b;return smoothstep(.46-rain*.2,.66,c);}
  vec3 band(float x){x=clamp(x,0.,1.);return clamp(vec3(1.5-abs(x*4.-3.4),1.5-abs(x*4.-2.1),1.4-abs(x*4.-.9))+vec3(x<.18?.35:0.,0.,0.),0.,1.);}
  void main(){
   vec3 d=normalize(rc+ra*v.x+rb*v.y);float hit=landed(eye,d),T=1.,mu=dot(d,see);vec3 C=vec3(0.);
@@ -87,7 +87,7 @@ const WxVol=(()=>{
     for(int i=0;i<16;i++){vec3 p=eye+d*s;float dt=s*(r-1.)/r;dt=min(dt,s-last+.4);last=s;
      float far=smoothstep(.3,.9,s),e=0.;vec3 q=vec3(p.xy*l0.z+l0.xy,p.z*2.);
      if(fog>.01){float g=ground(p.xy),n=textureLod(vol,q*vec3(1.4,1.4,1.)+vec3(wind*t*.003,t*.004),0.).b;float lid=max(fogZ,g*.25+fogZ*.75)+(n-.5)*fogD*1.6;e+=fog*far*3.4*smoothstep(lid,lid-fogD*.9,p.z)*(.35+n);}
-     if(rain+snow>.01){vec2 u=p.xy-wind*(slab.x-p.z)*.5;float c=lane(u);if(c>.01){float n=textureLod(vol,vec3((u*l0.z+l0.xy)*5.,p.z*.7+t*.12),clamp(1.6+log2(max(s,.5))*1.2,1.,5.)).g;e+=(rain*1.15+snow*.8)*c*far*smoothstep(.9,1.8,s)*(.35+n*1.1);}}
+     if(rain+snow>.01){vec2 u=p.xy-wind*(slab.x-p.z)*.5;float c=lane(u,s);if(c>.01){float n=textureLod(vol,vec3((u*l0.z+l0.xy)*5.,p.z*.7+t*.12),clamp(1.6+log2(max(s,.5))*1.2,1.,5.)).g;e+=(rain*1.15+snow*.8)*c*far*smoothstep(.9,1.8,s)*(.35+n*1.1);}}
      e+=air.w*far;
      float tr=exp(-e*dt);vec3 col=mix(ambB,ambT,.62)*1.02+sunC*(mix(.10,.42,clamp(fog*2.,0.,1.))+phase*.35);if(rain>.01)col=mix(col,ambB*1.25,rain*.45*(1.-clamp(fog*2.,0.,1.)));
      LC+=LT*(1.-tr)*(col+flash.w*.5*vec3(.75,.82,1.)*exp(-dot(p-flash.xyz,p-flash.xyz)*1.6));
@@ -107,9 +107,10 @@ const WxVol=(()=>{
        L+=flash.w*vec3(.72,.80,1.)*2.2*exp(-dot(p-flash.xyz,p-flash.xyz)*2.2);
        float tr=exp(-x*ds*85.);K+=KT*(1.-tr)*L;KT*=tr;if(KT<.02){KT=0.;break;}}}
      s*=r;}
-    float hz=1.-exp(-max(0.,a-1.1)*mix(.12,.42,smoothstep(.45,.9,cover)));K=mix(K,glow*(1.-KT),hz*.9);}}
+    float hz=1.-exp(-max(0.,a-1.1)*mix(.12,.42,smoothstep(.45,.9,cover)));K=mix(K,glow*(1.-KT),mix(hz*.9,1.,smoothstep(2.5,7.5,a)));}}
   // Geschlossene Decke: Hinter den gerechneten Wolken geht sie in Dunst über. Sonst stünde am Horizont ein heller Streifen.
-  if(sky&&under&&cover>.4){float x=smoothstep(.45,.85,cover)*smoothstep(2.2,5.2,d.z>.0005?(slab.x-eye.z)/d.z:1e3);K+=KT*x*glow;KT*=1.-x;}
+  // Ferner Boden verschwindet im selben Dunst, sonst trennt eine harte Linie Himmel und Boden.
+  float hazy=0.;if(under&&cover>.4){hazy=smoothstep(.45,.85,cover)*(sky?smoothstep(2.2,5.2,d.z>.0005?(slab.x-eye.z)/d.z:1e3):smoothstep(2.6,9.,hit));K+=KT*hazy*glow;KT*=1.-hazy;}
   // Hohe Schichten: Schäfchen- und Federwolken, nur am freien Himmel
   vec3 H=vec3(0.);float HT=1.;
   if(sky&&d.z>.004){
@@ -129,6 +130,7 @@ const WxVol=(()=>{
   // Kamera unter der Wolkendecke: erst der Schleier, dahinter die Wolken
   if(under){A=LC+LT*(K+KT*A);}else{A=K+KT*(LC+LT*A);}TT*=LT*KT;
   float al=1.-TT,f=sky?1.:mix(mix(.10,cap,smoothstep(1.02,1.75,hit)),.97,smoothstep(1.9,4.6,hit));
+  f=max(f,hazy);
   A*=f;
   // Regenbogen: rund um den Gegenpunkt der Sonne, hinter dem nahen Boden
   if(bow.z>.01){vec3 f=normalize(vec3(-sun.xy,0.)*sqrt(max(0.,1.-bow.y*bow.y))/max(.001,length(sun.xy))+vec3(0.,0.,bow.y));float an=acos(clamp(dot(d,f),-1.,1.)),x=(an-bow.x)/.036,y=(an-bow.x-.13)/.055;
@@ -137,7 +139,8 @@ const WxVol=(()=>{
   al=1.-(1.-al*f)*(1.-S);o=vec4(A,al);o.rgb=min(o.rgb,vec3(1.4));o.rgb+=(j-.5)/255.*o.a;}`
  const COPY=`#version 300 es
  precision mediump float;in vec2 v;uniform sampler2D pic;uniform vec2 px;out vec4 o;
- void main(){vec2 u=v*.5+.5;o=texture(pic,u)*.36;o+=(texture(pic,u+px*vec2(1.,.4))+texture(pic,u+px*vec2(-.4,1.))+texture(pic,u+px*vec2(-1.,-.4))+texture(pic,u+px*vec2(.4,-1.)))*.16;}`
+ // 3 × 3 Punkte: So weit reicht ein Durchlauf des Streurasters, danach ist sein Muster weg.
+ void main(){vec2 u=v*.5+.5;o=vec4(0.);for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)o+=texture(pic,u+px*vec2(x,y));o/=9.;}`
  const STAR=`#version 300 es
  precision highp float;layout(location=0)in vec4 s;uniform mat4 m;uniform vec3 eye;uniform vec2 px;uniform float t,on;uniform mat3 turn;out vec2 q;out vec4 k;
  ${LAND}
@@ -228,7 +231,7 @@ const WxVol=(()=>{
    sc=mix(sc,[.36,.39,.44],storm*.8);at=mix(at,[.33,.37,.44],storm*.75);ab=mix(ab,[.19,.22,.28],storm*.85)
    const ml=mo?mo.illum:0;sc=mix(sc,[.10+.17*ml,.12+.20*ml,.17+.27*ml],nt);at=mix(at,[.085,.10,.15],nt);ab=mix(ab,[.045,.055,.085],nt)
    const deep=clamp(cur.low);if(deep>.7){const k=(deep-.7)/.3*(1-nt)*.35;sc=mix(sc,[.74,.77,.80],k)}
-   const glow=mix(mix([.88,.92,.95],[1,.80,.62],gold),mix([.43,.46,.50],[.09,.11,.16],nt),Math.max(nt,storm*.8))
+   const glow=mix(mix([.88,.92,.95],[1,.80,.62],gold),mix([.43,.46,.50],[.09,.11,.16],nt),Math.max(nt,storm*.8,(1-nt)*.42*clamp((cur.low-.6)/.3)))
    const cap=v.clear?.62:.8,bolt=bolts[0];let fl=[0,0,0,0]
    if(bolt){bolt.age+=v.dt;const a=bolt.age,on=a<.06?1:a<.11?.3:a<.18?.95:Math.max(0,1-(a-.18)*3.2);if(on<=0)bolts=[];else{const k=bolt.D/D;bolt.on=on;bolt.off=[(bolt.wx-v.wx)/D,(bolt.wy-v.wy)/D,0];fl=[bolt.at[0]*k+bolt.off[0],bolt.at[1]*k+bolt.off[1],bolt.at[2]*k,on*(v.flashes===false?0:1)]}}
    // Grob rechnen, weich vergrößern. Steht die Karte still, reicht jedes zweite Bild.
