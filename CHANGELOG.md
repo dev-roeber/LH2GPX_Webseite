@@ -1,5 +1,13 @@
 # Änderungen
 
+## 30.12.2026 · Landingpage überarbeitet
+
+- Auftakt: Anflug aus dem All aufs Stilfser Joch, echtes Gelände unter Satellitenbild. Die Kapitel stehen auf breiten Bildschirmen ohne Kasten abwechselnd links und rechts und führen zur passenden Funktion der App.
+- „Das ist die echte App“ zeigt jetzt alle Seiten: Übersicht, Karte, Tage, Reisen, Statistik, Monatsbericht und 3D. Acht Kacheln mit Bildern aus der laufenden App öffnen die gezeigte Funktion im Fenster.
+- Schritte und Datei-Test stehen nebeneinander, der Aufruf zum Ausprobieren am Ende. Die englische Startseite zeigt dieselben Kacheln.
+- Titel, Beschreibungen, strukturierte Daten, Überschriften, vorhandene Texte und Links sind unverändert.
+- Aktuell halten: `node scripts/landing-shots.cjs` erneuert die Kachelbilder. `check.cjs` schlägt fehl, wenn eine Seite der App auf der Landingpage fehlt.
+
 ## 30.12.2026 · Regenradar weltweit, Niederschlagsarten, Regen auf alten Reisen
 
 - Regenradar für die ganze Erde: Deutschland (DWD) und Europa (OPERA) wie bisher, neu das Radar der USA samt Alaska, Hawaii, Karibik und Guam (NOAA MRMS). Überall sonst schätzt ein Satellit den Regen (NOAA), die Leiste sagt dann „geschätzt“.
