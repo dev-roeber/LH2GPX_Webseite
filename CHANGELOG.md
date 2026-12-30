@@ -18,13 +18,15 @@
 - Vorhersage überall: eine Stunde aus der Zugrichtung, danach bis zu 6 Stunden aus dem Wettermodell.
 - Alte Wege zeigen den Regen von damals, halbstündlich, weltweit, zurück bis Juni 2000 (NASA GPM IMERG, über den eigenen Server).
 - Alle Quellen sind kostenlos und brauchen keinen Schlüssel.
+- Behoben: rötliche Kästchen („gefrierender Regen“, wo es nur regnet) auf dem iPhone. Safari verändert ausgelesene Bildpunkte absichtlich leicht, die Radarbilder werden jetzt direkt aus der Datei gelesen. Übergänge zwischen Niederschlagsarten laufen weich ineinander.
 
 ## 30.12.2026 · Plastisches Wetter und Wetter-Vorschau in 3D
 
 - 3D-Karte: Wolken sind räumlich, mit Licht und Schatten je nach Sonnenstand, Wolkenschatten auf dem Boden, Regen- und Schneeschleiern, Nebel in den Tälern, Blitzen zwischen den Bergen, Regenbogen und 758 echten Sternen samt Milchstraße. Auf langsamen Geräten schaltet es sich selbst zurück, abschaltbar unter Kartenstil › Wetter „Plastische Wolken“.
-- Wetter-Vorschau: „3 Tage in 3D vorspulen“ spielt die nächsten 72 Stunden am Ort der Kartenmitte ab, mit Temperatur, Regen, Tag und Nacht als Leiste zum Schieben.
+- Wetter-Vorschau: „3 Tage in 3D vorspulen“ spielt die nächsten 72 Stunden am Ort der Kartenmitte ab, mit Temperatur, Regen, Tag und Nacht als Leiste zum Schieben. Tagesstunden erscheinen auch abends hell, Nachtstunden dunkel; das gilt auch für den Sonnenlauf.
 - Wetterkarte: Ausblick auf die nächsten Tage und Sonnenbogen mit Auf- und Untergang.
 - Steilerer Blick in 3D bis 82°.
+- Behoben: ferne Wolken flimmerten; bei sehr flachem Blick stand ein heller Streifen am Horizont. Ist in 3D fest eine helle Tageszeit gewählt, bleibt die Karte auch abends hell.
 
 ## 30.12.2026 · Echte Sonne im Relief, Globus bei Tag und Nacht, Rekorde in 3D
 
