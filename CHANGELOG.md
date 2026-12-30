@@ -13,6 +13,7 @@
 - Schritte und Datei-Test stehen nebeneinander, der Aufruf zum Ausprobieren am Ende. Die englische Startseite zeigt dieselben Kacheln.
 - Titel, Beschreibungen, strukturierte Daten, Überschriften, vorhandene Texte und Links sind unverändert.
 - Aktuell halten: `node scripts/landing-shots.cjs` erneuert die Kachelbilder. `check.cjs` schlägt fehl, wenn eine Seite der App auf der Landingpage fehlt.
+- Geräte ohne Grafikkarte oder mit niedriger Bildrate sehen den leichteren Auftakt in Oldenburg, damit die Seite sofort bedienbar ist.
 
 ## 30.12.2026 · Lebensfilm in 3D mit Musik, keine Reise fehlt mehr
 
