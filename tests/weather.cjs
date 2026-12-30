@@ -27,6 +27,8 @@ const H=36e5,DAY=24*H,iso=t=>new Date(t).toISOString().slice(0,10)
    await page.evaluate(async()=>{await ready;cfg.wxConsent=true;$('#tilt').click()})
    if(force){await page.evaluate(()=>{cfg.wxPreview='storm';MX.apply3D()});await page.waitForFunction(()=>MX.wxLevel()>0);await page.waitForTimeout(1500);assert.deepEqual(errors,[],name+': Shader');return ctx.close()}
    await page.waitForFunction(()=>MX.isTilted())
+   // Feste helle Tageszeit in 3D: keine Nachtkarte unter Mittagshimmel
+   const night=await page.evaluate(()=>MX.base());await page.evaluate(()=>{cfg.light='day';MX.apply3D()});assert.notEqual(await page.evaluate(()=>MX.base()),'night',name+': Mittag auf heller Karte');await page.evaluate(()=>{cfg.light='auto';MX.apply3D()});assert.equal(await page.evaluate(()=>MX.base()),night)
    // Wetterkarte: Sonnenbogen, Ausblick über mehrere Tage, Knopf zur Vorschau
    await page.evaluate(()=>MX.weather(null,true));await page.locator('#wxCard .wx-arc').waitFor();await page.waitForFunction(()=>document.querySelectorAll('#wxCard .wx-days:not([hidden])>*').length>=3)
    // Abends bleiben vom Tag weniger als 6 Stunden, dann beginnt der Ausblick mit morgen.
@@ -34,6 +36,7 @@ const H=36e5,DAY=24*H,iso=t=>new Date(t).toISOString().slice(0,10)
    // Kleiner Schubs an der Karte: Der Ausblick bleibt stehen, ohne kurz zu verschwinden
    await page.evaluate(()=>{window.gap=0;const c=document.querySelector('#wxCard');new MutationObserver(()=>{if(!c.querySelector('.wx-days:not([hidden])'))gap++}).observe(c,{childList:true});const m=map.getCenter();map.jumpTo({center:[m.lng+.0005,m.lat]})});await page.waitForTimeout(1500);assert.equal(await page.evaluate(()=>gap),0,name+': Ausblick bleibt stehen')
    await page.locator('#wxCard .wx-go').click()
+   assert.notEqual(await page.evaluate(()=>MX.base()),'night',name+': helle Karte, auch wenn es gerade Nacht ist')
    const bar=page.locator('.mx-cast'),now=bar.locator('.wc-now b'),info=bar.locator('.wc-now small'),range=bar.locator('input[type=range]')
    await bar.locator('.wc-temp').waitFor({state:'attached'});await page.waitForFunction(()=>MX.cast()?.set)
    assert.equal(await page.locator('#wxCard').isVisible(),false,name+': Karte zu')
@@ -42,12 +45,14 @@ const H=36e5,DAY=24*H,iso=t=>new Date(t).toISOString().slice(0,10)
    // Schieben: Uhrzeit, Werte und Sonnenlauf folgen
    const go=async t=>{await page.evaluate(k=>{const r=document.querySelector('.mx-cast input');r.value=k;r.dispatchEvent(new Event('input',{bubbles:true}))},Math.round((t-Math.floor(Date.now()/H*4)/4*H)/H*4));return info.innerText()}
    const noon=Date.parse(iso(Date.now()))+DAY+14*H;assert.match(await go(noon),/Gewitter.*1,5 mm\/h/);assert.match(await go(noon+DAY),/Schnee/);assert.match(await range.getAttribute('aria-valuetext'),/Schnee/)
+   // Nachtstunden dunkeln die helle Karte ab, Tagesstunden und das Ende der Vorschau nicht
+   const tone=()=>page.evaluate(()=>+(/brightness\(([\d.]+)/.exec(map.getCanvas().style.filter)?.[1]??1)),utc=t=>Math.round((t-Date.now())/H*4)/4;await page.evaluate(k=>MX.cast().set(k),utc(Date.parse(iso(Date.now()))+2*DAY));assert.ok(await tone()<.65,name+': Nacht '+await tone());await go(noon);assert.ok(await tone()>=.86,name+': Tag '+await tone());await go(noon+DAY)
    await range.focus();const k=+await range.inputValue();await page.keyboard.press('ArrowRight');assert.equal(+await range.inputValue(),k+1,name+': Pfeiltaste')
    // Neuer Ausschnitt: gleiche Stunde, anderer Ort
    const text=await now.innerText();await page.evaluate(()=>map.jumpTo({center:[10.75,60.15]}));await page.waitForFunction(()=>/^-1\d°/.test(document.querySelector('.wc-now small').textContent.replace('−','-')));assert.equal(await now.innerText(),text)
    // Die Leiste liegt frei auf der Karte und nichts ragt heraus
    const box=await page.evaluate(()=>{const g=document.querySelector('#geo').getBoundingClientRect(),c=document.querySelector('.mx-cast').getBoundingClientRect();return [c.left-g.left,g.right-c.right,innerHeight-c.bottom,document.documentElement.scrollWidth-innerWidth]});assert.ok(box.slice(0,3).every(v=>v>=0)&&box[3]<=0,name+': '+box)
-   await page.keyboard.press('Escape');await bar.waitFor({state:'detached'});assert.equal(await page.evaluate(()=>!MX.cast()&&!document.querySelector('#geo').classList.contains('cast-on')),true,name+': alles zurück')
+   await page.keyboard.press('Escape');await bar.waitFor({state:'detached'});assert.equal(await page.evaluate(()=>!MX.cast()&&!document.querySelector('#geo').classList.contains('cast-on')),true,name+': alles zurück');assert.ok(await tone()>=.86,name+': Helligkeit zurück')
    await page.waitForFunction(()=>/°/.test(document.querySelector('.mx-wx3').innerText))
    // Fehlen Tage, endet die Vorschau vorher und sagt es
    await page.reload();await page.locator('[data-sample][aria-pressed=true]').waitFor();gone=n=>n>1;await page.evaluate(async()=>{await ready;cfg.wxConsent=true;MX.forecast()});await page.waitForFunction(()=>MX.cast()?.set)

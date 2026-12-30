@@ -57,7 +57,7 @@ const WxVol=(()=>{
  const SKY=`#version 300 es
  precision highp float;precision highp sampler3D;in vec2 v;out vec4 o;
  uniform sampler3D vol;uniform vec3 eye,ra,rb,rc,sun,see,sunC,ambT,ambB,bow,gp,gc,glow;uniform vec4 l0,l1,flash,air;uniform vec2 slab,wind;
- uniform float mixL,cover,mid,high,storm,rain,fog,fogZ,fogD,t,beam,cap,shadeA,night,seed,snow,disc;uniform int N;
+ uniform float mixL,cover,mid,high,storm,rain,fog,fogZ,fogD,t,beam,cap,shadeA,night,snow,disc;uniform int N;
  ${LAND}
  float hg(float c,float g){return (1.-g*g)/pow(1.+g*g-2.*g*c,1.5)*.0796;}
  float clear(vec3 p){return smoothstep(.6,1.05,distance(p,eye))*smoothstep(8.,5.,distance(p,eye));}
@@ -65,7 +65,7 @@ const WxVol=(()=>{
   float c=textureLod(vol,vec3(u*.25,.31),0.).b,m=clamp(cover*1.2-.16+(c-.5)*(2.4-cover*1.6),0.,1.)*mix(.60,1.,smoothstep(.45,.9,cover))*smoothstep(.03,.22,cover);
   float top=mix(.45,1.,c)*mix(.75,1.,cover);
   float s=textureLod(vol,vec3(u,p.z*l.z+t*.004),lod).r*smoothstep(0.,.10,h)*(1.-smoothstep(top*.45,top,h));
-  if(fine&&s>.02){float e=textureLod(vol,vec3(u*2.9+t*.006,p.z*l.z*2.9),lod).g*.62+textureLod(vol,vec3(u*7.7-t*.01,p.z*l.z*7.7),lod).g*.38;s+=(e-.52)*.62;}
+  if(fine&&s>.02){float e=textureLod(vol,vec3(u*2.9+t*.006,p.z*l.z*2.9),lod*1.3).g*.62+textureLod(vol,vec3(u*7.7-t*.01,p.z*l.z*7.7),lod*1.7).g*.38;s+=(e-.52)*.62;}
   float d=clamp((s-mix(.78,.10,m))/.20,0.,1.)*mix(.55,1.,m)*step(.01,h);
   return d;}
  float dens(vec3 p,float lod,bool fine){float h=(p.z-slab.x)/(slab.y-slab.x);if(h<=0.||h>=1.)return 0.;
@@ -75,9 +75,10 @@ const WxVol=(()=>{
  vec3 band(float x){x=clamp(x,0.,1.);return clamp(vec3(1.5-abs(x*4.-3.4),1.5-abs(x*4.-2.1),1.4-abs(x*4.-.9))+vec3(x<.18?.35:0.,0.,0.),0.,1.);}
  void main(){
   vec3 d=normalize(rc+ra*v.x+rb*v.y);float hit=landed(eye,d),T=1.,mu=dot(d,see);vec3 C=vec3(0.);
-  float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+seed);
+  // Streuraster gegen Stufen. Es steht fest: Wechselt es von Bild zu Bild, flimmern ferne Wolken.
+  float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
   float phase=hg(mu,.55)*.75+hg(mu,-.2)*.35+hg(mu,.9)*.10;
-  bool sky=hit>900.;float reach=min(hit,16.);
+  bool sky=hit>900.,under=eye.z<slab.x;float reach=min(hit,16.);
   // Schleier unter den Wolken: Talnebel, Regenfahnen und Lichtbündel.
   vec3 LC=vec3(0.);float LT=1.;
   if(fog+rain+snow+beam+air.w>.01){
@@ -86,7 +87,7 @@ const WxVol=(()=>{
     for(int i=0;i<16;i++){vec3 p=eye+d*s;float dt=s*(r-1.)/r;dt=min(dt,s-last+.4);last=s;
      float far=smoothstep(.3,.9,s),e=0.;vec3 q=vec3(p.xy*l0.z+l0.xy,p.z*2.);
      if(fog>.01){float g=ground(p.xy),n=textureLod(vol,q*vec3(1.4,1.4,1.)+vec3(wind*t*.003,t*.004),0.).b;float lid=max(fogZ,g*.25+fogZ*.75)+(n-.5)*fogD*1.6;e+=fog*far*3.4*smoothstep(lid,lid-fogD*.9,p.z)*(.35+n);}
-     if(rain+snow>.01){vec2 u=p.xy-wind*(slab.x-p.z)*.5;float c=lane(u);if(c>.01){float n=textureLod(vol,vec3((u*l0.z+l0.xy)*5.,p.z*.7+t*.12),1.).g;e+=(rain*1.15+snow*.8)*c*far*smoothstep(.9,1.8,s)*(.35+n*1.1);}}
+     if(rain+snow>.01){vec2 u=p.xy-wind*(slab.x-p.z)*.5;float c=lane(u);if(c>.01){float n=textureLod(vol,vec3((u*l0.z+l0.xy)*5.,p.z*.7+t*.12),clamp(1.6+log2(max(s,.5))*1.2,1.,5.)).g;e+=(rain*1.15+snow*.8)*c*far*smoothstep(.9,1.8,s)*(.35+n*1.1);}}
      e+=air.w*far;
      float tr=exp(-e*dt);vec3 col=mix(ambB,ambT,.62)*1.02+sunC*(mix(.10,.42,clamp(fog*2.,0.,1.))+phase*.35);if(rain>.01)col=mix(col,ambB*1.25,rain*.45*(1.-clamp(fog*2.,0.,1.)));
      LC+=LT*(1.-tr)*(col+flash.w*.5*vec3(.75,.82,1.)*exp(-dot(p-flash.xyz,p-flash.xyz)*1.6));
@@ -99,14 +100,16 @@ const WxVol=(()=>{
    if(abs(d.z)>.0004){float t0=(slab.x-eye.z)/d.z,t1=(slab.y-eye.z)/d.z;a=max(a,min(t0,t1));b=min(b,max(t0,t1));}else if(eye.z<slab.x||eye.z>slab.y)b=0.;
    if(b>a){float n=float(N),r=pow(b/a,1./n),s=a*pow(r,j);
     for(int i=0;i<N;i++){vec3 p=eye+d*s;float ds=s*(r-1.),c=clear(p);
-     if(c>.01){float x=dens(p,s>5.?1.:0.,true)*c;
-      if(x>.004){float od=0.,h=(p.z-slab.x)/(slab.y-slab.x);od=dens(p+sun*.016,0.,true)*.022;for(int k=1;k<4;k++){float q=float(k)*float(k)*.024+.016;od+=dens(p+sun*q,1.,false)*.030*float(k);}
+     if(c>.01){float lod=clamp(log2(ds*l0.z*64.)-1.,0.,4.),x=dens(p,lod,true)*c;
+      if(x>.004){float od=0.,h=(p.z-slab.x)/(slab.y-slab.x);od=dens(p+sun*.016,lod,true)*.022;for(int k=1;k<4;k++){float q=float(k)*float(k)*.024+.016;od+=dens(p+sun*q,max(1.,lod),false)*.030*float(k);}
        float light=exp(-od*42.)*.78+exp(-od*9.)*.22,edge=1.-exp(-x*9.);
        vec3 L=sunC*light*(.74+min(phase,.6)*.8)*mix(1.,edge,.4)+mix(ambB,ambT,h)*(.55+.35*h);
        L+=flash.w*vec3(.72,.80,1.)*2.2*exp(-dot(p-flash.xyz,p-flash.xyz)*2.2);
        float tr=exp(-x*ds*85.);K+=KT*(1.-tr)*L;KT*=tr;if(KT<.02){KT=0.;break;}}}
      s*=r;}
-    float hz=1.-exp(-max(0.,a-3.)*.09);K=mix(K,glow*(1.-KT),hz*.75);}}
+    float hz=1.-exp(-max(0.,a-1.1)*mix(.12,.42,smoothstep(.45,.9,cover)));K=mix(K,glow*(1.-KT),hz*.9);}}
+  // Geschlossene Decke: Hinter den gerechneten Wolken geht sie in Dunst über. Sonst stünde am Horizont ein heller Streifen.
+  if(sky&&under&&cover>.4){float x=smoothstep(.45,.85,cover)*smoothstep(2.2,5.2,d.z>.0005?(slab.x-eye.z)/d.z:1e3);K+=KT*x*glow;KT*=1.-x;}
   // Hohe Schichten: Schäfchen- und Federwolken, nur am freien Himmel
   vec3 H=vec3(0.);float HT=1.;
   if(sky&&d.z>.004){
@@ -123,7 +126,7 @@ const WxVol=(()=>{
   float S=0.;if(shadeA>.01&&hit<9.){vec3 p=eye+d*hit;vec2 q=p.xy+sun.xy*(slab.x-p.z)/max(sun.z,.3);S=column(q)*shadeA*exp(-hit*.16);}
   if(flash.w>.01&&!sky){vec3 p=eye+d*hit-flash.xyz;H+=flash.w*vec3(.5,.6,.85)*.35*exp(-dot(p.xy,p.xy)*1.8);}
   vec3 A=H;float TT=HT;
-  bool under=eye.z<slab.x; // Kamera unter der Wolkendecke: erst der Schleier, dahinter die Wolken
+  // Kamera unter der Wolkendecke: erst der Schleier, dahinter die Wolken
   if(under){A=LC+LT*(K+KT*A);}else{A=K+KT*(LC+LT*A);}TT*=LT*KT;
   float al=1.-TT,f=sky?1.:mix(mix(.10,cap,smoothstep(1.02,1.75,hit)),.97,smoothstep(1.9,4.6,hit));
   A*=f;
@@ -190,7 +193,7 @@ const WxVol=(()=>{
   const MAXB=220,bdata=new Float32Array(MAXB*8),bva=g.createVertexArray(),bb=g.createBuffer();g.bindVertexArray(bva);g.bindBuffer(g.ARRAY_BUFFER,bb);g.bufferData(g.ARRAY_BUFFER,bdata.byteLength,g.DYNAMIC_DRAW)
   for(let i=0;i<2;i++){g.enableVertexAttribArray(i);g.vertexAttribPointer(i,4,g.FLOAT,false,32,i*16);g.vertexAttribDivisor(i,1)}
   g.bindVertexArray(null)
-  let bolts=[],drift=[0,0],time=0,frame=0,sig=''
+  let slabNow=[.22,.6],bolts=[],drift=[0,0],time=0,frame=0,sig=''
   const land=(U,v,F)=>{const L=v.land;g.uniform3f(U.lift,L?L.ex/v.D:0,v.z0/v.D,L?1:0);g.uniform1i(U.near,1);g.uniform1i(U.far,2);const a=F.n||{x:0,y:0,size:1e9},b=F.f||a;g.uniform3f(U.areaN,a.x/v.D,a.y/v.D,a.size/v.D);g.uniform3f(U.areaF,b.x/v.D,b.y/v.D,b.size/v.D)
    g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_2D,near.tex);g.activeTexture(g.TEXTURE2);g.bindTexture(g.TEXTURE_2D,far.tex);g.activeTexture(g.TEXTURE0)}
   /* Blitz im Raum: aus der Wolke zum Boden. Orte in Weltmetern, damit er beim Drehen stehen bleibt. */
@@ -214,7 +217,8 @@ const WxVol=(()=>{
    if(v.dt>0&&v.real>0&&v.real<.25){n++;if(v.real>.042)slow++;if(n>=70){if(slow>n*.45){lv--;pw=0;if(lv<1){n=slow=0;changed?.();return false}}n=slow=0}}
    time=(time+v.dt)%3600;for(const i of [0,1])drift[i]+=v.wind[i]*(.004+cur.wind*.0004)*D*v.dt
    const F=v.land?{n:near.at(v,D*5.5,changed),f:far.at(v,Math.min(D*30,3e6),changed)}:{},L=v.land&&F.n?v.land:null
-   const u=[[r.eye[0]/D,r.eye[1]/D,(r.eye[2]-v.z0)/D],r.a,r.b,r.c],s=scales(D),tower=clamp(cur.thunder),slab=[.15+.02*tower,.37+.06*cur.low+.34*tower]
+   const lift=.18*step(.21,.09,(r.eye[2]-v.z0)/D);slabNow=[.15+.02*clamp(cur.thunder)+lift,.37+.06*cur.low+.34*clamp(cur.thunder)+lift*1.5]
+   const u=[[r.eye[0]/D,r.eye[1]/D,(r.eye[2]-v.z0)/D],r.a,r.b,r.c],s=scales(D),tower=clamp(cur.thunder),slab=slabNow
    // Sonne am Tag, Mond in der Nacht
    const al=v.sunAlt,nt=clamp((-al-2)/7),mo=v.moon&&v.moon.alt>0?v.moon:null,sun=nt>.6&&mo?dir(Math.max(8,mo.alt),mo.az):dir(Math.max(al,2),v.sunAz)
    // Über dem Horizont ist auf der Karte nur ein schmaler Streifen Himmel zu sehen. Sonne und Sterne stehen darum in der wahren Richtung, aber auf ein Drittel ihrer Höhe gestaucht.
@@ -224,7 +228,7 @@ const WxVol=(()=>{
    sc=mix(sc,[.36,.39,.44],storm*.8);at=mix(at,[.33,.37,.44],storm*.75);ab=mix(ab,[.19,.22,.28],storm*.85)
    const ml=mo?mo.illum:0;sc=mix(sc,[.10+.17*ml,.12+.20*ml,.17+.27*ml],nt);at=mix(at,[.085,.10,.15],nt);ab=mix(ab,[.045,.055,.085],nt)
    const deep=clamp(cur.low);if(deep>.7){const k=(deep-.7)/.3*(1-nt)*.35;sc=mix(sc,[.74,.77,.80],k)}
-   const glow=mix(mix([.88,.92,.95],[1,.80,.62],gold),mix([.42,.46,.52],[.09,.11,.16],nt),Math.max(nt,storm*.8))
+   const glow=mix(mix([.88,.92,.95],[1,.80,.62],gold),mix([.43,.46,.50],[.09,.11,.16],nt),Math.max(nt,storm*.8))
    const cap=v.clear?.62:.8,bolt=bolts[0];let fl=[0,0,0,0]
    if(bolt){bolt.age+=v.dt;const a=bolt.age,on=a<.06?1:a<.11?.3:a<.18?.95:Math.max(0,1-(a-.18)*3.2);if(on<=0)bolts=[];else{const k=bolt.D/D;bolt.on=on;bolt.off=[(bolt.wx-v.wx)/D,(bolt.wy-v.wy)/D,0];fl=[bolt.at[0]*k+bolt.off[0],bolt.at[1]*k+bolt.off[1],bolt.at[2]*k,on*(v.flashes===false?0:1)]}}
    // Grob rechnen, weich vergrößern. Steht die Karte still, reicht jedes zweite Bild.
@@ -244,7 +248,7 @@ const WxVol=(()=>{
     f1('rain',Math.max(cur.rain,cur.drizzle*.35)*(.6+.4*clamp(cur.shower+tower))*1.0);f1('snow',Math.max(cur.snow,cur.grains*.4)*.9);g.uniform4f(U.air,0,0,0,clamp(cur.rain*.05+cur.snow*.10+cur.haze*.18))
     const val=F.n?.v,fz=L&&val?((val.lo+Math.min(val.hi-val.lo,D*.3)*.42)*L.ex-v.z0)/D:0
     f1('fog',clamp(cur.fog));f1('fogZ',Math.max(fz,L?fz:0)+.045);f1('fogD',.05);f1('t',time)
-    f1('beam',clamp(cur.rays)*(1-nt)*1.0);f1('cap',cap);f1('shadeA',clamp(cur.shade>.02?.25*(1-storm*.4)*(1-.6*step(.7,1,deep)):0)*clamp((al+1)/9));f1('night',starry);f1('seed',v.dt>0?(frame%8)*.618034%1:0);f1('disc',nt<.6?clamp((al+2)/3)*(1-clamp(deep*1.1-.35))*(1-clamp(cur.fog)):0);g.uniform1i(U.N,STEPS[lv])
+    f1('beam',clamp(cur.rays)*(1-nt)*1.0);f1('cap',cap);f1('shadeA',clamp(cur.shade>.02?.25*(1-storm*.4)*(1-.6*step(.7,1,deep)):0)*clamp((al+1)/9));f1('night',starry);f1('disc',nt<.6?clamp((al+2)/3)*(1-clamp(deep*1.1-.35))*(1-clamp(cur.fog)):0);g.uniform1i(U.N,STEPS[lv])
     const bw=clamp(cur.bow)*(al>-1?1:0),view=Math.asin(clamp(r.c[2]/Math.hypot(...r.c),-1,1));f3('bow',[.46,Math.sin(Math.max(-1.3,view-.24)),bw])
     f3('gp',into(cel,POLE));f3('gc',into(cel,CORE))
     g.drawArrays(g.TRIANGLES,0,3);g.bindFramebuffer(g.FRAMEBUFFER,null)}
@@ -258,7 +262,7 @@ const WxVol=(()=>{
     const m=Float32Array.from(v.R);for(let i=0;i<12;i++)m[i]*=bolt.D;for(let i=0;i<4;i++)m[12+i]+=v.R[8+i]*v.z0;g.uniformMatrix4fv(B.u.m,false,m);g.uniform3f(B.u.off,(bolt.wx-v.wx)/bolt.D,(bolt.wy-v.wy)/bolt.D,0);g.uniform2f(B.u.px,2/v.W,2/v.H);g.uniform1f(B.u.w,9);g.uniform1f(B.u.on,bolt.on);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);g.drawArraysInstanced(g.TRIANGLES,0,6,seg.length)}
    return true
   }
-  return {draw,strike,slab:()=>[.22,.6],level:()=>lv,busy:()=>bolts.length>0,end(){dead=true;near.end();far.end()}}
+  return {draw,strike,slab:()=>slabNow,level:()=>lv,busy:()=>bolts.length>0,end(){dead=true;near.end();far.end()}}
  }
  return {create,rays,celestial,eq,scales,valley,dir,into}
 })()
