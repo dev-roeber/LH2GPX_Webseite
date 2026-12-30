@@ -1,5 +1,11 @@
 # Änderungen
 
+## 30.12.2026 · 3D-Himmel: kein Streifen mehr am Horizont
+
+- Behoben: Bei Regen und flachem Blick lag zwischen Himmel und Boden ein körniger Streifen mit harter Kante. Regenfahnen werden mit der Entfernung weicher, ferner Boden verschwindet im selben Dunst wie der Himmel.
+- Bei bedecktem Himmel leuchtet der Horizont nicht mehr weiß, die Wolken gehen ohne Kante in den Dunst über.
+- Das feine Raster in den Wolken ist weicher.
+
 ## 30.12.2026 · Landingpage überarbeitet
 
 - Auftakt: Anflug aus dem All aufs Stilfser Joch, echtes Gelände unter Satellitenbild. Die Kapitel stehen auf breiten Bildschirmen ohne Kasten abwechselnd links und rechts und führen zur passenden Funktion der App.
