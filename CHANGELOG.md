@@ -1,5 +1,14 @@
 # Änderungen
 
+## 30.12.2026 · 3D-Karte: Bäume, Fassaden, Dächer weltweit, Luftbild wieder sichtbar
+
+- Behoben: Luftbild, Wald und Wellen lagen in 3D unter der später geladenen Grundkarte und waren meist unsichtbar (`ground()` in `mapx.js`). Außerhalb Niedersachsens liefert der Luftbilddienst Weiß, das bleibt jetzt durchsichtig (`dop20://`). Auf scharfen Bildschirmen kommen Luftbilder in doppelter Auflösung.
+- Neu: 3D-Bäume in Wäldern, Parks und Gärten (`nature3d.js`), mit Jahreszeit (im Winter kahle Äste), Schnee und Schatten. Flächen aus OpenStreetMap, der einzelne Baum ist frei gewählt. Eigene Wege, Straßen, Häuser und Wasser bleiben frei.
+- Neu: Häuser weltweit mit passender Dachform (`town.js`), gezeichnet wie die amtlichen Gebäude (`lod2.js`). Fenster, Putz, Ziegel und Traufschatten, nachts Licht in den Fenstern, in der Ferne Dunst. Umriss und Höhe bleiben unverändert.
+- Glatte Kanten (Kantenglättung), Struktur auf Wiesen und Äckern, weniger Kleinsymbole (Papierkörbe, Bänke).
+- Tempobremse: Ruckelt die Karte beim Bewegen, zeichnet sie weniger ferne Bäume und zuletzt glatte Wände. Handys bekommen von Anfang an weniger. Abschaltbar unter Kartenstil → 3D („Fenster und Fassaden“, „Bäume“).
+- Tagesleiste: Der erste und letzte Tag wird nicht mehr abgeblendet.
+
 ## 30.12.2026 · 3D-Himmel: kein Streifen mehr am Horizont
 
 - Behoben: Bei Regen und flachem Blick lag zwischen Himmel und Boden ein körniger Streifen mit harter Kante. Regenfahnen werden mit der Entfernung weicher, ferner Boden verschwindet im selben Dunst wie der Himmel.
