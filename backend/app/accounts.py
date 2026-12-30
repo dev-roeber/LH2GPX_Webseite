@@ -247,7 +247,10 @@ def routes(app):
     app.state.roads = Roads(connect)
     from .weather import store
     store.connect = connect
-    app.include_router(tile_routes(connect, account))
+    from .ground import Ground
+    app.state.ground = Ground()
+    app.include_router(tile_routes(connect, account, app.state.ground,
+                                   lambda req: ip_limits.take(peer(req), "ground", 1200, 60)))
     from .terrain import terrain_routes
     app.include_router(terrain_routes(connect, account, guard))
     from .errors import routes as error_routes

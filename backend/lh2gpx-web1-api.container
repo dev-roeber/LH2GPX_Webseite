@@ -9,6 +9,9 @@ Environment=WEB1_DEM=/dem
 Volume=%h/.local/share/lh2gpx-places:/run/places:ro
 # The same for lh2gpx-web1-roads (map matching). Empty folder: the map shows the ways as recorded.
 Volume=%h/.local/share/lh2gpx-roads/run:/run/roads:ro
+# Terrain heights and aerial photos (app/ground.py), up to 25 GB. May be emptied at any time.
+Volume=%h/.local/share/lh2gpx-ground:/ground
+Environment=WEB1_GROUND=/ground
 Image=localhost/lh2gpx-web1-api:VERSION
 Pull=never
 Network=pasta:--map-guest-addr,169.254.1.3
@@ -37,9 +40,10 @@ NoNewPrivileges=true
 [Service]
 ExecStartPre=/usr/bin/mkdir -p -m 700 %h/.local/share/lh2gpx-places
 ExecStartPre=/usr/bin/mkdir -p -m 700 %h/.local/share/lh2gpx-roads/run
+ExecStartPre=/usr/bin/mkdir -p -m 700 %h/.local/share/lh2gpx-ground
 Restart=on-failure
-MemoryMax=512M
-CPUQuota=100%
+MemoryMax=1536M
+CPUQuota=200%
 TasksMax=96
 
 [Install]

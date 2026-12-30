@@ -1,12 +1,18 @@
 import asyncio
+import gzip
 import hashlib
 import logging
+import re
 from collections import OrderedDict
 from datetime import datetime, timedelta, timezone
+from typing import Literal
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import AwareDatetime, BaseModel
+
+from .ground import answer as ground_tile
+from .yearcache import Cache, versions
 
 
 class Interval(BaseModel):
@@ -47,8 +53,8 @@ LARGE = 100000  # points; from here on the map asks for these tiles (dist/geo.js
 log = logging.getLogger("lh2gpx.ways")
 
 
-async def refresh(connect, uid, limit=None):
-    """Bring the ways up to date, newest year first, each year in its own short transaction."""
+async def refresh(connect, uid, limit=None, span=(1, 9999)):
+    """Bring the ways of the years in span up to date, newest first, each year in its own short transaction."""
     async def begin(db):
         await db.execute("SELECT set_config('web1.user_id',%s,true)", (str(uid),))
         await db.execute("SET LOCAL statement_timeout='60s'")
@@ -57,7 +63,7 @@ async def refresh(connect, uid, limit=None):
         if limit and (await (await db.execute(
                 "SELECT count(*) FROM (SELECT FROM web1.points LIMIT %s) p", (limit,))).fetchone())[0] < limit:
             return
-        years = [r[0] for r in await (await db.execute("SELECT web1.stale_ways()")).fetchall()]
+        years = [r[0] for r in await (await db.execute("SELECT web1.stale_ways()")).fetchall() if span[0] <= r[0] <= span[1]]
     for year in years:
         async with await connect() as db:
             await begin(db)
@@ -104,20 +110,28 @@ class Ways:
         self.done = {u: v for u, v in self.done.items() if u in now}
 
 
-def tile_routes(connect, account):
+def tile_routes(connect, account, ground=None, miss=lambda request: None):
     router = APIRouter(prefix="/api/v1/map")
     cache = OrderedDict()
-    vec_cache = OrderedDict()
-    jobs = {}  # one refresh per account, however many tiles ask at the same time
+    ready = Cache(96_000_000)  # bytes; finished tiles of all accounts
+    jobs = {}  # one refresh per account and period, however many tiles ask at the same time
 
-    def prepare(uid):
-        if uid not in jobs:
-            task = jobs[uid] = asyncio.create_task(refresh(connect, uid))
-            task.add_done_callback(lambda done: (jobs.pop(uid, None), done.cancelled() or done.exception()))
-        return jobs[uid]
+    def prepare(uid, years):
+        # Only the years on the map: after a change all of them are out of date, and the others can wait.
+        key = (uid, years)
+        if key not in jobs:
+            task = jobs[key] = asyncio.create_task(refresh(connect, uid, None, years))
+            task.add_done_callback(lambda done: (jobs.pop(key, None), done.cancelled() or done.exception()))
+        return jobs[key]
 
     @router.get("/tiles/{z}/{x}/{y}")
-    async def tile(z:int,x:int,y:int,request:Request,start:AwareDatetime|None=None,end:AwareDatetime|None=None):
+    async def tile(z:int,x:int,y:int,request:Request,start:AwareDatetime|None=None,end:AwareDatetime|None=None,
+                   ground_kind:Literal["dem","photo","photo256"]|None=Query(default=None,alias="ground")):
+        # Terrain and aerial photos share this path because the public Caddy only passes known ones on.
+        if ground_kind:
+            if ground is None:
+                raise HTTPException(404)
+            return await ground_tile(ground,ground_kind,z,x,y,lambda: miss(request))
         period = Interval(**{k:v for k,v in dict(start=start,end=end).items() if v})
         if not (0<=z<=22 and 0<=x<2**z and 0<=y<2**z and period.start<period.end):
             raise HTTPException(422)
@@ -174,9 +188,9 @@ def tile_routes(connect, account):
             if not stale:
                 break
             if all(added for _, added in stale):
-                await asyncio.wait({prepare(uid)}, timeout=PATIENCE)
+                await asyncio.wait({prepare(uid, years)}, timeout=PATIENCE)
                 break
-            await asyncio.shield(prepare(uid))
+            await asyncio.shield(prepare(uid, years))
         async with await connect() as db:
             await db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
             uid, _ = await account(request, db)
@@ -184,19 +198,15 @@ def tile_routes(connect, account):
             stale = await (await db.execute(STALE, years)).fetchall()
             if not all(added for _, added in stale):
                 raise HTTPException(503)  # never show what was just deleted or hidden
-            ver_row = await (await db.execute("SELECT version FROM web1.map_version")).fetchone()
-            ver = ver_row[0] if ver_row else 0
+            # Only what can change this tile: new points of this year leave the tiles of earlier years as they are.
+            base, marks = await versions(db)
+            mark = repr((base, sorted((y, v) for y, v in marks.items() if years[0] <= y <= years[1])))
+            ver = int.from_bytes(hashlib.blake2s(mark.encode(), digest_size=6).digest())
+            # The validator names the content and the account; "-v" tells the browser which state of the data it has.
             user_tag = hashlib.blake2s(str(uid).encode(), digest_size=8).hexdigest()
-            # Include both ends of a custom interval: the tile cache key already
-            # does, and HTTP validators must distinguish the same start with a
-            # different end. Bind the validator to the account too: tenant-local
-            # map versions can match across accounts while their data differs.
-            etag = f'W/"s4-u{user_tag}-v{ver}-{z}-{x}-{y}-{year or 0}-{int(p_start.timestamp()) if year is None and start else 0}-{int(p_end.timestamp()) if year is None and end else 0}-{tz}"'
-            headers = {"ETag": etag, "Cache-Control": "private, max-age=300", "Vary": "Cookie"}
-            if not stale and request.headers.get("if-none-match") == etag:
-                return Response(status_code=304, headers=headers)
-            key = (uid, ver, z, x, y, p_start, p_end, tz)
-            if key not in vec_cache:
+            key = (uid, z, x, y, p_start, p_end, tz)
+            tile = None if stale else ready.get(key, mark)
+            if tile is None:
                 # A very dense tile is drawn coarser instead of failing.
                 level = way_level(z)
                 for level in LEVELS[LEVELS.index(level)::-1]:
@@ -207,14 +217,19 @@ def tile_routes(connect, account):
                         break
                 else:
                     raise HTTPException(413)
-                if stale:  # "-p" for provisional: dist/geo.js asks again for these tiles a little later
-                    tag = hashlib.blake2s(payload, digest_size=8).hexdigest()
-                    return Response(payload, media_type="application/vnd.mapbox-vector-tile", headers={
-                        **headers, "ETag": f'W/"s4-u{user_tag}-v{ver}-p{tag}"'})
-                vec_cache[key] = payload
-                if len(vec_cache) > 128:
-                    vec_cache.popitem(last=False)
-            vec_cache.move_to_end(key)
-            return Response(vec_cache[key], media_type="application/vnd.mapbox-vector-tile", headers=headers)
+                tile = hashlib.blake2s(payload, digest_size=8).hexdigest(), payload, \
+                    gzip.compress(payload, 5, mtime=0) if len(payload) > 1000 else None
+                if not stale:
+                    ready.put(key, mark, tile, len(payload)+len(tile[2] or b"")+300)
+        tag, payload, packed = tile
+        # "-p" for provisional: dist/geo.js asks again for these tiles a little later
+        headers = {"ETag": f'W/"s4-u{user_tag}-v{ver}-{"p" if stale else "h"}{tag}"',
+                   "Cache-Control": "private, max-age=300", "Vary": "Cookie, Accept-Encoding"}
+        known = re.fullmatch(r'W/"s4-u([0-9a-f]{16})-v\d+-h([0-9a-f]{16})(?:-\w+)?"', request.headers.get("if-none-match", ""))
+        if not stale and known and known.groups() == (user_tag, tag):
+            return Response(status_code=304, headers=headers)
+        if packed and re.search(r"\bgzip\b(?!;q=0(?:\.0*)?(?:,|$))", request.headers.get("accept-encoding", "")):
+            payload, headers["Content-Encoding"] = packed, "gzip"
+        return Response(payload, media_type="application/vnd.mapbox-vector-tile", headers=headers)
 
     return router

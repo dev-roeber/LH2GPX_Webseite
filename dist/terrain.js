@@ -6,13 +6,27 @@ const DEM=(()=>{
  const R=()=>typeof Region3D==='object'?Region3D:null
  // Geländekacheln vom fremden Dienst kommen als Bild, daran kommt der Service Worker nicht vorbei: Sie werden hier für unterwegs gespeichert.
  const KEEP='lh2gpx-map-1',far=src=>/^https:/.test(src)&&typeof caches==='object',kept=new Set()
- const keep=async(src,c)=>{if(!far(src)||kept.has(src)||await caches.has('lh2gpx-map-off'))return;kept.add(src);const k=await caches.open(KEEP);if(await k.match(src))return
-  const b=await new Promise(ok=>c.toBlob(ok));if(b)await k.put(src,new Response(b,{headers:{'content-type':'image/png'}}))
+ const keep=async(src,c)=>{if(!far(src)||kept.has(src)||await caches.has('lh2gpx-map-off'))return;kept.add(src);const k=await caches.open(KEEP)
+  const b=await new Promise(ok=>c.toBlob(ok));if(b)await k.put(src,new Response(b,{headers:{'content-type':'image/png','x-at':String(Date.now())}}))
   if(await caches.has('lh2gpx-map-off'))await caches.delete(KEEP)}
+ /* Weltweite Höhen: was dieses Gerät in den letzten 30 Tagen geladen hat, sonst vom eigenen Server (backend/app/ground.py),
+    sonst von der Quelle in den USA. Ohne unseren Server (geteilte Datei, Tests) wird er kein zweites Mal gefragt. */
+ const MONTH=2592e6;let own=typeof fetch==='function'&&typeof location==='object'&&/^http/.test(location.protocol)
+ const open=async(blob,signal,save)=>{const u=URL.createObjectURL(blob);try{return await shot(u,signal,save)}finally{URL.revokeObjectURL(u)}}
+ async function world(z,x,y,signal){
+  const src='https://s3.amazonaws.com/elevation-tiles-prod/terrarium/'+z+'/'+x+'/'+y+'.png'
+  if(typeof caches==='object')try{const r=await caches.match(src,{cacheName:KEEP});if(r&&Date.now()-r.headers.get('x-at')<MONTH)return await open(await r.blob(),signal)}catch(e){if(e.name==='AbortError')throw e}
+  if(own)try{
+   const r=await fetch('/api/v1/map/tiles/'+z+'/'+x+'/'+y+'?ground=dem',{headers:{'X-Web1':'1'},signal:signal||undefined})
+   if(r.ok&&r.headers.get('content-type')==='image/png')return await open(await r.blob(),signal,src)
+   if(r.status<500&&r.status!==429)own=false
+  }catch(e){if(e.name==='AbortError')throw e}
+  return image(src,signal)
+ }
  const image=(src,signal)=>shot(src,signal,src).catch(async e=>{
   if(e.name==='AbortError'||!far(src))throw e
   const r=await caches.match(src,{cacheName:KEEP}).catch(()=>{});if(!r)throw e
-  const u=URL.createObjectURL(await r.blob());try{return await shot(u,signal)}finally{URL.revokeObjectURL(u)}})
+  return open(await r.blob(),signal)})
  const shot=(src,signal,save)=>new Promise((ok,no)=>{
   const im=new Image(),stop=()=>{im.onload=im.onerror=null;im.src='';no(Object.assign(Error('Aborted'),{name:'AbortError'}))}
   if(signal?.aborted)return stop()
@@ -40,7 +54,7 @@ const DEM=(()=>{
   const load=async()=>{
    if(local)try{return Object.assign(await image(R().url(z,x,y),signal),{src:'regional',z})}catch(e){if(e.name==='AbortError')throw e}
    if(z>14){const f=2**(z-14),p=await tile(14,Math.floor(x/f),Math.floor(y/f),false);return Object.assign(crop(p,f,x%f,y%f),{src:'global',z:14})}
-   return Object.assign(await image('https://s3.amazonaws.com/elevation-tiles-prod/terrarium/'+z+'/'+x+'/'+y+'.png',signal),{src:'global',z})
+   return Object.assign(await world(z,x,y,signal),{src:'global',z})
   }
   const job=load().catch(e=>{pool.delete(key);throw e})
   while(pool.size>=MAX)pool.delete(pool.keys().next().value)

@@ -36,27 +36,56 @@ const dataTag=(r,sep)=>{const v=(r.headers.get('ETag')||'').match(/-v(\d+)-/)?.[
    for(const id of new Set(list.map(t=>t[0])))if(map.getSource(id))map.refreshTiles(id,list.filter(t=>t[0]===id).map(t=>t[1]))
   },pause)
  })}
+/* Kacheln der eigenen Wege, nur im Arbeitsspeicher dieser Seite. Gleicher Datenstand (v): sofort von hier. Neuer Stand oder
+   älter als eine Minute: Der Server wird gefragt und schickt nur, was sich wirklich geändert hat. */
+const WayTiles=(()=>{
+ const pool=new Map(),MAX=32e6;let size=0,ready=false,early=0
+ const drop=k=>{const t=pool.get(k);if(t){size-=t.data.byteLength;pool.delete(k)}}
+ const put=(k,t)=>{drop(k);pool.set(k,t);size+=t.data.byteLength;while(size>MAX)drop(pool.keys().next().value)}
+ async function load(p,ac){
+  const url=location.origin+p.url.slice(7),v=url.match(/[?&]v=(\d+)/)?.[1]||'',k=url.replace(/[?&]v=\d+/,''),old=pool.get(k)
+  if(old&&old.v===v&&Date.now()-old.at<6e4){put(k,old);return {data:old.data.slice(0),etag:old.etag}}
+  const r=await fetch(url,{headers:{'X-Web1':'1',...(old?{'If-None-Match':old.etag}:{})},cache:'no-store',signal:ac?.signal})
+  if(r.status===304&&old){put(k,{...old,v,at:Date.now()});return {data:old.data.slice(0),etag:old.etag}}
+  if(!r.ok)throw Object.assign(Error('Wege nicht verfügbar ('+r.status+').'),{status:r.status})
+  // Kommt zweimal dieselbe vorläufige Kachel, meldet MapLibre die zweite nicht mehr, und das Nachladen bliebe stehen: darum jede eigens zählen.
+  const data=await r.arrayBuffer();let etag=r.headers.get('ETag')
+  if(/-p[0-9a-f]{16}/.test(etag||''))etag+='#'+ ++early
+  if(/-h[0-9a-f]{16}/.test(etag||''))put(k,{v,etag,data,at:Date.now()});else drop(k)
+  return {data:data.slice(0),etag}
+ }
+ return {load,clear(){pool.clear();size=0},start(){if(!ready){ready=true;maplibregl.addProtocol('ways',load)}}}
+})()
 async function accountVectors(epoch){
- clearAccountVectors()
  // An Straßen angepasste Wege kennt nur der Server: dann kommen auch kleine Konten und einzelne Tage von dort.
  const roads=cfg.roads!==false&&typeof Cloud!=='undefined'&&Cloud.state()==='account'&&active.some(r=>r.kind==='track')
  if(heat||scope&&!roads||mapFilter.kind!=='all'||mapFilter.source!=='all'||
-    active.some(r=>!r.cloud)||!roads&&active.reduce((n,r)=>n+(r.count||0),0)<100000)return false
+    active.some(r=>!r.cloud)||!roads&&active.reduce((n,r)=>n+(r.count||0),0)<100000){
+  clearAccountVectors();if(typeof Cloud==='undefined'||Cloud.state()!=='account')WayTiles.clear()
+  return false
+ }
  // Nur der gewählte Zeitraum: Die Tage der Liste geben ihn vor, sonst lägen alle Wege des Kontos auf der Karte.
  let y=''
  if(scope||(cfg.range||'30')!=='all'){
   const from=Math.min(...active.map(r=>r.start).filter(Number.isFinite)),to=Math.max(...active.map(r=>r.end??r.start).filter(Number.isFinite))
-  if(!(from<=to))return false
+  if(!(from<=to)){clearAccountVectors();return false}
   y='?start='+encodeURIComponent(new Date(from).toISOString())+'&end='+encodeURIComponent(new Date(to+1000).toISOString())
  }
  const base=location.origin+'/api/v1/map/vectors/'
+ // Ein anderer Zeitraum verschwindet sofort, derselbe bleibt liegen, bis feststeht, ob es Neues gibt.
+ const shown=map.getSource('account-vectors')?.tiles?.[0]
+ if(shown&&!shown.startsWith('ways:///api/v1/map/vectors/{z}/{x}/{y}.mvt'+(y?y+'&':'?')+'tz='))clearAccountVectors()
  try{
   const probe=await fetch(base+'0/0/0.mvt'+y,{headers:{'X-Web1':'1'},cache:'no-store',signal:AbortSignal.timeout(6000)})
-  if(!probe.ok||!probe.headers.get('Content-Type')?.includes('mapbox-vector-tile')||epoch!==revisionMap)return false
+  if(epoch!==revisionMap)return false
+  if(!probe.ok||!probe.headers.get('Content-Type')?.includes('mapbox-vector-tile')){clearAccountVectors();return false}
   const zone='tz='+encodeURIComponent(cfg.timezone==='local'?Intl.DateTimeFormat().resolvedOptions().timeZone:'UTC')
   const q=(y?y+'&':'?')+zone+dataTag(probe,'&')
   const beforeId=map.getLayer('trk-casing')?'trk-casing':map.getLayer('trk-halo')?'trk-halo':undefined
-  map.addSource('account-vectors',{type:'vector',tiles:[base+'{z}/{x}/{y}.mvt'+q],maxzoom:15})
+  const tiles='ways:///api/v1/map/vectors/{z}/{x}/{y}.mvt'+q
+  if(map.getSource('account-vectors')?.tiles?.[0]===tiles&&map.getLayer('account-vectors')){if(typeof paintTracks==='function')paintTracks();return true}
+  clearAccountVectors();WayTiles.start()
+  map.addSource('account-vectors',{type:'vector',tiles:[tiles],maxzoom:15})
   map.addLayer({id:'account-vectors-casing',type:'line',source:'account-vectors','source-layer':'tracks',
    layout:{'line-cap':'round','line-join':'round'},
    paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],3,3.8,10,5.8,15,8.2],'line-opacity':0.88}},beforeId)
