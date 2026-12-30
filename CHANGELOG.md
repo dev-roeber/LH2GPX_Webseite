@@ -1,5 +1,13 @@
 # Änderungen
 
+## 30.12.2026 · Übersicht als Startseite, Wege in 3D ganz im Bild
+
+- Neu: Seite „Übersicht“ (Navigation „Start“). Die letzten zwölf Monate stehen als 3D-Gebirge da, jeder Gipfel ist ein Tag. Darunter letzter Tag als Relief, letzte sieben Tage im Vergleich, Jahresziel, Rückblick, nächster Meilenstein, letzte Reise und Monatsbericht. Angemeldete sehen sie beim Öffnen zuerst, abschaltbar unter „Mehr“ › Darstellung.
+- Behoben: In den Bergen lag ein Weg auf der geneigten Karte teils außerhalb des Bildes oder die Kamera stand zu nah am Hang. Der Ausschnitt wird jetzt nach dem Laden des Geländes nachgerückt.
+- Reisen-Globus: Bei nahen Zielen bleibt mehr Umgebung sichtbar.
+- Statistik: Die einzelnen Tage eines Monats sind eingeklappt.
+- Kopfzeile passt zwischen 841 und 1.260 px Breite, Jahresauswahl auf sehr schmalen Handys lesbar, Text auf dem Kartenrelief besser lesbar, Dateiauswahl im Stil der Seite.
+
 ## 29.12.2026 · Reisen auf dem Globus, aufgeräumte Karte
 
 - Neu: „Reisen“ beginnt mit einem 3D-Globus. Bögen führen vom häufigsten Ort zu jedem Ziel, Antippen öffnet die Reise. Die Karten darunter zeigen den Weg räumlich, lassen sich nach Jahr filtern und sortieren.

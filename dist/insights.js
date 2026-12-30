@@ -131,7 +131,7 @@ function stats(){
  function monthView(i){
   month=months[i];const sub=groups[i]
   all('[data-month]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.month===i))
-  $('#month').innerHTML='<h3>'+(whole?labels[i]:labels[i]+' '+year)+'</h3>'+(whole?'':'<p><a class="pill" href="'+Monthly.link(months[i])+'">Ganzen Monatsbericht öffnen</a></p>')+numbers(sub)+details(sub)+sub.map(d=>'<button class="item" data-jump="'+d.day+'">'+date(d.day)+'<b class="end">'+dist(d.m)+'</b></button>').join('')
+  $('#month').innerHTML='<h3>'+(whole?labels[i]:labels[i]+' '+year)+'</h3>'+(whole?'':'<p><a class="pill" href="'+Monthly.link(months[i])+'">Ganzen Monatsbericht öffnen</a></p>')+numbers(sub)+details(sub)+'<details class="st-more"><summary>'+num(sub.length)+(sub.length===1?' Tag':' Tage')+' einzeln zeigen</summary>'+sub.map(d=>'<button class="item" data-jump="'+d.day+'">'+date(d.day)+'<b class="end">'+dist(d.m)+'</b></button>').join('')+'</details>'
   all('[data-jump]').forEach(b=>b.onclick=()=>StatPage.openDay(b.dataset.jump))
  }
  all('[data-month]').forEach(b=>b.onclick=()=>monthView(+b.dataset.month));monthView(months.indexOf(month));visualStats(ds);StatPage.mount(ctx)

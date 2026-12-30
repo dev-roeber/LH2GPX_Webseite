@@ -4,6 +4,7 @@
    so bleibt das Kontext-Limit von Safari für Karte und Reliefs frei.
    Stage3D.mount(host,{scene,label,yaw,pitch,dist,y,onPick}) → {update(data),refresh(),destroy()} oder null ohne WebGL.
    Szenen: pulse (60 Minuten als Ring mit Datenstrom), bars (Zeilen × Spalten), pillars (Füllstände), tower (Aufteilung), dial (Tag oder Jahr als Ring), core (Systemkern), zone (Endpunktschutz),
+   ridge (Tage als Gebirge, Wochen × Wochentage),
    globe (Erde mit Zielen und Bögen; Küsten und Grenzen aus globe.json, Natural Earth, gemeinfrei).
    Beim Globus sind yaw/pitch Länge und Breite im Bogenmaß; face(länge,breite,abstand) dreht die Kamera dorthin.
    Farben kommen aus den Tokens des Hosts. Ohne Bewegung (Motion.still) oder auf schwachen Geräten nur Standbilder;
@@ -52,6 +53,9 @@ const Stage3D=(()=>{
   vec3 n=normalize(N),v=normalize(E-W),s=normalize(vec3(.5,.9,.4));
   if(K==4){float f=max(dot(n,v),0.),r=pow(1.-f,3.);vec3 c=C*(.55+.6*f)+vec3(.1,.42,.42)*r*.9;gl_FragColor=vec4(c,1.);return;}
   if(K==6){float f=A*smoothstep(.02,.45,dot(n,v));gl_FragColor=vec4(C*f,f);return;}
+  if(K==7){float y=clamp(L.y,0.,1.),sl=length(n.xz)/max(.12,n.y),l=1.-smoothstep(0.,.0075*(.6+sl)*I,abs(fract(y*9.+.5)-.5)/9.),u=max(dot(n,s),0.),e=pow(1.-max(dot(n,v),0.),2.5);
+   vec3 c=mix(C*.16,C,smoothstep(.0,.5,y));c=mix(c,vec3(1.,.79,.36),smoothstep(.5,.92,y));c=c*(.34+.85*u)+C*e*.35+vec3(.75,1.,.94)*l*.3*smoothstep(.01,.07,y);
+   float a=smoothstep(.004,.05,y)*A;gl_FragColor=vec4(min(c,1.)*a,a);return;}
   float d=max(dot(n,s),0.),h=.5+.5*n.y,r=pow(1.-abs(dot(n,v)),3.),q=pow(max(dot(n,normalize(s+v)),0.),36.);
   vec3 c=C*(.42+.26*h+.5*d)*mix(1.,.5+.5*clamp(L.y,0.,1.),G)+C*I+vec3(q*.28)+C*r*.45;
   float a=K==3?clamp(A+r*.6+q*.3,0.,1.):A;gl_FragColor=vec4(min(c,1.)*a,a);}`
@@ -265,6 +269,46 @@ const Stage3D=(()=>{
     },
    }
   },
+  ridge(){
+   /* v: Werte je Tag, der erste ist ein Montag (null = keine Daten), marks: [{t,i}] Monatsnamen an Tag i, today: Nummer von heute. */
+   let d=null,since=0,name='',W=0,sx=0,sz=0
+   const id=++globes,high=.72,wide=3.5,deep=1.3
+   function drop(){if(name){if(gl&&buf[name])gl.deleteBuffer(buf[name].b);if(bound===name)bound='';delete buf[name];delete shapes[name];name=''}}
+   const spot=k=>[(Math.floor(k/7)+.5-W/2)*sx,(k%7-3)*sz]
+   function build(){
+    drop();W=Math.ceil(d.v.length/7);sx=wide/W;sz=deep/8.4
+    const f=d.v.map(x=>x>0?Math.sqrt(clamp(x/(d.max||1))):0),NX=W*4+8,NZ=42
+    // Weiches Maximum der Nachbartage: Gipfel behalten ihre Höhe, dazwischen entstehen Grate statt Säulen.
+    const H=(a,b)=>{let s=0;for(let i=Math.max(0,Math.floor(a-1.6));i<=Math.min(W-1,a+1.6);i++)for(let j=Math.max(0,Math.floor(b-1.6));j<=Math.min(6,b+1.6);j++){const q=f[i*7+j];if(q)s+=Math.pow(q*Math.exp(-((a-i)**2+(b-j)**2)*1.15),3)}
+     const y=Math.cbrt(s);return y*(1+.05*Math.sin(a*5.1+b*3.3)*Math.sin(b*4.7-a*2.2)*(1-y))}
+    const g=[],at=(i,j)=>g[i*(NZ+1)+j];for(let i=0;i<=NX;i++)for(let j=0;j<=NZ;j++){const a=-1.5+i/NX*(W+2),b=-1.4+j/NZ*8.8;g.push([(a+.5-W/2)*sx,H(a,b),(b-3)*sz])}
+    const nor=(i,j)=>{const l=at(Math.max(0,i-1),j),r=at(Math.min(NX,i+1),j),u=at(i,Math.max(0,j-1)),o=at(i,Math.min(NZ,j+1));return norm([-(r[1]-l[1])/(r[0]-l[0]),1,-(o[1]-u[1])/(o[2]-u[2])])}
+    const N=[];for(let i=0;i<=NX;i++)for(let j=0;j<=NZ;j++)N.push(nor(i,j))
+    const out=new Float32Array(NX*NZ*36);let n=0
+    for(let i=0;i<NX;i++)for(let j=0;j<NZ;j++)for(const [p,q] of [[i,j],[i,j+1],[i+1,j+1],[i,j],[i+1,j+1],[i+1,j]]){out.set(at(p,q),n);out.set(N[p*(NZ+1)+q],n+3);n+=6}
+    d.f=f;d.trail=[];for(let i=0;i<W;i++){let k=i*7;for(let j=1;j<7;j++)if(f[i*7+j]>f[k])k=i*7+j;if(k<=(d.today??1e9))d.trail.push([...spot(k),f[k]])}
+    name='ridge'+id;shapes[name]=()=>out
+   }
+   return {
+    update(n,now){if(!d)since=now;d=n;drop()},
+    done:drop,
+    draw(r,now){
+     if(!d)return
+     if(!name)build()
+     const c=r.c,g=ease((now-since-150)/1900),h=high*Math.max(.02,g)
+     r.floor(2.5,c.accent,.42)
+     r.mesh(name,[0,0,0],[1,h,1],c.accent,{k:7,i:clamp(r.far/4.6,.6,1.6),a:clamp(g*3)})
+     d.f.forEach((f,k)=>{if(f>0)r.pick(k,spot(k)[0],f*h,spot(k)[1])})
+     // Ein Licht wandert Woche für Woche über die Gipfel bis heute.
+     if(!r.still&&g>=1&&d.trail.length>3)for(let q=0;q<9;q++){const u=((now/16000)%1)*(d.trail.length+6)-q*.16;if(u<0||u>=d.trail.length-1)continue
+      const i=Math.floor(u),t=u-i,a=d.trail[i],b=d.trail[i+1],m=[0,1,2].map(x=>a[x]+(b[x]-a[x])*t);r.glow([m[0],m[2]*h+.05,m[1]],.1-q*.008,q?c.accent2:[1,1,1],.95-q*.1)}
+     if(d.today!=null&&g>.8){const [x,z]=spot(d.today),y=(d.f[d.today]||0)*h;r.mesh('box',[x,0,z],[.012,y+.26,.012],c.gold,{i:.5});r.glow([x,y+.27,z],.12*(1+.18*Math.sin(now/520)),c.gold,.95);r.text(d.now||'Heute',x,y+.37,z,'center',1)}
+     if(r.hover>=0){const [x,z]=spot(r.hover),y=d.f[r.hover]*h;r.mesh('box',[x,y,z],[.01,.16,.01],[1,1,1],{i:.4});r.glow([x,y+.03,z],.17,[1,1,1],.85)}
+     for(const m of d.marks||[])r.text(m.t,(Math.floor(m.i/7)+.5-W/2)*sx,0,r.front*(deep/2+.16))
+    },
+    tip:k=>d.tip(k),key:k=>k,
+   }
+  },
   globe(){
    /* items: [{lat,lon,name,gold}], home: [lat,lon] oder null. pick/key liefern die Nummer. Bögen wachsen beim ersten Zeigen. */
    let d=null,since=0,arc='',thick=0
@@ -289,7 +333,7 @@ const Stage3D=(()=>{
      const c=r.c,z=Math.max(.12,(r.far-1)/2.9),rim=1/Math.sqrt(Math.max(.05,1-1/(r.far*r.far)))
      r.disc([0,0,0],rim*1.3,c.accent2,.5,1/1.3)
      r.mesh('globe',[0,0,0],[1,1,1],c.sea||[.04,.13,.19],{k:4})
-     if(world){r.mesh('wdots',[0,0,0],[1,1,1],mix(c.accent,c.accent2,.35),{k:6,a:.5});r.mesh('wborder',[0,0,0],[1,1,1],c.accent2,{k:6,a:.28});r.mesh('wcoast',[0,0,0],[1,1,1],c.accent2,{k:6,a:.75})}
+     if(world){r.mesh('wdots',[0,0,0],[1,1,1],mix(c.accent,c.accent2,.35),{k:6,a:.5*clamp((r.far-1)/.75,.3,1)});r.mesh('wborder',[0,0,0],[1,1,1],c.accent2,{k:6,a:.28});r.mesh('wcoast',[0,0,0],[1,1,1],c.accent2,{k:6,a:.75})}
      const w=.0062*Math.pow(z,.9);if(!thick||w/thick>1.35||thick/w>1.35)build(w)
      const on=r.hover>=0?r.hover:d.on??-1,grow=ease((now-since-250)/1700),seg=Math.max(1,Math.round(N*grow))
      if(arc)d.items.forEach((it,i)=>{if(grow<1||i===on)r.mesh(arc,[0,0,0],[1,1,1],i===on?mix(c.gold,[1,1,1],.35):c.gold,{from:i*N*18,n:seg*18,i:i===on?.7:.35,a:on>=0&&i!==on?.3:.9})})

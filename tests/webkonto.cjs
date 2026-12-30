@@ -38,7 +38,7 @@ const server=createServer(async(req,res)=>{
   browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
   const page=await browser.newPage({locale:'de-DE',viewport:{width:1280,height:900}}),errors=[]
   page.on('pageerror',e=>errors.push(e.message))
-  await page.goto('http://127.0.0.1:'+server.address().port)
+  await page.goto('http://127.0.0.1:'+server.address().port+'/#karte')
   await page.locator('#side .tag',{hasText:'Webkonto'}).waitFor()
   // „Wann war ich hier?“: Tippen sucht, wählt aber keinen Weg; ein Treffer öffnet den Tag
   await page.locator('#hereWhen').click()

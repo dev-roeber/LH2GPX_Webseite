@@ -20,7 +20,7 @@ const Memory=(()=>{
  /* Erst zeigen, wenn alle Jahre da sind: Das gleiche Datum liegt immer in einem älteren Jahr. */
  function update(){
   if(key==='done|'+today())return
-  if(cfg.memory===false||!records.length||!Cloud.complete()||location.hash&&location.hash!=='#karte'||scope?.includes('..')||document.documentElement.classList.contains('landing-mode')||innerHeight<520)return remove()
+  if(cfg.memory===false||!records.length||!Cloud.complete()||$('#karte').hidden||scope?.includes('..')||document.documentElement.classList.contains('landing-mode')||innerHeight<520)return remove()
   const now=today(),s=read();if(s.done===now)return remove()
   const next=Rhythm.memories(days,now,s.seen),sig=[now,cfg.unit,...next.map(m=>m.d.day+':'+m.d.m)].join('|')
   if(!next.length)return remove();if(sig===key&&el?.isConnected)return

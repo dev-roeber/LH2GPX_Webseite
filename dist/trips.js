@@ -63,7 +63,7 @@ const Trips=(()=>{
   const u=ps.map(p=>[Math.cos(p[0]*RAD)*Math.sin(p[1]*RAD),Math.sin(p[0]*RAD),Math.cos(p[0]*RAD)*Math.cos(p[1]*RAD)]),s=[0,1,2].map(i=>u.reduce((a,x)=>a+x[i],0)),l=Math.hypot(...s)
   // Ziele rund um die Welt haben keine sinnvolle Mitte: dann vom häufigsten Ort aus auf die ganze Erde schauen.
   const c=l/u.length>.25?s.map(x=>x/l):u.at(-1),far=Math.acos(Math.max(-1,Math.min(1,Math.min(...u.map(x=>x[0]*c[0]+x[1]*c[1]+x[2]*c[2])))))
-  globe.face(Math.atan2(c[0],c[2]),Math.max(-1.1,Math.min(1.1,Math.asin(c[1])-(far<.5?.1*far:0))),Math.min(3.75,Math.max(1.28,1+4.4*far)),now)
+  globe.face(Math.atan2(c[0],c[2]),Math.max(-1.1,Math.min(1.1,Math.asin(c[1])-(far<.5?.1*far:0))),Math.min(3.75,Math.max(1.62,1+4.4*far)),now)
  }
  const sphere=(host,at,more)=>typeof Stage3D==='object'?Stage3D.mount(host,{scene:'globe',globe:true,yaw:at[1]*RAD,pitch:at[0]*RAD,low:-1.3,dist:3.75,y:0,sway:0,drift:.00004,fit:1.05,reach:26,label:'Globus',...more}):null
  const facts=x=>'<b>'+esc(x.title)+'</b><small>'+span(x.x)+'</small><span>'+plural(x.t.n,'Tag','Tage')+(x.f.m?' · '+dist(x.f.m):'')+'</span>'
@@ -190,5 +190,5 @@ const Trips=(()=>{
   leave();key=now;el.onclick=null;m?page(el,m[1],m[2]):overview(el);if(m)el.querySelector('.tp-stage')?.style.setProperty('view-transition-name','trip')
   document.title=el.querySelector('h1').textContent+' · LH2GPX'
  }
- return {mount,leave,play,record,inside,list,title,place,tracks,away,stays,homeAt,pictures,onRoads}
+ return {sketch,mount,leave,play,record,inside,list,title,place,tracks,away,stays,homeAt,pictures,onRoads}
 })()

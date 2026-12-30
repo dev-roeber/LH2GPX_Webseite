@@ -55,6 +55,7 @@ const Settings=(()=>{
    sw('motion','Animationen','Kamerafahrten, Übergänge und Effekte auf allen Seiten. Aus = ruhiger, spart Akku.')+
    sw('hideOutliers','GPS-Ausreißer ausblenden','Lässt Messpunkte weg, die kurz weit neben deinem Weg liegen. Gespeichert bleiben sie. Gilt für Karte und Statistik im Webkonto.')+
    sw('roads','Wege an Straßen anpassen','Zeigt Auto-, Rad- und Fußwege auf der Karte auf der wahrscheinlichsten Straße. Kilometer und gespeicherte Punkte ändern sich nicht. Für Deutschland, die Niederlande, Dänemark, Schweden und Norwegen, berechnet auf unserem Server.')+
+   sw('homePage','Übersicht beim Öffnen','Zeigt zuerst die Übersicht. Aus = gleich die Karte.')+
    sw('memory','Heute vor einem Jahr','Zeigt beim Öffnen der Karte einen Tag aus einem früheren Jahr.'))+
   card('setGps','gps','Aufnahme','Standard für Wege, die du hier aufzeichnest.',
    '<label class="set-row set-select"><b>Unterwegs mit</b><select data-config="mode">'+['Zu Fuß','Wandern','Fahrrad','Auto','Bahn','Sonstiges'].map(v=>'<option '+(cfg.mode===v?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'+

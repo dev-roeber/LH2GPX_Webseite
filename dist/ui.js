@@ -42,10 +42,10 @@ const Fold=(()=>{
  /* ---------- Seitenwechsel mit View Transition ---------- */
  /* Richtung folgt der Reihenfolge in der Navigation. Seiten mit laufender WebGL-Karte werden nicht abfotografiert:
     das kostet auf iPhones spürbar Zeit und kann die Navigation blockieren; dort bewegt sich nur die neue Seite. */
- const order=['karte','tage','statistik','mehr'],at=()=>location.hash.startsWith('#reise')?1:Math.max(0,order.indexOf(location.hash.slice(1)))
+ const order=['start','karte','tage','statistik','mehr'],at=()=>location.hash.startsWith('#reise')?2:location.hash.startsWith('#monat')?3:Math.max(0,order.indexOf(location.hash.slice(1)||firstPage()))
  let place=at()
  window.onhashchange=()=>{
-  const next=at(),was=place,live=was===0||next===0;place=next
+  const next=at(),was=place,live=was===1||next===1;place=next
   root.style.setProperty('--dir',String(Math.sign(next-was)))
   const go=()=>{scrollTo(0,0);render()}
   if(live)go();else Motion.swap(go)
@@ -70,6 +70,7 @@ const Fold=(()=>{
  function routeFor(c){
   const kind=c.dataset.scene
   // Zeitraum ohne Weg: den eigenen längsten zeigen, das Beispiel nur ohne einen einzigen eigenen Weg.
+  if(kind==='day')return longest(days.find(d=>d.day===c.dataset.day)?.items||[])
   if(kind==='side')return (selected?.kind==='track'&&selected.pts?.length>1?selected:null)||longest(active)||longest(records)||demo[0]
   if(kind==='recap'){const ds=days.filter(d=>d.day.startsWith(c.dataset.year||''));const best=ds.reduce((a,b)=>!a||b.m>a.m?b:a,null);return (best&&longest(best.items))||(records.length?longest(records):null)||demo[0]}
  }

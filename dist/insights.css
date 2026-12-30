@@ -258,3 +258,5 @@ dialog.rv-full[open]{display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px
 .mo-lands{margin:0;display:grid;gap:8px}.mo-lands div{display:grid;grid-template-columns:minmax(110px,180px) 1fr;gap:12px}.mo-lands dt{font-weight:700}.mo-lands dd{margin:0;color:var(--ink-2)}
 /* Unter 1000 px wären die Balken schmaler als ein Finger: dann ein Kalender mit sieben Spalten. */
 @media(max-width:1000px){.mo-days{grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.mo-days>*{grid-template-rows:34px auto;padding:6px 6px 4px;background:var(--surface-2)}.mo-days>div{background:none}.mo-days>:first-child{grid-column-start:var(--first)}}
+.st-more{margin-top:var(--s3)}.st-more summary{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:700;cursor:pointer;color:var(--accent)}.st-more summary::before{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform var(--t-fast)}.st-more[open] summary::before{transform:rotate(45deg)}.st-more summary::-webkit-details-marker{display:none}
+.st-pick{flex-wrap:wrap}.st-pick select{flex:0 0 auto;min-width:92px}
