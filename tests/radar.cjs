@@ -19,7 +19,7 @@ function europe(path){
 }
 // Welt: Über Sydney schätzt der Satellit Schnee, sonst ist es trocken. Das Wettermodell sagt überall Schnee voraus, das Archiv überall starken Regen.
 const SYD=[151.2,-33.87],G=2*Math.PI*6378137/128,sydC=Math.floor((SYD[0]/360+.5)*128),sydR=Math.floor((64-24)-6378137*Math.log(Math.tan(Math.PI/4+SYD[1]*Math.PI/360))/G)
-const hour0=Math.floor(euNow/60)*60,flat=(w,h,f)=>{const d=Buffer.alloc(w*h*4);for(let i=0;i<w*h;i++){d[i*4]=d[i*4+1]=d[i*4+2]=f(i/w|0);d[i*4+3]=255}return ['image/png',png(w,h,d)]}
+const hour0=Math.floor(euNow/60)*60,flat=(w,h,f)=>['image/png',png(w,h,Buffer.from(Array.from({length:w*h},(_,i)=>f(i/w|0))),1)]
 function world(path){
  if(path.endsWith('index.json'))return ['application/json',JSON.stringify({times:euTimes,de:[],model:{run:7,hours:[...Array(12).keys()].map(i=>hour0-120+i*60)}})]
  if(/world\/m\/7\/\d+-\d+\.png$/.test(path))return flat(181,362,y=>y<181?80:3)
@@ -35,10 +35,11 @@ const server=createServer(async(req,res)=>{
  try{const p=resolve(root,'.'+u.pathname.replace(/\/$/,'/index.html'));if(!p.startsWith(root+sep))throw 0
   res.setHeader('content-type',mime[extname(p)]||'application/octet-stream');res.end(await readFile(p))}catch{res.statusCode=404;res.end('')}
 })
-function png(w,h,rgba){
- const raw=Buffer.alloc((w*4+1)*h);for(let y=0;y<h;y++)rgba.copy(raw,y*(w*4+1)+1,y*w*4,(y+1)*w*4)
+// n: 4 Farbe mit Deckkraft, 1 Graustufen wie die Bilder des eigenen Servers
+function png(w,h,px,n=4){
+ const raw=Buffer.alloc((w*n+1)*h);for(let y=0;y<h;y++)px.copy(raw,y*(w*n+1)+1,y*w*n,(y+1)*w*n)
  const part=(t,d)=>{const b=Buffer.alloc(12+d.length);b.writeUInt32BE(d.length);b.write(t,4,'latin1');d.copy(b,8);b.writeUInt32BE(crc32(b.subarray(4,8+d.length)),8+d.length);return b}
- const head=Buffer.alloc(13);head.writeUInt32BE(w);head.writeUInt32BE(h,4);head[8]=8;head[9]=6
+ const head=Buffer.alloc(13);head.writeUInt32BE(w);head.writeUInt32BE(h,4);head[8]=8;head[9]=n===4?6:0
  return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),part('IHDR',head),part('IDAT',deflateSync(raw)),part('IEND',Buffer.alloc(0))])
 }
 // Mitte der Karte: 53° N, 8° O. Der Regen (Radius 25 km Kartenmaß) kommt von Westen und ist in 60 min über der Mitte.
@@ -60,6 +61,8 @@ function sky(url){
   const run=async(name,opts)=>{
    const ctx=await browser.newContext({...opts,serviceWorkers:'block',locale:'de-DE'}),page=await ctx.newPage(),errors=[],asked=[],eu=EUS[name];let down=false
    page.on('pageerror',e=>errors.push(e.message))
+   // Safari verändert ausgelesene Bildpunkte zum Schutz vor Wiedererkennung um eine Stufe. Das darf keine falsche Niederschlagsart ergeben.
+   if(name==='iphone')await page.addInitScript(()=>{const f=CanvasRenderingContext2D.prototype.getImageData;CanvasRenderingContext2D.prototype.getImageData=function(...a){const q=f.apply(this,a),d=q.data;for(let i=0;i<d.length;i+=4)if(d[i+3])for(let c=0;c<3;c++)d[i+c]+=(i/4*7+c)%3-1;return q}})
    await ctx.route(u=>u.hostname!=='127.0.0.1',r=>{const u=r.request().url();if(!/maps\.dwd\.de/.test(u))return r.abort()
     if(/WFS/.test(u))return r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{"type":"FeatureCollection","features":[]}'}) // Wetterwarnungen: tests/warn.cjs
     asked.push(u);return down?r.fulfill({status:503,body:''}):r.fulfill({contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:sky(u)})})
@@ -145,6 +148,7 @@ function sky(url){
    if(await page.locator('.rd-body').isHidden())await page.locator('.rd-head').click()
    await page.waitForFunction(()=>/Hier gibt es kein Radar/.test(document.querySelector('.rd-info').textContent)&&/Quelle: NOAA/.test(document.querySelector('.rd-foot').textContent));assert.equal(await page.locator('.rd-kinds > span').count(),5)
    const flake=await page.evaluate(()=>{const c=map.getSource('radar').getCanvas(),b=MX.radar.state.box,R=6378137,x=(151.2*Math.PI/180*R-b.x)/b.px/b.w*c.width,y=(b.y-R*Math.log(Math.tan(Math.PI/4-33.87*Math.PI/360)))/b.px/b.h*c.height;return [...c.getContext('2d').getImageData(x,y,1,1).data]})
+   const kinds=await page.evaluate(()=>MX.radar.kinds());assert.deepEqual(kinds,[3],name+': nur Schnee, ist '+kinds)
    assert.ok(flake[2]>flake[0]+50&&flake[2]>flake[1]+30&&flake[3]>150,name+': Schnee ist blau, ist '+flake)
    await page.locator('.rd-chart input').evaluate(e=>{e.value=e.max;e.dispatchEvent(new Event('input',{bubbles:true}))})
    await page.waitForFunction(()=>/^Vorhersage/.test(document.querySelector('.rd-head').textContent)&&/schneefall/i.test(document.querySelector('.rd-head').textContent)&&/Wettermodell, nur grob/.test(document.querySelector('.rd-info').textContent)&&MX.radar.state.shown>Date.now()+4*36e5,null,{timeout:20000})

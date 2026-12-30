@@ -948,6 +948,17 @@ test('Regenradar: Vorhersage mischt Stunden, verschiebt Regen und behält die Ar
  assert.equal(R.amount(3, 3), 'leichter Schneefall'); assert.equal(R.amount(8, 0), 'mäßiger Regen'); assert.equal(R.amount(6, 5), 'Hagel')
  const now = Date.UTC(2026, 11, 28, 18, 33); assert.equal(R.outlook([{ t: now, l: 0 }, { t: now + 15e5, l: 5, k: 3 }, { t: now + 2e6, l: 5, k: 3 }], now), 'Mäßiger Schneefall in etwa 25 Min')
 })
+test('Regenradar: eigene Bilder werden ohne Zeichenfläche gelesen, einzelne Artpunkte beruhigt', async () => {
+ const R = require('./dist/radar.js'), { deflateSync, crc32 } = require('node:zlib'), part = (t, d) => { const b = Buffer.alloc(12 + d.length); b.writeUInt32BE(d.length); b.write(t, 4, 'latin1'); d.copy(b, 8); b.writeUInt32BE(crc32(b.subarray(4, 8 + d.length)), 8 + d.length); return b }
+ const file = (type, rows) => { const head = Buffer.alloc(13); head.writeUInt32BE(3); head.writeUInt32BE(2, 4); head[8] = 8; head[9] = type; const b = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), part('IHDR', head), part('IDAT', deflateSync(Buffer.from(rows))), part('IEND', Buffer.alloc(0))]); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }
+ const q = await R.gray(file(0, [0, 1, 2, 183, 0, 15, 0, 255])); assert.deepEqual([q.w, q.h], [3, 2]); assert.deepEqual([...q.d].filter((_, i) => i % 4 === 0), [1, 2, 183, 15, 0, 255])
+ assert.equal(await R.gray(file(0, [1, 1, 2, 3, 0, 1, 1, 1])), null, 'gefilterte Zeilen'); assert.equal(await R.gray(file(2, [0, 1, 2, 3, 0, 1, 1, 1])), null, 'Farbbild')
+ const v = new Uint8Array(49).fill(64), k = new Uint8Array(49); k[24] = 1; k[10] = 5; const c = R.calm(v, k, 7, 7); assert.equal(c[24], 0, 'einzelner Punkt'); assert.equal(c[10], 5, 'Hagel bleibt')
+ for (let y = 0; y < 7; y++) for (let x = 4; x < 7; x++) k[y * 7 + x] = 3; assert.equal(R.calm(v, k, 7, 7)[25], 3, 'Fläche bleibt')
+ const W = 40, vv = new Uint8Array(W * W).fill(80), kw = new Uint8Array(W * W); for (let i = 0; i < W * W; i++) if (i % W >= 20) kw[i] = 3
+ const two = new Uint32Array(W * W * 4); R.paint(two, W * 2, vv, vv, 0, [0, 0], W, W, 2, kw); const row = x => { const p = two[40 * W * 2 + x]; return [p & 255, p >>> 8 & 255, p >>> 16 & 255] }, L = row(36), M = row(39), N = row(44)
+ assert.ok(M[2] > Math.min(L[2], N[2]) && M[2] < Math.max(L[2], N[2]), 'weicher Übergang ' + [L, M, N])
+})
 test('Wetterwarnungen: lesen, Ort, Reihenfolge, Höhenlage und Klartext', () => {
  const W = require('./dist/warn.js'), now = new Date(2026, 11, 28, 19).getTime(), iso = h => new Date(now + h * 36e5).toISOString()
  const box = (a, b, c, d) => [[a, b], [c, b], [c, d], [a, d], [a, b]], f = (EVENT, SEVERITY, a, b, o = {}, polys = [[box(8, 52, 9, 53), box(8.4, 52.4, 8.6, 52.6)]]) => ({ properties: { IDENTIFIER: EVENT + a, EVENT, SEVERITY, STATUS: 'Actual', MSGTYPE: 'Alert', ONSET: iso(a), EXPIRES: b == null ? null : iso(b), ALTITUDE: 0, CEILING: 9842.5197, ...o }, geometry: { type: 'MultiPolygon', coordinates: polys } })

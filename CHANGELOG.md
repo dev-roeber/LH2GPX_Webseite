@@ -7,6 +7,7 @@
 - Vorhersage überall: eine Stunde aus der Zugrichtung, danach bis zu 6 Stunden aus dem Wettermodell.
 - Alte Wege zeigen den Regen von damals, halbstündlich, weltweit, zurück bis Juni 2000 (NASA GPM IMERG, über den eigenen Server).
 - Alle Quellen sind kostenlos und brauchen keinen Schlüssel.
+- Behoben: rötliche Kästchen („gefrierender Regen“, wo es nur regnet) auf dem iPhone. Safari verändert ausgelesene Bildpunkte absichtlich leicht, die Radarbilder werden jetzt direkt aus der Datei gelesen. Übergänge zwischen Niederschlagsarten laufen weich ineinander.
 
 ## 30.12.2026 · Plastisches Wetter und Wetter-Vorschau in 3D
 
