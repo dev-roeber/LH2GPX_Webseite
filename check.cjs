@@ -272,6 +272,32 @@ test('Kameraspieler: Zustände, Abbruch durch die Person, kein verspätetes Bild
   quiet=true;p.stop();p.seek(0);p.play();const m=seen.length;for(let i=0;i<14;i++)tick(100);assert.equal(seen.length,m+1);assert.equal(p.f,.125);p.stop();assert.equal(p.state,'idle')
  }finally{console.warn=warn}
 })
+test('Häuser aus OSM: Dach deckt den Grundriss, zeigt nach oben, Höhe stimmt, Kachelrand ohne Doppelte, Boden am Hang',async()=>{
+ const T=require('./dist/town.js'),L=require('./dist/lod2.js')
+ const roof=h=>{let s=0;for(let i=0;i<h.roofs.length;i+=3){const [p,q,r]=[0,1,2].map(j=>h.roofs[i+j]*3),v=h.v,a=((v[q]-v[p])*(v[r+1]-v[p+1])-(v[q+1]-v[p+1])*(v[r]-v[p]))/2;assert.ok(a>=-1,'Dachfläche zeigt nach oben');s+=a}return s},top=h=>h.v.reduce((m,z,i)=>i%3===2?Math.max(m,z):m,0)
+ const rect=[[0,0],[1200,0],[1200,800],[0,800]],ell=[[0,0],[2000,0],[2000,800],[800,800],[800,2000],[0,2000]],kinds=new Set()
+ for(let id=1;id<40;id++){const h=T.house(id,[id%2?rect:rect.slice().reverse()],{height:8});kinds.add(h.roof);assert.ok(Math.abs(roof(h)-96e4)<2e3);assert.equal(top(h),800);for(const i of [...h.roofs,...h.walls])assert.ok(i*3+2<h.v.length)}
+ assert.deepEqual([...kinds].sort(),['Satteldach','Walmdach'])
+ const m=T.house(3,[ell],{height:9});assert.equal(m.roof,'Mansarddach');assert.ok(Math.abs(roof(m)-T.area2(ell)/2)<3e3);assert.equal(top(m),900)
+ // Hof bleibt offen, Türme, Südländer und zerschnittene Häuser haben flache Dächer
+ const yard=T.house(3,[[[0,0],[3000,0],[3000,2000],[0,2000]],[[300,300],[300,1700],[1700,1700],[1700,300]],[[2300,300],[2300,1700],[2700,1700],[2700,300]]],{height:30});assert.ok(Math.abs(roof(yard)-348e4)<3e3)
+ for(const o of [{height:40},{height:8,lat:25},{height:8,cut:true}])assert.equal(T.house(1,[rect],o).roof,'Flachdach')
+ assert.equal(T.house(1,[rect],{height:0}).guess,true);assert.equal(T.house(1,[[[0,0],[10,0],[10,10]]],{height:5}),null)
+ const b=T.degrees(T.box(8565,5326)),w=b[2]-b[0],at=(x,y,s=.0001)=>({type:'Polygon',coordinates:[[[x,y],[x+s,y],[x+s,y+s],[x,y+s],[x,y]]]}),f=(id,g)=>({id,geometry:g,properties:{render_height:7}}),mid=(b[1]+b[3])/2
+ const t=await T.tile(8565,5326,[f(1,at(b[0]+w/2,mid)),f(1,at(b[0]+w/2,mid)),f(2,at(b[2]+.0001,mid)),f(3,at(b[0]+w/4,mid))],{skip:lng=>lng<b[0]+w/3,ground:async p=>p.map(q=>50+(q[1]-b[0])*2000)})
+ assert.equal(t.list.length,1);const h=t.list[0];assert.ok(Math.abs(h.base-(50+(w/2+.00005)*2000))<.01);assert.ok(h.ground[1]>10&&h.deep>300)
+ // Fenster: Abstand und Wandlänge passen zur Wand, Traufe liegt über dem Fuß
+ const c=L.facades(t),v=L.vertices(t);assert.equal(c.length,t.vertices*4);assert.equal(v.length,t.vertices*5);for(let i=h.roofs.length*4;i<c.length;i+=4){assert.ok(c[i]<=c[i+1]&&c[i+1]>500&&c[i+3]>c[i+2],[...c.slice(i,i+4)].join())}
+})
+test('Bäume: nur auf Grün, nie auf gesperrten Flächen, feste Plätze, Obergrenze, Tempobremse',()=>{
+ const N=require('./dist/nature3d.js'),n=200,f={x:1e6,y:7e6,half:500,scale:1},px=new Uint8ClampedArray(n*n*4)
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){const k=(y*n+x)*4;if(x<100)px[k]=250;if(x>=60&&x<80)px[k+2]=255;if(x>=150)px[k+1]=77}
+ const a=N.plant(px,n,f,{most:1e5}),col=t=>(t.x-f.x+f.half)/5
+ assert.ok(a.length>2000);assert.ok(a.every(t=>!(col(t)>=60&&col(t)<80)&&!(col(t)>=100&&col(t)<150)));assert.ok(a.filter(t=>col(t)<60).length>a.filter(t=>col(t)>=150).length*2)
+ const key=t=>t.x.toFixed(2)+','+t.y.toFixed(2),all=new Set(a.map(key)),g={...f,x:f.x+100},b=N.plant(new Uint8ClampedArray(px.length).fill(250).map((v,i)=>i%4===2?0:v),n,g,{most:50});assert.equal(b.length,50);assert.ok(b.every((t,i)=>!i||t.d>=b[i-1].d));assert.ok(all.size===a.length)
+ for(let k=0;k<4;k++)for(const fine of [true,false]){const m=N.mesh(k,fine);assert.equal(m.length%21,0);assert.ok(m.every(Number.isFinite)&&m.length/21<=260)}
+ let t=0;for(let i=0;i<200;i++)N.pace(t+=16,true);assert.equal(N.share,1);for(let i=0;i<50;i++)N.pace(t+=40,false);assert.equal(N.share,1);for(let i=0;i<140;i++)N.pace(t+=40,true);assert.equal(N.share,.25)
+})
 test('LoD2-Pilot: Dächer zeigen nach oben, keine negativen Höhen, Boden passt zum Gelände, eindeutige IDs',()=>{
  const L=require('./dist/lod2.js'),reg=require('./dist/region.js'),raw=JSON.parse(require('node:fs').readFileSync('dist/'+reg.lod2.file)),d=L.decode(raw),f=L.vertices(d),n=new Int8Array(f.buffer)
  assert.ok(d.list.length>500);assert.equal(new Set(d.list.map(b=>b.id)).size,d.list.length)

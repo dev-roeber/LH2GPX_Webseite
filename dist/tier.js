@@ -65,5 +65,8 @@ const Tier=(()=>{
  function set(v){gov=null;why='';try{localStorage.setItem(KEY,String(v))}catch{};dispatchEvent(new CustomEvent('lh2gpx-tier',{detail:level()}))}
  // Pixeldichte deckeln: spart auf Stufe 0/1 viel GPU, sieht auf Handys kaum anders aus.
  const pixelRatio=()=>Math.min(devicePixelRatio||1,[1,1.5,2][level()])
- return {level,ready,watch,governor,reason,set,pref,auto:()=>auto,pixelRatio,LABELS:{auto:'Automatisch',2:'Alle Effekte',1:'Reduziert',0:'Flach (2D)'}}
+ // Ohne echte Grafikkarte rechnet der Prozessor jedes Bild: dort bleiben Bäume, Fassaden und Körnung weg. Tests erzwingen sie mit 'lh2gpx-rich'='force'.
+ let soft=null
+ function rich(gl){if(soft===null){try{if(localStorage.getItem('lh2gpx-rich')==='force')soft=false;else{const e=gl.getExtension('WEBGL_debug_renderer_info');soft=/swiftshader|llvmpipe|software|basic render/i.test(String(gl.getParameter(e?e.UNMASKED_RENDERER_WEBGL:gl.RENDERER)))}}catch{return true}}return !soft&&level()>1}
+ return {rich,level,ready,watch,governor,reason,set,pref,auto:()=>auto,pixelRatio,LABELS:{auto:'Automatisch',2:'Alle Effekte',1:'Reduziert',0:'Flach (2D)'}}
 })()

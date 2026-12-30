@@ -168,7 +168,7 @@
   }else if(kind==='buildings'){
    cfg.bOpacity=v
    for(const id of ['b3d','local-roofs'])if(map.getLayer(id))try{map.setPaintProperty(id,'fill-extrusion-opacity',v)}catch{}
-   if(typeof Lod2==='object')Lod2.fade(v)
+   if(typeof Lod2==='object'){Lod2.fade(v);OsmHouses.fade(v)}
   }else if(kind==='dop'){
    cfg.dopOpacity=v
    if(map.getLayer('dop'))try{map.setPaintProperty('dop','raster-opacity',v)}catch{}
