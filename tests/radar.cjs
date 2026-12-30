@@ -6,7 +6,7 @@ const root=resolve('dist'),mime={'.html':'text/html','.js':'text/javascript','.c
 // Europa: Regen (Radius 25 km Kartenmaß) steht über Paris. Zeiten auf dem Server: drei Stunden, alle zehn Minuten.
 const EU={x:-4096e3,y:11264e3},PX=2.35*Math.PI/180*6378137,PY=6378137*Math.log(Math.tan(Math.PI/4+48.85*Math.PI/360)),euNow=Math.floor((Date.now()-4*6e4)/3e5)*5
 const euTimes=[...Array(19).keys()].map(i=>Math.floor(euNow/10)*10-180+i*10).concat(euNow%10?[euNow]:[]);// Je Gerät ein eigener Schalter: Beide laufen nebeneinander, sonst schaltet das schnellere dem anderen das Europabild ab.
-const EUS={desktop:{up:false,trip:false,asked:[]},iphone:{up:false,trip:false,asked:[]}}
+const EUS={desktop:{up:false,trip:false,world:false,asked:[],old:[]},iphone:{up:false,trip:false,world:false,asked:[],old:[]}}
 function europe(path){
  if(path.endsWith('index.json'))return ['application/json',JSON.stringify({times:euTimes})]
  const [,t,file]=path.match(/radar\/(\d+)\/(\w+)/),wide=file==='eu',m=wide?8000:1600,w=wide?1216:160,h=wide?960:160,n=+file
@@ -17,9 +17,20 @@ function europe(path){
  for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i+=4){const v=Math.hypot(x0+(x+.5)*m-PX,y0-(y+.5)*m-PY)<25e3?7*17:0;d[i]=d[i+1]=d[i+2]=v;d[i+3]=255}
  return ['image/png',png(w,h,d)]
 }
+// Welt: Über Sydney schätzt der Satellit Schnee, sonst ist es trocken. Das Wettermodell sagt überall Schnee voraus, das Archiv überall starken Regen.
+const SYD=[151.2,-33.87],G=2*Math.PI*6378137/128,sydC=Math.floor((SYD[0]/360+.5)*128),sydR=Math.floor((64-24)-6378137*Math.log(Math.tan(Math.PI/4+SYD[1]*Math.PI/360))/G)
+const hour0=Math.floor(euNow/60)*60,flat=(w,h,f)=>{const d=Buffer.alloc(w*h*4);for(let i=0;i<w*h;i++){d[i*4]=d[i*4+1]=d[i*4+2]=f(i/w|0);d[i*4+3]=255}return ['image/png',png(w,h,d)]}
+function world(path){
+ if(path.endsWith('index.json'))return ['application/json',JSON.stringify({times:euTimes,de:[],model:{run:7,hours:[...Array(12).keys()].map(i=>hour0-120+i*60)}})]
+ if(/world\/m\/7\/\d+-\d+\.png$/.test(path))return flat(181,362,y=>y<181?80:3)
+ if(path.endsWith('/map'))return ['text/plain',[...Array(9216).keys()].map(i=>i===sydR*128+sydC?'1':'D').join('')+'\n'+'D'.repeat(144)]
+ if(path.endsWith('/f'+(sydR*128+sydC)+'.png'))return flat(128,128,()=>7|3<<4|128)
+}
 const server=createServer(async(req,res)=>{
  const u=new URL(req.url,'http://localhost')
  if(/^\/geo\/radar\//.test(u.pathname)){const e=EUS[/iPhone/.test(req.headers['user-agent'])?'iphone':'desktop'];e.asked.push(u.pathname);const trip=e.trip&&u.pathname.includes('/'+euTimes[8]+'/')&&u.pathname.endsWith('.png'),a=e.up&&!trip&&europe(u.pathname);if(trip)e.trip=false;if(!a){res.statusCode=404;return res.end('')}res.setHeader('content-type',a[0]);return res.end(a[1])}
+ const me=EUS[/iPhone/.test(req.headers['user-agent'])?'iphone':'desktop'],a=/^\/geo\/world\//.test(u.pathname)&&me.world&&world(u.pathname);if(a){res.setHeader('content-type',a[0]);return res.end(a[1])}
+ if(u.pathname==='/api/v1/weather/day'&&u.searchParams.has('rain')){me.old.push(u.search);const a=flat(256,256,()=>10|128);res.setHeader('content-type',a[0]);return res.end(a[1])}
  if(/^\/(api|auth)\//.test(u.pathname)){res.statusCode=401;res.setHeader('content-type','application/json');return res.end('{}')}
  try{const p=resolve(root,'.'+u.pathname.replace(/\/$/,'/index.html'));if(!p.startsWith(root+sep))throw 0
   res.setHeader('content-type',mime[extname(p)]||'application/octet-stream');res.end(await readFile(p))}catch{res.statusCode=404;res.end('')}
@@ -115,7 +126,7 @@ function sky(url){
    assert.ok(paris[0][0]>200&&paris[0][1]>200&&paris[0][3]>150&&paris[1][3]===0,name+': Regen über Paris, ist '+JSON.stringify(paris));assert.match(paris[2],/EUMETNET OPERA.*CC BY 4\.0/)
    if(await page.locator('.rd-body').isHidden())await page.locator('.rd-head').click()
    await page.waitForFunction(()=>!document.querySelector('.rd-wait')&&document.querySelectorAll('.rd-chart rect[fill]').length>=12,null,{timeout:60000}).catch(async e=>{throw Error(name+': Verlauf unvollständig '+await page.evaluate(()=>document.querySelector('.rd-chart svg').innerHTML.replace(/ (y|height|width|fill|class)="[^"]*"/g,'')+JSON.stringify([MX.radar.state,document.querySelectorAll('.rd-wait').length,document.querySelector('.rd-head').innerText,Date.now()]))+' '+euTimes+' '+eu.asked.slice(-6),{cause:e})})
-   assert.match(await page.locator('.rd-foot').innerText(),/Vorhersage nur in Deutschland · Quelle: EUMETNET OPERA/);assert.match(await page.locator('.rd-info').innerText(),/^(Der Regen steht fast\.)?$/)
+   assert.match(await page.locator('.rd-foot').innerText(),/Vorhersage nur kurz · Quelle: EUMETNET OPERA/);assert.match(await page.locator('.rd-info').innerText(),/^(Der Regen steht fast\.)?$/)
    await page.locator('.rd-play').click();await page.waitForFunction(()=>MX.radar.state.playing&&MX.radar.state.shown<Date.now()-36e5,null,{timeout:30000});await page.locator('.rd-play').click()
    assert.equal(asked.filter(u=>/Niederschlag|Blitz/.test(u)).length,0,name+': der Wetterdienst wird im Ausland nicht gefragt')
    await page.evaluate(()=>{MX.radar.now();map.jumpTo({center:[2.35,48.85],zoom:4})});await page.waitForFunction(()=>MX.radar.state.box?.key==='eu')
@@ -127,12 +138,31 @@ function sky(url){
    // Verlassen der Seite bricht offene Abrufe ab und zählt nicht als Ausfall
    const stay=await page.evaluate(async()=>{cfg.radar=true;map.jumpTo({center:[11,49],zoom:10});MX.radar.refresh();await new Promise(ok=>setTimeout(ok,60));dispatchEvent(new Event('beforeunload'));await new Promise(ok=>setTimeout(ok,2300));MX.radar.refresh();return !document.querySelector('.rd-head').textContent.includes('nicht erreichbar')});assert.ok(stay)
    await page.waitForFunction(()=>!!map.getLayer('radar')&&MX.radar.state.shown);await page.evaluate(()=>{cfg.radar=false;MX.radar.refresh()})
+   // Der Rest der Welt: Satellit und Wettermodell. Schnee heißt Schnee, eine Schätzung heißt Schätzung.
+   eu.world=true;await page.evaluate(()=>{cfg.radar=true;MX.radar.now();map.jumpTo({center:[151.2,-33.87],zoom:10});MX.radar.again()})
+   await page.waitForFunction(()=>MX.radar.state.box?.src==='world'&&/^Schnee jetzt/.test(document.querySelector('.rd-head').textContent),null,{timeout:30000}).catch(async e=>{throw Error(name+': Sydney '+await page.evaluate(()=>document.querySelector('.rd-head').innerText+JSON.stringify(MX.radar.state)),{cause:e})})
+   assert.match(await text(),/schneefall.*· geschätzt/i)
+   if(await page.locator('.rd-body').isHidden())await page.locator('.rd-head').click()
+   await page.waitForFunction(()=>/Hier gibt es kein Radar/.test(document.querySelector('.rd-info').textContent)&&/Quelle: NOAA/.test(document.querySelector('.rd-foot').textContent));assert.equal(await page.locator('.rd-kinds > span').count(),5)
+   const flake=await page.evaluate(()=>{const c=map.getSource('radar').getCanvas(),b=MX.radar.state.box,R=6378137,x=(151.2*Math.PI/180*R-b.x)/b.px/b.w*c.width,y=(b.y-R*Math.log(Math.tan(Math.PI/4-33.87*Math.PI/360)))/b.px/b.h*c.height;return [...c.getContext('2d').getImageData(x,y,1,1).data]})
+   assert.ok(flake[2]>flake[0]+50&&flake[2]>flake[1]+30&&flake[3]>150,name+': Schnee ist blau, ist '+flake)
+   await page.locator('.rd-chart input').evaluate(e=>{e.value=e.max;e.dispatchEvent(new Event('input',{bubbles:true}))})
+   await page.waitForFunction(()=>/^Vorhersage/.test(document.querySelector('.rd-head').textContent)&&/schneefall/i.test(document.querySelector('.rd-head').textContent)&&/Wettermodell, nur grob/.test(document.querySelector('.rd-info').textContent)&&MX.radar.state.shown>Date.now()+4*36e5,null,{timeout:20000})
+   // In Deutschland misst weiter der DWD, das Modell liefert dort nur die Art
+   await page.evaluate(()=>{MX.radar.now();map.jumpTo({center:[8,53],zoom:10})});await page.waitForFunction(()=>MX.radar.state.box?.src==='de'&&/Schneefall/i.test(document.querySelector('.rd-head').textContent),null,{timeout:30000})
+   // Alter Weg in Australien: Regen von damals aus dem Archiv, mit Jahr im Datum
+   assert.equal(eu.old.length,0,name+': das Archiv wird nur für alte Zeiten gefragt')
+   await page.evaluate(()=>{const t=Date.UTC(2021,6,14,12),r={...replay,id:'radar-alt',pts:replay.pts.map((p,i)=>[-33.87,151.2+i*1e-5,t+i*1000,p[3]]),start:t};setupReplay(r);map.jumpTo({center:[151.2,-33.87],zoom:10});const s=document.querySelector('#seek');s.value=500;s.dispatchEvent(new Event('input'))})
+   await page.waitForFunction(()=>MX.radar.state.box?.src==='past'&&/Regen am Weg 14\.7\.21/.test(document.querySelector('.rd-head').textContent)&&/geschätzt/.test(document.querySelector('.rd-head').textContent),null,{timeout:30000}).catch(async e=>{throw Error(name+': Archiv '+await page.evaluate(()=>document.querySelector('.rd-head').innerText+JSON.stringify(MX.radar.state)),{cause:e})})
+   assert.match(eu.old[0],/rain=\d+&z=5&x=\d+&y=\d+/);assert.equal(+eu.old[0].match(/rain=(\d+)/)[1]%30,0)
+   await page.evaluate(()=>{cfg.radar=false;MX.radar.refresh()});eu.world=false
+   await page.evaluate(()=>{MX.radar.now();cfg.radar=false;MX.radar.refresh()})
    // Ausfall des Wetterdienstes: ruhiger Hinweis, keine Endlosabrufe
    down=true;asked.length=0;await page.evaluate(()=>{cfg.radar=true;map.jumpTo({center:[12,50],zoom:10});MX.radar.refresh()})
    await page.waitForTimeout(3000);assert.ok(asked.length<=20,name+': '+asked.length+' Abrufe bei Ausfall')
    assert.deepEqual(errors,[],name+': Fehler auf der Seite');await ctx.close()
   }
   await Promise.all([run('desktop',{viewport:{width:1440,height:900}}),run('iphone',devices['iPhone 13'])])
-  console.log('PASS: Regenradar (jetzt, Vorhersage, Verlauf, Zugrichtung, Blitze, Film, Ausfall, Europa)')
+  console.log('PASS: Regenradar (jetzt, Vorhersage, Verlauf, Zugrichtung, Blitze, Film, Ausfall, Europa, Welt, Schnee, Archiv)')
  }catch(e){console.error(e);process.exitCode=1}finally{await browser?.close();server.close()}
 })()
