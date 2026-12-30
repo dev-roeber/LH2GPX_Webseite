@@ -3,8 +3,9 @@
    Alle Bühnen teilen sich EINEN unsichtbaren WebGL-Kontext und kopieren ihr Bild in ein eigenes 2D-Canvas:
    so bleibt das Kontext-Limit von Safari für Karte und Reliefs frei.
    Stage3D.mount(host,{scene,label,yaw,pitch,dist,y,onPick}) → {update(data),refresh(),destroy()} oder null ohne WebGL.
-   Szenen: pulse (60 Minuten als Ring mit Datenstrom), bars (Zeilen × Spalten), pillars (Füllstände), tower (Aufteilung), dial (Tag oder Jahr als Ring), core (Systemkern), zone (Endpunktschutz),
+   Szenen: bars mit null = leerer Platz; pulse (60 Minuten als Ring mit Datenstrom), bars (Zeilen × Spalten), pillars (Füllstände), tower (Aufteilung), dial (Tag oder Jahr als Ring), core (Systemkern), zone (Endpunktschutz),
    ridge (Tage als Gebirge, Wochen × Wochentage),
+   helix (alle Jahre als Spirale, ein Strahl je Tag), medals (Meilensteine als Münzen im Kreis),
    globe (Erde mit Zielen und Bögen; Küsten und Grenzen aus globe.json, Natural Earth, gemeinfrei).
    Beim Globus sind yaw/pitch Länge und Breite im Bogenmaß; face(länge,breite,abstand) dreht die Kamera dorthin.
    Farben kommen aus den Tokens des Hosts. Ohne Bewegung (Motion.still) oder auf schwachen Geräten nur Standbilder;
@@ -32,9 +33,17 @@ const Stage3D=(()=>{
   dome(){return shapes.ball(1)},
   ring(){const v=[],P=(i,j)=>{const a=TAU*i/72,b=TAU*j/8,n=[Math.cos(b)*Math.cos(a),Math.sin(b),Math.cos(b)*Math.sin(a)];return [Math.cos(a)+n[0]*.011,n[1]*.011,Math.sin(a)+n[2]*.011,...n]}
    for(let i=0;i<72;i++)for(let j=0;j<8;j++)v.push(...P(i,j),...P(i+1,j),...P(i+1,j+1),...P(i,j),...P(i+1,j+1),...P(i,j+1));return v},
+  // Ring in der Ebene x/y, beginnt oben und läuft im Uhrzeigersinn
+  hoop(){const v=[],P=(i,j)=>{const a=TAU*i/72,b=TAU*j/8,q=Math.cos(b),n=[q*Math.sin(a),q*Math.cos(a),Math.sin(b)];return [Math.sin(a)+n[0]*.035,Math.cos(a)+n[1]*.035,n[2]*.035,...n]}
+   for(let i=0;i<72;i++)for(let j=0;j<8;j++)v.push(...P(i,j),...P(i+1,j),...P(i+1,j+1),...P(i,j),...P(i+1,j+1),...P(i,j+1));return v},
   quad(){return [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]].flatMap(([x,y])=>[x,y,0,0,0,1])},
   globe(){const v=[],R=44,S=80,P=(i,j)=>{const a=Math.PI*i/R,b=TAU*j/S,p=[Math.sin(a)*Math.cos(b),Math.cos(a),Math.sin(a)*Math.sin(b)];return [...p,...p]}
    for(let i=0;i<R;i++)for(let j=0;j<S;j++)v.push(...P(i,j),...P(i,j+1),...P(i+1,j+1),...P(i,j),...P(i+1,j+1),...P(i+1,j));return v},
+  // Münze in der Ebene x/y, Vorderseite zeigt nach +z
+  coin(){const v=[],P=[[0,.05],[.8,.05],[.84,.09],[.96,.09],[1,.06],[1,-.06],[.96,-.09],[.84,-.09],[.8,-.05],[0,-.05]],S=48
+   for(let k=1;k<P.length;k++){const [r0,z0]=P[k-1],[r1,z1]=P[k],l=Math.hypot(r1-r0,z1-z0),nr=(z0-z1)/l,nz=(r1-r0)/l
+    for(let i=0;i<S;i++){const q=(a,r,z)=>[Math.cos(a)*r,Math.sin(a)*r,z,Math.cos(a)*nr,Math.sin(a)*nr,nz],a=i*TAU/S,b=(i+1)*TAU/S;v.push(...q(a,r0,z0),...q(a,r1,z1),...q(b,r1,z1),...q(a,r0,z0),...q(b,r1,z1),...q(b,r0,z0))}}
+   return v},
   plate(){return [[-1,-1],[1,1],[1,-1],[-1,-1],[-1,1],[1,1]].flatMap(([x,z])=>[x,0,z,0,1,0])},
   land(){const v=[],N=34,P=(i,j)=>{const x=i/N*2-1,z=j/N*2-1;return [x,land(x,z),z]}
    for(let i=0;i<N;i++)for(let j=0;j<N;j++)for(const t of [[[i,j],[i,j+1],[i+1,j+1]],[[i,j],[i+1,j+1],[i+1,j]]]){
@@ -122,6 +131,7 @@ const Stage3D=(()=>{
      r.floor(Math.max(W,D)*.95,c.accent,.5)
      r.mesh('box',[0,-.05,0],[W+.1,.045,D+.1],c.surface)
      for(let i=0;i<R;i++)for(let j=0;j<C;j++){
+      if(d.v[i][j]==null)continue
       const v=shown(i,j,now),x=(j+.5)*cell-W/2,z=(i+.5)*cell-D/2,on=r.hover===i*C+j,t=v/d.max
       if(d.v[i][j]<=0&&v<=.001){r.mesh('box',[x,0,z],[s,.006,s],c.line);continue}
       const col=d.tone==='rows'?[c.sync,c.accent][i%2]:mix(mix(c.accent,c.accent2,Math.min(1,t*2)),c.gold,clamp(t*1.5-.55))
@@ -136,7 +146,7 @@ const Stage3D=(()=>{
     tip:k=>{const C=d.v[0].length,i=Math.floor(k/C),j=k%C;return d.tip(i,j,d.v[i][j])},
     key:k=>({row:Math.floor(k/d.v[0].length),col:k%d.v[0].length}),
    }
-   function shown(i,j,now){const e=ease((now-since-(i*30+j*18))/900);return was[i][j]+(d.v[i][j]-was[i][j])*e}
+   function shown(i,j,now){const e=ease((now-since-(i*30+j*18))/900);return (was[i][j]||0)+((d.v[i][j]||0)-(was[i][j]||0))*e}
   },
   pillars(){
    let d=null,since=0
@@ -311,6 +321,65 @@ const Stage3D=(()=>{
     tip:k=>d.tip(k),key:k=>k,
    }
   },
+  helix(){
+   /* years: [{y,v:[Strecke je Tag]}] älteste zuerst, on: Nummer des gewählten Jahres, max, marks: [{t,i}] Monate, tip(jahr,tag). Ein Umlauf ist ein Jahr.
+      Alle Strahlen eines Jahres liegen in einem Netz, nach Stärke in drei Stufen sortiert: drei Zeichenaufrufe je Jahr. */
+   let d=null,since=0,name='',gap=0,parts=[],spots=[]
+   const id=++globes,R0=.5,D=366,ang=i=>i/D*TAU
+   function drop(){if(name){if(gl&&buf[name])gl.deleteBuffer(buf[name].b);if(bound===name)bound='';delete buf[name];delete shapes[name];name=''}}
+   function build(){
+    drop();const n=d.years.length,v=[];gap=Math.min(.42,1.75/n);parts=[];spots=[]
+    const quad=(a,b,c,e,m)=>v.push(...a,...m,...b,...m,...c,...m,...a,...m,...c,...m,...e,...m)
+    const ray=(k,i,len,t)=>{const y=(k+i/D)*gap,a=ang(i-.42),b=ang(i+.42),r=R0+len,p=(q,r,y)=>[Math.sin(q)*r,y,Math.cos(q)*r],h=t/2,m=ang(i),o=[Math.sin(m),0,Math.cos(m)]
+     quad(p(a,R0,y+h),p(a,r,y+h),p(b,r,y+h),p(b,R0,y+h),[0,1,0]);quad(p(a,r,y-h),p(b,r,y-h),p(b,r,y+h),p(a,r,y+h),o);quad(p(a,R0,y-h),p(a,r,y-h),p(a,r,y+h),p(a,R0,y+h),[-o[2],0,o[0]]);quad(p(b,r,y-h),p(b,R0,y-h),p(b,R0,y+h),p(b,r,y+h),[o[2],0,-o[0]]);return [o[0]*r,y,o[2]*r,o[0]*R0,o[2]*R0]}
+    d.years.forEach((q,k)=>{const t=q.v.map(x=>x>0?Math.sqrt(clamp(x/(d.max||1))):0)
+     for(let g=0;g<4;g++){const from=v.length/6
+      t.forEach((x,i)=>{if(g===0){if(q.v[i]!==undefined)ray(k,i,.012,.012);return}if(!x||(x<.5?1:x<.85?2:3)!==g)return;spots.push([k*D+i,...ray(k,i,.03+x*.6,gap*.34)])})
+      parts.push([k,g,from,v.length/6-from])}})
+    name='helix'+id;const f=new Float32Array(v);shapes[name]=()=>f
+   }
+   return {
+    update(n,now){if(!d)since=now;d=n;drop()},done:drop,
+    draw(r,now){
+     if(!d)return;if(!name)build()
+     // Beginnt als flache Scheibe und schraubt sich hoch.
+     const c=r.c,g=ease((now-since-250)/1900),n=d.years.length,H=n*gap,w=.35+.65*ease((now-since)/1100),up=y=>y*g
+     r.floor(1.9,c.accent,.4);r.glow([0,H*g/2,0],.75,c.accent,.16)
+     for(const [k,q,from,count] of parts){if(!count)continue;const on=k===d.on,base=[c.line,c.accent,c.accent2,c.gold][q]
+      r.mesh(name,[0,0,0],[w,Math.max(.02,g),w],on||!q?base:mix(base,c.surface,.45),{from,n:count,i:on?.32:q?.05:.1})}
+     // Ein Licht läuft von unten nach oben durch die Zeit.
+     if(!r.still&&g>=1)for(let q=0;q<10;q++){const t=((now/15000)%1)*(n+.4)-q*.02;if(t<0||t>n)continue;const a=t*TAU;r.glow([Math.sin(a)*R0,t*gap,Math.cos(a)*R0],.1-q*.008,q?c.accent2:[1,1,1],.95-q*.09)}
+     for(const [k,x,y,z,bx,bz] of spots)r.pick(k,x*w,up(y),z*w,[bx*w,up(y),bz*w])
+     if(r.hover>=0){const s=spots.find(s=>s[0]===r.hover);if(s)r.glow([s[1],s[2],s[3]],.16,[1,1,1],.95)}
+     // Jahreszahlen dort, wo das Jahr beginnt, auf der zugewandten Seite am Rand
+     if(g>.6)d.years.forEach((q,k)=>r.text(q.y,r.eye[2]/r.far*1.24,up((k+.5)*gap),-r.eye[0]/r.far*1.24,'left',k===d.on?1:0))
+     for(const m of d.marks||[]){const a=ang(m.i);r.text(m.t,Math.sin(a)*1.3,-.04,Math.cos(a)*1.3)}
+    },
+    tip:k=>d.tip(Math.floor(k/D),k%D),key:k=>({row:Math.floor(k/D),col:k%D}),
+   }
+  },
+  medals(){
+   /* items: [{big,name,part 0…1,done,cold}] stehen im Kreis und schauen nach außen. part < 1 zeigt den Fortschritt als Ring. */
+   let d=null,since=0
+   return {
+    update(n,now){if(!d)since=now;d=n},
+    draw(r,now){
+     if(!d)return
+     const n=d.items.length,c=r.c,R=Math.max(.75,n*.092),s=.25,silver=[.72,.82,.88]
+     r.floor(R*1.7,c.gold,.32);r.mesh('hex',[0,-.06,0],[R*.5,.04,R*.5],c.surface)
+     d.items.forEach((it,i)=>{
+      const a=i/n*TAU,g=ease((now-since-i*70)/800);if(g<=0)return;const x=Math.sin(a)*R,z=Math.cos(a)*R,on=r.hover===i,y=.42+(r.still?0:Math.sin(now/1300+i)*.014)+(on?.05:0),q=s*(.3+.7*g),turn=a+(1-g)*3+(r.still?0:Math.sin(now/1900+i*1.7)*.12)
+      const face=(x*r.eye[0]+z*r.eye[2])/(R*Math.hypot(r.eye[0],r.eye[2])),col=it.done?it.cold?silver:c.gold:mix(c.surface,c.line,.8)
+      r.mesh('coin',[x,y,z],[q,q,q],on?mix(col,[1,1,1],.25):col,{rot:turn,i:it.done?.1:0})
+      r.mesh('box',[x,-.04,z],[.2,.1,.2],mix(c.surface,c.line,.3),{rot:a})
+      if(it.done)r.glow([x*.94,y,z*.94],q*2.1,it.cold?silver:c.gold,.3*g)
+      else if(it.part>0)r.mesh('hoop',[x,y,z],[q*1.12,q*1.12,q*1.12],it.cold?silver:c.gold,{rot:turn,n:Math.max(1,Math.round(72*it.part*g))*48,i:.4})
+      if(face>.35)r.pick(i,x,y+q,z,[x,y-q,z])
+      if(face>.72&&g>.9){r.text(it.big,x*1.05,y,z*1.05,'center',1,it.done?'#2c1f04':'');r.text(it.name,x*1.05,-.2,z*1.05)}})
+    },
+    tip:k=>d.items[k].tip,key:k=>k,
+   }
+  },
   globe(){
    /* items: [{lat,lon,name,gold}], home: [lat,lon] oder null. pick/key liefern die Nummer. Bögen wachsen beim ersten Zeigen. */
    let d=null,since=0,arc='',thick=0
@@ -377,15 +446,15 @@ const Stage3D=(()=>{
    glow(p,s,c,a){put('quad',new Float32Array([cam.x[0]*s,cam.x[1]*s,cam.x[2]*s,0,cam.y[0]*s,cam.y[1]*s,cam.y[2]*s,0,0,0,1,0,p[0],p[1],p[2],1]),[1,1,1],c,{k:1,a})},
    disc(p,s,c,a,i){put('quad',new Float32Array([cam.x[0]*s,cam.x[1]*s,cam.x[2]*s,0,cam.y[0]*s,cam.y[1]*s,cam.y[2]*s,0,0,0,1,0,p[0],p[1],p[2],1]),[1,1,1],c,{k:5,a,i})},
    eye,far,floor(s,c,a){put('plate',new Float32Array([s,0,0,0,0,1,0,0,0,0,s,0,0,-.07,0,1]),[1,1,1],c,{k:2,a})},
-   pick(k,x,y,z){v.picks.push([k,...proj(x,y,z),...proj(x,0,z)])},
-   text(s,x,y,z,al='center',big=0){texts.push([s,...proj(x,y,z),al,big])}}
+   pick(k,x,y,z,b){v.picks.push([k,...proj(x,y,z),...proj(...(b||[x,0,z]))])},
+   text(s,x,y,z,al='center',big=0,ink=''){texts.push([s,...proj(x,y,z),al,big,ink])}}
   v.scene.draw(r,now,dt)
   const g=v.g;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.drawImage(cv,0,cv.height-h,w,h,0,0,w,h)
   g.setTransform(dpr,0,0,dpr,0,0);g.textBaseline='middle';
   const used=[]
-  for(let [s,x,y,,al,big] of texts){g.font=(big?'700 15px ':'600 11.5px ')+'DM,system-ui,sans-serif';g.textAlign=al;
+  for(let [s,x,y,,al,big,ink] of texts){g.font=(big?'700 15px ':'600 11.5px ')+'DM,system-ui,sans-serif';g.textAlign=al;
    const m=g.measureText(s).width;if(o.globe&&al==='center')x=clamp(x,m/2+4,w/dpr-m/2-4);const l=al==='left'?x:al==='right'?x-m:x-m/2,b=big?9:6;if(used.some(u=>l<u[1]+3&&l+m>u[0]-3&&y-b<u[3]&&y+b>u[2]))continue // überlappende Beschriftung weglassen
-   used.push([l,l+m,y-b,y+b]);if(v.c.halo){g.lineWidth=3.5;g.lineJoin='round';g.strokeStyle=v.c.halo;g.strokeText(s,x,y)}g.fillStyle=big?v.c.ink:v.c.label;g.fillText(s,x,y)}
+   used.push([l,l+m,y-b,y+b]);if(v.c.halo&&!ink){g.lineWidth=3.5;g.lineJoin='round';g.strokeStyle=v.c.halo;g.strokeText(s,x,y)}g.fillStyle=ink||(big?v.c.ink:v.c.label);g.fillText(s,x,y)}
  }
  const idle=(v,now)=>now-v.touched>1600
  function tick(dt,now){

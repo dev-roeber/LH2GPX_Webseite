@@ -13,8 +13,10 @@ const Settings=(()=>{
  const svg=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+P[k]+'"/></svg>'
  const hint=(t,id)=>'<small class="hint"'+(id?' id="'+id+'"':'')+'>'+t+'</small>'
  const RADII=[0,100,200,500,1000]
- const SECTIONS=[['mdData','data','Daten'],['mdStore','cloud','Speicher'],['setLook','sun','Darstellung'],['setGps','gps','Aufnahme'],['setPriv','shield','Privatsphäre'],['setDevice','device','Gerät'],['setAbout','info','Über']]
- const nav=()=>'<div class="set-nav" role="navigation" aria-label="Bereiche auf dieser Seite"><div class="set-chips">'+SECTIONS.map(([id,k,t],i)=>'<button type="button" data-goto="'+id+'"'+(i?'':' aria-current="true"')+'>'+svg(k)+t+'</button>').join('')+'</div>'+
+ const SECTIONS=[['mdData','data','Daten'],['mdStore','cloud','Speicher'],['setLook','sun','Darstellung'],['setGps','gps','Aufnahme'],['setPriv','shield','Privatsphäre'],['setDevice','device','Gerät'],['setAbout','info','Über'],['alles','cube','Alles']]
+ let area='mdData'
+ const partOf=e=>e.closest('#mdStore,.md-space')?'mdStore':e.closest('[data-sec]')?.id
+ const nav=()=>'<div class="set-nav" role="navigation" aria-label="Bereiche auf dieser Seite"><div class="set-chips">'+SECTIONS.map(([id,k,t],i)=>'<button type="button" data-goto="'+id+'"'+(id===area?' aria-current="true"':'')+'>'+svg(k)+t+'</button>').join('')+'</div>'+
   '<div class="set-find">'+svg('search')+'<input type="search" id="setFind" placeholder="Einstellung finden" aria-label="Einstellung oder Funktion finden" autocomplete="off"><div id="setHits" class="set-hits" hidden></div></div></div>'
 
  /* ---------- Bausteine ---------- */
@@ -92,8 +94,17 @@ const Settings=(()=>{
   if((k==='hideOutliers'||k==='roads')&&sent){await sent;Cloud.clear();await reload()}
   if(k==='timezone'){await recompute();render()}
  }
- const jump=(el,focus)=>{if(!el)return;el.scrollIntoView({behavior:Motion.still()?'auto':'smooth',block:'start'});if(focus){el.classList.remove('set-flash');void el.offsetWidth;el.classList.add('set-flash');(el.matches('button,a')?el:el.querySelector('input,select,button,a'))?.focus({preventScroll:true})}}
- let spy=null
+ /* Immer nur ein Bereich ist zu sehen, „Alles“ zeigt die ganze Seite. Ohne Leiste (Gast) steht alles untereinander. */
+ function show(id=area,moved){
+  const bar=$('#mehr .set-nav');if(!bar)return;area=id;const whole=id==='alles',set=id.startsWith('set'),seen=[],put=(s,on)=>all('#mehr '+s).forEach(e=>{e.classList.toggle('st-off',!on);if(on)seen.push(e)})
+  put('#mdData',whole||id==='mdData');put('#mdStore',whole||id==='mdStore');put('.md-space',whole||id==='mdStore');put('.md-settings',whole);put('.set-grid',whole||set);$('#mehr .set-grid')?.classList.toggle('is-one',set)
+  for(const s of all('#mehr .set-grid>[data-sec]'))s.classList.toggle('st-off',!whole&&s.id!==id)
+  for(const b of bar.querySelectorAll('[data-goto]')){const on=b.dataset.goto===id;if(!on){b.removeAttribute('aria-current');continue}b.setAttribute('aria-current','true');const p=b.parentElement;p.scrollTo?.({left:b.offsetLeft-p.clientWidth/2+b.offsetWidth/2,behavior:moved&&!Motion.still()?'smooth':'auto'})}
+  if(!moved)return
+  const top=bar.previousElementSibling?.getBoundingClientRect().bottom,stop=parseFloat(getComputedStyle(bar).top)||0;if(top<stop)scrollTo({top:scrollY+top-stop+12,behavior:'instant'})
+  if(!Motion.still())seen.forEach(e=>e.animate([{opacity:.4,transform:'translateY(16px)'},{opacity:1,transform:'none'}],{duration:380,easing:'cubic-bezier(.2,.8,.2,1)'}))
+ }
+ const jump=(el,focus)=>{if(!el)return;if(el.closest('.st-off'))show(partOf(el));el.scrollIntoView({behavior:Motion.still()?'auto':'smooth',block:'start'});if(focus){el.classList.remove('set-flash');void el.offsetWidth;el.classList.add('set-flash');(el.matches('button,a')?el:el.querySelector('input,select,button,a'))?.focus({preventScroll:true})}}
  function bind(){
   all('[data-config]').forEach(el=>el.onchange=()=>{
    apply(el.dataset.config,el.type==='checkbox'?el.checked:el.value,el.closest('label'))
@@ -109,11 +120,7 @@ const Settings=(()=>{
   function fixes(){all('[data-fix]').forEach(b=>b.onclick=()=>({heights:()=>$('#heightLookup').click(),zone:()=>$('#newZone').click(),pin:()=>$('#pin').click(),radius:()=>jump($('.set-range'),true)})[b.dataset.fix]())}
   fixes()
   // Bereichsleiste
-  const chips=all('[data-goto]'),mark=id=>chips.forEach(b=>{if(b.dataset.goto===id){b.setAttribute('aria-current','true');const p=b.parentElement;p.scrollTo?.({left:b.offsetLeft-p.clientWidth/2+b.offsetWidth/2,behavior:Motion.still()?'auto':'smooth'})}else b.removeAttribute('aria-current')})
-  chips.forEach(b=>b.onclick=()=>jump($('#'+b.dataset.goto)))
-  spy?.disconnect()
-  spy=new IntersectionObserver(()=>{const top=innerHeight*.37;let cur=null;for(const s of all('#mehr [data-sec]'))if(s.getBoundingClientRect().top<top)cur=s.id;const old=chips.find(b=>b.hasAttribute('aria-current'))?.dataset.goto;if(chips.length&&(cur||'mdData')!==old)mark(cur||'mdData')},{rootMargin:'-35% 0px -64% 0px'})
-  all('#mehr [data-sec]').forEach(s=>spy.observe(s))
+  all('#mehr [data-goto]').forEach(b=>b.onclick=()=>show(b.dataset.goto,true));show()
   find()
   // Dieses Gerät
   $('#setTier').onchange=e=>{Tier.set(e.target.value);say('3D-Effekte: '+e.target.selectedOptions[0].textContent)}
@@ -128,12 +135,12 @@ const Settings=(()=>{
  function find(){
   const q=$('#setFind'),box=$('#setHits');if(!q)return
   let hits=[]
-  const items=()=>all('#mehr .md-row,#mehr .md-tile,#mehr .md-quick button,#mehr .set-row,#mehr .set-link').filter(e=>!e.disabled&&e.offsetParent)
+  const items=()=>all('#mehr .md-row,#mehr .md-tile,#mehr .md-quick button,#mehr .set-row,#mehr .set-link').filter(e=>!e.disabled&&!e.closest('[hidden]'))
   const title=e=>(e.querySelector('legend,b,span:not(.md-mark)')?.childNodes[0]?.textContent||e.textContent).trim()
   const run=()=>{
    const s=q.value.trim().toLowerCase();box.hidden=!s;if(!s)return
    hits=items().filter(e=>e.textContent.toLowerCase().includes(s)).slice(0,7)
-   box.innerHTML=hits.length?hits.map((e,i)=>'<button type="button" data-hit="'+i+'">'+esc(title(e))+'<small>'+esc(SECTIONS.find(x=>x[0]===e.closest('[data-sec]')?.id)?.[2]||'Speicher')+'</small></button>').join(''):'<p>Nichts gefunden.</p>'
+   box.innerHTML=hits.length?hits.map((e,i)=>'<button type="button" data-hit="'+i+'">'+esc(title(e))+'<small>'+esc(SECTIONS.find(x=>x[0]===partOf(e))?.[2]||'Speicher')+'</small></button>').join(''):'<p>Nichts gefunden.</p>'
   }
   const go=i=>{const e=hits[i];if(!e)return;q.value='';box.hidden=true;jump(e,true)}
   q.oninput=run
@@ -143,5 +150,5 @@ const Settings=(()=>{
   q.parentElement.onfocusout=e=>{if(!q.parentElement.contains(e.relatedTarget))setTimeout(()=>{box.hidden=true},120)}
   q.onfocus=run
  }
- return {nav,view,check,bind}
+ return {nav,view,check,bind,show}
 })()

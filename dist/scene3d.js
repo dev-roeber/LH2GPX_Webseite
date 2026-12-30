@@ -10,7 +10,7 @@
    mount(canvas, pts, opts) · opts: {path,heights,hn,water,relief,detail,interactive,orbit,light,stops,key,cuts,embed}
    embed: Teil einer scrollenden Seite (Mausrad zoomt nur mit Strg, senkrechtes Wischen scrollt).
    cuts: Set der Punktindizes, an denen ein neues Stück beginnt (keine Linie über GPS-Lücken).
-   Rückgabe: {setProgress,setOrbit,setLight,setContours,setFollow,setLook,setColor,setScale,setDrape,zoom,reset,
+   Rückgabe: {setProgress,setOrbit,setLight,setContours,setFollow,setLook,setColor,setScale,setDrape,setInk (Flüsse und Grenzen),zoom,reset,
    project,nearest,fraction,snapshot,onframe,info,geo,kind,dispose,redraw} */
 const Scene3D=(()=>{
  const live=new Set(),cache=new Map(),MAX_LIVE=5
@@ -94,7 +94,7 @@ const Scene3D=(()=>{
  void main(){vn=n;vs=sh;vh=p.y;vxy=p.xz;vw=w;vd=distance(eye,p);vp=p;gl_Position=m*vec4(p,1.);}`
  const FS_T=`#version 300 es
  precision highp float;in vec3 vn;in float vh;in vec2 vxy;in float vw;in float vd;in vec3 vp;in vec3 vs;
- uniform int look;uniform float ex;uniform float tru;uniform float shmix;uniform sampler2D drape;uniform float drapeA;uniform sampler2D wmask;uniform float wmode;
+ uniform int look;uniform float ex;uniform float tru;uniform float shmix;uniform sampler2D drape;uniform float drapeA;uniform sampler2D wmask;uniform float wmode;uniform sampler2D ink;uniform float inkA;
  uniform float relief;uniform float time;uniform vec3 fogc;uniform float fogd;uniform vec3 L0;uniform vec3 sunc;uniform vec3 skyc;
  uniform float water;uniform float iso;uniform vec3 eye;uniform float fogk;uniform float snowc;uniform vec2 alt;uniform float flash;out vec4 o;
  float band(float x,float w){return 1.-smoothstep(0.,w,x);}
@@ -130,6 +130,9 @@ const Scene3D=(()=>{
    float r=length(vxy),s=abs(fract(r*.5-time*.07)-.5);if(look==0)c+=vec3(.3,.95,.6)*band(s,.035)*.12;
    if(look==0){vec2 g=abs(fract(vxy*5.+.5)-.5)/max(fwidth(vxy*5.),vec2(1e-4));c+=vec3(.5,.9,.7)*(1.-min(min(g.x,g.y),1.))*.03;}
    c=mix(c,vec3(.93,.95,.97)*(.45+.65*d)+skyc,snowc*smoothstep(.55,.9,N.y));
+   // Flüsse und Grenzen aus OpenStreetMap: zarte Linien, die dem Licht folgen.
+   vec3 pen=inkA>0.?texture(ink,vxy*.5+.5).rgb*inkA:vec3(0.);
+   c=mix(c,look==3?vec3(.36,.58,.72):vec3(.13,.45,.56)*(.55+.55*d)+skyc,pen.r*(look==4?.35:.85));
    // Wasser: Fläche aus OpenStreetMap (wmode), sonst alles unter dem Wasserspiegel.
    float wa=wmode>.5?smoothstep(.35,.65,texture(wmask,vxy*.5+.5).a):step(vh,water),soft=texture(wmask,vxy*.5+.5,3.).a;
    if(wa>0.&&!(look==4&&drapeA>.5)){
@@ -139,6 +142,7 @@ const Scene3D=(()=>{
     vec3 q=mix(vec3(.10,.36,.40),vec3(.04,.18,.26),depth)*(.55+.45*d)+skyc*2.+sunc*spec+vec3(.08,.16,.16)*rip*.25;
     q+=vec3(.6,.9,.9)*(wmode>.5?(1.-smoothstep(.5,.95,soft))*.22:band(abs(vh-water+.002),.003)*.5);c=mix(c,q,wa);
    }
+   vec3 rim=look==3?vec3(.45,.25,.5):vec3(.95,.88,1.)*(.55+.45*clamp(sunc.r,0.,1.));c=mix(c,rim,min(.8,pen.g*.42+pen.b*.72));
   }else{
    float y=vh,st=.5+.5*sin(y*95.+sin(vxy.x*7.+vxy.y*5.)*1.6);
    c=mix(vec3(.20,.14,.10),vec3(.34,.25,.17),st);
@@ -214,7 +218,7 @@ const Scene3D=(()=>{
  function fallback(canvas,info){
   const g=canvas.getContext('2d');let prog=1
   const noop=()=>{}
-  if(!g)return {kind:'none',dispose:noop,redraw:noop,setProgress:noop,setOrbit:noop,setLight:noop,setContours:noop,setFollow:noop,setWeather:noop,setLook:noop,setColor:noop,setScale:noop,setDrape:noop,project:()=>null,nearest:()=>null,fraction:()=>0,snapshot:()=>null,at:()=>[0,0,0],scaleOf:()=>null,info,zoom:noop,reset:noop,geo:info.geo}
+  if(!g)return {kind:'none',dispose:noop,redraw:noop,setProgress:noop,setOrbit:noop,setLight:noop,setContours:noop,setFollow:noop,setWeather:noop,setLook:noop,setInk:noop,setColor:noop,setScale:noop,setDrape:noop,project:()=>null,nearest:()=>null,fraction:()=>0,snapshot:()=>null,at:()=>[0,0,0],scaleOf:()=>null,info,zoom:noop,reset:noop,geo:info.geo}
   const draw=()=>{const r=canvas.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);canvas.width=Math.max(1,r.width*d);canvas.height=Math.max(1,r.height*d)
    const W=canvas.width,H=canvas.height,s=Math.min(W,H)*.36,cx=W/2,cy=H*.48,iso=([x,y])=>[cx+(x-y)*s*.9,cy+(x+y)*s*.42]
    g.clearRect(0,0,W,H)
@@ -223,7 +227,7 @@ const Scene3D=(()=>{
    const n=Math.max(1,Math.round(info.path.length*prog))
    g.strokeStyle='#9fbfb1';g.shadowColor='transparent';g.beginPath();info.path.forEach((p,i)=>{const [x,y]=iso(p);g[i&&!info.breaks?.has(i)?'lineTo':'moveTo'](x,y)});g.stroke()
    g.strokeStyle='#6fd08f';g.shadowColor='#6fd08f';g.beginPath();info.path.slice(0,n).forEach((p,i)=>{const [x,y]=iso(p);g[i&&!info.breaks?.has(i)?'lineTo':'moveTo'](x,y)});g.stroke()}
-  draw();return {kind:'canvas',dispose:noop,redraw:draw,setProgress(f){prog=f;draw()},setOrbit:noop,setLight:noop,setContours:noop,setFollow:noop,setWeather:noop,setLook:noop,setColor:noop,setScale:noop,setDrape:noop,project:()=>null,nearest:()=>null,fraction:()=>0,snapshot:()=>null,at:()=>[0,0,0],scaleOf:()=>null,info,zoom:noop,reset:noop,geo:info.geo}
+  draw();return {kind:'canvas',dispose:noop,redraw:draw,setProgress(f){prog=f;draw()},setOrbit:noop,setLight:noop,setContours:noop,setFollow:noop,setWeather:noop,setLook:noop,setInk:noop,setColor:noop,setScale:noop,setDrape:noop,project:()=>null,nearest:()=>null,fraction:()=>0,snapshot:()=>null,at:()=>[0,0,0],scaleOf:()=>null,info,zoom:noop,reset:noop,geo:info.geo}
  }
 
  function geometry(info,opts){
@@ -284,12 +288,15 @@ const Scene3D=(()=>{
     gl.bindVertexArray(null);gl.bindBuffer(gl.ARRAY_BUFFER,b.vao.bufs[3]);gl.bufferSubData(gl.ARRAY_BUFFER,0,c)}
   }
   let light=opts.light|0
-  let mask=null
+  let mask=null,ink=null,inkOn=0,inkA=0
   let G,N,H,vT,nT,P,len,total,core,halo,profileBand,y0,y1,vE,at,vStops,bS,bE,reliefU=opts.heights?(opts.relief??.75):info.relief
   const breaks=info.breaks,stops=(opts.stops||[]).slice(1,-1),groundAt=(x,z)=>sample(H,N,x,z)
   function build(o){
    if(mask){gl.deleteTexture(mask);mask=null}
    if(o.mask){mask=gl.createTexture();gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,mask);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,o.mask);gl.generateMipmap(gl.TEXTURE_2D)
+    for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);gl.activeTexture(gl.TEXTURE0)}
+   if(ink){gl.deleteTexture(ink);ink=null}
+   if(o.ink){ink=gl.createTexture();gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,ink);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,o.ink);gl.generateMipmap(gl.TEXTURE_2D)
     for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);gl.activeTexture(gl.TEXTURE0)}
    for(const v of [vT,core?.vao,halo?.vao,profileBand?.vao,vE,vStops,bS,bE])if(v){for(const b of v.bufs)gl.deleteBuffer(b);gl.deleteVertexArray(v)}
   G=geometry(info,o);N=G.N;H=G.H
@@ -339,14 +346,14 @@ const Scene3D=(()=>{
   const head=new Float32Array(3)
   /* Große Ansichten: Der Weg soll aus jeder Richtung ganz im Bild sein. Liefert [Höhe der Bildmitte, Faktor für den Abstand]. */
   let fitKey='',fitTo=[-.02,1],fitS=null
-  function fit(aspect,base,el){
-   const key=[aspect.toFixed(2),el.toFixed(1),ex.toFixed(2),total.toFixed(3),y0.toFixed(3)].join();if(key===fitKey)return fitTo
+  function fit(aspect,base,el,side=0){
+   const key=[side.toFixed(2),aspect.toFixed(2),el.toFixed(1),ex.toFixed(2),total.toFixed(3),y0.toFixed(3)].join();if(key===fitKey)return fitTo
    fitKey=key;const q=Array.from({length:41},(_,i)=>at(i/40)),hi=Math.max(...q.map(p=>p[1]))*ex,mid=Math.max(-.02,Math.min(.35,hi*.45)),t=1/Math.tan(.3);let k=1
    for(let n=0;n<3;n++){let over=0
     for(let a=0;a<12;a++){const g=a*Math.PI/6,D=base*k,c=[0,mid,0],e=[Math.sin(g)*D*Math.cos(el),mid+Math.sin(el)*D,Math.cos(g)*D*Math.cos(el)],m=lookAt(e,c)
      for(const p of q){const x=p[0],y=p[1]*ex+.06,z=p[2],w=-(m[2]*x+m[6]*y+m[10]*z+m[14]);if(w<=.05)continue
-      over=Math.max(over,Math.abs(m[0]*x+m[4]*y+m[8]*z+m[12])*t/aspect/w/.92,Math.abs(m[1]*x+m[5]*y+m[9]*z+m[13])*t/w/.8)}}
-    k=Math.min(1.7,Math.max(1,k*over))}
+      over=Math.max(over,Math.abs(m[0]*x+m[4]*y+m[8]*z+m[12])*t/aspect/w/(.92-side),Math.abs(m[1]*x+m[5]*y+m[9]*z+m[13])*t/w/.8)}}
+    k=Math.min(2,Math.max(1,k*over))}
    return fitTo=[mid,k]
   }
   // Zustand
@@ -378,8 +385,8 @@ const Scene3D=(()=>{
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(disposed)return;lost=true;cancelAnimationFrame(raf);raf=0;host.classList.add('relief-lost')})
   canvas.addEventListener('webglcontextrestored',()=>{if(disposed)return
    // Gleiche Steuerung weiterverwenden, sonst zeigen Player und Regler nach dem Kontextverlust ins Leere.
-   const s={ext,orbit,light,iso,follow,wx,look,tone,ex,img:drapeSrc};ctl.dispose();host.classList.remove('relief-lost');if(!mount(canvas,pts,opts,ctl))return
-   if(s.ext!=null)ctl.setProgress(s.ext);ctl.setOrbit(s.orbit);ctl.setLight(s.light);ctl.setContours(s.iso);ctl.setFollow(s.follow);ctl.setLook(s.look);ctl.setColor(s.tone);ctl.setScale(s.ex);ctl.setDrape(s.img);if(s.wx)ctl.setWeather(s.wx)})
+   const s={ext,orbit,ink:inkOn,light,iso,follow,wx,look,tone,ex,img:drapeSrc};ctl.dispose();host.classList.remove('relief-lost');if(!mount(canvas,pts,opts,ctl))return
+   if(s.ext!=null)ctl.setProgress(s.ext);ctl.setOrbit(s.orbit);ctl.setLight(s.light);ctl.setContours(s.iso);ctl.setFollow(s.follow);ctl.setLook(s.look);ctl.setInk(s.ink);ctl.setColor(s.tone);ctl.setScale(s.ex);ctl.setDrape(s.img);if(s.wx)ctl.setWeather(s.wx)})
   /* Farben nach echter Höhe: Flaches Land bleibt grün, Schnee liegt nur im Hochgebirge (zum Pol hin tiefer). Ohne Höhen bleibt das Bild stilisiert. */
   function altitude(){const lo=info.lo??info.e0,hi=info.hi??info.e1;if(lo==null||hi==null)return [1,.4]
    const lat=Math.abs(info.geo?.(0,0)?.[0]??47),line=Math.max(300,3000-Math.max(0,lat-42)*95);return [.5+.5*soft(60,700,hi-lo),soft(line-350,line+250,hi)]}
@@ -395,12 +402,12 @@ const Scene3D=(()=>{
    const prog=ext!=null?ext:still?1:Math.min(1,((t%12)/8))
    headAt(prog)
    const ang=.75+orbitT*.08+px*.3+yaw+(1-intro)*-.9,el=Math.min(1.45,Math.max(.12,.62+py*.08+pitch+(1-intro)*.35)),base=(aspect<1.6?3.5:aspect>2.6?2.55:2.95)*(opts.interactive?.92:1)
-   if(opts.interactive){const f=fit(aspect,base,el);if(!fitS||still)fitS=[...f];else for(let i=0;i<2;i++)fitS[i]+=(f[i]-fitS[i])*.08}
+   if(opts.interactive){const f=fit(aspect,base,el,(opts.side?.()||0)/b.width);if(!fitS||still)fitS=[...f];else for(let i=0;i<2;i++)fitS[i]+=(f[i]-fitS[i])*.08}
    const want=follow?[head[0],head[1]*exS,head[2]]:[0,fitS?fitS[0]:-.02,0];for(let i=0;i<3;i++)tgt[i]+=(want[i]-tgt[i])*(still?1:.08)
    const dist=base*(follow?.55:fitS?fitS[1]:1)/zoomS*(1+(1-intro)*.45)
    const eye=[tgt[0]+Math.sin(ang)*dist*Math.cos(el),tgt[1]+Math.sin(el)*dist,tgt[2]+Math.cos(ang)*dist*Math.cos(el)]
    exS+=(ex-exS)*(still?1:rise?1-Math.exp(-dt*3.4):.16);if(Math.abs(ex-exS)<.002){exS=ex;rise=false}
-   const mat=mul(persp(.6,aspect,.05,30),lookAt(eye,tgt));for(let i=4;i<8;i++)mat[i]*=exS
+ const mat=mul(persp(.6,aspect,.05,30),lookAt(eye,tgt)),side=follow?0:(opts.side?.()||0)/b.width;if(side)for(let i=0;i<16;i+=4)mat[i]-=side*mat[i+3];for(let i=4;i<8;i++)mat[i]*=exS
    const eyeM=[eye[0],eye[1]/exS,eye[2]];cam={mat,eye:eyeM,w:b.width,h:b.height,ang}
    // Licht gleitet zur neuen Stimmung
    const La=LIGHTS[light],mixTo=still?1:Math.min(1,dt*3.2);if(!L3)L3={L:[...La.L],sun:[...La.sun],sky:[...La.sky],fog:[...La.fog]};else for(const q of ['L','sun','sky','fog'])for(let i=0;i<3;i++)L3[q][i]+=(La[q][i]-L3[q][i])*mixTo
@@ -412,7 +419,7 @@ const Scene3D=(()=>{
    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
    gl.disable(gl.DEPTH_TEST);gl.useProgram(qp);gl.uniformMatrix4fv(U.qp('m'),false,mat);gl.uniform1f(U.qp('kind'),1);gl.uniform1f(U.qp('time'),t);gl.uniform3fv(U.qp('col'),light===2?[.16,.28,.6]:light===1?[.6,.34,.18]:[.10,.52,.44]);gl.bindVertexArray(vS);gl.drawArrays(gl.TRIANGLES,0,6)
    gl.enable(gl.DEPTH_TEST);gl.depthMask(true)
-   gl.useProgram(tp);gl.uniformMatrix4fv(U.tp('m'),false,mat);gl.uniform3fv(U.tp('eye'),eyeM);gl.uniform1i(U.tp('look'),look);gl.uniform1f(U.tp('ex'),exS);gl.uniform1f(U.tp('tru'),info.tru||0);gl.uniform1f(U.tp('shmix'),shMix);gl.uniform1f(U.tp('drapeA'),drape?drapeA:0);gl.uniform1i(U.tp('drape'),0);gl.uniform1i(U.tp('wmask'),1);gl.uniform1f(U.tp('wmode'),mask?1:0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,mask);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,drape);gl.uniform1f(U.tp('relief'),reliefU);gl.uniform2fv(U.tp('alt'),altitude());gl.uniform1f(U.tp('time'),t)
+   gl.useProgram(tp);gl.uniformMatrix4fv(U.tp('m'),false,mat);gl.uniform3fv(U.tp('eye'),eyeM);gl.uniform1i(U.tp('look'),look);gl.uniform1f(U.tp('ex'),exS);gl.uniform1f(U.tp('tru'),info.tru||0);gl.uniform1f(U.tp('shmix'),shMix);gl.uniform1f(U.tp('drapeA'),drape?drapeA:0);gl.uniform1i(U.tp('drape'),0);gl.uniform1i(U.tp('wmask'),1);gl.uniform1i(U.tp('ink'),2);inkA=still?inkOn:inkA+Math.sign(inkOn-inkA)*Math.min(dt/.7,Math.abs(inkOn-inkA));gl.uniform1f(U.tp('inkA'),ink?inkA:0);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,ink);gl.uniform1f(U.tp('wmode'),mask?1:0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,mask);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,drape);gl.uniform1f(U.tp('relief'),reliefU);gl.uniform2fv(U.tp('alt'),altitude());gl.uniform1f(U.tp('time'),t)
    gl.uniform3fv(U.tp('fogc'),fogc);gl.uniform1f(U.tp('fogd'),k==='fog'?dist*.7:dist);gl.uniform3fv(U.tp('L0'),Lp.L);gl.uniform3fv(U.tp('sunc'),sunc);gl.uniform1f(U.tp('fogk'),fogK);gl.uniform1f(U.tp('snowc'),k==='snow'?.75:0);gl.uniform1f(U.tp('flash'),flash);gl.uniform3fv(U.tp('skyc'),Lp.sky);gl.uniform1f(U.tp('water'),water);gl.uniform1f(U.tp('iso'),iso)
    gl.bindVertexArray(vT);gl.drawElements(gl.TRIANGLES,nT,gl.UNSIGNED_INT,0)
    gl.depthMask(false)
@@ -453,12 +460,12 @@ const Scene3D=(()=>{
   const kick=()=>{if(!raf)loop()}
   const ctl=Object.assign(self,{canvas,kind:'webgl',geo:info.geo,visible:()=>visible&&canvas.isConnected,busy:()=>ptr.size>0,
    setProgress(f){ext=Math.min(1,Math.max(0,f));kick()},
-   setOrbit(on){orbit=!!on;kick()},setWeather(w){wx=w||null;host.dataset.weather=wx?.kind||'';kick()},setLight(i){i=((i|0)%3+3)%3;if(i!==light){light=i;lightUp()}kick()},setLook(i){look=i|0;kick()},setColor(k){tone=scaleOf(info,k)?k:'';tint();kick()},
+   setOrbit(on){orbit=!!on;kick()},setWeather(w){wx=w||null;host.dataset.weather=wx?.kind||'';kick()},setLight(i){i=((i|0)%3+3)%3;if(i!==light){light=i;lightUp()}kick()},setInk(on){inkOn=on?1:0;kick()},setLook(i){look=i|0;kick()},setColor(k){tone=scaleOf(info,k)?k:'';tint();kick()},
    setScale(v){ex=Math.min(4,Math.max(.05,+v||1));clearTimeout(shTimer);if(Math.abs(ex-shScale)>.01)shTimer=setTimeout(()=>{if(disposed)return;shScale=ex;lightUp();kick()},180);kick()},
    setDrape(img){drapeSrc=img||null;if(drape){gl.deleteTexture(drape);drape=null}if(!img){kick();return}
     drape=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,drape);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D)
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);drapeA=0;kick()},
-   project,at:f=>at(f),info,total:()=>total,scaleOf:k=>scaleOf(info,k),onframe:self.onframe||null,
+   project,at:f=>at(f),ground:(x,z)=>groundAt(x,z),info,total:()=>total,scaleOf:k=>scaleOf(info,k),onframe:self.onframe||null,
    // Quellpunkt-Index → Anteil der Strecke, und zurück vom Bildschirmpunkt
    fraction(i){const s=info.src;if(!s)return 0;let a=0,b=s.length-1;while(b-a>1){const m=(a+b)>>1;s[m]<=i?a=m:b=m}const u=(i-s[a])/((s[b]-s[a])||1);return (len[a]+(len[b]-len[a])*Math.min(1,Math.max(0,u)))/total},
    nearest(cx,cy,reach=30){const b=canvas.getBoundingClientRect();let best=null,near=reach;P.forEach((p,i)=>{const q=project(p[0],groundAt(p[0],p[1])+.02,p[1],false);if(!q)return;const d=Math.hypot(q.x-(cx-b.left),q.y-(cy-b.top));if(d<near&&!project(p[0],groundAt(p[0],p[1])+.02,p[1]).hidden){near=d;best={f:len[i]/total,i}}});return best},
@@ -467,7 +474,7 @@ const Scene3D=(()=>{
    zoom(f){zoomF=Math.min(3.5,Math.max(.55,zoomF*f));kick()},reset(){zoomF=1;yaw=0;pitch=0;orbitT=0;follow=false;kick()},
    dispose(){if(disposed)return;disposed=true;clearTimeout(shTimer);cancelAnimationFrame(raf);io.disconnect();document.removeEventListener('visibilitychange',vis);evTarget.removeEventListener('pointermove',move);evTarget.removeEventListener('pointerdown',down);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);canvas.removeEventListener('wheel',wheel);canvas.removeEventListener('keydown',key);live.delete(ctl);if(!lost)gl.getExtension('WEBGL_lose_context')?.loseContext()},
    // Echtes Gelände im selben WebGL-Kontext einsetzen (kein zweiter Kontext, wichtig für Safari-Limits)
-   setTerrain(d){if(disposed)return;info.tru=info.span?(d.hi-d.lo||1)/(d.relief*.55)/(info.span/2):0;info.lo=d.lo;info.hi=d.hi;info.regional=d.regional;info.osm=!!d.mask;const o={...opts,detail:Math.max(96,d.hn-1),heights:d.heights,hn:d.hn,relief:d.relief,water:d.water,mask:d.mask};build(o);opts=o;reliefU=d.relief??.75;if(!opts.noIntro&&!reduce()&&!navigator.webdriver){exS=Math.min(exS,ex*.3);rise=true}water=d.water!=null?d.water:-1;kick()},
+   setTerrain(d){if(disposed)return;info.tru=info.span?(d.hi-d.lo||1)/(d.relief*.55)/(info.span/2):0;info.lo=d.lo;info.hi=d.hi;info.regional=d.regional;info.osm=!!(d.mask||d.names);info.names=d.names||[];const o={...opts,detail:Math.max(96,d.hn-1),heights:d.heights,hn:d.hn,relief:d.relief,water:d.water,mask:d.mask,ink:d.ink};build(o);opts=o;reliefU=d.relief??.75;if(!opts.noIntro&&!reduce()&&!navigator.webdriver){exS=Math.min(exS,ex*.3);rise=true}water=d.water!=null?d.water:-1;kick()},
    redraw:kick})
   Object.defineProperty(ctl,'cam',{get:()=>cam,configurable:true})
   live.add(ctl);host.classList.add('relief-on');loop()
@@ -500,10 +507,10 @@ const Scene3D=(()=>{
    // Der Wasserspiegel liegt eine Spur über 0 m: Flaches Land bleibt knapp darüber trocken. Direkt am Ufer gelten die echten Höhen, sonst wird die Küste zackig.
    const dry=.002*range/(relief*.55),shore=k=>{const x=k%size;for(let r=k-2*size;r<=k+2*size;r+=size)for(let d=-2;d<3;d++)if(x+d>=0&&x+d<size&&wet[r+d])return true;return false}
    const n=Float32Array.from(grid,(h,k)=>((wet&&h<dry&&!shore(k)?dry:h)-lo)/range)
-   return {heights:n,hn:size,relief,water,mask:map?.any?map.canvas:null,lo,hi,res:grid.res,regional:grid.regional}
+   return {heights:n,hn:size,relief,water,mask:map?.any?map.canvas:null,ink:map?.ink||null,names:map?.names||[],lo,hi,res:grid.res,regional:grid.regional}
   });job.size=size
   job.catch(()=>demCache.delete(key))
-  if(demCache.size>24)demCache.delete(demCache.keys().next().value)
+  if(demCache.size>16)demCache.delete(demCache.keys().next().value)
   demCache.set(key,job);return job
  }
  function mountReal(canvas,pts,opts={}){
@@ -511,8 +518,8 @@ const Scene3D=(()=>{
   if(!cur)return null
   const proxy={get kind(){return cur.kind},get geo(){return cur.geo},get real(){return swapped},get info(){return cur.info},get cam(){return cur.cam},canvas,
    get onframe(){return cur.onframe},set onframe(f){cur.onframe=f},onReal:null}
-  for(const k of ['Progress','Orbit','Light','Contours','Follow','Weather','Look','Color','Scale','Drape'])proxy['set'+k]=v=>cur['set'+k](v)
-  for(const k of ['zoom','reset','redraw','dispose','project','nearest','fraction','snapshot','at','scaleOf'])proxy[k]=(...a)=>cur[k](...a)
+  for(const k of ['Progress','Orbit','Light','Contours','Follow','Weather','Look','Ink','Color','Scale','Drape'])proxy['set'+k]=v=>cur['set'+k](v)
+  for(const k of ['zoom','reset','redraw','dispose','project','nearest','fraction','snapshot','at','ground','scaleOf'])proxy[k]=(...a)=>cur[k](...a)
   const ok=typeof opts.dem==='function'?opts.dem():opts.dem!==false
   if(!ok||typeof DEM==='undefined'||cur.kind!=='webgl'||!cur.geo)return proxy
   const key=(opts.key||pts||opts.path)

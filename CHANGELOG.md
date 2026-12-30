@@ -1,5 +1,15 @@
 # Änderungen
 
+## 30.12.2026 · Orte im 3D-Gelände, Zeitspirale, Münzen, Monatsbericht in 3D
+
+- 3D-Reliefs: Ortsnamen, Flüsse, Seen, Gipfel sowie Gemeinde-, Landes- und Staatsgrenzen liegen dezent auf dem Gelände (OpenStreetMap über OpenFreeMap, dieselben Kacheln wie das Wasser). Abschaltbar unter „Ansicht“. Gespeicherte Bilder enthalten die Schilder, kleine Vorschauen zeigen Start, Ziel und bis zu vier Namen.
+- Karte: Jeder gezeigte Weg trägt Start und Ziel, auch in Demo und geteilten Links. Abschaltbar unter „Darstellung“. Enden, die weniger als 60 m auseinanderliegen, teilen sich ein Zeichen.
+- Statistik: Zeitspirale (alle Jahre als 3D-Spirale, ein Strahl je Tag) und 13 Münzen für Meilensteine. Antippen öffnet den Tag, an dem eine Marke erreicht war.
+- Monatsbericht: beginnt mit einem 3D-Kalender, Wochen hintereinander.
+- „Mehr“: ein Bereich zur Zeit statt einer sehr langen Seite, „Alles“ zeigt weiterhin alles. Die Suche öffnet den passenden Bereich.
+- Behoben: leerer dunkler Kreis neben dem Wetter auf dem Handy, verdeckte Knöpfe und Schilder auf der 3D-Seite, schief sitzendes Kontobild, abgeschnittene Zeitraum-Leiste neben der Karte.
+- Backend: Fragen Webseite und App dieselbe Jahresstatistik gleichzeitig ab, wird sie nur noch einmal berechnet.
+
 ## 30.12.2026 · Karte beginnt mit dem heutigen Tag
 
 - Angemeldet zeigt die Karte beim ersten Laden den heutigen Tag, ohne Daten von heute den letzten Tag mit Daten.

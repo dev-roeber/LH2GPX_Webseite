@@ -462,7 +462,7 @@ input[type=checkbox][role=switch]:checked::before{translate:20px 0}
 .relief-lost .relief::after{content:"3D pausiert";position:absolute;inset:0;display:grid;place-items:center;color:#cfe3d4;font-size:13px}
 @media(max-width:840px),(max-width:1000px) and (max-height:500px){.relief-card{height:200px}.day-head{background:linear-gradient(var(--surface) 70%,transparent)}}
 @media(max-width:440px){.grid.two{grid-template-columns:1fr 1fr}.style-grid{grid-template-columns:1fr 1fr}}
-#side .period{display:grid;grid-template-columns:repeat(5,1fr) auto}
+#side .period{display:flex;flex-wrap:wrap;overflow:visible}
 #side .period .seg{padding:0 6px}
 #rangeCustom{padding:0 10px}
 .relief-card .caption span{white-space:nowrap;flex:none}
@@ -550,7 +550,7 @@ html.is-live #geo{--player-h:var(--live-h,0px)}
 .lab-stage canvas:active{cursor:grabbing}
 .lab-stage::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 70%,#08140ca6);pointer-events:none;z-index:1}
 .lab-tools,.lab-zoom{position:absolute;z-index:2;display:flex;gap:8px}
-.lab-tools{top:14px;left:14px;flex-wrap:wrap}
+.lab-tools{top:14px;left:14px;right:66px;flex-wrap:wrap;pointer-events:none}.lab-tools>*{pointer-events:auto}
 .lab-zoom{top:14px;right:14px;flex-direction:column}
 .lab-tools button,.lab-zoom button{background:#0b1a12b8;color:#eef6ef;border:1px solid #ffffff22;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);min-height:42px}
 .lab-tools button:hover,.lab-zoom button:hover{background:#13291dd9}
@@ -693,7 +693,8 @@ i.tc-a,i.tc-b{flex:none;width:18px;height:0;border-top:3px solid var(--accent)}i
 :is(#statLab,#tripCmp,#tripDays) .seg{display:inline-flex;flex:none;width:auto;margin:0;gap:4px;padding:4px;border-radius:14px;background:var(--surface-2)}:is(#statLab,#tripCmp,#tripDays) .seg button{min-height:40px;padding:0 14px;border:0;border-radius:10px;background:none;color:var(--ink-2);font-weight:600}:is(#statLab,#tripCmp,#tripDays) .seg [aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow-1)}
 @media(max-width:360px){:is(#statLab,#tripCmp,#tripDays) .seg{gap:2px}:is(#statLab,#tripCmp,#tripDays) .seg button{padding:0 8px;font-size:var(--fs-s)}}
 
-#account{position:relative}.acct-alarm{position:absolute;top:2px;right:2px;width:11px;height:11px;border-radius:50%;background:var(--danger,#b3261e);border:2px solid var(--surface)}
+#account{position:relative}#account .avatar{margin:0}.acct-alarm{position:absolute;left:28px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--danger,#b3261e);box-shadow:0 0 0 2px var(--surface)}
+@media(max-width:840px),(max-width:1000px) and (max-height:500px){#account:has(.avatar){width:44px;padding:0;display:grid;place-items:center}#account:has(.avatar) .acct-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.acct-alarm{left:29px;top:6px}}
 /* Beispieljahre ohne Konto */
 .sample-note{width:calc(100% - 48px);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;max-width:1160px;margin:12px auto 0;padding:10px 14px;border-radius:14px;background:var(--accent-soft);color:var(--ink);font-size:14px}
 .sample-note[hidden]{display:none}
