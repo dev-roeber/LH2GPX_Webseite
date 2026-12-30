@@ -2,7 +2,7 @@
 
 ## Statusabgleich 30.12.2026
 
-Geprüft am 30.12.2026, 15:20 MEZ: Website `a8f728c` (Stand von `main`), Backend `734f14a` (Rückstand nur ein Dateiname in der Liste des Fehlerprotokolls), Schema 36 ([Nachweis](deploy/WEB1.md)). Die Kürzel stammen aus den Prüfungen vom 23. und 28.12. Seit dem 23.12. fertig und live:
+Geprüft am 30.12.2026, 19:25 MEZ: Website `2748990`, Backend `8073f17` (Stand von `main`, `dist/` in beiden gleich), Schema 36 ([Nachweis](deploy/WEB1.md)). Die Kürzel stammen aus den Prüfungen vom 23. und 28.12. Seit dem 23.12. fertig und live:
 
 - [x] **Ortssuche** auf der Karte, weltweit (#183)
 - [x] **W1** geteilte Links als 3D-Flug mit Wetter und **W2** Beispieljahre für Gäste (#190)
@@ -57,6 +57,9 @@ Weitere Punkte vom 29.12., live:
 - [x] **Neues Level, Runde 2:** Reisen auf dem 3D-Globus, Wetterzeile auf der Karte, schwebender Abgleich (#229, #230), Beispieljahre beim Wechsel von der Startseite (#231)
 - [x] **Neues Level, Runde 3:** Übersicht mit 3D-Jahresgebirge als Startseite, Wege in 3D ganz im Bild (#233, #234)
 - [x] **Neues Level, Runde 4:** Statistik in Bereichen, Reisen-Karten mit echtem Gelände, Gebirge umschaltbar (#235, #236)
+- [x] **Karte beginnt mit dem heutigen Tag**, sonst mit dem letzten Tag mit Daten (#237)
+- [x] **Neues Level, Runde 5:** Ortsnamen, Gewässer und Grenzen in Reliefs, Start und Ziel an allen Wegen, Zeitspirale, Münzen, Monatsbericht in 3D, „Mehr“ in Bereichen (#238)
+- [x] **Neues Level, Runde 6:** Echte Sonne und eigene Wege im Relief, Globus mit Tag, Nacht und Rundflug, Rekorde in 3D (#239)
 
 Offene Vorschläge, gebaut wird nur nach Auswahl:
 
