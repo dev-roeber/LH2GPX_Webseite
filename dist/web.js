@@ -200,12 +200,20 @@ function overlayPadding(){
  return {top,left,right,bottom}
 }
 function fitBounds(animated=false){
- if(bounds&&!bounds.isEmpty()){const anim=!!animated&&cfg.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches;map.fitBounds(bounds,{padding:overlayPadding(),maxZoom:15,animate:anim,duration:850})}else map.jumpTo({center:[10,51],zoom:4})
+ if(bounds&&!bounds.isEmpty()){const anim=!!animated&&cfg.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches;map.fitBounds(bounds,{padding:overlayPadding(),maxZoom:15,animate:anim,duration:850},{refit:true})}else map.jumpTo({center:[10,51],zoom:4})
  viewSet=true;settle=bounds&&!bounds.isEmpty()?4:0;clearTimeout(settleTimer);settleTimer=setTimeout(fitTilted,3500)
 }
 /* In 3D rechnet MapLibre den Ausschnitt ohne Gelände. In den Bergen läge der Weg sonst halb außerhalb oder die Kamera klebte am Hang.
    Sobald alles geladen ist, prüft fitTilted, wo der Weg wirklich im Bild liegt, und rückt nach. Eine Berührung beendet das. */
-let settle=0,settleTimer=0
+let settle=0,settleTimer=0,spot=null
+const here=()=>({c:map.getCenter(),z:map.getZoom(),b:map.getBearing(),p:map.getPitch()})
+// Fährt etwas anderes die Kamera weg (Suche, Freiflug, Tastatur), bleibt sie dort. Kleine Schritte zählen zusammen.
+function moved(e){
+ if(e.refit||!spot){spot=here();return}
+ if(!settle)return
+ const n=here(),px=512*2**n.z/360
+ if(Math.hypot(n.c.lng-spot.c.lng,n.c.lat-spot.c.lat)*px>8||Math.abs(n.z-spot.z)>.05||Math.abs(n.b-spot.b)>2||Math.abs(n.p-spot.p)>2)settle=0
+}
 function fitTilted(){
  if(!settle||heat||map.getPitch()<5||map.isMoving()||!map.getTerrain?.()||$('#karte').hidden)return
  const box=map.getContainer(),pad=overlayPadding(),W=box.clientWidth,H=box.clientHeight,pts=[],n=active.reduce((a,r)=>a+r.pts.length,0),step=Math.max(1,Math.ceil(n/400));let k=0
@@ -217,10 +225,10 @@ function fitTilted(){
  if(f>=.97&&x0>=pad.left-6&&x1<=W-pad.right+6&&y0>=pad.top-6&&y1<=H-pad.bottom+6){settle=0;return}
  // Nur verkleinern, nie heranrücken: nahe am Hang ist der Maßstab zu ungenau. Höchstens zwei Stufen je Schritt.
  const zoom=map.getZoom()+Math.max(-2,Math.min(0,Math.log2(f*.96))),calm=!cfg.motion||matchMedia('(prefers-reduced-motion: reduce)').matches
- map.easeTo({center:map.unproject([W/2+Math.max(-W,Math.min(W,dx)),H/2+Math.max(-H*.4,Math.min(H*.4,dy))]),zoom,duration:calm?0:700})
+ map.easeTo({center:map.unproject([W/2+Math.max(-W,Math.min(W,dx)),H/2+Math.max(-H*.4,Math.min(H*.4,dy))]),zoom,duration:calm?0:700},{refit:true})
  clearTimeout(settleTimer);settleTimer=setTimeout(fitTilted,calm?150:900)
 }
-ready.then(()=>{if(!map?.on)return;map.on('idle',fitTilted);for(const t of ['mousedown','touchstart','wheel','dragstart','rotatestart','pitchstart'])map.on(t,e=>{if(e.originalEvent)settle=0})})
+ready.then(()=>{if(!map?.on)return;map.on('idle',fitTilted);map.on('moveend',moved);for(const t of ['mousedown','touchstart','wheel','dragstart','rotatestart','pitchstart'])map.on(t,e=>{if(e.originalEvent)settle=0})})
 $('#fit').onclick=()=>fitBounds(true)
 $('#heat').onclick=e=>{heat=!heat;e.currentTarget.setAttribute('aria-pressed',heat);drawMap(false)}
 function pick(r){if(!r)return;mapFilter.kind=mapFilter.source='all';scope=r.day;selected=days.flatMap(d=>d.items).find(x=>x.id===r.id)||days.flatMap(d=>d.items).find(x=>x.originalId===r.id)||r;scope=selected.day;visibleCount=30;if(location.hash!=='#karte')location.hash='karte';else drawMap();window.scrollTo(0,0)}

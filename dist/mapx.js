@@ -937,10 +937,10 @@ const MX=(()=>{
   if(on){
    enableRotate(true);apply3D();wx3Update()
    if(!cfg.online)say('Die Karte ist geneigt. Für Gelände und Gebäude wähle eine Online-Karte.')
-   map.easeTo({pitch:+opt('pitch')||62,bearing:map.getBearing()||-20,zoom:Math.max(map.getZoom(),opt('buildings')&&cfg.online?Math.min(15,map.getZoom()+.6):map.getZoom()),duration:anim?1800:0,easing:t=>1-Math.pow(1-t,3)})
+   map.easeTo({pitch:+opt('pitch')||62,bearing:map.getBearing()||-20,zoom:Math.max(map.getZoom(),opt('buildings')&&cfg.online?Math.min(15,map.getZoom()+.6):map.getZoom()),duration:anim?1800:0,easing:t=>1-Math.pow(1-t,3)},{refit:true})
   }else{
    apply3D();wx3Off();enableRotate(heat&&opt('heatMode')==='3d')
-   map.easeTo({pitch:0,bearing:0,duration:anim?900:0})
+   map.easeTo({pitch:0,bearing:0,duration:anim?900:0},{refit:true})
   }
  }
  $('#tilt').onclick=()=>{cfg.tilt3d=!tilted;save();setTilt(!tilted)}
