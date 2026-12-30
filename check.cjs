@@ -566,6 +566,37 @@ test('Atlas A07: räumliches Wetter bleibt am Ort und blendet Größenstufen ohn
  assert.equal(a[1].n, b[0].n); assert.ok(a[1].w > .99 && b[0].w > .99)
 })
 
+test('Plastische Wolken: Kamera aus der Matrix, Sternenhimmel an echten Orten, Größenstufen ohne Sprung', () => {
+ const V = require('./dist/wxvol.js'), rad = Math.PI / 180, near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, a + ' ≠ ' + b)
+ // Kamera 1000 m südlich und 500 m hoch, Blick nach Norden: Auge und Mittelstrahl kommen aus der Matrix zurück.
+ const F = [0, .8, -.6], U = [0, .6, .8], E = [0, -1000, 500], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], rows = [[1, 0, 0], U, [0, 0, 0], F], R = []
+ for (let i = 0; i < 4; i++) for (let k = 0; k < 4; k++) R[k * 4 + i] = k < 3 ? rows[i][k] : -dot(rows[i], E)
+ const r = V.rays(R); r.eye.forEach((v, i) => near(v, E[i])); r.c.forEach((v, i) => near(v, F[i])); near(r.a[0], 1)
+ assert.equal(V.rays(new Array(16).fill(0)), null)
+ // Polarstern steht überall in Höhe der geografischen Breite im Norden.
+ const p = V.into(V.celestial(Date.UTC(2026, 11, 30, 20), 53.14, 8.21), V.eq(37.95, 89.26)); near(Math.asin(p[2]) / rad, 53.14, .8); assert.ok(p[1] > .5 && Math.abs(p[0]) < .02)
+ // Sirius (RA 101,29°, De −16,72°) im Süden: Höhe 90° − Breite + Deklination, wenn die Sternzeit seiner Rektaszension entspricht.
+ let top = -9; for (let m = 0; m < 1440; m += 2) top = Math.max(top, V.into(V.celestial(Date.UTC(2026, 11, 30, 0, m), 53.14, 8.21), V.eq(101.287, -16.716))[2])
+ near(Math.asin(top) / rad, 90 - 53.14 - 16.716, .05)
+ for (const D of [900, 1023.9, 1024.1, 5000]) { const s = V.scales(D); assert.ok(s.w >= 0 && s.w <= 1 && s.b === s.a * 2) }
+ assert.ok(V.scales(1023.99).w > .99 && V.scales(1024.01).w < .01 && V.scales(1023.99).b === V.scales(1024.01).a)
+ assert.deepEqual(V.valley([NaN, 5, 1, 9]), { lo: 1, hi: 9 }); assert.equal(V.valley([NaN]), null)
+})
+
+test('Wetter-Vorschau: Tage lückenlos verbinden, Fehlendes bleibt leer, Tagesausblick nennt die prägende Lage', async () => {
+ const C = require('./dist/wxcast.js'), W = require('./dist/weather3d.js'), t0 = new Date(2026, 5, 1).getTime(), H = 36e5
+ const day = (n, code, extra = {}) => ({ t: Array.from({ length: 24 }, (_, i) => t0 + (n * 24 + i) * H), fetched: 5, temperature_2m: Array.from({ length: 24 }, (_, i) => n * 10 + i / 4), weather_code: Array(24).fill(code), precipitation: Array(24).fill(code > 50 ? .5 : 0), ...extra })
+ const j = C.join([day(1, 63), day(0, 1, { visibility: Array(24).fill(9000) })])
+ assert.equal(j.t.length, 48); assert.ok(j.t.every((t, i) => !i || t - j.t[i - 1] === H)); assert.equal(j.visibility[23], 9000); assert.equal(j.visibility[24], null)
+ const o = C.outlook(W, j, t0); assert.deepEqual(o.map(x => [x.kind, x.min, x.max, +x.mm.toFixed(1)]), [['clear', 0, 5.75, 0], ['rain', 10, 15.75, 12]])
+ // Ein Gewitter am Nachmittag prägt den Tag, ein einzelner Schauer in der Nacht nicht.
+ const mix = day(0, 2); mix.weather_code[15] = 95; assert.equal(C.outlook(W, C.join([mix]), t0)[0].kind, 'storm')
+ const wet = day(0, 0); wet.weather_code[2] = 61; assert.equal(C.outlook(W, C.join([wet]), t0)[0].kind, 'clear')
+ // Fällt ein Tag aus, endet die Reihe davor. Fällt der erste aus, ist es ein Fehler.
+ const wx = bad => ({ day: async (a, b, t) => { const n = Math.floor((t - t0) / 24 / H); if (n >= bad) throw Error('aus'); return day(n, 0) } })
+ assert.equal((await C.load(wx(2), [53, 8], t0)).t.length, 48); await assert.rejects(C.load(wx(0), [53, 8], t0), /aus/)
+})
+
 test('Verlaufstext wird ohne Weichzeichner und 3D-Drehung eingeblendet (stürzt sonst in WebKit ab)', () => {
  const css = require('node:fs').readFileSync('dist/web.css', 'utf8'), k = css.match(/@keyframes storyIn\{.*\}/)[0]
  assert.doesNotMatch(k, /filter|rotate/)
