@@ -73,6 +73,7 @@ const pages=[{title:'Schloss Rastede',extract:'Das Schloss <img src=x onerror="w
    await page.evaluate(()=>{window.pads=[];Object.defineProperty(navigator,'getGamepads',{value:()=>window.pads,configurable:true})})
    await tool('fly');await page.locator('.fl-box').waitFor();await inside('.fl-box');await page.waitForFunction(()=>MX.isTilted()&&!map.isMoving(),null,{timeout:20000})
    const cam=()=>page.evaluate(()=>[map.getCenter().lat,map.getCenter().lng,map.getBearing()]),c0=await cam()
+   assert.equal(await page.evaluate(()=>settle),0,name+': Nach einem eigenen Ziel rückt die Karte nicht mehr auf den Weg zurück')
    await page.keyboard.down('KeyW');await page.waitForFunction(c=>Math.hypot(map.getCenter().lat-c[0],map.getCenter().lng-c[1])>.0005,c0,{timeout:15000});await page.keyboard.up('KeyW')
    await page.evaluate(()=>{window.pads=[{connected:true,axes:[0,0,1,0],buttons:Array.from({length:17},()=>({value:0}))}]});const turns=async what=>{const b=(await cam())[2];await page.waitForFunction(b=>Math.abs(map.getBearing()-b)>2,b,{timeout:15000}).catch(async e=>{throw Error(name+': '+what+' '+JSON.stringify([errors,await page.evaluate(()=>[map.isMoving(),map.getBearing(),document.hidden,MapExtra.active,document.querySelector('.fl-box')?.innerText])]),{cause:e})})};await turns('Gamepad dreht nicht')
    // Ein einzelner Fehler beim Bewegen der Karte beendet den Flug nicht
