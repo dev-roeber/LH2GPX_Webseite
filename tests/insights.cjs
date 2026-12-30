@@ -218,6 +218,12 @@ if(require.main===module)(async()=>{
    const lit=()=>p.evaluate(()=>new Promise(ok=>{const m=LifeFilm.ui.map;m.once('render',()=>{const c=document.createElement('canvas');c.width=c.height=80;const g=c.getContext('2d');g.drawImage(m.getCanvas(),0,0,80,80);const d=g.getImageData(0,0,80,80).data;let n=0;for(let i=0;i<d.length;i+=4)if(Math.max(d[i],d[i+1],d[i+2])>140)n++;ok(n)});m.triggerRepaint()}))
    const dark=await lit();await p.evaluate(()=>LifeFilm.ui.seek(LifeFilm.ui.p.shots[0].to-.1));const light=await lit();assert.ok(light>5,'Lichtspuren sichtbar: '+dark+', '+light);await p.evaluate(()=>{LifeFilm.ui.lights.at(0)});assert.ok(await lit()<light-5,'ohne Wege kein Licht')
    await audited(p,'lebensfilm','.lf')
+   // Anpassen: eine Reise abwählen, dann hat sie keinen Kameraflug mehr; Musik aus bleibt gemerkt
+   const flown=()=>p.evaluate(()=>LifeFilm.ui.p.shots.filter(s=>s.trip).length),before=await flown(),known=await p.evaluate(()=>LifeFilm.ui.p.all.length)
+   await p.locator('.lf [data-l=edit]').click();await p.locator('.lf-form').waitFor();assert.equal(await p.locator('.lf-form [data-trip]').count(),known)
+   if(before){await p.locator('.lf-form [data-trip]:checked').first().uncheck();assert.equal(await p.locator('.lf-form [data-v=auto]').isChecked(),false);await p.locator('.lf-form [data-v=music]').uncheck();await p.locator('.ui-sheet button',{hasText:'Übernehmen'}).click()
+    await p.waitForFunction(n=>LifeFilm.ui.p.shots.filter(s=>s.trip).length===n&&LifeFilm.ui.playing,before-1);await p.locator('.lf [data-l=play]').click();assert.equal(await p.locator('.lf [data-l=sound]').getAttribute('aria-pressed'),'false');await p.evaluate(()=>{cfg.lifeTrips=null})}
+   else await p.keyboard.press('Escape')
    await p.locator('.lf [data-l=video]').click();assert.match(await text(p,'.film-form [data-v=sum]'),/60 Sekunden, 720 × 1280/);await p.locator('.ui-sheet button',{hasText:'Video erstellen'}).click()
    await p.waitForFunction(()=>window.film?.length>4);await p.keyboard.press('Escape');await p.waitForFunction(()=>window.filmEnd==='cancel'&&!LifeFilm.ui.rec)
    assert.deepEqual(await p.evaluate(()=>film[3].map(x=>Math.round(x*30)/30)),[.1,720,1280]);await p.locator('.lf [data-l=close]').click();await p.locator('.lf').waitFor({state:'detached'});await p.close()

@@ -1,5 +1,16 @@
 # Änderungen
 
+## 30.12.2026 · Lebensfilm in 3D mit Musik, keine Reise fehlt mehr
+
+- Behoben: Bei vielen Jahren blieb im Film für keine Reise Zeit, und Tage mit lückenhaften Punkten oder nur Aufenthalten fehlten ganz. Fernreisen (ab 300 km) kommen jetzt immer vor, der Film wird dafür bei Bedarf länger. Sehr lange Aufenthalte und einzelne Tage weit weg zählen auch.
+- Behoben: An- und Abreisetage zogen den Ausschnitt einer Fernreise auf den Atlantik. Jetzt zeigt er das Ziel.
+- Berge und Täler wachsen beim Anflug aus der Karte, die Lichtspuren liegen auf dem Gelände.
+- Flüge und andere Sprünge ohne Aufzeichnung ziehen als gestrichelter Bogen über die Erde, Orte leuchten als Punkte.
+- Titel je Reise mit Land, Entfernung und Datum, Fotos der Reise als Abzüge, große Jahreszahl beim Jahreswechsel, Sternenhimmel mit Milchstraße.
+- Abspann mit Lichtsäulen an den besuchten Orten, Ortsnamen, weitester Reise und längstem Tag.
+- Musik, die aus dem Film berechnet wird (ohne fremde Aufnahme), auch im gespeicherten Video. Abschaltbar.
+- „Film anpassen“: Länge, Reisen selbst wählen, Musik, Fotos, Gelände, Bild speichern.
+
 ## 30.12.2026 · Regenradar weltweit, Niederschlagsarten, Regen auf alten Reisen
 
 - Regenradar für die ganze Erde: Deutschland (DWD) und Europa (OPERA) wie bisher, neu das Radar der USA samt Alaska, Hawaii, Karibik und Guam (NOAA MRMS). Überall sonst schätzt ein Satellit den Regen (NOAA), die Leiste sagt dann „geschätzt“.
