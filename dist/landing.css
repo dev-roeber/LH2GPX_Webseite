@@ -308,3 +308,54 @@
  .lp-safe{grid-template-columns:1fr}.lp-safe .lp-zone{height:230px}.lp-got dl{grid-template-columns:1fr 1fr}
 }
 @media(prefers-reduced-motion:reduce){.lp-got{animation:none}}
+
+/* Überarbeitung 30.12.2026: Kapitel ohne Kasten auf breiten Bildschirmen, dunkles Theater mit der ganzen App, ruhiger Schlussteil */
+.lp-goto{margin-top:var(--s4)!important}
+.lp-go{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:#9df4e5!important;font-weight:700;text-decoration:none}
+.lp-go::after{content:"";width:9px;height:9px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg);transition:translate var(--t-mid) var(--ease)}
+.lp-go:hover{text-decoration:underline;text-underline-offset:4px}.lp-go:hover::after{translate:4px}
+.lp-veil::after{content:"";position:absolute;inset:0;opacity:0;transition:opacity .8s var(--ease)}
+@media(min-width:861px){
+ .lp-ch--r{justify-content:flex-end}.lp-ch:not(.lp-ch--hero){padding-bottom:136px}
+ .lp-ch:not(.lp-ch--hero) .lp-card{max-width:min(37vw,540px);padding:0;border:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+ .lp-card h2{font-size:clamp(38px,4.5vw,68px);line-height:1;letter-spacing:-.045em;margin-bottom:var(--s4);text-wrap:balance}
+ .lp-card p{font-size:var(--fs-l);color:#d3e1ea;text-shadow:0 1px 14px #06111b}
+ .lp-veil{background:linear-gradient(0deg,#060d19cc,transparent 20%),linear-gradient(180deg,#06111b99,transparent 18%)}
+ .lp-veil::before{content:"";position:absolute;inset:0;transition:opacity .8s var(--ease);background:linear-gradient(90deg,#06111bf2 0%,#06111bd9 26%,#06111b66 46%,transparent 64%)}
+ .lp-veil::after{background:linear-gradient(270deg,#06111bf2 0%,#06111bd9 28%,#06111b66 48%,transparent 66%)}
+ .lp-stage[data-side=r] .lp-veil::before{opacity:0}.lp-stage[data-side=r] .lp-veil::after{opacity:1}
+}
+/* Theater: volle Breite, immer dunkel. Das Fenster selbst behält das Design der App. */
+.lp-theater{position:relative;padding-block:clamp(56px,7vw,104px) clamp(56px,8vw,120px);background:#081420;box-shadow:0 0 0 100vmax #081420;clip-path:inset(0 -100vmax)}
+.lp-theater>:not(.lp-win){--surface:#101e2b;--surface-2:#192c3c;--ink:#f2faff;--ink-2:#bdced9;--line:#c5e0f32b;--accent:#65ead1;--on-accent:#082c2a;color:var(--ink)}
+.lp-theater>.lp-sub{color:var(--ink-2)}.lp-theater>.lp-eyebrow{color:var(--accent)}.lp-theater>h2{font-size:clamp(34px,6vw,86px);max-width:none}
+.lp-marquee{position:relative;margin:0 calc(50% - 50vw);padding:var(--s5) 0 0;background:#081420;-webkit-mask:none;mask:none}
+.lp-marquee::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#081420,transparent 12%,transparent 88%,#081420)}
+.lp-marquee span{background:#101e2b;border-color:#c5e0f32b;color:#bdced9}
+.lp-win{border-color:#c5e0f333;box-shadow:0 50px 120px #000a,0 0 0 1px #0006}
+.lp-win [role=tablist]{min-width:0;overflow-x:auto;scrollbar-width:none}.lp-win [role=tablist]::-webkit-scrollbar{display:none}.lp-win [role=tab]{flex:none}.lp-win-bar>.ui-btn{flex:none}
+.lp-win-acts{flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}.lp-win-acts::-webkit-scrollbar{display:none}.lp-win-note{flex:1 1 260px}.lp-chip{flex:none}
+.lp-more{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s5);margin:var(--s6) 0 0;padding:0;list-style:none;color:var(--ink-2)}
+.lp-more li{display:flex;align-items:center;gap:10px}.lp-more li::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
+/* Schritte und Datei-Test nebeneinander */
+.lp-pair{display:grid;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1000px){.lp-pair{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(40px,6vw,96px)}}
+.lp-pair h2{font-size:clamp(28px,3.4vw,46px)}
+.lp-pair .lp-steps{grid-template-columns:minmax(0,1fr);gap:0}
+.lp-pair .lp-steps li{display:block;padding:0 0 var(--s6) 68px;background:none;border:0;border-radius:0;line-height:1.55}
+.lp-pair .lp-steps li::before{position:absolute;left:0;top:0;border-radius:50%;box-shadow:none;z-index:1}
+.lp-pair .lp-steps li:not(:last-child)::after{content:"";position:absolute;left:21px;top:44px;bottom:0;width:2px;background:linear-gradient(var(--accent),var(--line))}
+.lp-pair .lp-sec{padding-top:clamp(56px,8vw,110px)}
+.lp-stats{border:0;border-block:1px solid var(--line);border-radius:0;background:none;padding:clamp(24px,3vw,40px) 0;margin:clamp(40px,6vw,80px) 0 0}
+@media(max-width:560px){.lp-stats{grid-template-columns:1fr 1fr}}
+/* Fragen: Überschrift bleibt stehen, während die Antworten durchlaufen */
+.lp-faq{max-width:none}
+@media(min-width:1000px){.lp-faq{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(40px,6vw,96px);align-items:start}.lp-faq h2{position:sticky;top:110px;margin:0}}
+.lp-qa details:first-child{padding-top:0}
+.lp-band{border-radius:32px}
+.lp-band h2{font-size:clamp(36px,6.4vw,92px)}
+@media(max-width:860px){
+ .lp-more{gap:var(--s2) var(--s4)}
+ .lp-goto{margin-top:var(--s2)!important}
+ .lp-theater{padding-top:48px}
+}

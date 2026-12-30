@@ -1,6 +1,6 @@
 'use strict'
 // Landingpage: eine echte Karte ist die Bühne. Beim Scrollen steuern Kapitel Kamera und Ebenen:
-// Globus → Anflug mit Wiedergabe → Woche → Leuchtschweif → Heatmap → 3D-Stadt → Luftbilder → Reisen auf dem Globus.
+// Globus → Anflug aufs Stilfser Joch → Woche → Leuchtschweif → Heatmap → 3D-Stadt → Luftbilder → Reisen auf dem Globus.
 // Geräte-Stufe 0 oder ohne WebGL 2: Standbild. Reduzierte Bewegung: Kamera springt, nichts läuft von selbst.
 const Landing=(()=>{
  const root=document.documentElement,$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)]
@@ -8,7 +8,7 @@ const Landing=(()=>{
  let paused=false
  const calm=()=>still()||paused||navigator.webdriver
  const wide=()=>innerWidth>860
- let map=null,tok={},spinId=0,cur='',introDone=false,chIO=null
+ let side='l',map=null,tok={},spinId=0,cur='',introDone=false,chIO=null
  function leave(){if(!root.classList.contains('landing-mode'))return
   // Mit offenem App-Fenster stecken Beispieljahre in der App: sauber neu laden.
   if(window.lightLanding||typeof LandingApp==='object'&&LandingApp.active()){
@@ -19,7 +19,7 @@ const Landing=(()=>{
   root.classList.remove('landing-mode');tok.off=true;spinId++;chIO?.disconnect();try{typeof DemoWorld==='object'&&DemoWorld.destroy();map?.remove()}catch{};map=null;scrollTo(0,0);dispatchEvent(new Event('resize'));if(typeof entered==='function')entered()}
  // A full-page view-transition snapshot of a live WebGL canvas can block navigation.
  // Keep chapter camera/visual animations; release the map synchronously when opening the app.
- addEventListener('hashchange',e=>{if(!location.hash)return;if(typeof LandingApp==='object'&&LandingApp.hash(location.hash)){e.stopImmediatePropagation();history.replaceState(null,'',location.pathname+location.search);return}leave()})
+ addEventListener('hashchange',e=>{if(!location.hash)return;if(typeof LandingApp==='object'&&LandingApp.hash(location.hash)){history.replaceState(null,'',location.pathname+location.search);return}leave()})
  document.addEventListener('lh2gpx:account',e=>{if(e.detail?.user)leave()})
  document.addEventListener('lh2gpx:cloud',e=>{if(e.detail?.state==='account'){try{localStorage.setItem('lh2gpx-acct','1')}catch{};leave()}})
 
@@ -35,7 +35,7 @@ const Landing=(()=>{
   for(const g of $$('[data-lp-spot]'))g.addEventListener('pointermove',e=>{for(const c of g.children){const r=c.getBoundingClientRect();c.style.setProperty('--mx',(e.clientX-r.left)+'px');c.style.setProperty('--my',(e.clientY-r.top)+'px')}})}
  // Sprünge innerhalb der Seite ohne #-Hash (ein Hash öffnet die App)
  function jumps(){document.addEventListener('click',e=>{const a=e.target.closest('#landing a[href^="#lp-"],#landing [data-lp-go]');if(!a)return;e.preventDefault()
-  const el=document.getElementById(a.dataset.lpGo||a.getAttribute('href').slice(1));if(!el)return;el.scrollIntoView({behavior:still()?'auto':'smooth',block:'start'});if(el.tabIndex<0)el.tabIndex=-1;el.focus({preventScroll:true})})}
+  const el=a.dataset.lpApp?$('[data-lp-win]'):document.getElementById(a.dataset.lpGo||a.getAttribute('href').slice(1));if(!el)return;el.scrollIntoView({behavior:still()?'auto':'smooth',block:'start'});if(el.tabIndex<0)el.tabIndex=-1;el.focus({preventScroll:true})})}
  function head(){const h=$('.lp-head');if(!h)return;const on=()=>h.classList.toggle('lp-solid',scrollY>30);addEventListener('scroll',on,{passive:true});on()}
 
  /* ---------- Bühne: echte Karte ---------- */
@@ -48,6 +48,7 @@ const Landing=(()=>{
  const hud=(k,c)=>{const a=$('[data-lp-km]'),b=$('[data-lp-cap]');if(a)a.textContent=k;if(b)b.textContent=c}
  const wait=(ms,t)=>new Promise(r=>setTimeout(r,calm()?0:ms)).then(()=>!t.off)
  function pad(hero){const el=map.getContainer(),w=el.clientWidth,h=el.clientHeight
+  if(wide()&&side==='r')return{left:60,right:Math.round(w*.42),top:100,bottom:110}
   if(wide())return{left:Math.round(w*(hero?.5:.42)),right:60,top:100,bottom:110}
   return hero?{left:16,right:16,top:Math.round(h*.6),bottom:50}:{left:20,right:20,top:80,bottom:Math.round(h*.42)}}
  function move(o,hero){if(!map)return Promise.resolve();o={...o,padding:pad(hero)}
@@ -79,14 +80,17 @@ const Landing=(()=>{
    await DemoWorld.chase(map,pts,{ms:calm()?1:ms,zoom,padding:pad(hero),alive:()=>!t.off&&!!map});if(calm()||!(await wait(1600,t)))return}}
  async function playLoop(t,d,o){while(!t.off&&map){await ShowMap.play(map,[d.segs[0]],{ms:o.ms,follow:o.follow,onTick:f=>{if(!t.off)hud(km(d.metres/d.segs.length*f),d.title)}});if(calm()||!(await wait(1400,t)))return}}
  const SCENES={
-  async hero(t){const d=DemoWeek.WEEK[5],s=d.segs[0][0]
-   base(i=>i===5?.35:.08,5)
-   if(!introDone){introDone=true;hud('Weltall','Gleich landest du in Oldenburg')
+  // Auftakt: aus dem All aufs Stilfser Joch, echtes Gelände unter Satellitenbild, dann den Weg hinauf.
+  async hero(t){let st=null;try{st=(await DemoWorld.load()).stations.find(x=>x.id==='stelvio')}catch{}
+   if(t.off||!map)return;const pts=st?.pts||DemoWeek.WEEK[5].segs[0],name=st?'Stilfser Joch':DemoWeek.WEEK[5].title,m=st?.m||DemoWeek.WEEK[5].metres/2
+   const cam={center:LL(pts[0]),zoom:st?(wide()?13.6:13.2):wide()?15.2:14.8,pitch:66,bearing:st?200:-38}
+   ShowMap.heat(map,[],false);ShowMap.names(map,false);ShowMap.routes(map,[{segs:[pts],color:'#ffb347',name,sel:true,fade:.85}]);vis('lp-dop',false);vis('lp-trips',false);vis('lp-trips-glow',false)
+   if(!introDone){introDone=true;hud('Weltall','Gleich landest du am '+name)
     if(calm())map.jumpTo({center:[-25,28],zoom:wide()?1.7:.55,pitch:0,bearing:0,padding:pad(true)})
-    else{await dive({center:LL(s),zoom:wide()?15.2:14.8,pitch:66,bearing:-38},t);if(t.off)return}}
-   if(calm()||map.getZoom()<14)await move({center:LL(s),zoom:wide()?15.2:14.8,pitch:66,bearing:-38,duration:4600,curve:1.7},true);if(t.off)return
-   W3('clear',{sun:34,temp:d.wx[1]},d.segs[0]);hud(km(d.metres/2),d.title+' · '+d.wx[0]+' '+d.wx[1]+' °C')
-   await chaseLoop(t,d,0,{ms:32000,zoom:wide()?15.2:14.8,hero:true})},
+    else{W3('clear',{sun:34,sat:!!st},pts);await dive(cam,t);if(t.off)return}}
+   if(calm()||map.getZoom()<12)await move({...cam,duration:4600,curve:1.7},true);if(t.off)return
+   W3('clear',{sun:26,temp:14,sat:!!st,dem:!!st},pts,'#ffb347');hud(km(m),name)
+   await chaseLoop(t,{segs:[pts]},0,{ms:46000,zoom:cam.zoom,hero:true})},
   async week(t){const W=DemoWeek;base(0);W3(null,{sun:30});const fr=frame(W.WEEK.filter((d,i)=>i!==5).flatMap(d=>d.segs),{pitch:55,bearing:-12})
    for(let i=0;i<7;i++){base(j=>j<=i?1:0);hud(km(W.WEEK.slice(0,i+1).reduce((a,x)=>a+x.metres,0)),W.WEEK[i].name+' importiert');if(!(await wait(520,t)))return}
    base(1,-1,true);hud(km(W.total),'7 Tage · jeder Tag eine Farbe');await fr;if(!t.off)orbit(18,10000)},
@@ -147,7 +151,7 @@ const Landing=(()=>{
  function controls(){const box=$('.lp-ctl');if(!box)return;box.hidden=false
   box.onclick=e=>{const k=e.target.closest('[data-lp-ctl]')?.dataset.lpCtl;if(!k)return;if(k==='pause')return pause(!paused)
    const chs=$$('[data-ch]'),i=chs.findIndex(c=>c.classList.contains('on')),n=chs[Math.max(0,Math.min(chs.length-1,(i<0?0:i)+(k==='next'?1:-1)))];n?.scrollIntoView({behavior:still()?'auto':'smooth',block:'center'})}}
- function scene(name){if(!map||name===cur)return;dgm(false);if(typeof DemoWorld==='object')DemoWorld.stop(SKY);cur=name;const st=$('.lp-stage');if(st)st.dataset.scene=name;tok.off=true;tok={};spinId++;ShowMap.stop(map)
+ function scene(name){if(!map||name===cur)return;dgm(false);if(typeof DemoWorld==='object')DemoWorld.stop(SKY);cur=name;const st=$('.lp-stage');side=$('[data-ch="'+name+'"]')?.classList.contains('lp-ch--r')?'r':'l';if(st){st.dataset.scene=name;st.dataset.side=side};tok.off=true;tok={};spinId++;ShowMap.stop(map)
   $$('[data-lp-dot]').forEach(b=>{const on=b.dataset.lpDot===name;b.setAttribute('aria-current',String(on));const p=b.parentNode;if(on&&p.scrollWidth>p.clientWidth)p.scrollTo({left:b.offsetLeft-p.clientWidth/2+b.offsetWidth/2,behavior:still()?'auto':'smooth'})})
   SCENES[name]?.(tok).catch(e=>console.warn(e))}
  function chapters(){const chs=$$('[data-ch]');chIO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){chs.forEach(c=>c.classList.toggle('on',c===e.target));scene(e.target.dataset.ch)}}),{rootMargin:'-48% 0px -48% 0px'})
@@ -174,10 +178,10 @@ const Landing=(()=>{
     map.addLayer({id:'lp-pins',type:'circle',source:'lp-pins',maxzoom:9,paint:{'circle-radius':['interpolate',['linear'],['zoom'],1,3,6,6],'circle-color':'#ffd27a','circle-stroke-color':'#ff8a3d','circle-stroke-width':2,'circle-blur':.15}})}catch(e){console.warn(e)}
    map.getContainer().querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show')
    $('.lp-stage')?.classList.add('lp-ready');controls();weekBars();picks();chapters()
-   // Außerhalb des Bildes ruht die Bühne: Rechenzeit und Akku gehören dann dem App-Fenster.
+   // Außerhalb des Bildes ruht die Bühne: kein Gelände, kein Satellit, kein neues Bild. Rechenzeit und Akku gehören dann dem App-Fenster.
    new IntersectionObserver(es=>rest(!es.at(-1).isIntersecting)).observe($('.lp-story'))})}
  let resting=false
- function rest(on){if(on===resting||!map)return;resting=on;if(paused)return;if(on)freeze();else thaw()}
+ function rest(on){if(on===resting||!map)return;resting=on;if(paused)return;if(on){freeze();if(typeof DemoWorld==='object')DemoWorld.stop(SKY);map.triggerRepaint=()=>{}}else{delete map.triggerRepaint;map.triggerRepaint();thaw()}}
  function freeze(){tok.off=true;spinId++;ShowMap.stop(map);if(typeof DemoWorld==='object')DemoWorld.hold?.(true);map.stop()}
  function thaw(){if(typeof DemoWorld==='object')DemoWorld.hold?.(false);if(cur)again()}
  /* ---------- iPhone-Modell: Tracks der Demo-Woche zeichnen sich ---------- */
@@ -223,6 +227,8 @@ const Landing=(()=>{
   if(window.lightLanding){win.classList.add('off');return}
   let lib=null;const load=()=>lib??=Promise.resolve(window.appReady).then(()=>typeof LandingApp==='object'?0:loadScript('landing-app.js'))
   const near=(el,fn)=>{if(!el)return;const io=new IntersectionObserver(es=>{if(!es.some(e=>e.isIntersecting))return;io.disconnect();load().then(()=>root.classList.contains('landing-mode')&&fn()).catch(e=>{console.warn(e);if(el===win)win.classList.add('off')})},{rootMargin:'500px 0px'});io.observe(el)}
+  // Kapitel und Kacheln springen ins Fenster und lösen dort die genannte Funktion aus.
+  document.addEventListener('click',e=>{const a=e.target.closest('#landing [data-lp-app]');if(a)load().then(()=>LandingApp.open(win,a.dataset.lpApp)).catch(err=>console.warn(err))})
   near(win,()=>LandingApp.mount(win));near(test,()=>LandingApp.files(test));near(safe,()=>LandingApp.privacy(safe))}
  addEventListener('DOMContentLoaded',()=>{
   if(!root.classList.contains('landing-mode'))return

@@ -1112,3 +1112,19 @@ test('Sonnenstand: Mittag und Mitternacht, Mittsommer und Tag-Nacht-Gleiche',()=
  const [lat,lon]=C.overhead(Date.UTC(2026,2,20,12));near(lat,0,.5,'Tag-Nacht-Gleiche');near(lon,2,3,'mittags über Greenwich');near(C.overhead(Date.UTC(2026,5,21,0))[0],23.4,.2,'Mittsommer')
  for(const h of [0,5,11,18]){const t=Date.UTC(2026,8,3,h),p=C.overhead(t);assert.ok(Math.abs(p[1])<=180);near(C.sun(t,p[0],p[1]).alt,90,.2,'senkrecht')}
 })
+test('Landingpage zeigt alle Seiten der App, jede Kachel und jedes Kapitel führt zu einer echten Funktion',()=>{
+ // Schlägt das hier fehl, kam eine Seite oder Funktion dazu: Landingpage nachziehen (Anleitung oben in dist/landing-app.js).
+ const fs=require('node:fs'),read=f=>fs.readFileSync('dist/'+f,'utf8'),html=read('index.html'),app=read('landing-app.js')
+ const pages=[...read('web.js').match(/const TITLES=\{([^}]+)\}/)[1].matchAll(/(\w+):/g)].map(m=>m[1]).filter(p=>p!=='mehr'),tabs=[...html.matchAll(/role="tab"[^>]*data-tab="(\w+)"/g)].map(m=>m[1])
+ for(const p of pages){assert.ok(tabs.includes(p),'Reiter fehlt in index.html: '+p);assert.match(app,new RegExp('PAGES=\\[[^\\]]*\''+p+'\''),'Seite fehlt in landing-app.js: '+p)}
+ const go=[...html.matchAll(/data-lp-app="(\w+):([^"]*)"/g)];assert.ok(go.length>=16)
+ for(const [,tab,name] of go){assert.ok(tabs.includes(tab),tab);assert.ok(app.includes("'"+name+"'"),'Funktion fehlt: '+name)}
+ const shots=[...html.matchAll(/src="(lp-app-\w+\.webp)"/g)].map(m=>m[1]);assert.ok(shots.length>=8);assert.deepEqual([...read('en.html').matchAll(/src="(lp-app-\w+\.webp)"/g)].map(m=>m[1]),shots,'Deutsche und englische Startseite zeigen dieselben Kacheln')
+ for(const f of shots){assert.ok(fs.statSync('dist/'+f).size<200*1024,f);assert.ok(fs.readFileSync('scripts/landing-shots.cjs','utf8').includes("['"+f.slice(7,-5)+"'"),f)}
+})
+test('Landingpage: Titel, Beschreibung und Überschriften für Suchmaschinen bleiben fest',()=>{
+ const html=require('node:fs').readFileSync('dist/index.html','utf8'),land=html.slice(html.indexOf('<div id="landing">'),html.indexOf('</footer>')),text=s=>s.replace(/<[^>]+>/g,'').trim()
+ assert.equal(html.match(/<title>(.*?)<\/title>/)[1],'LH2GPX · Google-Zeitachse retten, Wege in 3D erleben')
+ assert.deepEqual([...land.matchAll(/<h1[^>]*>(.*?)<\/h1>/g)].map(m=>text(m[1])),['Deine Wege. Für immer auf deiner Karte.'])
+ assert.deepEqual([...land.matchAll(/<h2[^>]*>(.*?)<\/h2>/g)].map(m=>text(m[1])).sort(),['Deine Zeitachse, gerettet','Jeder Tag als Film','Wo du wirklich lebst','Jeder Kilometer zählt','Deine Stadt in echtem 3D','Gestochen scharf von oben','Der Harz aus amtlicher Vermessung','Einmal um die Welt, bei jedem Wetter','Dein Jahr auf dem Globus','Das ist die echte App','Teste deine eigene Datei',"So geht's in 3 Schritten",'LH2GPX für iPhone','Deine Daten bleiben deine','Bereit für deine Karte?','Fragen und Antworten'].sort())
+})
