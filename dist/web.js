@@ -68,19 +68,21 @@ async function reload(keepHeight=false){
  const history=await get('history')
  if(version!==reloadVersion)return
  records=next.map(r=>heightView.get(r.id)||r)
- // Eine offene Reise bleibt auf der Karte, wenn ältere Jahre nachladen.
- const trip=keepHeight===true&&scope?.includes('..')?scope:null
- log=history||[];selected=null;scope=trip;page=0;await recompute(version)
+ log=history||[];page=0;await recompute(version)
  if(version!==reloadVersion)return
- if(trip)selected=Trips.record(trip)
- // Erster Start: auf heute fokussieren (sonst den letzten Tag mit Daten) und hinfliegen.
- if(!firstFocus){firstFocus=true;const t=new Date(),k=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'),ds=dated();const d=ds.find(x=>x.day===k)||ds.reduce((a,b)=>!a||b.day>a.day?b:a,null);const first=!records.length&&sampled&&DemoYear.best(demo,'Stilfser');if(first)scope=first.day;else if(d)scope=d.day;if(scope)flyNext=true}
+ // Gewählter Tag oder offene Reise bleiben auf der Karte, wenn ältere Jahre nachladen. Sonst spränge sie auf die letzten 30 Tage.
+ const keep=keepHeight===true?scope:null,was=selected?.id;selected=null;scope=null
+ if(keep?.includes('..')){scope=keep;selected=Trips.record(keep)}
+ else{const d=days.find(d=>d.day===keep);if(d){scope=keep;selected=d.items.find(r=>r.id===was)||null}}
+ // Erster Start: auf heute fokussieren (sonst den letzten Tag mit Daten) und hinfliegen. Noch einmal, sobald nach den Beispielen eigene Daten da sind.
+ const own=records.length?'own':'demo'
+ if(days.length&&firstFocus!=='own'&&firstFocus!==own&&!scope?.includes('..')){firstFocus=own;const t=new Date(),k=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'),ds=dated();const d=ds.find(x=>x.day===k)||ds.reduce((a,b)=>!a||b.day>a.day?b:a,null);const first=!records.length&&sampled&&DemoYear.best(demo,'Stilfser');if(first)scope=first.day;else if(d)scope=d.day;if(scope)flyNext=true}
  // Nicht zwischen Drücken und Loslassen neu aufbauen, sonst geht der Klick verloren (höchstens 5 s warten).
  if(pressing)await Promise.race([pressing,new Promise(ok=>setTimeout(ok,5000))])
  if(version===reloadVersion)render()}
 let pressing=null
 addEventListener('pointerdown',()=>{pressing=new Promise(ok=>{const up=()=>{for(const t of ['pointerup','pointercancel'])removeEventListener(t,up,true);pressing=null;setTimeout(ok)};for(const t of ['pointerup','pointercancel'])addEventListener(t,up,true)})},true)
-let firstFocus=false,flyNext=false
+let firstFocus='',flyNext=false
 const ll=p=>[p[1],p[0]],emptyFC={type:'FeatureCollection',features:[]},trackIndex=new Map()
 let viewSet=false,popup=null,liveParts=[]
 // Ohne WebGL 2 (alte Geräte, abgeschaltete Grafikbeschleunigung) wirft MapLibre beim Anlegen. Dann tritt ein

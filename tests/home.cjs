@@ -28,6 +28,13 @@ const {server,chromium}=require('./insights.cjs'),assert=require('node:assert/st
    await p.locator('nav a[href="#start"]').click();await p.locator('[data-do=zeigen]').click();await p.waitForFunction(()=>location.hash==='#karte'&&!document.querySelector('#karte').hidden&&scope===dated()[0].day)
    // Abgewählt: beim Öffnen kommt gleich die Karte
    await p.evaluate(()=>{cfg.homePage=false;return save()});await p.goto(url+'/?neu');await p.waitForFunction(()=>typeof records==='object'&&records.length>0&&!document.querySelector('#karte').hidden)
+   // Karte: beginnt mit dem neuesten Tag, bleibt beim Nachladen älterer Jahre darauf und nimmt heute, sobald es Daten von heute gibt
+   assert.equal(await p.evaluate(()=>scope),await p.evaluate(()=>dated()[0].day));await p.evaluate(()=>reload(true));assert.equal(await p.evaluate(()=>scope),await p.evaluate(()=>dated()[0].day),name+': Tag bleibt beim Nachladen')
+   const older=await p.evaluate(async()=>{scope=dated()[1].day;selected=null;await reload(true);return [scope,dated()[1].day]});assert.equal(older[0],older[1],name+': gewählter Tag bleibt')
+   const now=await p.evaluate(async()=>{
+    const r=records.find(r=>r.kind==='track'),t=new Date();t.setHours(0,1,0,0);const own=[...records,C.record('track',r.pts.map((q,i)=>[q[0],q[1],q[2],+t+i*1e3]),'Heute','GPX',+t,+t+r.pts.length*1e3)]
+    Cloud.records=async()=>own;firstFocus='demo';scope=null;await reload(true)
+    return [scope,t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')]});assert.equal(now[0],now[1],name+': heute')
    await p.close()
   }
   assert.deepEqual(errors,[]);console.log('Übersicht geprüft')

@@ -1,19 +1,19 @@
 # Web1 auf devroeber
 
-## Produktiver Release-Nachweis · 30.12.2026, 01:55 MEZ (Website `442907d`, Backend `734f14a`)
+## Produktiver Release-Nachweis · 30.12.2026, 15:20 MEZ (Website `a8f728c`, Backend `734f14a`)
 
 Nur lesend geprüft, nichts verändert.
 
-- **Website.** `/var/www/lh2gpx/current` zeigt auf `releases/442907de923acd6087269b02ed011c30bc746830` (Merge von PR #231), live seit 00:10 MEZ. Alle 132 HTML-, CSS-, JS- und JSON-Dateien aus `dist/` waren öffentlich bytegleich mit `main`.
-- **Backend.** API, Datenbank, Import, Export und Vorschau laufen seit 29.12.2026, 18:29 MEZ auf `734f14a7b14b24cc3582afffde816ef802d259f0` (PR #228). Spätere PRs ändern am Backend nichts. Der Server wurde am 29.12. aktualisiert und neu gestartet, er läuft seit 15:22 MEZ. `GET /api/v1/ready` intern 200.
+- **Website.** `/var/www/lh2gpx/current` zeigt auf `releases/a8f728c9813e9e55ebfdb8e5dcab82fe5e8dd63d` (Merge von PR #236), live seit 14:48 MEZ. Alle 134 HTML-, CSS-, JS- und JSON-Dateien aus `dist/` waren öffentlich bytegleich mit `main`.
+- **Backend.** API, Datenbank, Import, Export und Vorschau laufen seit 29.12.2026, 18:29 MEZ auf `734f14a7b14b24cc3582afffde816ef802d259f0` (PR #228). Rückstand zu `main`: nur `backend/app/errors.py`, dort kam `home.js` in die Liste bekannter Dateinamen (#233). Bis zum nächsten Backend-Release fehlt im Fehlerprotokoll dieser Dateiname. Der Server wurde am 29.12. aktualisiert und neu gestartet, er läuft seit 15:22 MEZ. `GET /api/v1/ready` intern 200.
 - **Ortssuche.** `lh2gpx-web1-places` läuft weiter auf dem Image `8cc6785`. Das ist gewollt.
 - **Straßenabgleich.** Neuer Dienst `lh2gpx-web1-roads` (Valhalla, ohne Netzwerk) seit 29.12.2026, Straßennetz vom 29.12.2026, 8 GB auf der Platte. 39.065 Teilstücke in `web1.road_pieces` (gezählt am 29.12.). Einzelheiten unter [Wege an Straßen anpassen](#wege-an-straßen-anpassen).
 - **Datenbank.** Migrationsstand 36 per SQL gelesen. 034: GPS-Ausreißer, 035: Ländergrenzen, 036: Straßenabgleich. 768 von 244.801 Punkten sind als Ausreißer markiert.
 - **Wikipedia.** `deploy/apply-csp-wikipedia.sh` lief am 29.12.2026, 12:07 MEZ. Die öffentliche CSP erlaubt `de.` und `en.wikipedia.org` in `connect-src`. Caddyfile SHA-256 `857b41e5…`, Sicherung `Caddyfile.before-lh2gpx-wikipedia-20261229-120717`.
-- **Europaradar.** Timer aktiv, letzter Lauf 01:55 MEZ.
-- **Sicherungen.** Dump vom 29.12.2026, 11:18 MEZ, letzter WAL-Eintrag 30.12.2026, 01:00 MEZ, Basissicherung 27.12.2026, 03:10 MEZ. Kein neuer Wiederherstellungstest. Das Straßennetz liegt nicht in der Sicherung und lässt sich neu bauen.
-- **Fehler-Monitoring.** 10 aktive Gruppen in 7 Tagen. PR #225 behebt die langsamen Kartenteile während einer Live-Aufzeichnung: Kacheln warten höchstens 1 s auf neue Punkte, die Karte lädt sie nach. Löschungen und Privatzonen wirken weiter sofort. `SyntaxError` in `storage.js` kam von einem fremden Skript, das einen unserer Namen schon belegt hatte. Die Ursache von `UnknownError` ist weiter unbekannt, neue Gruppen grenzen sie ein. Letzte Meldung 29.12.2026, 15:41 MEZ (langsame Abfrage `/api/v1/sync/stats`), seit dem Release keine; der Zeitraum ist zu kurz für eine Aussage.
-- **CI.** Die fünf Pflichtprüfungen sind auf `442907d` grün.
+- **Europaradar.** Timer aktiv, letzter Lauf 15:20 MEZ.
+- **Sicherungen.** Dump vom 30.12.2026, 03:40 MEZ, letzter WAL-Eintrag 15:15 MEZ, Basissicherung 27.12.2026, 03:10 MEZ. Kein neuer Wiederherstellungstest. Das Straßennetz liegt nicht in der Sicherung und lässt sich neu bauen.
+- **Fehler-Monitoring.** 9 aktive Gruppen in 7 Tagen. PR #225 behebt die langsamen Kartenteile während einer Live-Aufzeichnung: Kacheln warten höchstens 1 s auf neue Punkte, die Karte lädt sie nach. Löschungen und Privatzonen wirken weiter sofort. `SyntaxError` in `storage.js` kam von einem fremden Skript, das einen unserer Namen schon belegt hatte. Die Ursache von `UnknownError` ist weiter unbekannt, neue Gruppen grenzen sie ein. Seit dem Backend-Release nur die langsame Abfrage `/api/v1/sync/stats`, zuletzt 30.12.2026, 13:29 MEZ, noch nicht behoben.
+- **CI.** Die fünf Pflichtprüfungen sind auf `a8f728c` grün.
 - **Nicht geprüft.** Alles hinter der Anmeldung mit echtem Konto, echte Geräte, die angepassten Wege auf der echten Karte.
 
 ## Produktiver Release-Nachweis · 29.12.2026, 07:34 MEZ (Website `b25fc70`, Backend `b7979f8`, historisch)
