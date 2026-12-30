@@ -350,6 +350,15 @@ test('DEM: Kodierung, Vorrang, Übergang ohne Stufe, Ausfall ist nie 0 m, Netzdi
  r=await D.sample([mid]);assert.ok(r.regional,'Fehler wird nicht zwischengespeichert')
  const far=await D.sample(Array.from({length:40},(_,i)=>[50+i*.1,8+i*.1]),{maxTiles:8});assert.ok(far.z<14);assert.ok(far.res>=30)
  const ac=new AbortController();ac.abort();await assert.rejects(D.sample([[40,3]],{signal:ac.signal}),{name:'AbortError'})
+ // Weltweite Höhen: erst der eigene Server, bei einer Störung die Quelle; ohne unseren Server wird er nur einmal gefragt
+ {const asked=[],shown=[];let status=200
+  class Pic{set src(v){if(!v)return;this._s=v;shown.push(v);queueMicrotask(()=>this.onload?.())}get src(){return this._s}}
+  const doc={createElement:()=>({getContext:()=>({drawImage(){},getImageData:()=>({data:new Uint8ClampedArray(262144).fill(128)})}),toBlob(ok){ok({})}})}
+  const fresh=()=>{const c=vm.createContext({Image:Pic,document:doc,Region3D:reg,location:{protocol:'https:'},URL:{createObjectURL:()=>'blob:x',revokeObjectURL(){}},Date,AbortController,
+   fetch:async u=>{asked.push(u);return {ok:status===200,status,headers:{get:()=>'image/png'},blob:async()=>({})}}});vm.runInContext(fs.readFileSync('dist/terrain.js','utf8')+';globalThis.D=DEM',c);return c.D}
+  let W=fresh();await W.tile(3,4,2);assert.deepEqual([asked.splice(0),shown.splice(0)],[['/api/v1/map/tiles/3/4/2?ground=dem'],['blob:x']])
+  status=502;await W.tile(3,4,3);await W.tile(3,4,4);assert.equal(asked.splice(0).length,2);assert.ok(shown.splice(0).every(s=>s.startsWith('https://s3.')))
+  status=404;await W.tile(3,4,5);await W.tile(3,4,6);assert.equal(asked.length,1);assert.equal(shown.length,2)}
  const geo=(lat,lng,km)=>(x,y)=>[lat-y*km/222,lng+x*km/222/Math.cos(lat*Math.PI/180)]
  assert.equal(D.meshSize(geo(53,8,2),{interactive:true}),97)
  assert.equal(D.meshSize(geo(...mid,1),{interactive:true}),257)

@@ -802,14 +802,22 @@ const MX=(()=>{
  }
  /* Echte Luftbilder Niedersachsen: LGLN DOP20 (20 cm) per WMS, nur im Landesgebiet, unter Beschriftung und Gebäuden.
     Lizenz CC BY 4.0, Quellenvermerk „LGLN (Jahr)“. */
- const DOP='dop20://opendata.lgln.niedersachsen.de/doorman/noauth/dop_wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=ni_dop20&STYLES=&CRS=EPSG:3857&BBOX={bbox-epsg-3857}&FORMAT=image/jpeg'
+ const DOP='dop20://opendata.lgln.niedersachsen.de/doorman/noauth/dop_wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=ni_dop20&STYLES=&CRS=EPSG:3857&BBOX={bbox-epsg-3857}&FORMAT=image/jpeg&TILE={z}/{x}/{y}'
  /* Außerhalb des Landes (Hamburg, Bremen, Nachbarländer) liefert der Dienst weiße Bilder. Sie würden die Karte zudecken:
     weiße Kacheln bleiben leer, bei Grenzkacheln wird nur das Weiße durchsichtig. */
- let dopReady=false
+ let dopReady=false,dopOwn=true
+ // Zuerst der eigene Server (backend/app/ground.py): gespeicherte Bilder sofort, ältere holt er dabei neu. Sonst das Landesamt selbst.
+ async function dopFetch(url,signal){
+  const [,tile]=url.match(/&TILE=([\d/]+)/)||[]
+  if(tile&&dopOwn)try{const r=await fetch('/api/v1/map/tiles/'+tile+'?ground='+(url.includes('WIDTH=512')?'photo':'photo256'),{headers:{'X-Web1':'1'},signal})
+   if(r.ok&&r.headers.get('content-type')==='image/jpeg')return r
+   if(r.status<500&&r.status!==429)dopOwn=false}catch(e){if(e.name==='AbortError')throw e}
+  return fetch(url.replace('dop20:','https:').replace(/&TILE=[\d/]+/,''),{signal})
+ }
  function dopProtocol(){
   if(dopReady)return;dopReady=true
   maplibregl.addProtocol('dop20',async(q,ac)=>{
-   const r=await fetch(q.url.replace('dop20:','https:'),{signal:ac.signal});if(!r.ok)throw Object.assign(Error('Luftbild '+r.status),{status:r.status})
+   const r=await dopFetch(q.url,ac.signal);if(!r.ok)throw Object.assign(Error('Luftbild '+r.status),{status:r.status})
    const b=await r.blob(),n=32,small=await createImageBitmap(b,{resizeWidth:n,resizeHeight:n}),c=document.createElement('canvas');c.width=c.height=n
    const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(small,0,0);small.close?.();const d=g.getImageData(0,0,n,n).data;let white=0;for(let i=0;i<d.length;i+=4)if(d[i]>252&&d[i+1]>252&&d[i+2]>252)white++
    if(white<20)return {data:await b.arrayBuffer()}

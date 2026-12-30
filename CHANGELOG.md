@@ -15,6 +15,14 @@
 - Bei bedecktem Himmel leuchtet der Horizont nicht mehr weiß, die Wolken gehen ohne Kante in den Dunst über.
 - Das feine Raster in den Wolken ist weicher.
 
+## 30.12.2026 · Server beschleunigt Karte und Konto
+
+- Geländehöhen kommen vom eigenen Server statt aus den USA, mit der Quelle als Rückfall. Der Browser behält sie 30 Tage.
+- Luftbilder (LGLN, 20 cm) speichert der Server zwischen, höchstens 20 GB. Ältere als ein Tag zeigt er sofort und holt sie im Hintergrund neu. Oldenburg, Ammerland und Wesermarsch lädt er vorab.
+- Kacheln der eigenen Wege: Der Server merkt sich fertige Kacheln je Zeitraum, schickt sie gepackt und nur, wenn sich ihr Inhalt geändert hat. Nach einer Änderung wartet die Karte nur auf die gezeigten Jahre. Der Browser hält sie nur im Arbeitsspeicher.
+- Behoben: Während einer Aufzeichnung konnte das Nachladen der neuesten Wege auf der Karte nach dem ersten Versuch stehen bleiben.
+- Datenbank: Vorübersetzung (JIT) aus, mehr Arbeitsspeicher und Rechenzeit. Ein Jahr zu berechnen dauert etwa ein Viertel der Zeit.
+
 ## 30.12.2026 · Landingpage überarbeitet
 
 - Auftakt: Anflug aus dem All aufs Stilfser Joch, echtes Gelände unter Satellitenbild. Die Kapitel stehen auf breiten Bildschirmen ohne Kasten abwechselnd links und rechts und führen zur passenden Funktion der App.

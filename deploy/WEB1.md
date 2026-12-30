@@ -197,3 +197,11 @@ Mit `wide=true` fragt die API `photon.komoot.io` (Deutschland-Extrakt reicht nic
 ## Vorbereitung W2 am 20.12.2026
 
 Migration 024 ersetzt die Triggerfunktion für neue Zonenänderungen. Die Prüfung verwendet denselben geographischen Abstand wie die Sicht der sichtbaren Punkte. Bestehende Geräte-Caches können einen Vollabgleich erfordern. Vor der Aktivierung muss die Migration in der Zieldatenbank bestätigt sein. Das Skript prüft Version 24. Hinweise zur optionalen regionalen 3D-Vorschau stehen in [REGIONAL-3D](../docs/REGIONAL-3D.md).
+
+## Zwischenspeicher für Gelände und Luftbilder
+
+`backend/app/ground.py`, Ordner `~/.local/share/lh2gpx-ground` (höchstens 5 GB Höhen und 20 GB Luftbilder). Abruf über
+`/api/v1/map/tiles/{z}/{x}/{y}?ground=dem|photo|photo256`, ohne Konto. Fehlt der Ordner oder antwortet die Quelle nicht,
+holt der Browser die Kachel selbst dort. Höhen werden wöchentlich mit der Quelle verglichen, Luftbilder beim Ansehen nach
+einem Tag. Oldenburg, Ammerland und Wesermarsch (Zoom 12 bis 17) lädt die API vorab, Bild für Bild, und erneuert sie
+monatlich. Der Ordner darf jederzeit geleert werden und gehört nicht in die Sicherung.

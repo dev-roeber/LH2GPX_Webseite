@@ -1676,6 +1676,7 @@ const LANG_EN={
 "Wetter im Kartenausschnitt":"Weather in the map view",
 "{}Wetter":"{}Weather",
 "Foto wird geladen …":"Loading photo …",
+"Wege nicht verfügbar ({}).":"Tracks not available ({}).",
 "Foto konnte nicht geladen werden ({}).":"The photo could not be loaded ({}).",
 "Foto am Aufnahmeort":"Photo where it was taken",
 "Foto konnte nicht geladen werden.":"The photo could not be loaded.",

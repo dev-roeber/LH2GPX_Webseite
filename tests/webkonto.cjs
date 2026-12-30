@@ -58,6 +58,9 @@ const server=createServer(async(req,res)=>{
   assert.equal(await page.evaluate(()=>Math.round(series.d.at(-1))),1200);assert.match(tiles.at(-1),/start=2021-05-01/)
   // Läuft eine Aufzeichnung, kommen die vorläufigen Kacheln von selbst noch einmal, fertige nicht.
   await assert.doesNotReject((async()=>{for(let i=0;i<80&&!Object.values(asked).some(n=>n===3);i++)await page.waitForTimeout(250);assert.ok(Object.values(asked).some(n=>n===3),JSON.stringify(asked))})());early=false
+  // Neu gezeichnet ohne neue Daten: Die fertigen Kacheln bleiben liegen, nur der Stand wird erfragt.
+  {await page.waitForFunction(()=>map.areTilesLoaded());const rest=()=>JSON.stringify(Object.entries(asked).filter(([k])=>!/0\/0\/0/.test(k))),was=rest(),probes=asked['/api/v1/map/vectors/0/0/0.mvt']
+   await page.evaluate(()=>drawMap(false));await page.waitForTimeout(800);assert.equal(rest(),was);assert.equal(asked['/api/v1/map/vectors/0/0/0.mvt'],probes+1);assert.ok(await page.evaluate(()=>!!map.getLayer('account-vectors')))}
   assert.deepEqual(await page.evaluate(async()=>[(await loadRoute(selected)).pts.length,(await Cloud.full(selected)).road]),[4,undefined])
   // Ortssuche: Verzeichnis, eigene Orte, Adresse vom Server, weltweit nur wenn nötig
   await page.locator('#placeFind').click()

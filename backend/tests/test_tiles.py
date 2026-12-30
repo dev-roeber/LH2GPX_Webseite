@@ -118,6 +118,20 @@ def test_vector_tiles_privacy_and_etag(client, monkeypatch):
     r304 = client.get("/api/v1/map/vectors/6/33/20.mvt?year=2026", headers={"If-None-Match": etag})
     assert r304.status_code == 304
 
+    # Whoever accepts it gets the same tile packed. A changed content is never "not modified".
+    raw = client.get("/api/v1/map/vectors/6/33/20.mvt?year=2026", headers={"Accept-Encoding": "identity"})
+    assert "content-encoding" not in raw.headers and raw.content == r.content
+    assert client.get("/api/v1/map/vectors/6/33/20.mvt?year=2026",
+                      headers={"If-None-Match": re.sub(r"-h\w+", "-h"+"0"*16, etag)}).status_code == 200
+
+    # New points of this year leave the tiles of earlier years as they are, also their "-v".
+    earlier = client.get("/api/v1/map/vectors/6/33/20.mvt?year=2024").headers["etag"]
+    more = [{**p, "time": p["time"].replace("06-01", "06-02")} for p in pts]
+    assert client.put("/api/v1/sync/tracks/12345678-0000-0000-0000-0000000000b2",
+                      headers=app_hdr, json={"start": 0, "points": more}).status_code == 200
+    assert client.get("/api/v1/map/vectors/6/33/20.mvt?year=2024").headers["etag"] == earlier
+    assert client.get("/api/v1/map/vectors/6/33/20.mvt?year=2026").headers["etag"] != etag
+
     # Different year returns empty MVT.
     r_empty = client.get("/api/v1/map/vectors/6/33/20.mvt?year=2025")
     assert r_empty.status_code == 200 and r_empty.content == b""
