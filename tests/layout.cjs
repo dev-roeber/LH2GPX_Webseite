@@ -40,7 +40,8 @@ const compare=(page,a,b)=>page.evaluate(async([a,b])=>{
    await p.route(u=>u.origin!==url,r=>r.abort())
    await p.goto(url+'/#karte');await p.locator('[data-sample][aria-pressed=true]').waitFor({timeout:30000});await p.locator('#player').waitFor()
    for(const mode of ['2d','3d']){
-    if(mode==='3d'){await p.evaluate(()=>$('#tilt').click());await p.locator('.mx-scenehud').waitFor({timeout:30000})}
+    // Ohne Nachrücken des Ausschnitts (web.js, fitTilted): Jede Kartenbewegung fragt das Radar neu ab, dessen Leiste erschiene mal früher, mal später
+    if(mode==='3d'){await p.evaluate(()=>{settle=0;$('#tilt').click()});await p.locator('.mx-scenehud').waitFor({timeout:30000})}
     await p.evaluate(()=>document.fonts.ready)
     await p.addStyleTag({content:'canvas,.maplibregl-marker,.toast,#toast{visibility:hidden!important}*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important;backdrop-filter:none!important}'})
     const name=width+'x'+height+'-'+mode,file=join(base,name+'.png')
