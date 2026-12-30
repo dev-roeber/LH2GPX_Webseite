@@ -516,7 +516,8 @@ void main(){
  async function mux(job,p,M){
   const PIECE=4<<20;let at=0,first=null,buf=new Uint8Array(PIECE),used=0,n=0,start=0
   await Reel.drop('file/','file/~')
-  const spill=async()=>{if(!used)return;const b=buf.slice(0,used);if(n===0)first=b;else await Reel.put('file/'+nr(n),new Blob([b]));n++;start+=used;used=0}
+  // Als Bytes ablegen: Safari im privaten Modus kann keine Blobs in der Datenbank speichern.
+  const spill=async()=>{if(!used)return;const b=buf.slice(0,used);if(n===0)first=b;else await Reel.put('file/'+nr(n),b);n++;start+=used;used=0}
   // Nachträgliche Änderungen (Länge der Mediendaten) betreffen nur den Dateianfang, er bleibt bis zuletzt im Speicher.
   const target=new M.StreamTarget(new WritableStream({async write({data,position}){
    if(position<at){for(let i=0;i<data.length;i++){const q=position+i;if(q>=start)buf[q-start]=data[i];else if(first&&q<first.length)first[q]=data[i];else throw Error('Datei konnte nicht zusammengesetzt werden.')}at=Math.max(at,position+data.length);return}
@@ -525,14 +526,14 @@ void main(){
   let song=null,track=null;if(job.music&&'AudioEncoder' in window)try{let codec=null;for(const c of ['aac','opus'])if(!codec&&await M.canEncodeAudio(c,{numberOfChannels:2,sampleRate:48000,bitrate:128e3}))codec=c;if(codec){song=await score(p,48000);track=new M.AudioBufferSource({codec,bitrate:128e3});out.addAudioTrack(track)}}catch(e){console.warn('Film ohne Musik',e);song=track=null}
   await out.start();if(track){await track.add(song);track.close();song=null}
   let meta=null;for(let s=0;s<job.parts;s++){const g=await Reel.get('part/'+nr(s));if(!g)throw Error('Ein Abschnitt fehlt.');meta??={decoderConfig:g.meta};let o=0;for(const c of g.list){await vs.add(new M.EncodedPacket(g.data.subarray(o,o+c.len),c.type,c.ts/1e6,c.dur/1e6),meta);o+=c.len}}
-  await out.finalize();await spill();await Reel.put('file/'+nr(0),new Blob([first]))
+  await out.finalize();await spill();await Reel.put('file/'+nr(0),first)
   const end={pieces:n,size:at,secs:job.secs,at:Date.now(),sound:!!track,poster:job.poster};await Reel.put('final',end);await Reel.drop('part/','part/~');await Reel.drop('job','job');Reel.flag('done');return end
  }
  // Fertiges Video anbieten, auch nach einem Neuladen.
  async function offer(end){
   end??=await Reel.get('final');if(!end)return false
-  const pieces=[];for(let i=0;i<end.pieces;i++){const b=await Reel.get('file/'+nr(i));if(!b){await Reel.drop();Reel.flag();return false}pieces.push(b)}
-  Flight.finished(new Blob(pieces,{type:'video/mp4'}),'lh2gpx-lebensfilm-'+new Date(end.at).toISOString().slice(0,10)+'.mp4',end.secs,{sound:end.sound,poster:end.poster,onSaved:()=>Reel.flag(),onClose:()=>Reel.flag()});return true
+  const pieces=[];for(let i=0;i<end.pieces;i++){const b=await Reel.get('file/'+nr(i));if(!b){await Reel.drop();Reel.flag();return false}pieces.push(new Blob([b]))}
+  Flight.finished(new Blob(pieces,{type:'video/mp4'}),'lh2gpx-lebensfilm-'+new Date(end.at).toISOString().slice(0,10)+'.mp4',end.secs,{sound:end.sound,poster:end.poster&&new Blob([end.poster],{type:'image/jpeg'}),onSaved:()=>Reel.flag(),onClose:()=>Reel.flag()});return true
  }
  // Nach einem Neuladen: fertiges Video öffnen oder das angefangene fortsetzen.
  async function saved(){if(await offer())return;const job=await Reel.get('job');if(!job){Reel.flag();return say('Es liegt kein angefangenes Video mehr auf diesem Gerät.')}for(let i=0;job.own&&!records.length&&i<100;i++)await new Promise(ok=>setTimeout(ok,200));if(job.own&&!records.length)return say('Melde dich an, dann geht dein Video an der alten Stelle weiter.')
@@ -736,7 +737,7 @@ await names(p);if(tall())demProtocol();if(cfg.lifeMusic!==false&&!Motion.still()
         while(enc.encodeQueueSize>4&&!fail)await nap(4)
         const f=new VideoFrame(cv,{timestamp:Math.round(i*1e6/fps),duration:dur});try{enc.encode(f,{keyFrame:i===s*PART})}finally{f.close()}
         if(i%6===0){hg.clearRect(0,0,hud.width,hud.height);hg.drawImage(cv,0,0,hud.width,hud.height);const left=(performance.now()-t0)/(i-i0+1)*(frames-i-1)/1000;note(Math.round(i/frames*100)+' %'+(i-i0>30?' · noch etwa '+(left<90?Math.max(5,Math.round(left/5)*5)+' s':Math.round(left/60)+' min'):'')+' · Lass diesen Tab offen.')}
-        if(i===Math.round((p.ride[1]+OUTRO*.55)*fps))job.poster=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',.82))
+        if(i===Math.round((p.ride[1]+OUTRO*.55)*fps))job.poster=await (await new Promise(ok=>cv.toBlob(ok,'image/jpeg',.82)))?.arrayBuffer()
         await nap(0)
        }
        await Promise.race([enc.flush(),nap(20000).then(()=>{throw Error('Encoder antwortet nicht')})]);if(fail)throw fail;if(!list.length)throw Error('Encoder liefert keine Bilder')
