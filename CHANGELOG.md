@@ -32,6 +32,16 @@
 - Aktuell halten: `node scripts/landing-shots.cjs` erneuert die Kachelbilder. `check.cjs` schlägt fehl, wenn eine Seite der App auf der Landingpage fehlt.
 - Geräte ohne Grafikkarte oder mit niedriger Bildrate sehen den leichteren Auftakt in Oldenburg, damit die Seite sofort bedienbar ist.
 
+## 30.12.2026 · Lebensfilm: Video geht nicht mehr verloren, Film wie im Kino
+
+- Behoben: Das fertige Video lag nur im Arbeitsspeicher und war nach einem Neuladen des Tabs weg. Jetzt sichert der Film alle zwei Sekunden Film auf dem Gerät. Nach einem Neuladen bietet die Seite „Fortsetzen“ oder „Öffnen“ an.
+- Das letzte Video bleibt auf dem Gerät und liegt unter „Video“ bereit, bis du es löschst oder dich abmeldest.
+- Auf dem Handy steht „Sichern oder teilen“ vorn, auf dem iPhone mit Hinweis auf „Video sichern“. Klappt das Teilen nicht, wird die Datei geladen.
+- Das Erstellen verkraftet Wechsel in den Hintergrund und Ausfälle der Grafik. Braucht deutlich weniger Arbeitsspeicher. Neu: 60 Bilder je Sekunde auf schnellen Geräten.
+- Vorspann mit Sonnenaufgang hinter der Erde, ziehende Wolken, Tag und Nacht auf dem Globus, Auf- und Abblende.
+- Die Kamera gleitet durch jede Reise, vom ersten zum letzten Tag. Dazu Kilometer und Dauer der Reise.
+- Abspann im Querformat mit Laufschrift aller Reisen.
+
 ## 30.12.2026 · Lebensfilm in 3D mit Musik, keine Reise fehlt mehr
 
 - Behoben: Bei vielen Jahren blieb im Film für keine Reise Zeit, und Tage mit lückenhaften Punkten oder nur Aufenthalten fehlten ganz. Fernreisen (ab 300 km) kommen jetzt immer vor, der Film wird dafür bei Bedarf länger. Sehr lange Aufenthalte und einzelne Tage weit weg zählen auch.

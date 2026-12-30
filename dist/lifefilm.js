@@ -87,7 +87,7 @@ const LifeFilm=(()=>{
   for(const s of shots){
    const plain=s.rows.filter(x=>x.trip<0),pool=plain.length?plain:s.rows,close=pool.filter(x=>x.near)
    s.box=s.info?s.info.box:area((close.length>=pool.length*.3?close:pool).map(x=>x.w),.02);s.weight=Math.sqrt(s.rows.reduce((a,x)=>a+x.w.m,0)+1)*(s.trip?1.4:1)
-   if(s.info){s.km=s.info.m;s.hub=s.info.hub}
+   if(s.info){s.km=s.info.m;s.hub=s.info.hub;s.way=s.info.way}
   }
   const big=Math.max(...shots.map(s=>s.weight));for(const s of shots)s.weight=Math.max(s.weight,big*.12)
   const all=shots.reduce((a,s)=>a+s.weight,0),floor=Math.min(SHOT*.85,ride/shots.length),extra=ride-floor*shots.length
@@ -102,6 +102,9 @@ const LifeFilm=(()=>{
    rows.forEach((x,j)=>{const t0=a+(span-grow)*c/sum;c+=w[j];put(x,t0,t0+grow)});s.b=out.length
    delete s.rows;delete s.weight;delete s.lead;delete s.info;delete s.key
   })
+  // Fahrt durch die Reise: Schwerpunkt der ersten und der letzten Tage, dazwischen gleitet die Kamera.
+  for(const s of shots)if(s.trip&&s.b-s.a>1){const c=mid(s.box),cut=l=>{const b=area(l,0);if(!b)return null;const q=mid(b),lo=c[1]+E.wrap(q[1]-c[1]);return [clamp(q[0],s.box.s,s.box.n),clamp(lo,s.box.w,s.box.e)]},rows=out.slice(s.a,s.b),k=Math.max(1,Math.round(rows.length*.25)),keep=w=>({lines:w.lines.map(l=>l.filter(q=>q[0]>=s.box.s&&q[0]<=s.box.n&&Math.abs(E.wrap(q[1]-c[1]))<=(s.box.e-s.box.w)/2+1e-6)).filter(l=>l.length),dots:w.dots.filter(q=>q[0]>=s.box.s&&q[0]<=s.box.n&&Math.abs(E.wrap(q[1]-c[1]))<=(s.box.e-s.box.w)/2+1e-6)})
+   const a=cut(rows.slice(0,k).map(keep)),b=cut(rows.slice(-k).map(keep));if(a&&b)s.dolly=[a[0]-c[0],a[1]-c[1],b[0]-c[0],b[1]-c[1]]}
   const days=[];let last='';for(const w of out){if(w.day!==last)days.push(w.t0);last=w.day}
   const best=out.reduce((a,w)=>w.m>(a?.m||0)?w:a,null),far=rank.reduce((a,r)=>r.m>(a?.m||0)?r:a,null)
   return {years,shots,trips:rank.length,all:rank.map(({i,from,to,m,way,hub})=>({from,to,m,way,hub,on:on.has(i)})).sort((a,b)=>b.from.localeCompare(a.from)),best:best&&{day:best.day,m:best.m},far:far&&{from:far.from,m:far.m},ways:out,days,ride:[INTRO,t],secs:t+OUTRO,m,box:area(out,0)}
@@ -143,7 +146,7 @@ const LifeFilm=(()=>{
    if(i<0){const b=fit(p.shots[0].box,w,h),k=clamp(t/INTRO,0,1);return {lat:b.lat*.7,lng:b.lng-95*(1-k)-12,zoom:globeZoom(b.lat*.7,w,h,.33+.09*ease(k)),pitch:0,bearing:0}}
    if(i>=p.shots.length){const b=fit(p.box,w,h,9.5),k=clamp((t-p.ride[1])/OUTRO,0,1);if(b.zoom>3)return {...b,zoom:b.zoom-.15+.1*k,pitch:b.zoom>4?48:0,bearing:-22+44*k}
     const [la,lo]=mid((p.shots.findLast(s=>!s.trip)||p.shots.at(-1)).box);const from=mid(p.shots.at(-1).box)[1]+60,turn=160+(((lo-from-160)%360)+360)%360;return {lat:la*.6,lng:from+turn*ease(k/.92),zoom:globeZoom(la*.6,w,h,w<h?.41:.36),pitch:0,bearing:0}} // eine Drehung, am Ende steht der gewohnte Ort vorn
-   const s=p.shots[i],k=(t-s.from)/(s.to-s.from),dir=i%2?-1:1,b=fit(s.box,w,h,s.trip?12.6:11.4),deep=b.zoom>4,turn=s.trip?22:12;return {...b,zoom:b.zoom+(s.trip?-.1+.38*k:.16*k),pitch:deep?(s.trip?(b.zoom>=8?60:52):42):0,bearing:deep?dir*turn*(2*k-1):0}
+   const s=p.shots[i],k=(t-s.from)/(s.to-s.from),dir=i%2?-1:1,b=fit(s.box,w,h,s.trip?12.6:11.4),deep=b.zoom>4,turn=s.trip?22:12;const glide=ease(k)*.7+clamp(k,0,1)*.3,go=s.dolly&&deep?j=>.45*(s.dolly[j]+(s.dolly[j+2]-s.dolly[j])*glide):()=>0;return {...b,lat:b.lat+go(0),lng:b.lng+go(1),zoom:b.zoom+(s.trip?-.05+.45*k:.16*k),pitch:deep?(s.trip?(b.zoom>=8?60:52):42):0,bearing:deep?dir*turn*(2*k-1):0}
   }
   return t=>{
    const n=p.shots.length,i=t<p.ride[0]?-1:t>=p.ride[1]?n:upto(p.shots,t,s=>s.from)-1;if(i<0)return {...pose(-1,t),el:0}
@@ -231,7 +234,8 @@ const LifeFilm=(()=>{
      gl.bindVertexArray(null);return vao})
     gl.bindBuffer(gl.ARRAY_BUFFER,null)
    },
-   onRemove(){for(const s of shaders.values())gl.deleteProgram(s.prog);for(const b of [corner,...datas])gl.deleteBuffer(b);for(const v of vaos)gl.deleteVertexArray(v);shaders.clear();gl=null},
+   reset(){shaders.clear();vaos=[];datas=[];corner=null;gl=null}, // nach einem Grafikverlust sind die alten Objekte ungültig
+   onRemove(){if(gl)for(const s of shaders.values())gl.deleteProgram(s.prog);for(const b of corner?[corner,...datas]:[])gl.deleteBuffer(b);for(const v of vaos)gl.deleteVertexArray(v);shaders.clear();vaos=[];datas=[];corner=null;gl=null},
    shader(d){
     if(shaders.has(d.variantName))return shaders.get(d.variantName)
     const vs='#version 300 es\n'+d.vertexShaderPrelude+'\n'+d.define+`
@@ -295,6 +299,50 @@ void main(){float s=length(vec2(max(max(-v_at.x,v_at.x-v_at.z),0.0),v_at.y))/v_w
   return layer
  }
 
+ /* ---------- Tag, Nacht und Wolken ----------
+    Eine zweite Hülle über der Erdkugel: Schatten der Nachtseite und ziehende Wolken, von der Sonne beleuchtet. Beim Anflug taucht die Kamera hindurch.
+    Die Sonne geht im Vorspann hinter der Erde auf und wandert im Abspann, damit die Lichtspuren auf der Nachtseite leuchten. */
+ function sunAt(p,t,c){
+  const o=clamp((t-p.ride[1])/OUTRO,0,1),d=t<INTRO?-169+129*ease(Math.pow(t/INTRO,1.35)):t<p.ride[1]?-40:-40-62*Math.sin(Math.PI*ease(o*1.05));const k=t<INTRO?ease(t/INTRO):1;return {lng:c.lng+d,lat:14*k+(10-c.lat)*(1-k)} // anfangs steht sie genau hinter der Erde
+ }
+ function shell(p,fine){
+  let gl=null,prog=null,vao=null,buf=[],n=0,at={}
+  const layer={id:'life-air',type:'custom',renderingMode:'2d',show:0,now:0,sun:[1,0,0],
+   at(t,c){layer.now=t;layer.show=1-ease((c.zoom-4.2)/2);const s=sunAt(p,t,c),a=s.lat*rad,o=s.lng*rad;layer.sun=[Math.sin(o)*Math.cos(a),Math.sin(a),Math.cos(o)*Math.cos(a)]},
+   onAdd(_,g){
+    gl=g;const X=72,Y=36,v=[],ix=[];for(let j=0;j<=Y;j++)for(let i=0;i<=X;i++){const a=(j/Y-.5)*Math.PI,o=i/X*2*Math.PI;v.push(Math.sin(o)*Math.cos(a),Math.sin(a),Math.cos(o)*Math.cos(a));if(i<X&&j<Y){const k=j*(X+1)+i;ix.push(k,k+1,k+X+1,k+1,k+X+2,k+X+1)}}
+    n=ix.length;vao=gl.createVertexArray();buf=[gl.createBuffer(),gl.createBuffer()];gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buf[0]);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0)
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,buf[1]);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(ix),gl.STATIC_DRAW);gl.bindVertexArray(null);gl.bindBuffer(gl.ARRAY_BUFFER,null)
+    const vs=`#version 300 es
+precision highp float;layout(location=0) in vec3 a_pos;uniform mat4 u_matrix;uniform vec4 u_plane;out vec3 v_n;out float v_front;
+void main(){v_n=a_pos;vec3 q=a_pos*1.004;v_front=dot(q,u_plane.xyz)+u_plane.w;gl_Position=u_matrix*vec4(q,1.0);gl_Position.z=0.0;}`
+    const fs=`#version 300 es
+precision highp float;in vec3 v_n;in float v_front;uniform vec3 u_sun;uniform float u_now;uniform float u_show;out vec4 o;
+float hash(vec3 p){p=fract(p*0.3183099+0.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float noise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);
+ return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fbm(vec3 p){float a=0.5,s=0.0;for(int i=0;i<${fine?5:4};i++){s+=a*noise(p);p=p*2.03+vec3(1.7,9.2,3.1);a*=0.5;}return s;}
+void main(){
+ if(v_front<0.0)discard;vec3 q=normalize(v_n);float w=u_now*0.018;vec3 p=q*vec3(3.0,4.6,3.0)+vec3(w,0.0,-w*0.6);
+ float warp=noise(p*1.3+4.0),f=fbm(p+vec3(warp*1.3,warp*0.5,-warp)),c=smoothstep(0.52,0.8,f)*0.82;
+ float l=dot(q,u_sun),day=smoothstep(-0.14,0.24,l),dusk=exp(-pow((l-0.03)*7.0,2.0));
+ float edge=smoothstep(0.0,0.12,v_front),night=(1.0-day)*0.68;
+ vec3 tint=mix(vec3(0.05,0.08,0.15),vec3(0.97,0.98,1.0),day)+vec3(0.55,0.22,0.05)*dusk*0.7;
+ float a=c*edge*mix(0.45,1.0,day);vec3 col=tint*a+vec3(0.35,0.13,0.03)*dusk*0.22*(1.0-a)*edge;
+ o=vec4(col,a+night*(1.0-a))*u_show;}`
+    prog=gl.createProgram();for(const [t,s] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);gl.attachShader(prog,x);gl.deleteShader(x)}
+    gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){console.warn('Wolken: '+gl.getProgramInfoLog(prog));prog=null;return}
+    for(const k of ['matrix','plane','sun','now','show'])at[k]=gl.getUniformLocation(prog,'u_'+k)
+   },
+   onRemove(){if(prog)gl.deleteProgram(prog);for(const b of buf)gl.deleteBuffer(b);if(vao)gl.deleteVertexArray(vao);prog=null;buf=[];vao=null},
+   render(_,{defaultProjectionData:q}){
+    if(!prog||layer.show<.01||q.projectionTransition<.999)return
+    gl.useProgram(prog);gl.uniformMatrix4fv(at.matrix,false,q.mainMatrix);gl.uniform4f(at.plane,...q.clippingPlane);gl.uniform3f(at.sun,...layer.sun);gl.uniform1f(at.now,layer.now);gl.uniform1f(at.show,layer.show)
+    gl.disable(gl.DEPTH_TEST);gl.disable(gl.STENCIL_TEST);gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND);gl.blendEquation(gl.FUNC_ADD);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.bindVertexArray(vao);gl.drawElements(gl.TRIANGLES,n,gl.UNSIGNED_SHORT,0);gl.bindVertexArray(null)
+   }}
+  return layer
+ }
+
  /* ---------- Titel und Zahlen: ein Maler für Wiedergabe und Film ----------
     Ein Jahr ohne Wege behält die Farbe des Jahres davor. */
  function months(p){
@@ -313,6 +361,7 @@ void main(){float s=length(vec2(max(max(-v_at.x,v_at.x-v_at.z),0.0),v_at.y))/v_w
    const fit=(txt,z,b,max)=>{font(z,b);while(g.measureText(txt).width>max&&z>fs*.7){z*=.94;font(z,b)}return z}
    let v=g.createLinearGradient(0,0,0,fs*12);v.addColorStop(0,'rgba(2,6,12,.74)');v.addColorStop(1,'rgba(2,6,12,0)');g.fillStyle=v;g.fillRect(0,0,W,fs*12)
    v=g.createLinearGradient(0,H-low-fs*11,0,H);v.addColorStop(0,'rgba(2,6,12,0)');v.addColorStop(1,'rgba(2,6,12,.82)');g.fillStyle=v;g.fillRect(0,H-low-fs*11,W,fs*11+low)
+   v=g.createRadialGradient(W/2,H*.48,Math.min(W,H)*.42,W/2,H*.48,Math.hypot(W,H)*.56);v.addColorStop(0,'rgba(1,3,8,0)');v.addColorStop(1,'rgba(1,3,8,.38)');g.fillStyle=v;g.fillRect(0,0,W,H)
    g.textBaseline='alphabetic';g.textAlign='left';g.shadowColor='rgba(0,0,0,.7)';g.shadowBlur=fs*.5
    if(s.part==='outro'&&place)labels(g,W,H,t,fs,low,font)
    // Lebenslinie: ein Balken je Monat, die Höhe zeigt die Strecke.
@@ -327,7 +376,7 @@ void main(){float s=length(vec2(max(max(-v_at.x,v_at.x-v_at.z),0.0),v_at.y))/v_w
     g.globalAlpha=k;fit(span,fs*3.2,true,W-2*x);g.fillStyle='#fff';g.fillText(span,x,fs*5.4);const line=[p.trips?p.trips+(p.trips===1?' Reise':' Reisen'):'',p.years.length>1?p.years.length+' Jahre':''].filter(Boolean).join(' · ');font(fs*1.35);g.fillStyle='#d5e4ea';g.fillText(line,x,fs*7.5)
     const each=(OUTRO-2.6)/Math.max(1,facts.length),i=Math.floor((o-2.6)/each),f=facts[Math.min(i,facts.length-1)]
     if(f&&o>2.6){const q=(o-2.6)-Math.min(i,facts.length-1)*each,a=ease(q/.5)*(i<facts.length-1?1-ease((q-each+.4)/.4):1),y=fs*10.4+(1-ease(q/.5))*fs;g.globalAlpha=a;font(fs*.86,true);g.fillStyle='#ffc848';g.fillText((typeof Lang==='object'?Lang.t(f[0]):f[0]).toUpperCase(),x,y);fit(f[1],fs*1.9,true,W-2*x);g.fillStyle='#fff';g.fillText(f[1],x,y+fs*2.1);font(fs*1.05);g.fillStyle='#d5e4ea';g.fillText(f[2],x,y+fs*3.7)}
-    g.globalAlpha=1;total()}
+    if(W>H)roll(g,W,H,o,fs,low,font);g.globalAlpha=1;total()}
    else{
     const y=s.day.slice(0,4),c=tone(y),born=opens.find(o=>o.y===y).t,age=t-born
     // Jahreswechsel: die Zahl steht kurz groß im Bild und verfliegt.
@@ -335,14 +384,22 @@ void main(){float s=length(vec2(max(max(-v_at.x,v_at.x-v_at.z),0.0),v_at.y))/v_w
     font(fs*4.4,true);g.fillStyle='#fff';g.fillText(y,x,fs*6);g.fillStyle=rgb(c);g.fillRect(x,fs*6.7,fs*3,fs*.24)
     g.fillStyle='rgba(255,255,255,.18)';g.fillRect(x+fs*3,fs*6.7,fs*4,fs*.24);const before=p.ways.findLast(w=>w.year<y)?.sum||0;g.fillStyle=rgb(c);g.fillRect(x+fs*3,fs*6.7,fs*4*clamp((s.m-before)/Math.max(1,perYear.get(y)),0,1),fs*.24)
     if(shot.trip&&shot.name){const q=t-shot.from-shot.fly*.35,k=ease(q/.6),dx=(1-k)*fs*1.4;g.globalAlpha=k;fit(shot.name,fs*1.8,true,W-2*x);g.fillStyle='#fff';g.fillText(shot.name,x+dx,fs*8.9)
-     const rows=[(shot.land?shot.land+' · ':'')+far(shot.km)+' von zu Hause',shot.trip.from===shot.trip.to?date(shot.trip.from):date(shot.trip.from)+' bis '+date(shot.trip.to)];rows.forEach((r,i)=>{g.globalAlpha=ease((q-.18-i*.14)/.6);fit(r,fs*1.02,false,W-2*x);g.fillStyle='#d5e4ea';g.fillText(r,x+dx,fs*(10.5+i*1.45))});g.globalAlpha=1}
+     const grown=clamp((t-shot.from-shot.fly*.7)/Math.max(.4,shot.to-shot.from-shot.fly-.5),0,1),stay=Math.round((Date.parse(shot.trip.to)-Date.parse(shot.trip.from))/DAY)+1,rows=[(shot.land?shot.land+' · ':'')+far(shot.km)+' von zu Hause',shot.trip.from===shot.trip.to?date(shot.trip.from):date(shot.trip.from)+' bis '+date(shot.trip.to),far(shot.way*ease(grown))+' unterwegs · '+stay+(stay===1?' Tag':' Tage')];rows.forEach((r,i)=>{g.globalAlpha=ease((q-.18-i*.14)/.6);fit(r,fs*1.02,false,W-2*x);g.fillStyle='#d5e4ea';g.fillText(r,x+dx,fs*(10.5+i*1.45))});g.globalAlpha=1}
     else{font(fs*1.35);g.fillStyle='#d5e4ea';g.fillText(MONTH[+s.day.slice(5,7)-1],x,fs*8.9)}
     if(shot.pics?.length)pictures(g,W,H,t,fs,shot,low)
     total()
    }
+   // Auf- und Abblende
+   const dim=Math.max(1-ease(t/.9),ease((t-p.secs+1.1)/1));if(dim>0){g.save();g.shadowBlur=0;g.fillStyle='rgba(0,0,0,'+dim.toFixed(3)+')';g.fillRect(0,0,W,H);g.restore()}
    if(credit){ // Quellen lesbar halten: passt die Zeile nicht, wird umgebrochen
     const max=W-2*x-fs*5,z=fs*.58,rows=[''];font(z);for(const w of credit.split(' ')){const n=rows.at(-1)?rows.at(-1)+' '+w:w;if(g.measureText(n).width>max&&rows.at(-1))rows.push(w);else rows[rows.length-1]=n}
     g.textAlign='right';g.fillStyle='rgba(255,255,255,.85)';rows.forEach((r,i)=>g.fillText(r,W-x,H-fs*.5-(rows.length-1-i)*z*1.2,max));g.textAlign='left';font(fs*.95,true);g.fillStyle='#fff';g.fillText('LH2GPX',x,H-fs*.55)}
+  }
+  // Laufschrift wie im Kino: alle Reisen, die jüngste zuletzt.
+  function roll(g,W,H,o,fs,low,font){
+   const list=p.all.filter(x=>x.name).reverse(),line=fs*1.7,top=fs*5,bot=H-low-fs*7,h=bot-top;if(o<2.4||list.length<2||h<fs*8)return
+   const len=list.length*line+h,pos=(o-2.4)/(OUTRO-3.2)*len;g.save();g.beginPath();g.rect(W*.62,top,W*.38,h);g.clip();g.textAlign='right'
+   list.forEach((x,i)=>{const y=bot-pos+i*line+line;if(y<top-line||y>bot+line)return;g.globalAlpha=clamp(Math.min(y-top,bot-y)/(fs*3),0,1);font(fs*.98,true);let n=x.name;while(g.measureText(n).width>W*.24&&n.length>5)n=n.slice(0,-2);g.fillStyle='#fff';g.fillText(n===x.name?n:n.trim()+'…',W-fs*4.6,y);font(fs*.8);g.fillStyle='#b9cbd4';g.fillText(x.from.slice(0,4),W-fs*1.3,y)});g.restore()
   }
   // Abspann: Namen der Reiseziele, solange sie auf der Vorderseite der Kugel liegen. Überdeckte fallen weg.
   function labels(g,W,H,t,fs,low,font){
@@ -360,11 +417,17 @@ void main(){float s=length(vec2(max(max(-v_at.x,v_at.x-v_at.z),0.0),v_at.y))/v_w
  }
  /* Sternenhimmel mit Milchstraße: feste Richtungen am Himmel, die Kamera zieht daran vorbei. */
  const heaven=(()=>{let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647,out=[];for(let i=0;i<2600;i++){const band=i%5<2,a=r()*2*Math.PI,z=band?(r()+r()+r()-1.5)*.22:2*r()-1,q=Math.sqrt(1-z*z),x=q*Math.cos(a),y=q*Math.sin(a),b=r();out.push([x,y*.5-z*.866,y*.866+z*.5,band?.1+.4*b*b*b:.15+.85*b*b*b*b,r()])}return out})()
- function stars(g,W,H,c){
+ function stars(g,W,H,c,p=null,t=0){
   const v=g.createRadialGradient(W*.5,H*.5,0,W*.5,H*.5,Math.max(W,H)*.75);v.addColorStop(0,'#0b1a34');v.addColorStop(.6,'#050c1a');v.addColorStop(1,'#02040a');g.fillStyle=v;g.fillRect(0,0,W,H)
   const la=(c?.lat||0)*rad,lo=(c?.lng||0)*rad,u=Math.max(1,Math.min(W,H)/520),f=Math.max(W,H)*.62,sa=Math.sin(la),ca=Math.cos(la),so=Math.sin(lo),co=Math.cos(lo)
   for(const [x,y,z,b,h] of heaven){const e=-so*x+co*y,n=-sa*co*x-sa*so*y+ca*z,d=-(ca*co*x+ca*so*y+sa*z);if(d<.12)continue;const X=W/2+e/d*f,Y=H/2-n/d*f;if(X<0||X>W||Y<0||Y>H)continue
    const k=(.7+b*1.7)*u;g.fillStyle=(h<.15?'rgba(255,214,170,':h>.8?'rgba(170,200,255,':'rgba(228,236,255,')+Math.min(1,.25+b).toFixed(2)+')';g.fillRect(X-k/2,Y-k/2,k,k)}
+  if(p){const q=sunPos(p,t,c,W,H);if(q){g.save();g.globalCompositeOperation='lighter';const R=Math.max(W,H);for(const [r,a,col] of [[.5,.3,'70,120,220'],[.2,.5,'255,190,120'],[.045,1,'255,246,228']]){const v=g.createRadialGradient(q.x,q.y,0,q.x,q.y,R*r);v.addColorStop(0,'rgba('+col+','+a*q.k+')');v.addColorStop(.22,'rgba('+col+','+a*q.k*.48+')');v.addColorStop(.55,'rgba('+col+','+a*q.k*.12+')');v.addColorStop(1,'rgba('+col+',0)');g.fillStyle=v;g.fillRect(0,0,W,H)}g.restore()}}
+ }
+ // Wo die Sonne am Himmel steht, null wenn hinter der Kamera.
+ function sunPos(p,t,c,W,H){
+  const s=sunAt(p,t,c),a=s.lat*rad,o=(s.lng-c.lng)*rad,la=c.lat*rad,x=Math.cos(a)*Math.sin(o),z=Math.cos(a)*Math.cos(o),y=Math.sin(a),n=Math.cos(la)*y-Math.sin(la)*z,d=-(Math.sin(la)*y+Math.cos(la)*z);if(d<.2)return null
+  const f=Math.max(W,H)*.62;return {x:W/2+x/d*f,y:H/2-n/d*f,k:clamp((d-.2)/.4,0,1)}
  }
  /* ---------- Musik ----------
     Aus dem Drehbuch berechnet, ohne fremde Aufnahme: Flächen und Bass im Takt, dichteres Zupfen in bewegten Monaten, Rauschen beim Flug,
@@ -431,6 +494,51 @@ void main(){float s=length(vec2(max(max(-v_at.x,v_at.x-v_at.z),0.0),v_at.y))/v_w
   if(p.far)p.far.name=trips.get(p.far.from)?.name
  }
 
+ /* ---------- Filmspeicher ----------
+    Fertige Abschnitte liegen sofort in einer eigenen Datenbank auf dem Gerät, nicht im Arbeitsspeicher. Lädt der Tab neu
+    (auf dem iPhone bei knappem Speicher), geht es beim letzten Abschnitt weiter, und ein fertiges Video bleibt abrufbar.
+    lh2gpx-film im localStorage: part = läuft gerade, done = fertig, aber noch nicht gesichert. */
+ const Reel=(()=>{
+  let db=null;const ram=new Map()
+  const open=()=>db??=new Promise((ok,no)=>{const r=indexedDB.open('lh2gpx-film',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>{const d=r.result;d.onversionchange=()=>{d.close();db=null};d.onclose=()=>{db=null};ok(d)};r.onerror=()=>no(r.error)}).catch(e=>{db=null;throw e})
+  const once=(mode,fn)=>open().then(d=>new Promise((ok,no)=>{const t=d.transaction('f',mode),q=fn(t.objectStore('f'));t.oncomplete=()=>ok(q?.result);t.onabort=t.onerror=()=>no(t.error||Error('Speicher nicht verfügbar'))}))
+  // Safari verliert die Verbindung im Hintergrund: einmal neu öffnen.
+  const run=(mode,fn)=>once(mode,fn).catch(()=>{db=null;return once(mode,fn)})
+  return {
+   async put(k,v){ram.delete(k);try{await run('readwrite',o=>o.put(v,k))}catch(e){console.warn('Film bleibt im Arbeitsspeicher',e);ram.set(k,v)}},
+   async get(k){if(ram.has(k))return ram.get(k);try{return await run('readonly',o=>o.get(k))}catch{return undefined}},
+   async drop(from='',to='\uffff'){for(const k of [...ram.keys()])if(k>=from&&k<=to)ram.delete(k);try{await run('readwrite',o=>o.delete(IDBKeyRange.bound(from,to)))}catch{}},
+   flag(v){try{v?localStorage.setItem('lh2gpx-film',v):localStorage.removeItem('lh2gpx-film')}catch{}}
+  }
+ })()
+ const nr=i=>String(i).padStart(5,'0')
+ // Bild und Ton zu einer MP4-Datei zusammensetzen. Abschnitte und Datei gehen stückweise durch den Speicher.
+ async function mux(job,p,M){
+  const PIECE=4<<20;let at=0,first=null,buf=new Uint8Array(PIECE),used=0,n=0,start=0
+  await Reel.drop('file/','file/~')
+  // Als Bytes ablegen: Safari im privaten Modus kann keine Blobs in der Datenbank speichern.
+  const spill=async()=>{if(!used)return;const b=buf.slice(0,used);if(n===0)first=b;else await Reel.put('file/'+nr(n),b);n++;start+=used;used=0}
+  // Nachträgliche Änderungen (Länge der Mediendaten) betreffen nur den Dateianfang, er bleibt bis zuletzt im Speicher.
+  const target=new M.StreamTarget(new WritableStream({async write({data,position}){
+   if(position<at){for(let i=0;i<data.length;i++){const q=position+i;if(q>=start)buf[q-start]=data[i];else if(first&&q<first.length)first[q]=data[i];else throw Error('Datei konnte nicht zusammengesetzt werden.')}at=Math.max(at,position+data.length);return}
+   for(let o=0;o<data.length;){const c=Math.min(PIECE-used,data.length-o);buf.set(data.subarray(o,o+c),used);used+=c;o+=c;if(used===PIECE)await spill()}at+=data.length}}))
+  const out=new M.Output({format:new M.Mp4OutputFormat({fastStart:false}),target}),vs=new M.EncodedVideoPacketSource('avc');out.addVideoTrack(vs,{frameRate:job.fps})
+  let song=null,track=null;if(job.music&&'AudioEncoder' in window)try{let codec=null;for(const c of ['aac','opus'])if(!codec&&await M.canEncodeAudio(c,{numberOfChannels:2,sampleRate:48000,bitrate:128e3}))codec=c;if(codec){song=await score(p,48000);track=new M.AudioBufferSource({codec,bitrate:128e3});out.addAudioTrack(track)}}catch(e){console.warn('Film ohne Musik',e);song=track=null}
+  await out.start();if(track){await track.add(song);track.close();song=null}
+  let meta=null;for(let s=0;s<job.parts;s++){const g=await Reel.get('part/'+nr(s));if(!g)throw Error('Ein Abschnitt fehlt.');meta??={decoderConfig:g.meta};let o=0;for(const c of g.list){await vs.add(new M.EncodedPacket(g.data.subarray(o,o+c.len),c.type,c.ts/1e6,c.dur/1e6),meta);o+=c.len}}
+  await out.finalize();await spill();await Reel.put('file/'+nr(0),first)
+  const end={pieces:n,size:at,secs:job.secs,at:Date.now(),sound:!!track,poster:job.poster};await Reel.put('final',end);await Reel.drop('part/','part/~');await Reel.drop('job','job');Reel.flag('done');return end
+ }
+ // Fertiges Video anbieten, auch nach einem Neuladen.
+ async function offer(end){
+  end??=await Reel.get('final');if(!end)return false
+  const pieces=[];for(let i=0;i<end.pieces;i++){const b=await Reel.get('file/'+nr(i));if(!b){await Reel.drop();Reel.flag();return false}pieces.push(new Blob([b]))}
+  Flight.finished(new Blob(pieces,{type:'video/mp4'}),'lh2gpx-lebensfilm-'+new Date(end.at).toISOString().slice(0,10)+'.mp4',end.secs,{sound:end.sound,poster:end.poster&&new Blob([end.poster],{type:'image/jpeg'}),onSaved:()=>Reel.flag(),onClose:()=>Reel.flag()});return true
+ }
+ // Nach einem Neuladen: fertiges Video öffnen oder das angefangene fortsetzen.
+ async function saved(){if(await offer())return;const job=await Reel.get('job');if(!job){Reel.flag();return say('Es liegt kein angefangenes Video mehr auf diesem Gerät.')}for(let i=0;job.own&&!records.length&&i<100;i++)await new Promise(ok=>setTimeout(ok,200));if(job.own&&!records.length)return say('Melde dich an, dann geht dein Video an der alten Stelle weiter.')
+  Object.assign(cfg,job.set);await open();if(ui?.p){ui.pause();ui.resume(job)}}
+
  /* ---------- Vollbild ---------- */
  let ui=null
  const glyph=d=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>',GLYPH={prev:glyph('M15 5l-7 7 7 7'),next:glyph('M9 5l7 7-7 7'),sound:glyph('M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM20 16a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z'),edit:glyph('M4 6h9m5 0h2M4 12h2m5 0h9M4 18h11m5 0h0M18 6a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0ZM11 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0ZM20 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Z')}
@@ -448,7 +556,7 @@ void main(){float s=length(vec2(max(max(-v_at.x,v_at.x-v_at.z),0.0),v_at.y))/v_w
   const el=document.createElement('dialog');el.className='lf';el.setAttribute('aria-label','Lebensfilm')
   el.innerHTML='<div class="lf-stage"><canvas class="lf-sky" aria-hidden="true"></canvas><div class="lf-map"></div><canvas class="lf-hud" aria-hidden="true"></canvas></div><p class="lf-note" role="status"></p>'+
    '<div class="lf-bar"><button type="button" class="ui-btn ui-btn--primary ui-btn--icon" data-l="play" aria-label="Abspielen" disabled>'+icon('play')+'</button><button type="button" class="ui-btn ui-btn--secondary ui-btn--icon" data-l="prev" aria-label="Voriges Kapitel" disabled>'+GLYPH.prev+'</button><input type="range" min="0" max="1000" value="0" aria-label="Position im Film" disabled><button type="button" class="ui-btn ui-btn--secondary ui-btn--icon" data-l="next" aria-label="Nächstes Kapitel" disabled>'+GLYPH.next+'</button><button type="button" class="ui-btn ui-btn--secondary ui-btn--icon" data-l="sound" aria-label="Musik" aria-pressed="false" disabled>'+GLYPH.sound+'</button><button type="button" class="ui-btn ui-btn--secondary ui-btn--icon" data-l="edit" aria-label="Film anpassen" disabled>'+GLYPH.edit+'</button>'+
-   ('VideoEncoder' in window?'<button type="button" class="ui-btn ui-btn--secondary" data-l="video" disabled>Video</button>':'')+'</div><button type="button" class="ui-btn ui-btn--secondary ui-btn--icon lf-x" data-l="close" aria-label="Lebensfilm schließen">'+icon('close')+'</button>'
+   '<button type="button" class="ui-btn ui-btn--secondary" data-l="video" disabled>Video</button>'+'</div><button type="button" class="ui-btn ui-btn--secondary ui-btn--icon lf-x" data-l="close" aria-label="Lebensfilm schließen">'+icon('close')+'</button>'
   document.body.append(el);el.showModal()
   const q=k=>el.querySelector('[data-l="'+k+'"]'),range=el.querySelector('input'),stage=el.querySelector('.lf-stage'),note=t=>{const n=el.querySelector('.lf-note');if(n.textContent!==t)n.textContent=t}
   const my=ui={el,note,t:0,playing:false,halt:null,job:0,map:null,p:null,rec:false,tune:null,pics:new Map(),ground:false}
@@ -472,15 +580,15 @@ await names(p);if(tall())demProtocol();if(cfg.lifeMusic!==false&&!Motion.still()
    await document.fonts?.load?.('700 40px "DM Sans"').catch(()=>{});if(ui!==my)return
    const m=my.map=new maplibregl.Map({container:el.querySelector('.lf-map'),style:style(cfg.online!==false),center:[0,0],zoom:1,interactive:false,attributionControl:false,fadeDuration:0,centerClampedToGround:false,maxPitch:75,pixelRatio:typeof Tier==='object'?Tier.pixelRatio():undefined,locale:{'Map.Title':'Lebensfilm'}})
    m.addControl(new maplibregl.AttributionControl({compact:false}),'bottom-left')
-   my.lights=lights(p)
+   my.lights=lights(p);my.air=shell(p,typeof Tier!=='object'||Tier.level()>1)
    m.on('error',e=>console.warn(e.error||e))
    await new Promise((ok,no)=>{m.once('style.load',ok);setTimeout(()=>no(Error('Die Karte antwortet nicht.')),20000)});if(ui!==my)return
-   sky(m)
-   m.addLayer(my.lights,m.getLayer('country')?'country':undefined);sound()
+   stage2(m);sound()
    my.paint=brush();my.size=new ResizeObserver(()=>{if(!my.rec)layout()});layout();my.size.observe(stage)
    for(const b of el.querySelectorAll('[disabled]'))b.disabled=false
    note(late?'Ältere Jahre konnten nicht geladen werden und fehlen im Film.':'');q('play').focus();play()
   }catch(e){console.warn(e);note('Der Film kann hier nicht starten: '+(e.message||e))}
+  function stage2(m){if(!m.getLayer('life-lights')){my.lights.reset();m.addLayer(my.lights,m.getLayer('country')?'country':undefined)}if(!m.getLayer('life-air'))m.addLayer(my.air,'life-lights');sky(m)}
   function sky(m){try{m.setSky({'sky-color':'#050b18','horizon-color':'#2f6fb0','fog-color':'#0b1622','sky-horizon-blend':.7,'horizon-fog-blend':.6,'fog-ground-blend':.4,'atmosphere-blend':['interpolate',['linear'],['zoom'],0,.9,5,.7,8,0]})}catch{}}
   // Bildschirmpunkt eines Orts im Abspann, null auf der Rückseite der Kugel.
   function brush(more={}){
@@ -493,7 +601,7 @@ await names(p);if(tall())demProtocol();if(cfg.lifeMusic!==false&&!Motion.still()
   }
   // Kamera, Gelände und Lichtspuren auf die Filmzeit t stellen.
   function stand(t,cam){
-   const m=my.map,c=cam(t),on=c.up>=0&&!!m.getSource('dem');my.lights.at(t,on?c:{...c,up:-1})
+   const m=my.map,c=cam(t),on=c.up>=0&&!!m.getSource('dem');my.lights.at(t,on?c:{...c,up:-1});my.air.at(t,c)
    if(on!==my.ground)try{m.setTerrain(on?{source:'dem',exaggeration:.001}:null);my.ground=on}catch(e){console.warn(e)}
    if(on)try{m.terrain.exaggeration=Math.max(.001,c.up*STEEP)}catch{}
    m.jumpTo({center:[E.wrap(c.lng),c.lat],zoom:c.zoom,pitch:c.pitch,bearing:c.bearing,elevation:on?c.el:0});return c
@@ -524,7 +632,7 @@ await names(p);if(tall())demProtocol();if(cfg.lifeMusic!==false&&!Motion.still()
    const p=my.p,at=upto(p.shots,my.t,s=>s.from)-1;for(const i of [at,at+1,at+2])ready2(p,i)
    for(const s of p.shots)if(s.high!=null&&s.el!==s.high)s.el=my.playing&&Math.abs(s.high-(s.el||0))>2?(s.el||0)+(s.high-(s.el||0))*.12:s.high
    const c=stand(my.t,my.cam);my.map.triggerRepaint()
-   const sky=el.querySelector('.lf-sky');if(c.zoom<7)stars(sky.getContext('2d'),sky.width,sky.height,c)
+   const sky=el.querySelector('.lf-sky');if(c.zoom<7)stars(sky.getContext('2d'),sky.width,sky.height,c,p,my.t)
    const hud=el.querySelector('.lf-hud'),g=hud.getContext('2d'),low=el.querySelector('.lf-bar').offsetHeight*my.k+(parseFloat(getComputedStyle(el.querySelector('.lf-bar')).bottom)||0)*my.k
    g.clearRect(0,0,hud.width,hud.height);my.paint(g,hud.width,hud.height,my.t,clamp(Math.min(stage.clientWidth,stage.clientHeight)/34,11,24)*my.k,low)
    range.value=Math.round(my.t/p.secs*1000);const s=state(p,my.t),shot=p.shots[s.shot],txt=s.part==='intro'?'Vorspann':s.part==='outro'?'Abspann, '+num(p.m/(cfg.unit==='mi'?1609.344:1000),0)+' '+cfg.unit:s.day.slice(0,4)+(shot.trip?', '+shot.name:'');if(range.getAttribute('aria-valuetext')!==txt)range.setAttribute('aria-valuetext',txt)
@@ -557,7 +665,7 @@ await names(p);if(tall())demProtocol();if(cfg.lifeMusic!==false&&!Motion.still()
   // Neues Drehbuch einsetzen. Die Karte und geladene Fotos bleiben.
   async function use(p){
    const m=my.map;await names(p);if(ui!==my)return false
-   if(my.ground){m.setTerrain(null);my.ground=false}m.removeLayer('life-lights');my.p=p;my.lights=lights(p);m.addLayer(my.lights,m.getLayer('country')?'country':undefined);my.paint=brush();return true
+   if(my.ground){m.setTerrain(null);my.ground=false}for(const l of ['life-lights','life-air'])if(m.getLayer(l))m.removeLayer(l);my.p=p;my.lights=lights(p);my.air=shell(p,typeof Tier!=='object'||Tier.level()>1);stage2(m);my.paint=brush();return true
   }
   /* Anpassen: Länge, Zutaten und welche Reisen einen eigenen Kameraflug bekommen. */
   function adjust(){
@@ -570,57 +678,89 @@ await names(p);if(tall())demProtocol();if(cfg.lifeMusic!==false&&!Motion.still()
    LH2GPXKit.sheet({title:'Film anpassen',body,actions:[{label:'Bild speichern',onClick:()=>still()},{label:'Übernehmen',kind:'primary',onClick:async()=>{
     cfg.lifeLen=get('len').value;cfg.lifeMusic=get('music').checked;const was=cfg.lifeTerrain!==false;if(get('terrain'))cfg.lifeTerrain=get('terrain').checked;if(get('photos'))cfg.lifePhotos=get('photos').checked
     if(auto)cfg.lifeTrips=auto.checked?null:[...body.querySelectorAll('[data-trip]:checked')].map(b=>b.dataset.trip);keep();sound()
-    try{const p=script();if(was!==(cfg.lifeTerrain!==false)){demProtocol();const m=my.map;if(my.ground){m.setTerrain(null);my.ground=false}m.removeLayer('life-lights');m.setStyle(style(cfg.online!==false),{diff:false});await new Promise(ok=>m.once('style.load',ok));sky(m);m.addLayer(my.lights)}
+    try{const p=script();if(was!==(cfg.lifeTerrain!==false)){demProtocol();const m=my.map;if(my.ground){m.setTerrain(null);my.ground=false}for(const l of ['life-lights','life-air'])m.removeLayer(l);m.setStyle(style(cfg.online!==false),{diff:false});await new Promise(ok=>m.once('style.load',ok));stage2(m)}
      if(await use(p)){my.t=0;layout();play()}}catch(e){console.warn(e);note('Der Film kann hier nicht starten: '+(e.message||e))}}}]})
   }
   // Das Bild, das gerade zu sehen ist, in voller Auflösung.
   function still(){
    const m=my.map,src=m.getCanvas(),cv=document.createElement('canvas');cv.width=src.width;cv.height=src.height
-   m.once('render',()=>{const g=cv.getContext('2d'),W=cv.width,H=cv.height,k=W/stage.clientWidth,fs=clamp(Math.min(stage.clientWidth,stage.clientHeight)/34,11,24)*k;stars(g,W,H,my.cam(my.t));g.drawImage(src,0,0);my.zoom2=k;brush({credit:credits(),foot:fs*1.9})(g,W,H,my.t,fs);my.zoom2=0
+   m.once('render',()=>{const g=cv.getContext('2d'),W=cv.width,H=cv.height,k=W/stage.clientWidth,fs=clamp(Math.min(stage.clientWidth,stage.clientHeight)/34,11,24)*k;stars(g,W,H,my.cam(my.t),my.p,my.t);g.drawImage(src,0,0);my.zoom2=k;brush({credit:credits(),foot:fs*1.9})(g,W,H,my.t,fs);my.zoom2=0
     cv.toBlob(b=>{if(!b)return note('Das Bild konnte nicht gespeichert werden.');const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='lh2gpx-lebensfilm.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)},'image/png')});m.triggerRepaint()
   }
   const credits=()=>cfg.online===false?' ':(el.querySelector('.maplibregl-ctrl-attrib-inner')?.textContent||'').replace(/\s+/g,' ').trim()
-  function form(){
-   pause();const v={shape:'tall',res:720,...cfg.lifeVid},body=document.createElement('div');body.className='film-form'
-   body.innerHTML=pick('len','Länge',LEN,lenOf())+pick('shape','Format',[['tall','Hochkant 9:16'],['wide','Quer 16:9'],['square','Quadrat 1:1']],v.shape)+pick('res','Auflösung',[[720,'720p'],[1080,'1080p']],v.res)+tick('music','Musik, passend zum Film berechnet',cfg.lifeMusic!==false)+
-    '<p data-v="sum" role="status"></p><p>Der Film entsteht auf deinem Gerät und wird nicht hochgeladen. Er zeigt, wo du gewohnt hast und gereist bist. Prüfe das, bevor du ihn teilst.</p>'
-   const get=k=>body.querySelector('[data-v='+k+']'),read=()=>{cfg.lifeLen=get('len').value;cfg.lifeMusic=get('music').checked;v.shape=get('shape').value;v.res=+get('res').value;const z=Playback.size(v.shape,v.res),p=script();get('sum').textContent=Math.round(p.secs)+' Sekunden, '+z.w+' × '+z.h+', '+num(Math.round(p.secs*30),0)+' Bilder. Je mehr Bilder, desto länger dauert es.';return p}
+  async function form(){
+   pause();const last=await Reel.get('final'),job=last?null:await Reel.get('job');if(ui!==my||my.rec)return;const v={shape:'tall',res:720,fps:30,...cfg.lifeVid},body=document.createElement('div');body.className='film-form'
+   body.innerHTML=(last?'<div class="lf-last"><span>Letztes Video: '+Math.round(last.secs)+' Sekunden · '+num(last.size/1e6,1)+' MB</span><button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-r="open">Öffnen</button><button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-r="drop">Löschen</button></div>':job?'<div class="lf-last"><span>Angefangenes Video: '+Math.round(job.next/job.parts*100)+' % fertig</span><button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-r="go">Fortsetzen</button><button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-r="drop">Löschen</button></div>':'')+pick('len','Länge',LEN,lenOf())+pick('shape','Format',[['tall','Hochkant 9:16'],['wide','Quer 16:9'],['square','Quadrat 1:1']],v.shape)+pick('res','Auflösung',[[720,'720p'],[1080,'1080p']],v.res)+(typeof Tier!=='object'||Tier.level()>1?pick('fps','Bilder pro Sekunde',[[30,'30'],[60,'60']],v.fps):'')+tick('music','Musik, passend zum Film berechnet',cfg.lifeMusic!==false)+
+    '<p data-v="sum" role="status"></p><p>Der Film entsteht auf deinem Gerät und wird nicht hochgeladen. Er wird laufend gesichert: Lädt die Seite neu, kannst du fortsetzen. Er zeigt, wo du gewohnt hast und gereist bist. Prüfe das, bevor du ihn teilst.</p>'
+   const get=k=>body.querySelector('[data-v='+k+']'),read=()=>{cfg.lifeLen=get('len').value;cfg.lifeMusic=get('music').checked;v.shape=get('shape').value;v.res=+get('res').value;v.fps=get('fps')?+get('fps').value:30;const z=Playback.size(v.shape,v.res),p=script();get('sum').textContent=Math.round(p.secs)+' Sekunden, '+z.w+' × '+z.h+', '+num(Math.round(p.secs*v.fps),0)+' Bilder. Je mehr Bilder, desto länger dauert es.';return p}
    body.onchange=read;read()
-   LH2GPXKit.sheet({title:'Lebensfilm speichern',body,actions:[{label:'Abbrechen'},{label:'Video erstellen',kind:'primary',onClick:()=>{const p=read();cfg.lifeVid=v;keep();sound();record(p,v)}}]})
+   const box=LH2GPXKit.sheet({title:'Lebensfilm speichern',body,actions:[{label:'Abbrechen'},{label:'Video erstellen',kind:'primary',onClick:()=>{const p=read();cfg.lifeVid=v;keep();sound();record(p,v)}}]})
+   body.onclick=async e=>{const r=e.target.closest('[data-r]')?.dataset.r;if(!r)return;if(r==='drop'){await Reel.drop();Reel.flag();body.querySelector('.lf-last').remove();return}box.close();if(r==='open')offer(last);else{Object.assign(cfg,job.set);my.resume(job)}}
   }
-  async function record(p,v){
+  async function record(p,v,old=null){
    if(my.rec||ui!==my)return
-   hush();my.rec=true;const id=++my.job,m=my.map,ratio=m.getPixelRatio(),bar=el.querySelector('.lf-bar');bar.inert=true;el.classList.add('rec')
-   let out=null,lock=null,late=0
-   const idle=()=>new Promise(ok=>{if(m.loaded()&&m.areTilesLoaded()){late=0;return ok()}const done=()=>{clearTimeout(x);late=0;ok()},x=setTimeout(()=>{m.off('idle',done);late++;ok()},late<3?4000:400);m.once('idle',done)})
-   const grab=draw=>new Promise(ok=>{m.once('render',()=>{draw();ok()});m.triggerRepaint()})
+   hush();my.rec=true;my.tune=null;const id=++my.job,m=my.map,ratio=m.getPixelRatio(),bar=el.querySelector('.lf-bar'),stopped=()=>id!==my.job||ui!==my;bar.inert=true;el.classList.add('rec')
+   let lock=null,enc=null,late=0;const nap=ms=>new Promise(ok=>setTimeout(ok,ms)),halt=()=>Object.assign(Error('halt'),{halt:true})
+   const wake=async()=>{try{if(!lock||lock.released)lock=await navigator.wakeLock?.request('screen')}catch{}}
+   // Im Hintergrund hält das iPhone Grafik und Encoder an: warten statt scheitern.
+   const seen=async()=>{if(!document.hidden)return;await new Promise(ok=>{const f=()=>{if(!document.hidden||stopped()){document.removeEventListener('visibilitychange',f);clearInterval(x);ok()}},x=setInterval(f,1000);document.addEventListener('visibilitychange',f)});await wake()}
+   let lost=false;const src=m.getCanvas(),gone=()=>{lost=true},back=()=>{lost=false};src.addEventListener('webglcontextlost',gone);src.addEventListener('webglcontextrestored',back)
    try{
-    note('Film wird vorbereitet …')
-    const M=await import('./mediabunny.js'),{w:W,h:H}=Playback.size(v.shape,v.res);if(!await M.canEncodeVideo('avc',{width:W,height:H}))throw Error(v.res>720?'Dieses Gerät schafft 1080p nicht. Wähle 720p.':'Dieses Gerät kann keine H.264-Videos erzeugen.')
-    try{lock=await navigator.wakeLock?.request('screen')}catch{}
-    if(!await use(p))return
-    // Die Bühne bekommt das Seitenverhältnis des Films, so passt der Ausschnitt genau.
-    const k=Math.min(el.clientWidth/W,el.clientHeight/H);Object.assign(stage.style,{width:Math.round(W*k)+'px',height:Math.round(H*k)+'px'});m.resize()
-    const w=stage.clientWidth,h=stage.clientHeight,cam=director(p,w,h);m.setPixelRatio(Math.min(4,W/w));my.lights.scale=W/w*clamp(Math.min(w,h)/620,.8,1.5)
-    const cv=document.createElement('canvas');cv.width=W;cv.height=H;my.zoom2=W/w;const g=cv.getContext('2d'),src=m.getCanvas(),fs=Math.min(W,H)/30
-    const paint=brush({credit:credits(),foot:fs*(cfg.online===false?1.9:2.6)})
-    out=new M.Output({format:new M.Mp4OutputFormat({fastStart:'in-memory'}),target:new M.BufferTarget()});const vs=new M.CanvasSource(cv,{codec:'avc',bitrate:M.QUALITY_HIGH,keyFrameInterval:2});out.addVideoTrack(vs,{frameRate:30})
-    let song=null,track=null;if(cfg.lifeMusic!==false&&M.AudioBufferSource&&'AudioEncoder' in window)try{let codec=null;for(const c of ['aac','opus'])if(!codec&&await M.canEncodeAudio(c,{numberOfChannels:2,sampleRate:48000,bitrate:128e3}))codec=c;if(codec){song=await score(p,48000);track=new M.AudioBufferSource({codec,bitrate:128e3});out.addAudioTrack(track)}}catch(e){console.warn('Film ohne Musik',e);song=track=null}
-    await out.start();if(track){await track.add(song);track.close()}
-    const n=Math.round(p.secs*30),t0=performance.now(),hud=el.querySelector('.lf-hud'),hg=hud.getContext('2d')
-    for(let i=0;i<n;i++){
-     if(id!==my.job||ui!==my){await out.cancel?.();out=null;note('Video abgebrochen.');return}
-     const t=i/30,at=upto(p.shots,t,s=>s.from)-1;await Promise.all([ready2(p,at),ready2(p,at+1)]);for(const s of p.shots)if(s.high!=null)s.el=s.high
-     const c=stand(t,cam);await idle()
-     await grab(()=>{stars(g,W,H,c);g.drawImage(src,0,0,W,H);paint(g,W,H,t,fs)});await vs.add(t,1/30)
-     if(i%6===0){hg.clearRect(0,0,hud.width,hud.height);hg.drawImage(cv,0,0,hud.width,hud.height);const left=(performance.now()-t0)/(i+1)*(n-i-1)/1000;note(Math.round(i/n*100)+' %'+(i>30?' · noch etwa '+(left<90?Math.max(5,Math.round(left/5)*5)+' s':Math.round(left/60)+' min'):'')+' · Lass diesen Tab offen.')}
+    note('Film wird vorbereitet …');await wake()
+    if(!('VideoEncoder' in window))throw Error('Dieser Browser kann keine Videos erzeugen. Nimm Safari ab iOS 16.4, Chrome oder Edge.')
+    const M=await import('./mediabunny.js'),{w:W,h:H}=Playback.size(v.shape,v.res),fps=v.fps===60?60:30,frames=Math.round(p.secs*fps),PART=fps*2,parts=Math.ceil(frames/PART),dur=Math.round(1e6/fps)
+    let conf=null;for(const codec of ['avc1.640028','avc1.4d0028','avc1.42e028','avc1.42001f']){const c={codec,width:W,height:H,bitrate:Math.round((v.res>720?11e6:6e6)*(fps>30?1.4:1)),framerate:fps,avc:{format:'avc'}};try{if((await VideoEncoder.isConfigSupported(c)).supported){conf=c;break}}catch{}}
+    if(!conf)throw Error(v.res>720||fps>30?'Dieses Gerät schafft diese Qualität nicht. Wähle 720p und 30 Bilder.':'Dieses Gerät kann keine H.264-Videos erzeugen.')
+    if(!await use(p)||stopped())return
+    const key=JSON.stringify([W,H,fps,frames,p.shots.map(s=>[s.year,s.name,Math.round(s.from*10)]),conf.codec]);let job=old?.key===key?old:null
+    if(!job){if(old)say('Deine Daten oder Einstellungen haben sich geändert. Das Video beginnt von vorn.');await Reel.drop();job={key,own:!!records.length,v,fps,parts,next:0,secs:frames/fps,music:cfg.lifeMusic!==false,set:{lifeLen:cfg.lifeLen,lifeTrips:cfg.lifeTrips??null,lifePhotos:cfg.lifePhotos,lifeTerrain:cfg.lifeTerrain,lifeMusic:cfg.lifeMusic,lifeVid:v}};await Reel.put('job',job)}
+    navigator.storage?.persist?.().catch?.(()=>{});Reel.flag('part')
+    if(job.next<parts){
+     // Die Bühne bekommt das Seitenverhältnis des Films, so passt der Ausschnitt genau.
+     const k=Math.min(el.clientWidth/W,el.clientHeight/H);Object.assign(stage.style,{width:Math.round(W*k)+'px',height:Math.round(H*k)+'px'});m.resize()
+     const w=stage.clientWidth,h=stage.clientHeight,cam=director(p,w,h);m.setPixelRatio(Math.min(4,W/w));my.lights.scale=W/w*clamp(Math.min(w,h)/620,.8,1.5)
+     const cv=document.createElement('canvas');cv.width=W;cv.height=H;my.zoom2=W/w;const g=cv.getContext('2d'),fs=Math.min(W,H)/30,paint=brush({credit:credits(),foot:fs*(cfg.online===false?1.9:2.6)})
+     let list=[],bytes=[],meta=null,fail=null
+     const make=()=>{try{enc?.state!=='closed'&&enc?.close()}catch{};fail=null;enc=new VideoEncoder({error:e=>{fail=e},output:(c,i)=>{const d=new Uint8Array(c.byteLength);c.copyTo(d);list.push({type:c.type,ts:c.timestamp,dur:c.duration||dur,len:d.length});bytes.push(d);if(i?.decoderConfig)meta=i.decoderConfig}});enc.configure(conf)}
+     // Synchron zeichnen: hängt nicht am Bildtakt des Browsers. Fehlende Kacheln abwarten, bei Ausfall nur kurz.
+     const frame=async i=>{
+      const t=i/fps,at=upto(p.shots,t,s=>s.from)-1;await Promise.all([ready2(p,at),ready2(p,at+1)]);for(const s of p.shots)if(s.high!=null)s.el=s.high
+      const c=stand(t,cam),until=performance.now()+(late<3?4000:400);for(;;){if(stopped())throw halt();if(lost)throw Error('Grafik verloren');m.redraw();if(m.areTilesLoaded()){late=0;break}if(performance.now()>until){late++;break}await nap(20)}
+      stars(g,W,H,c,p,t);g.drawImage(src,0,0,W,H);paint(g,W,H,t,fs)
+     }
+     make();const t0=performance.now(),i0=job.next*PART,hud=el.querySelector('.lf-hud'),hg=hud.getContext('2d');let tries=0
+     for(let s=job.next;s<parts;s++){
+      list=[];bytes=[]
+      try{
+       for(let i=s*PART;i<Math.min(frames,(s+1)*PART);i++){
+        if(stopped())throw halt();await seen();await frame(i);if(fail||enc.state==='closed')throw fail||Error('Encoder beendet')
+        while(enc.encodeQueueSize>4&&!fail)await nap(4)
+        const f=new VideoFrame(cv,{timestamp:Math.round(i*1e6/fps),duration:dur});try{enc.encode(f,{keyFrame:i===s*PART})}finally{f.close()}
+        if(i%6===0){hg.clearRect(0,0,hud.width,hud.height);hg.drawImage(cv,0,0,hud.width,hud.height);const left=(performance.now()-t0)/(i-i0+1)*(frames-i-1)/1000;note(Math.round(i/frames*100)+' %'+(i-i0>30?' · noch etwa '+(left<90?Math.max(5,Math.round(left/5)*5)+' s':Math.round(left/60)+' min'):'')+' · Lass diesen Tab offen.')}
+        if(i===Math.round((p.ride[1]+OUTRO*.55)*fps))job.poster=await (await new Promise(ok=>cv.toBlob(ok,'image/jpeg',.82)))?.arrayBuffer()
+        await nap(0)
+       }
+       await Promise.race([enc.flush(),nap(20000).then(()=>{throw Error('Encoder antwortet nicht')})]);if(fail)throw fail;if(!list.length)throw Error('Encoder liefert keine Bilder')
+      }catch(e){
+       if(e.halt||stopped())throw halt()
+       if(++tries>4)throw e
+       console.warn('Abschnitt wird wiederholt',e);for(let i=0;i<40&&lost;i++)await nap(250);if(lost)throw Error('Die Grafik ist ausgefallen. Öffne den Film neu, dann geht es an dieser Stelle weiter.')
+       for(let i=0;i<40&&!(m.style&&m.isStyleLoaded());i++)await nap(250);if(!m.getTerrain())my.ground=false;stage2(m);await seen();make();s--;continue
+      }
+      tries=0;const data=new Uint8Array(bytes.reduce((a,b)=>a+b.length,0));let o=0;for(const b of bytes){data.set(b,o);o+=b.length}
+      await Reel.put('part/'+nr(s),{data,list,meta:meta&&{...meta}});job.next=s+1;await Reel.put('job',job)
+     }
     }
-    await out.finalize();const blob=new Blob([out.target.buffer],{type:'video/mp4'});out=null;note('');Flight.finished(blob,'lh2gpx-lebensfilm.mp4',p.secs)
-   }catch(e){console.warn(e);try{await out?.cancel?.()}catch{};note('Video fehlgeschlagen: '+(e.message||e))}
-   finally{lock?.release?.().catch?.(()=>{});my.rec=false;bar.inert=false;el.classList.remove('rec');stage.removeAttribute('style');if(ui===my){try{m.setPixelRatio(ratio);my.zoom2=0;my.paint=brush();my.t=0;layout()}catch(e){console.warn(e)}}}
+    note('Video wird zusammengesetzt …');const end=await mux(job,p,M);note('');await offer(end)
+   }catch(e){
+    if(e.halt||stopped()){Reel.flag();note('Video angehalten. Unter „Video“ kannst du es fortsetzen.')}
+    else{console.warn(e);note('Video fehlgeschlagen: '+(e.message||e))}
+   }finally{
+    try{enc?.state!=='closed'&&enc?.close()}catch{};lock?.release?.().catch?.(()=>{});src.removeEventListener('webglcontextlost',gone);src.removeEventListener('webglcontextrestored',back)
+    my.rec=false;bar.inert=false;el.classList.remove('rec');stage.removeAttribute('style');if(ui===my){try{m.setPixelRatio(ratio);my.zoom2=0;my.paint=brush();my.t=0;layout()}catch(e){console.warn(e)}}}
   }
-  my.play=play;my.pause=pause;my.seek=seek;my.record=(v,p=script())=>record(p,v)
+  my.play=play;my.pause=pause;my.seek=seek;my.record=(v,p=script())=>record(p,v);my.resume=job=>record(script(),job.v,job)
  }
- return {open,ways,plan,state,director,color,painter,ground,score,get ui(){return ui}}
+ return {open,saved,ways,plan,state,director,color,painter,ground,score,get ui(){return ui}}
 })()
 if(typeof module!=='undefined')module.exports=LifeFilm

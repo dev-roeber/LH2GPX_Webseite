@@ -223,6 +223,7 @@ Teilstand 22.12.2026 (live, ohne Geräteabnahme):
 - [x] Räumliches Wetter mit einzelnen Schaltern (#154), Film mit Fotos und Messwerten (#156, #158)
 - [x] Lebensfilm über alle Jahre als Lichtspuren auf dem Globus, als Video speicherbar (`lifefilm.js`, 28.12.2026)
 - [x] Lebensfilm ausgebaut: 3D-Gelände, Flugbögen, Lichtsäulen, Fotos, Musik, eigene Auswahl der Reisen (30.12.2026)
+- [x] Lebensfilm: Video wird laufend auf dem Gerät gesichert und ist nach Neuladen fortsetzbar, Sonnenaufgang, Wolken, Tag und Nacht, Laufschrift (30.12.2026)
 - [x] Verlauf, 3D-Kalender und Vergleich zweier Wege (#155, #162)
 - [x] Vergleich mehrtägiger Reisen (A06, #176)
 

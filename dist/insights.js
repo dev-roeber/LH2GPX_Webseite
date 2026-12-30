@@ -14,11 +14,13 @@ function details(ds){
 let month='',compare=''
 // Der Lebensfilm wird erst beim Öffnen geladen.
 let lifeLoad=null
-async function lifeFilm(b){
+async function lifeFilm(b,what='open'){
  b?.setAttribute('aria-busy','true')
- try{await(lifeLoad??=new Promise((ok,no)=>{const s=document.createElement('script');s.src='lifefilm.js';s.onload=ok;s.onerror=()=>{s.remove();no(Error('Der Lebensfilm konnte nicht geladen werden.'))};document.head.append(s)}));await LifeFilm.open()}
+ try{await(lifeLoad??=new Promise((ok,no)=>{const s=document.createElement('script');s.src='lifefilm.js';s.onload=ok;s.onerror=()=>{s.remove();no(Error('Der Lebensfilm konnte nicht geladen werden.'))};document.head.append(s)}));await LifeFilm[what]()}
  catch(e){lifeLoad=null;say(e.message)}finally{b?.removeAttribute('aria-busy')}
 }
+// Beim Speichern neu geladen (iPhone bei knappem Speicher)? Dann liegt das Video noch auf dem Gerät.
+{let f=null;try{f=localStorage.getItem('lh2gpx-film')}catch{};if(f)setTimeout(()=>LH2GPXKit.toast(f==='done'?'Dein Lebensfilm-Video ist fertig.':'Dein Lebensfilm-Video wurde unterbrochen.',{action:f==='done'?'Öffnen':'Fortsetzen',ms:15000,onAction:()=>lifeFilm(null,'saved')}),2500)}
 // Webkonto: extra figures from the server statistics engine (local days, privacy zones applied).
 async function serverStats(y){
  if(typeof Cloud==='undefined'||Cloud.state()!=='account')return

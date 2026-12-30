@@ -199,14 +199,22 @@ const Flight=(()=>{
   }catch(e){console.warn(e);try{await out?.cancel?.()}catch{};say('Video fehlgeschlagen: '+(e.message||e))}
   finally{globe(false);MX.wxRelease?.();for(const x of shots)x.img.close();lockScreen?.release?.().catch?.(()=>{});card.remove();$('#geo').classList.remove('cine-on');map.setPixelRatio(ratio);map.jumpTo(back);lock(false);if(replay&&!$('#player').hidden)seek(was);$('#videoBtn').setAttribute('aria-pressed','false')}
  }
- function finished(blob,name,secs){
-  const body=document.createElement('div'),v=document.createElement('video'),file=new File([blob],name,{type:blob.type}),url=URL.createObjectURL(blob);body.className='film-done'
-  Object.assign(v,{src:url,controls:true,playsInline:true,muted:true,loop:true});v.setAttribute('aria-label','Vorschau');if(!calm())v.autoplay=true
+ /* Fertiges Video anbieten. Auf Handys zuerst über das Teilen-Menü: Nur so kommt es auf dem iPhone in die Fotos.
+    Die Vorschau darf fehlen (Sicherheitsregeln, alte Geräte), dann steht dort das Titelbild. */
+ function finished(blob,name,secs,{sound=false,poster=null,onSaved,onClose}={}){
+  const body=document.createElement('div'),v=document.createElement('video'),file=new File([blob],name,{type:blob.type}),url=URL.createObjectURL(blob),still=poster&&URL.createObjectURL(poster);body.className='film-done'
+  const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1,touch=ios||matchMedia('(pointer: coarse)').matches,share=navigator.canShare?.({files:[file]})
+  Object.assign(v,{src:url,controls:true,playsInline:true,muted:!sound,loop:!sound});if(still)v.poster=still;v.setAttribute('aria-label','Vorschau');if(!sound&&!calm())v.autoplay=true
+  v.onerror=()=>{if(!v.isConnected)return;if(!still)return v.remove();const i=new Image();i.src=still;i.alt='';v.replaceWith(i)}
   const p=document.createElement('p');p.textContent=Math.round(secs)+' Sekunden · '+num(blob.size/1e6,1)+' MB';body.append(v,p)
-  const share=navigator.canShare?.({files:[file]})
-  const d=LH2GPXKit.sheet({title:'Dein Video ist fertig',body,actions:[{label:'Schließen'},...(share?[{label:'Teilen',close:false,onClick:()=>navigator.share({files:[file]}).catch(()=>{})}]:[]),{label:'Speichern',kind:'primary',close:false,onClick:()=>download(blob,name)}]})
-  d.addEventListener('close',()=>{v.removeAttribute('src');v.load();URL.revokeObjectURL(url)});say('Video fertig ('+Math.round(secs)+' s).')
+  if(share&&touch){const h=document.createElement('p');h.textContent=ios?'Tippe auf „Sichern oder teilen“ und dann auf „Video sichern“. Dann liegt es in deinen Fotos.':'Über „Sichern oder teilen“ kannst du es verschicken oder in deinen Fotos ablegen.';body.append(h)}
+  const load=()=>{const a=document.createElement('a');a.download=name;a.href=url;document.body.append(a);a.click();a.remove();onSaved?.()}
+  const send=()=>navigator.share({files:[file]}).then(()=>onSaved?.()).catch(e=>{if(e.name!=='AbortError'){console.warn(e);say('Teilen ging nicht. Das Video wird als Datei geladen.');load()}})
+  const d=LH2GPXKit.sheet({title:'Dein Video ist fertig',body,actions:[{label:'Schließen'},...(share?touch?[{label:'Als Datei laden',close:false,onClick:load},{label:'Sichern oder teilen',kind:'primary',close:false,onClick:send}]:[{label:'Teilen',close:false,onClick:send},{label:'Speichern',kind:'primary',close:false,onClick:load}]:[{label:'Speichern',kind:'primary',close:false,onClick:load}])]})
+  // Der Download liest noch nach dem Schließen: die Adresse erst spät freigeben.
+  d.addEventListener('close',()=>{v.removeAttribute('src');v.load();setTimeout(()=>{URL.revokeObjectURL(url);if(still)URL.revokeObjectURL(still)},6e5);onClose?.()});say('Video fertig ('+Math.round(secs)+' s).')
  }
+
  const head=$('#player .row.spread'),ref=$('#open3')
  if(head&&ref){
   Object.assign(paths,{plane:'M2 16l20-8-20-8 4 8-4 8Zm4-8h16',film:'M3 5h18v14H3zM7 5v14M17 5v14M3 9h4M3 15h4M17 9h4M17 15h4'})
