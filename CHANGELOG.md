@@ -14,6 +14,7 @@
 - Titel, Beschreibungen, strukturierte Daten, Überschriften, vorhandene Texte und Links sind unverändert.
 - Aktuell halten: `node scripts/landing-shots.cjs` erneuert die Kachelbilder. `check.cjs` schlägt fehl, wenn eine Seite der App auf der Landingpage fehlt.
 - Geräte ohne Grafikkarte oder mit niedriger Bildrate sehen den leichteren Auftakt in Oldenburg, damit die Seite sofort bedienbar ist.
+<<<<<<< HEAD
 
 ## 30.12.2026 · Lebensfilm: Video geht nicht mehr verloren, Film wie im Kino
 
@@ -24,6 +25,8 @@
 - Vorspann mit Sonnenaufgang hinter der Erde, ziehende Wolken, Tag und Nacht auf dem Globus, Auf- und Abblende.
 - Die Kamera gleitet durch jede Reise, vom ersten zum letzten Tag. Dazu Kilometer und Dauer der Reise.
 - Abspann im Querformat mit Laufschrift aller Reisen.
+=======
+>>>>>>> origin/main
 
 ## 30.12.2026 · Lebensfilm in 3D mit Musik, keine Reise fehlt mehr
 
