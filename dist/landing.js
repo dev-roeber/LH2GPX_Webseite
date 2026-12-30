@@ -79,9 +79,13 @@ const Landing=(()=>{
   while(!t.off&&map){if(typeof DemoWorld!=='object'){await playLoop(t,d,{ms,follow:true});return}
    await DemoWorld.chase(map,pts,{ms:calm()?1:ms,zoom,padding:pad(hero),alive:()=>!t.off&&!!map});if(calm()||!(await wait(1600,t)))return}}
  async function playLoop(t,d,o){while(!t.off&&map){await ShowMap.play(map,[d.segs[0]],{ms:o.ms,follow:o.follow,onTick:f=>{if(!t.off)hud(km(d.metres/d.segs.length*f),d.title)}});if(calm()||!(await wait(1400,t)))return}}
+ // Satellit und Gelände schon beim Laden nur mit echter Grafikkarte und genug Bildrate, sonst steht die Seite. Alle anderen landen in Oldenburg.
+ function strong(){try{if(localStorage.getItem('lh2gpx-sky')==='force')return true}catch{}
+  if(typeof Tier==='object'&&Tier.auto()<1)return false
+  try{const g=document.createElement('canvas').getContext('webgl2'),e=g.getExtension('WEBGL_debug_renderer_info'),r=e?String(g.getParameter(e.UNMASKED_RENDERER_WEBGL)):'';g.getExtension('WEBGL_lose_context')?.loseContext();return !/swiftshader|llvmpipe|software|basic render/i.test(r)}catch{return false}}
  const SCENES={
   // Auftakt: aus dem All aufs Stilfser Joch, echtes Gelände unter Satellitenbild, dann den Weg hinauf.
-  async hero(t){let st=null;try{st=(await DemoWorld.load()).stations.find(x=>x.id==='stelvio')}catch{}
+  async hero(t){let st=null;if(strong())try{st=(await DemoWorld.load()).stations.find(x=>x.id==='stelvio')}catch{}
    if(t.off||!map)return;const pts=st?.pts||DemoWeek.WEEK[5].segs[0],name=st?'Stilfser Joch':DemoWeek.WEEK[5].title,m=st?.m||DemoWeek.WEEK[5].metres/2
    const cam={center:LL(pts[0]),zoom:st?(wide()?13.6:13.2):wide()?15.2:14.8,pitch:66,bearing:st?200:-38}
    ShowMap.heat(map,[],false);ShowMap.names(map,false);ShowMap.routes(map,[{segs:[pts],color:'#ffb347',name,sel:true,fade:.85}]);vis('lp-dop',false);vis('lp-trips',false);vis('lp-trips-glow',false)
