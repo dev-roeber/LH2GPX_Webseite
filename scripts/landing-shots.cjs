@@ -12,7 +12,7 @@ const SHOTS=[
  ['reisen','reisen:',8000,[806,212,760]],
  ['relief','relief:Stilfser Joch',10000,[640,126,1000]],
  // Schluss des Films: Globus mit allen Wegen. Der Kopf mit Jahr und Monat liegt oben, die Leiste unten bleibt außerhalb.
- ['film','statistik:Lebensfilm',1000,[700,105,850],async p=>{await p.waitForFunction(()=>typeof LifeFilm==='object'&&LifeFilm.ui?.p,null,{timeout:60000});await p.waitForTimeout(6000);await p.evaluate(()=>{const u=LifeFilm.ui;u.pause();u.seek(u.p.secs*.985)});await p.waitForTimeout(7000)}],
+ ['film','statistik:Lebensfilm',1000,[750,185,730],async p=>{await p.waitForFunction(()=>typeof LifeFilm==='object'&&LifeFilm.ui?.p,null,{timeout:60000});await p.waitForTimeout(6000);await p.evaluate(()=>{const u=LifeFilm.ui;u.pause();u.seek(u.p.secs*.985)});await p.waitForTimeout(7000)}],
  ['rekorde','statistik:Rekorde',10000,[380,210,690]],
  ['monat','monat:Neuester Monat',6000,[850,196,620],bare],
  // Erst das Satellitenbild, dann das Gelände: Beides zusammen ist der Software-Grafik zu viel.
