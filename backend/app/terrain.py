@@ -7,10 +7,11 @@ from io import BytesIO
 from uuid import UUID
 
 import httpx
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, HTTPException, Query, Request, Response
 from PIL import Image
 from pydantic import BaseModel, Field, StrictBool
 
+from . import rainpast
 from .accounts import peer
 from .weather import hourly
 
@@ -114,17 +115,23 @@ def terrain_routes(connect, account, guard):
 
     @router.get("/weather/day")
     async def weather_day(request: Request, lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-180, le=180),
-                          day: date = Query()):
-        """Hourly model values for one UTC day, fetched by the server so Open-Meteo never sees the visitor.
+                          day: date = Query(), rain: int | None = Query(default=None, ge=0, le=10**8),
+                          z: int = Query(default=5), x: int = Query(default=0), y: int = Query(default=0)):
+        """With rain (minutes since 1970, UTC): the rain picture of that half hour for map tile z/x/y; lat, lon and
+        day then do not matter. It shares this address because the public proxy already lets it through.
+        Otherwise: hourly model values for one UTC day, fetched by the server so Open-Meteo never sees the visitor.
         Coordinates are rounded to 0.01° (about 1 km); answers are shared and cached."""
         if request.headers.get("x-web1") != "1":
             raise HTTPException(403)
+        if rain is not None:
+            picture = await rainpast.tile(rain, z, x, y, lambda: limit(request, rain_calls, 240))
+            return Response(picture, media_type="image/png") if picture else Response(status_code=204)
         return await hourly(lat, lon, day, lambda: limit(request))
 
-    calls = {}
+    calls, rain_calls = {}, {}
 
-    def limit(request):
-        # Upstream calls per client IP (cache hits are free): 60 a minute.
+    def limit(request, calls=calls, most=60):
+        # Upstream calls per client IP and minute (cache hits are free).
         now = time.monotonic()
         source = peer(request)
         if len(calls) >= 4096 and source not in calls:
@@ -135,7 +142,7 @@ def terrain_routes(connect, account, guard):
         count, expiry = calls.get(source, (0, 0))
         if now >= expiry:
             count, expiry = 0, now+60
-        if count >= 60:
+        if count >= most:
             raise HTTPException(429)
         calls[source] = (count+1, expiry)
 

@@ -1,0 +1,12 @@
+[Unit]
+Description=LH2GPX Regen weltweit, Niederschlagsart und Vorhersage (NOAA, DWD, frei)
+After=network-online.target
+[Service]
+Type=oneshot
+ExecStart=%h/.config/lh2gpx-web1/worldradar-venv/bin/python -I %h/.config/lh2gpx-web1/worldradar.py /var/www/lh2gpx/geo/world /var/www/lh2gpx/geo/radar
+Environment=OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+TimeoutStartSec=420
+Nice=15
+MemoryMax=2G
+CPUQuota=150%
+NoNewPrivileges=yes
