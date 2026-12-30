@@ -1390,6 +1390,7 @@ const LANG_EN={
 "Letztes Video":"Last video",
 "Angefangenes Video":"Unfinished video",
 "Flüssig, 60 Bilder":"Smooth, 60 frames",
+"Wolken: {}":"Clouds: {}","Speicher nicht verfügbar":"Storage not available","Film bleibt im Arbeitsspeicher":"Film stays in memory","Abschnitt wird wiederholt":"Part is repeated",
 "Film wird vorbereitet …":"Preparing the film …",
 "Noch keine Wege mit Datum. Importiere zuerst deine Daten.":"No tracks with a date yet. Import your data first.",
 "Die Karte antwortet nicht.":"The map is not responding.",
