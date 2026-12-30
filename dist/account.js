@@ -368,7 +368,7 @@
  }
 
  for(const b of $$('[data-logout]'))b.onclick=async()=>{
-  await globalThis.caches?.delete('lh2gpx-map-1').catch(()=>{})
+  await globalThis.caches?.delete('lh2gpx-map-1').catch(()=>{});try{indexedDB.deleteDatabase('lh2gpx-film');localStorage.removeItem('lh2gpx-film')}catch{}
   await fetch('auth/logout',{method:'POST',credentials:'same-origin'}).catch(()=>{})
   location.replace('./')
  }

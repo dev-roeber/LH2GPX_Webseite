@@ -927,7 +927,7 @@ test('Lebensfilm: ein Jahr ganz ohne Wege bricht das Zeichnen nicht ab',()=>{
  const vm=require('node:vm'),fs=require('node:fs'),ctx={module:{exports:{}},require:n=>require('./dist/'+n),cfg:{unit:'km'},num:n=>String(Math.round(n)),date:d=>d};vm.runInNewContext(fs.readFileSync('dist/lifefilm.js','utf8'),ctx);const L=ctx.module.exports
  const day=d=>{const t=Date.parse(d+'T08:00Z');return {day:d,items:[{kind:'track',m:2224,start:t,pts:Array.from({length:21},(_,i)=>[53+i*.001,8,t+i*6e4,null])}]}}
  const p=L.plan({ways:L.ways([day('2018-05-01'),day('2021-05-01'),day('2024-02-01')]),home:()=>[53,8],secs:35}),fills=new Set()
- const g=new Proxy({},{get:(o,k)=>k==='measureText'?t=>({width:String(t).length*8}):k==='createLinearGradient'?()=>({addColorStop(){}}):()=>{},set:(o,k,v)=>{if(k==='fillStyle')fills.add(v);return true}}),paint=L.painter(p,{})
+ const g=new Proxy({},{get:(o,k)=>k==='measureText'?t=>({width:String(t).length*8}):/^create.*Gradient/.test(k)?()=>({addColorStop(){}}):()=>{},set:(o,k,v)=>{if(k==='fillStyle')fills.add(v);return true}}),paint=L.painter(p,{})
  for(let t=0;t<=p.secs;t+=.5)paint(g,390,844,t,14)
  assert.ok(![...fills].some(f=>/NaN|undefined/.test(f)))
 })

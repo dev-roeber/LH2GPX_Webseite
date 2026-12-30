@@ -207,9 +207,11 @@ if(require.main===module)(async()=>{
   }
   // Lebensfilm: läuft, springt nach Kapitel, zeichnet Licht auf den Globus, Film Bild für Bild mit nachgestelltem Encoder
   const life=async()=>{
-   const p=await open('/#statistik',390,'light',{serviceWorkers:'block'},true,p=>Promise.all([p.route(u=>u.pathname==='/mediabunny.js',r=>r.fulfill({contentType:'text/javascript',body:`export const QUALITY_HIGH=1,canEncodeVideo=async()=>true;export class Mp4OutputFormat{}export class BufferTarget{constructor(){this.buffer=new ArrayBuffer(8)}}
-    export class CanvasSource{constructor(c){this.c=c}async add(t){(window.film??=[]).push([t,this.c.width,this.c.height])}}export class Output{constructor(o){this.target=o.target}addVideoTrack(){}async start(){}async cancel(){window.filmEnd='cancel'}async finalize(){window.filmEnd='done'}}`})),
-    p.addInitScript(()=>{window.VideoEncoder??=class{}})]))
+   const p=await open('/#statistik',390,'light',{serviceWorkers:'block'},true,p=>Promise.all([p.route(u=>u.pathname==='/mediabunny.js',r=>r.fulfill({contentType:'text/javascript',body:`export const canEncodeAudio=async()=>false;export class Mp4OutputFormat{}export class StreamTarget{constructor(s){this.w=s.getWriter()}}
+    export class EncodedPacket{constructor(...a){this.a=a}}export class EncodedVideoPacketSource{async add(k){(window.packets??=[]).push([k.a[1],k.a[2]])}}
+    export class Output{constructor(o){this.w=o.target.w}addVideoTrack(){}addAudioTrack(){}async start(){await this.w.write({data:new Uint8Array(16),position:0})}async finalize(){await this.w.write({data:new Uint8Array(5<<20),position:16});await this.w.write({data:new Uint8Array([7]),position:3})}}`})),
+    p.addInitScript(()=>{window.VideoFrame=class{constructor(c,o){Object.assign(this,o,{w:c.width,h:c.height})}close(){}};window.VideoEncoder=class{static async isConfigSupported(){return {supported:true}}constructor(o){this.o=o;this.state='unconfigured';this.encodeQueueSize=0}configure(){this.state='configured'}
+     encode(f,{keyFrame}){(window.film??=[]).push([f.timestamp/1e6,f.w,f.h]);this.o.output({type:keyFrame?'key':'delta',timestamp:f.timestamp,duration:f.duration,byteLength:4,copyTo(d){d.fill(1)}},{decoderConfig:{codec:'avc1',codedWidth:f.w,codedHeight:f.h}})}async flush(){}close(){this.state='closed'}}})]))
    await p.locator('.pg-nav button',{hasText:'Alles'}).click()
    await p.waitForFunction(()=>Cloud.complete()&&document.querySelectorAll('.st-line').length>=4)
    await p.evaluate(()=>{cfg.online=false});await p.locator('#lifeFilm').click();await p.waitForFunction(()=>typeof LifeFilm==="object"&&LifeFilm.ui?.playing);await p.locator('.lf [data-l=play]').click()
@@ -225,8 +227,22 @@ if(require.main===module)(async()=>{
     await p.waitForFunction(n=>LifeFilm.ui.p.shots.filter(s=>s.trip).length===n&&LifeFilm.ui.playing,before-1);await p.locator('.lf [data-l=play]').click();assert.equal(await p.locator('.lf [data-l=sound]').getAttribute('aria-pressed'),'false');await p.evaluate(()=>{cfg.lifeTrips=null})}
    else await p.keyboard.press('Escape')
    await p.locator('.lf [data-l=video]').click();assert.match(await text(p,'.film-form [data-v=sum]'),/60 Sekunden, 720 × 1280/);await p.locator('.ui-sheet button',{hasText:'Video erstellen'}).click()
-   await p.waitForFunction(()=>window.film?.length>4);await p.keyboard.press('Escape');await p.waitForFunction(()=>window.filmEnd==='cancel'&&!LifeFilm.ui.rec)
-   assert.deepEqual(await p.evaluate(()=>film[3].map(x=>Math.round(x*30)/30)),[.1,720,1280]);await p.locator('.lf [data-l=close]').click();await p.locator('.lf').waitFor({state:'detached'});await p.close()
+   // Abschnitte liegen auf dem Gerät: anhalten, neu laden, fortsetzen, fertiges Video nach erneutem Neuladen speichern
+   const next=()=>p.evaluate(()=>new Promise(ok=>{const r=indexedDB.open('lh2gpx-film',1);r.onsuccess=()=>{const q=r.result.transaction('f').objectStore('f').get('job');q.onsuccess=()=>{r.result.close();ok(q.result?.next??-1)}}}))
+   // Ein paar Bilder echt zeichnen, danach nur noch Ablauf und Speichern prüfen: ohne Grafikkarte kostet jedes Kartenbild über eine Sekunde und bremst die Nachbartests.
+   const ease=n=>p.waitForFunction(n=>typeof LifeFilm==='object'&&LifeFilm.ui?.rec&&window.film?.length>=n&&(LifeFilm.ui.map.redraw=LifeFilm.ui.map.triggerRepaint=()=>{},true),n,{timeout:90000,polling:50})
+   await ease(4);await p.waitForFunction(()=>window.film?.length>65,null,{timeout:90000});assert.deepEqual(await p.evaluate(()=>film[3].map(x=>Math.round(x*30)/30)),[.1,720,1280])
+   await p.keyboard.press('Escape');await p.waitForFunction(()=>!LifeFilm.ui.rec);const had=await next();assert.ok(had>=1,'Abschnitt gesichert')
+   // Rest abkürzen: bis auf den letzten Abschnitt gelten alle als fertig
+   await p.evaluate(()=>new Promise(ok=>{const r=indexedDB.open('lh2gpx-film',1);r.onsuccess=()=>{const t=r.result.transaction('f','readwrite'),o=t.objectStore('f'),q=o.get('job'),a=o.get('part/00000');a.onsuccess=()=>{const j=q.result;for(let i=j.next;i<j.parts-1;i++)o.put(a.result,'part/'+String(i).padStart(5,'0'));j.next=j.parts-1;o.put(j,'job')};t.oncomplete=()=>{r.result.close();localStorage.setItem('lh2gpx-film','part');ok()}}}))
+   await p.evaluate(()=>{cfg.online=false;return save()}) // sonst wartet jedes Bild auf Kacheln, die es im Test nicht gibt
+   await p.reload();await p.locator('.ui-toast button',{hasText:'Fortsetzen'}).click();const from=Date.now();await ease(1);await p.locator('.film-done').waitFor({timeout:300000}).catch(async e=>{throw Error('Fortsetzen hängt bei „'+await p.locator('.lf-note').textContent().catch(()=>'')+'“, Bilder: '+await p.evaluate(()=>window.film?.length)+'\n'+e.message)});console.log('Lebensfilm fortgesetzt in '+Math.round((Date.now()-from)/1000)+' s')
+   assert.ok(await p.evaluate(()=>film.length<=60&&film[0][0]>50&&packets.length>100),'nur der letzte Abschnitt wird gezeichnet')
+   await p.reload();await p.locator('.ui-toast button',{hasText:'Öffnen'}).click();await p.locator('.film-done').waitFor()
+   const [d]=await Promise.all([p.waitForEvent('download'),p.locator('.ui-sheet button',{hasText:/^(Speichern|Als Datei laden)$/}).click()]),bytes=require('node:fs').readFileSync(await d.path());assert.match(d.suggestedFilename(),/^lh2gpx-lebensfilm-.*\.mp4$/);assert.equal(bytes.length,(5<<20)+16);assert.equal(bytes[3],7,'nachgetragene Länge am Dateianfang')
+   await p.keyboard.press('Escape');await p.locator('.film-done').waitFor({state:'detached'})
+   await p.locator('.pg-nav button',{hasText:'Alles'}).click();await p.evaluate(()=>{cfg.online=false});await p.locator('#lifeFilm').click();await p.waitForFunction(()=>LifeFilm.ui?.playing);await p.locator('.lf [data-l=video]').click();await p.locator('.lf-last [data-r=drop]').click();await p.locator('.lf-last').waitFor({state:'detached'});await p.keyboard.press('Escape')
+   await p.locator('.lf [data-l=close]').click();await p.locator('.lf').waitFor({state:'detached'});await p.close()
   }
   const lab=async()=>{
    const p=await open('/tour.html',1280,'light')
