@@ -22,6 +22,7 @@ function known(t){
 }
 /* Sichtbar ist, was nach Sprache aussieht; Kennungen, Klassen, Pfade und CSS nicht. */
 function visible(t){
+ if(/^[A-Za-z0-9+\/=]{200,}$/.test(t))return false // eingebettete Daten
  if(/^\S+\.(\w{3,4}|\{\})$/.test(t)&&/-/.test(t))return false
  if(known(t))return true
  const bare=t.replace(/\{\}/g,' ').trim()

@@ -10,6 +10,8 @@ const WxSky=(()=>{
  const hash=(n,s)=>{let h=Math.imul(n+1,374761393)^Math.imul(s+7,668265263);h=Math.imul(h^(h>>>13),1274126177);return ((h^(h>>>16))>>>0)/4294967296}
  /* Lage im Raum. Alle Längen in echten Metern um die Kartenmitte (x Ost, y Nord, z Höhe). */
  const wrap=(h,world,drift,S)=>mod(h+(drift-world)/S,1)*S-S/2
+ let job=null
+ const script=()=>job??=new Promise((ok,no)=>{const s=document.createElement('script');s.src='wxvol.js';s.onload=ok;s.onerror=()=>{job=null;s.remove();no(Error('wxvol.js'))};document.head.append(s)})
  // Zwei Größenstufen blenden beim Zoomen ineinander, damit Wolken nicht springen.
  function levels(D){const t=Math.log2(Math.max(1,D)),n=Math.floor(t),f=t-n;return [{n,S:2**n*5,w:1-f},{n:n+1,S:2**(n+1)*5,w:f}]}
  const V=`#version 300 es
@@ -64,6 +66,14 @@ const WxSky=(()=>{
   g.bindTexture(g.TEXTURE_2D,tex);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,noise);g.generateMipmap(g.TEXTURE_2D)
   cv.addEventListener('webglcontextlost',e=>{e.preventDefault();dead=true;cv.hidden=true})
   host.append(cv)
+  /* Plastische Wolken (wxvol.js): nur auf Grafikkarten, nicht in Software gerechnet; erst laden, wenn sie gebraucht werden. */
+  let vol=null,volJob=null,wake=null,eyeV=null
+  const soft=()=>{try{if(localStorage.getItem('lh2gpx-sky')==='force')return false;const e=g.getExtension('WEBGL_debug_renderer_info');return !!e&&/swiftshader|llvmpipe|software|basic render/i.test(String(g.getParameter(e.UNMASKED_RENDERER_WEBGL)))}catch{return true}}
+  function volume(){
+   if(vol||volJob)return vol
+   volJob=soft()?Promise.resolve():(typeof WxVol==='object'?Promise.resolve():script()).then(()=>{if(!dead){const small=matchMedia('(pointer:coarse)').matches||navigator.deviceMemory<=4;vol=WxVol.create(g,{prog,level:small?2:3,changed:()=>wake?.()});g.bindTexture(g.TEXTURE_2D,tex);wake?.()}}).catch(e=>console.warn(e))
+   return null
+  }
   // Die Karte gibt ihre Kameramatrix nur an eigene Ebenen weiter. Diese Ebene zeichnet nichts und merkt sie sich nur.
   const layer={id:'wxsky-cam',type:'custom',renderingMode:'3d',render(_,a){const d=a.defaultProjectionData;M=d&&(d.projectionTransition??0)<.001?Float64Array.from(d.mainMatrix):null}}
   const hook=()=>{if(!dead&&!map.getLayer(layer.id))try{map.addLayer(layer);map.triggerRepaint()}catch{}}
@@ -85,15 +95,18 @@ const WxSky=(()=>{
    fallR=mod(fallR+dt*(cur.drizzle>cur.rain?.55:1.05),8);fallS=mod(fallS+dt*.1*(1+hs*.4),8)
    for(const [i,u] of [[0,ux],[1,uy]]){flow[i]=mod(flow[i]+u*hs*D/S*dt*.8,8);drift[i]+=u*(.004+wind*.00035)*D*dt}
    g.viewport(0,0,w,h);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT);blank=false;g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA)
-   if(cur.deck>.03&&pitch>.75)clouds(cur,o,{R,w0,ppm,D,wx,wy,z0,pitch,W,Hh,cl,c})
+   const to3=o.vol?volume():null;let full=false;eyeV=null
+   if(to3?.level()>0){eyeV={R,D,z0,wx,wy,lng:c.lng,lat:c.lat,W,H:Hh,w,h,cur,wind:[ux,uy],sunAlt:o.sunAlt,sunAz:o.sunAz,moon:o.moon,time:o.time??Date.now(),dt,real:o.real,land:map.getTerrain?.()&&typeof DEM==='object'?{ex:+map.getTerrain().exaggeration||0}:null,clear:o.clear,flashes:o.flashes,slab:to3.slab()}
+    full=to3.draw(eyeV);g.activeTexture(g.TEXTURE0);g.viewport(0,0,w,h);g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA)}
+   if(!full&&cur.deck>.03&&pitch>.75)clouds(cur,o,{R,w0,ppm,D,wx,wy,z0,pitch,W,Hh,cl,c})
    const rain=Math.max(cur.rain,cur.drizzle),snow=Math.max(cur.snow,cur.grains),fine=cur.drizzle>cur.rain
    if(rain>.02||snow>.02){g.useProgram(P.p);g.bindVertexArray(empty);const u=P.u;g.uniformMatrix4fv(u.m,false,R);g.uniform2f(u.px,2/W,2/Hh);g.uniform1f(u.w0,w0);g.uniform1f(u.S,S);g.uniform1f(u.H,H);g.uniform1f(u.D,D);g.uniform1f(u.z0,z0-D*.05);g.uniform1f(u.t,mod(time,400))
     const bear=map.getBearing()*rad,T=map.getTerrain?.(),lay=terrain(c,cl,X,Y,S)||[0,0,0];masked=lay[2]>0;g.uniform3f(u.eye,-Math.sin(bear)*Math.sin(pitch)*D,-Math.cos(bear)*Math.sin(pitch)*D,z0+Math.cos(pitch)*D);g.uniform3fv(u.area,lay);g.uniform1f(u.ex,T?+T.exaggeration||0:0);g.uniform1i(u.land,1);g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_2D,land);g.activeTexture(g.TEXTURE0)
     g.uniform2f(u.off,mod(-wx/S,1),mod(-wy/S,1));g.uniform2f(u.drift,flow[0],flow[1]);g.uniform2f(u.vel,ux*hs*.75,uy*hs*.75)
     const run=(n,sn,fa,col)=>{g.uniform1f(u.snow,sn);g.uniform1f(u.fall,fa);g.uniform1f(u.len,fine?.02:.055);g.uniform1f(u.soft,fine?.7:1);g.uniform4fv(u.col,col);g.drawArraysInstanced(g.TRIANGLES,0,6,Math.round(n*o.amount))}
-    if(rain>.02)run(3400*rain,0,fallR,o.dark?[.8,.87,.95,.62]:[.2,.31,.45,.62])
+    if(rain>.02)run(3400*rain,0,fallR,o.dark?[.8,.87,.95,full?.5:.62]:full?[.36,.46,.58,.5]:[.2,.31,.45,.62])
     if(snow>.02)run(2600*snow,1,fallS,[1,1,1,.95])}
-   return true
+   return full?2:1
   }
   function clouds(cur,o,v){
    const {D,wx,wy,z0,pitch,c}=v,bear=map.getBearing()*rad,cx=-Math.sin(bear)*Math.sin(pitch)*D,cy=-Math.cos(bear)*Math.sin(pitch)*D,cz=z0+Math.cos(pitch)*D,L=levels(D),list=[]
@@ -114,8 +127,10 @@ const WxSky=(()=>{
    g.uniformMatrix4fv(u.m,false,v.R);g.uniform2f(u.px,2/v.W,2/v.Hh);g.uniform1f(u.w0,v.w0);g.uniform1f(u.ppm,v.ppm);g.uniform3fv(u.lit,lit);g.uniform3fv(u.shade,shade);g.uniform2f(u.sun,Math.sin(sa)*.6,.8);g.uniform1i(u.n,0);g.bindTexture(g.TEXTURE_2D,tex)
    g.drawArraysInstanced(g.TRIANGLES,0,6,n)
   }
-  function destroy(){map.off('styledata',hook);try{if(map.getLayer(layer.id))map.removeLayer(layer.id)}catch{}cv.remove();dead=true;g.getExtension('WEBGL_lose_context')?.loseContext()}
-  return {draw,destroy,canvas:cv,stat:()=>stat,masked:()=>masked}
+  // Blitz im Raum; false, wenn gerade keine räumliche Darstellung läuft.
+  const strike=()=>{if(!vol||!eyeV)return false;const c=map.getCenter(),T=!!map.getTerrain?.(),cl=Math.cos(c.lat*rad);return vol.strike(eyeV,(x,y)=>T?map.queryTerrainElevation([c.lng+x/(111320*cl),c.lat+y/110540])||0:0)}
+  function destroy(){vol?.end();map.off('styledata',hook);try{if(map.getLayer(layer.id))map.removeLayer(layer.id)}catch{}cv.remove();dead=true;g.getExtension('WEBGL_lose_context')?.loseContext()}
+  return {draw,strike,destroy,canvas:cv,ready:f=>{wake=f},level:()=>vol?.level()??0,stat:()=>stat,masked:()=>masked}
  }
  return {create,wrap,levels,hash}
 })()

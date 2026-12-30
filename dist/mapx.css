@@ -444,3 +444,26 @@ dialog.lf{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padd
  .locator{gap:6px}
  #memory{bottom:calc(var(--player-h,0px) + 24px)}
 }
+/* Wetter-Vorschau: 72 Stunden zum Abspielen (wxcast.js) */
+.mx-cast{position:absolute;z-index:645;left:16px;bottom:16px;width:min(720px,calc(100% - 32px));padding:12px 14px 9px;border-radius:20px;background:var(--glass-bg);color:var(--chrome-ink);backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);border:1px solid var(--glass-line);box-shadow:var(--glow);display:grid;gap:8px;animation:mx-rise .35s var(--ease) both}
+.wc-head{display:flex;align-items:center;gap:10px;min-width:0}.wc-head .ui-btn{flex:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:14px}.wc-head .ui-btn svg{margin:0}
+.wc-ico{flex:none;width:38px;height:38px}.wc-ico .wx-ico{width:38px;height:38px}
+.wc-now{display:grid;min-width:0;flex:1;line-height:1.25}.wc-now b{font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}.wc-now small{color:var(--chrome-muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.wc-lane{position:relative;padding-bottom:18px}.wc-pic{height:74px;border-radius:12px;overflow:hidden;background:color-mix(in srgb,var(--chrome-ink) 7%,transparent)}.wc-pic svg{display:block;width:100%;height:74px}
+.wc-night{fill:#27345f}.wc-dusk{fill:#c98a63}.wc-day{fill:#8fc3ea}.wc-cloud{fill:#eef2f6}.wc-rain{fill:#1f6fd6}.wc-snow{fill:#fff}
+.wc-temp{fill:none;stroke:#ffd76a;stroke-width:2.6;stroke-linejoin:round;vector-effect:non-scaling-stroke;paint-order:stroke;filter:drop-shadow(0 1px 1px #0009)}.wc-bolt{fill:none;stroke:#ffe14d;stroke-width:1.8;stroke-linejoin:round}
+.wc-t{font-size:11px;font-weight:800;fill:#fff;text-anchor:middle;paint-order:stroke;stroke:#0b1626cc;stroke-width:3px}.wc-mid{stroke:#ffffff88;stroke-width:1;stroke-dasharray:3 3}
+.wc-lane::after{content:"";position:absolute;top:-3px;height:80px;width:3px;margin-left:-1.5px;border-radius:2px;left:calc(var(--k,0)*100%);background:#fff;box-shadow:0 0 0 1.5px #0b1626aa,0 0 14px #fff9;pointer-events:none}
+.wc-lane input{position:absolute;inset:0 0 18px;width:calc(var(--full,1)*100%);height:74px;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}.wc-lane:has(input:focus-visible) .wc-pic{outline:3px solid var(--accent);outline-offset:2px}
+.wc-days{position:absolute;left:0;right:0;bottom:0;height:16px;font-size:11.5px;font-weight:700;color:var(--chrome-muted)}.wc-days span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.wc-src{color:var(--chrome-muted);font-size:11px}
+#geo.cast-on :is(#player,#timeChip,#memory,.rt-box,.mx-radar,.mx-warn,.mx-legend,.mx-wx3,.mx-wxfold,#wxCard){visibility:hidden}
+@media(max-width:840px),(max-width:1000px) and (max-height:500px){.mx-cast{left:10px;right:10px;width:auto;bottom:calc(var(--nav-h,64px) + 24px);padding:10px 10px 8px}#geo.cast-on .mx-scenehud{visibility:hidden}}
+@media(max-height:500px){.wc-src{display:none}.wc-pic,.wc-pic svg,.wc-lane input{height:46px}.wc-lane::after{height:52px}}
+/* Tagesausblick und Sonnenzeiten in der Wetterkarte */
+.wx-days{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:6px;margin:8px 0}.wx-days>div{display:grid;justify-items:center;gap:1px;padding:7px 4px;border-radius:14px;background:color-mix(in srgb,var(--chrome-ink) 6%,transparent);font-size:12px;text-align:center}
+.wx-days .wx-ico{width:30px;height:30px}.wx-days b{font-size:13px}.wx-days small{color:var(--chrome-muted);font-size:11px}
+.wx-arc{display:block;width:100%;height:auto;margin:6px 0 2px;font-size:10.5px;fill:var(--chrome-muted)}.wx-arc .a-line{fill:none;stroke:color-mix(in srgb,var(--chrome-ink) 22%,transparent);stroke-width:2;stroke-dasharray:3 4}.wx-arc .a-run{fill:none;stroke:#f59e0b;stroke-width:3;stroke-linecap:round}.wx-arc .a-hor{stroke:color-mix(in srgb,var(--chrome-ink) 20%,transparent)}.wx-arc .a-sun{fill:#fbbf24;stroke:#fff;stroke-width:2}.wx-arc b,.wx-arc .a-t{font-weight:700;fill:var(--chrome-ink)}
+#wxCard .wx-go{width:100%;min-height:44px;margin-top:6px}
+#geo #wxCard{max-height:calc(100% - 92px);overflow:auto;overscroll-behavior:contain}
+@media(max-width:840px),(max-width:1000px) and (max-height:500px){#geo #wxCard{max-height:calc(100% - var(--nav-h,64px) - 84px)}}

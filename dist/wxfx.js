@@ -33,16 +33,23 @@ const WxFx=(()=>{
   const host=map.getContainer(),cv=document.createElement('canvas');cv.className='mx-wx3-fx';cv.setAttribute('aria-hidden','true');
   const sky=o.deep&&typeof WxSky==='object'?WxSky.create(map,host,noise()):null;host.append(cv);let hide={},sunAlt=30
   const g=cv.getContext('2d'),flake=flakeSprite()
-  const Z=()=>({rain:0,snow:0,wind:0,gust:0,fog:0,shade:0,dark:0,thunder:0,debris:0,haze:0,night:0,drizzle:0,hail:0,freeze:0,shower:0,heat:0,frost:0,stars:0,rays:0,bow:0,cover:0,wet:0,grains:0,deck:0,low:0,moon:0,aurora:0})
+  const Z=()=>({rain:0,snow:0,wind:0,gust:0,fog:0,shade:0,dark:0,thunder:0,debris:0,haze:0,night:0,drizzle:0,hail:0,freeze:0,shower:0,heat:0,frost:0,stars:0,rays:0,bow:0,cover:0,wet:0,grains:0,deck:0,low:0,mid:0,high:0,moon:0,aurora:0})
   let tgt=Z(),cur=Z(),dir=0,tdir=0,raf=0,last=0,time=0,W=0,H=0,dpr=1,on=false,settle=0
   let stars=[],hail=[],glints=[],drops=[],flakes=[],streaks=[],leaves=[],splash=[],bolts=[],flash=0,nextBolt=2+R()*3,shadeOff=[0,0],fogOff=[0,0],deckOff=0,deckPat=null,deckGrey=null,mo={phase:.5,illum:1,alt:30,az:180},pat=null,fogPat=null,pDark=null,amount=1,flashes=true,dark=false
+  let when=null,sunAz=null,real=0
+  // Licht und Zeit für die räumliche Darstellung
+  const lit=()=>({sunAlt,sunAz:sunAz??o.sunAz?.()??200,moon:mo,time:when??Date.now(),vol:T()>1&&o.vol!==false,clear:!!o.clear,flashes,real})
+  // Blitz im Raum; sonst flach über der Karte
+  function hit(){nextBolt=2.5+R()*6.5;o.onFlash?.(1);if(sky?.strike())return;bolts.push(bolt(W,H));flash=1}
   const T=()=>o.tier?o.tier():2,still=()=>!!o.still?.()
   let anchor=null
   const onMove=()=>{const c=map.getCenter();if(anchor){const a=map.project(anchor),b=map.project(c);shadeOff[0]+=a.x-b.x;shadeOff[1]+=a.y-b.y;fogOff[0]+=(a.x-b.x)*.6;fogOff[1]+=(a.y-b.y)*.6}anchor=c}
   map.on('move',onMove)
   // Ruhendes Wetter (Pause, reduzierte Bewegung) muss der Kamera trotzdem folgen, sonst klebt es am Bildschirm.
-  let hold=0;const onRender=()=>{if(!sky||!on||!still()||hold)return;hold=requestAnimationFrame(()=>{hold=0;if(on)draw(0)})}
+  let hold=0;let idle=false;const onRender=()=>{if(!sky||!on||!still()&&!idle||hold)return;hold=requestAnimationFrame(()=>{hold=0;if(on)draw(0)})}
   map.on('render',onRender)
+  // Plastische Wolken oder ihr Gelände sind nachgeladen: ein ruhendes Bild noch einmal zeichnen.
+  sky?.ready(()=>{if(on&&still())onRender()})
   function pools(){
    const k=(T()>1?1:.45)*amount
    const mk=(n,f)=>Array.from({length:Math.round(n*k)},f)
@@ -57,7 +64,7 @@ const WxFx=(()=>{
   }
   // Aus dem Wetterobjekt (weather3d.js pick) werden Zielwerte 0…1.
   function set(w,opt={}){
-   amount={low:.55,mid:1,high:1.6}[opt.amount]||1;flashes=opt.flashes!==false;hide=opt.hide||{};sunAlt=opt.sunAlt??30;dark=!!opt.dark
+   amount={low:.55,mid:1,high:1.6}[opt.amount]||1;flashes=opt.flashes!==false;hide=opt.hide||{};sunAlt=opt.sunAlt??30;dark=!!opt.dark;when=opt.time??null;sunAz=opt.sunAz??null
    const day=(opt.sunAlt??30)>-2
    if(opt.moon)mo=opt.moon
    if(!w){tgt=Z()}else{
@@ -77,13 +84,13 @@ const WxFx=(()=>{
      heat:w.heat?clamp((w.temp-27)/8,.35,1):0,frost:w.rime?1:w.temp!=null&&w.temp<=0?clamp(-w.temp/10,.25,1):0,
      stars:night&&!w.fog&&cl<.4?1-cl/.4:0,rays:day&&!w.fog&&k!=='rain'&&k!=='storm'&&k!=='snow'&&cl>.15&&cl<.85?.9:0,
      bow:day&&(opt.sunAlt??30)<42&&(w.shower||w.drizzle||(k==='rain'&&pr<2))&&cl<.95?.85:0,
-     deck:w.fog?0:cl,low:clamp((w.low??w.cloud??0)/100),
+     deck:w.fog?0:cl,low:w.fog?0:Math.max(clamp((w.low??w.cloud??0)/100),k==='storm'?.92:k==='rain'||k==='snow'||w.drizzle?w.shower?.62:.82:0),mid:clamp((w.mid??0)/100),high:clamp((w.high??0)/100),
      moon:night&&!w.fog&&mo.alt>-1?clamp((1-cl*1.1)*(.25+.75*mo.illum)):0,aurora:night&&!w.fog?clamp((opt.aurora||0)*(1-cl*1.05)):0,
      night:night?1:0,cover:w.snowDepth>.005||k==='snow'?clamp(.45+(w.snowDepth||0)*6):0,wet:k==='rain'||k==='storm'||w.drizzle||w.freezing?1:0}
     // Einzeln abschaltbare Anteile (Kartenstil → 3D)
     if(hide.rain)tgt.rain=tgt.drizzle=tgt.snow=tgt.grains=tgt.hail=tgt.freeze=tgt.wet=0
     if(hide.wind)tgt.wind=tgt.gust=tgt.debris=tgt.haze=0
-    if(hide.clouds)tgt.shade=tgt.deck=tgt.rays=0
+    if(hide.clouds)tgt.shade=tgt.deck=tgt.rays=tgt.low=tgt.mid=tgt.high=0
     if(hide.fog)tgt.fog=0
     if(hide.sky)tgt.stars=tgt.moon=tgt.aurora=tgt.bow=0
     tdir=(w.dir||0)
@@ -92,7 +99,7 @@ const WxFx=(()=>{
    else if(opt.reset){pools()}
    pDark=null;settle=0;grade()
    if(still()){cancelAnimationFrame(raf);raf=0;resize();cur={...tgt};dir=tdir;draw(0);return}
-   if(!raf&&!manual){last=performance.now();raf=requestAnimationFrame(tick)}
+   idle=false;if(!raf&&!manual){last=performance.now();raf=requestAnimationFrame(tick)}
   }
   // Film: Das Wetter läuft im Takt der Bilder statt in Echtzeit. advance() rechnet genau ein Bild weiter.
   let manual=false
@@ -115,10 +122,10 @@ const WxFx=(()=>{
   function tick(now){
    raf=0;if(manual)return
    if(document.hidden){raf=requestAnimationFrame(tick);last=now;return}
-   const dt=Math.min(.05,(now-last)/1000||.016);last=now;const moving=grow(dt)
+   const dt=Math.min(.05,(now-last)/1000||.016);real=(now-last)/1000;last=now;const moving=grow(dt)
    resize();draw(dt)
    const idle=Object.entries(tgt).every(([k,v])=>k==='wind'||k==='gust'?v<12:!v)
-   if(idle&&moving<.01){if(++settle>30){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);sky?.draw(cur,{dir,gust:1,dt:0,dark,amount,sunAlt,sunAz:200});return}}
+   if(idle&&moving<.01){if(++settle>30){idle=true;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);sky?.draw(cur,{dir,gust:1,dt:0,dark,amount,...lit()});return}}
    raf=requestAnimationFrame(tick)
   }
   // Böen: zwei überlagerte langsame Wellen ergeben Stoßzeiten von einigen Sekunden.
@@ -132,9 +139,9 @@ const WxFx=(()=>{
    const to=(dir+180-bear)*rad,gf=gustF(),wpx=(14+cur.wind*8.5)*gf
    const vx=Math.sin(to),vy=-Math.cos(to)*(1-Math.sin(pitch)*.55)
    const top=H*(pitch>.6?.18:.05)
-   const deep=!!sky?.draw(cur,{dir,gust:gf,dt,dark,amount:T()>1?amount:amount*.45,sunAlt,sunAz:o.sunAz?.()??200})
+   const got=sky?.draw(cur,{dir,gust:gf,dt,dark,amount:T()>1?amount:amount*.45,...lit()}),deep=!!got,vol=got===2
    // 1) Wolkenschatten ziehen mit dem Wind über den Boden (dezent, damit Tracks ungetrübt bleiben)
-   if(cur.shade>.02){
+   if(!vol&&cur.shade>.02){
     pat||=g.createPattern(tint('#0b1622'),'repeat')
     shadeOff[0]+=vx*wpx*.05*dt;shadeOff[1]+=vy*wpx*.05*dt
     const sc=Math.max(W,H)/192*1.6
@@ -166,7 +173,7 @@ const WxFx=(()=>{
     g.globalAlpha=cur.dark*.26;g.fillStyle=pDark;g.fillRect(0,0,W,H);g.globalAlpha=1
    }
    // 3) Nebelbank: vor allem am Horizont, über den Tracks im Vordergrund fast transparent
-   if(cur.fog>.02){
+   if(!vol&&cur.fog>.02){
     const fc=dark?'24,30,38':'226,231,235',gr=g.createLinearGradient(0,0,0,H)
     gr.addColorStop(0,'rgba('+fc+','+(cur.fog*.42)+')');gr.addColorStop(.28,'rgba('+fc+','+(cur.fog*.18)+')');gr.addColorStop(.62,'rgba('+fc+','+(cur.fog*.04)+')');gr.addColorStop(1,'rgba('+fc+',0)')
     g.fillStyle=gr;g.fillRect(0,0,W,H)
@@ -201,9 +208,9 @@ const WxFx=(()=>{
      }
     }
    }
-   if(cur.stars>.02){for(const s of stars){const a=cur.stars*(.35+.45*Math.sin(time*2*s.s+s.p));if(a<=0)continue;g.fillStyle='rgba(255,255,255,'+a.toFixed(3)+')';g.fillRect(s.x*W,s.y*top*1.3,1.8*s.s,1.8*s.s)}}
+   if(!vol&&cur.stars>.02){for(const s of stars){const a=cur.stars*(.35+.45*Math.sin(time*2*s.s+s.p));if(a<=0)continue;g.fillStyle='rgba(255,255,255,'+a.toFixed(3)+')';g.fillRect(s.x*W,s.y*top*1.3,1.8*s.s,1.8*s.s)}}
    // Sonnenstrahlen durch Wolkenlücken
-   if(cur.rays>.02){const sx=W*(.5+.45*Math.sin(((o.sunAz?.()??200)-bear)*rad)),sy=-H*.15
+   if(!vol&&cur.rays>.02){const sx=W*(.5+.45*Math.sin(((o.sunAz?.()??200)-bear)*rad)),sy=-H*.15
     g.save();g.globalCompositeOperation='lighter'
     for(let i=0;i<7;i++){const an=Math.PI/2+(i-3)*.17+Math.sin(time*.07+i)*.05,len=H*1.5,wd=.05+.03*Math.sin(i*2.3)
      const gr=g.createLinearGradient(sx,sy,sx+Math.cos(an)*len,sy+Math.sin(an)*len);gr.addColorStop(0,'rgba(255,240,200,'+(cur.rays*.34*(.6+.4*Math.sin(time*.3+i)))+')');gr.addColorStop(1,'rgba(255,240,200,0)')
@@ -223,7 +230,7 @@ const WxFx=(()=>{
    if(cur.freeze>.02){g.fillStyle='rgba(170,205,240,'+(cur.freeze*.04)+')';g.fillRect(0,top,W,H-top)
     for(const q of glints){const a=Math.max(0,Math.sin(time*3+q.p*5))**8*cur.freeze;if(a<.05)continue;const x=q.x*W,y=q.y*H;g.strokeStyle='rgba(255,255,255,'+a.toFixed(2)+')';g.lineWidth=1;g.beginPath();g.moveTo(x-4,y);g.lineTo(x+4,y);g.moveTo(x,y-4);g.lineTo(x,y+4);g.stroke()}}
    // Regenbogen bei Schauern und tiefer Sonne
-   if(cur.bow>.02){const cx=W*.5,cy=top+H*.7,r0=Math.min(W,H*1.3)*.5,cols=['255,60,60','255,150,40','255,230,60','80,200,90','60,140,255','90,80,220','150,70,200']
+   if(!vol&&cur.bow>.02){const cx=W*.5,cy=top+H*.7,r0=Math.min(W,H*1.3)*.5,cols=['255,60,60','255,150,40','255,230,60','80,200,90','60,140,255','90,80,220','150,70,200']
     g.save();g.lineWidth=Math.max(3,r0*.018);cols.forEach((c,i)=>{g.strokeStyle='rgba('+c+','+(cur.bow*.22)+')';g.beginPath();g.arc(cx,cy,r0-i*g.lineWidth,Math.PI*1.05,Math.PI*1.95);g.stroke()});g.restore()}
    // 4) Sichtbarer Wind: feine Schlieren in Windrichtung, schneller in Böen
    const nS=Math.min(streaks.length,Math.round(streaks.length*clamp((cur.wind-10)/45)*(.6+.4*Math.min(2,gf))))
@@ -239,11 +246,11 @@ const WxFx=(()=>{
      g.stroke()}
    }
    // 5) Regen in drei Tiefenebenen, schräg im Wind, mit Aufprall am Boden
-   const nR=Math.round(drops.length*Math.max(cur.rain,cur.drizzle)*cell*(deep?.22:1)),fine=cur.drizzle>cur.rain
+   const nR=Math.round(drops.length*Math.max(cur.rain,cur.drizzle)*cell*(vol?.14:deep?.22:1)),fine=cur.drizzle>cur.rain
    if(nR>0){
     const fall=fine?650:1150,sx=vx*wpx*.85,sy=vy*wpx*.3
     for(let layer=0;layer<3;layer++){
-     g.strokeStyle='rgba('+(dark?'205,220,240':'45,70,105')+','+(fine?.22+layer*.12:.3+layer*.18)+')';g.lineWidth=fine?.6+layer*.25:.9+layer*.55;g.beginPath()
+     g.strokeStyle='rgba('+(dark?'205,220,240':vol?'92,116,146':'45,70,105')+','+(fine?.22+layer*.12:.3+layer*(vol?.1:.18))+')';g.lineWidth=fine?.6+layer*.25:.9+layer*.55;g.beginPath()
      for(let i=layer;i<nR;i+=3){const d=drops[i],v=fall*(.55+d.z*.6)
       d.y+=(v+sy)*dt/H;d.x+=sx*d.z*dt/W
       if(d.y>1){d.y-=1+R()*.1;d.x=R();const sp=splash.find(q=>q.age>=1);if(sp&&R()<.5){sp.x=R()*W;sp.y=H*(.45+R()*.55);sp.age=0}}
@@ -285,7 +292,7 @@ const WxFx=(()=>{
    // 8) Gewitter: verästelte Blitze, Aufhellen der ganzen Szene
    if(cur.thunder>.5&&flashes&&!still()&&dt>0){
     nextBolt-=dt
-    if(nextBolt<=0){bolts.push(bolt(W,H));nextBolt=2.5+R()*6.5;flash=1;o.onFlash?.(1)}
+    if(nextBolt<=0)hit()
    }
    if(flash>0){g.fillStyle='rgba(225,233,255,'+(flash*.32)+')';g.fillRect(0,0,W,H);flash=Math.max(0,flash-dt*3.2)}
    for(const b of bolts){
@@ -300,7 +307,7 @@ const WxFx=(()=>{
   }
   function destroy(){cancelAnimationFrame(raf);raf=0;sky?.destroy();cv.remove();on=false;map.off('move',onMove);map.off('render',onRender);cancelAnimationFrame(hold);removeEventListener('resize',onSize);if(mc)mc.style.filter=mcF}
   const onSize=()=>{pDark=null};addEventListener('resize',onSize)
-  return {set,destroy,advance,release,canvas:cv,flash:()=>{bolts.push(bolt(W,H));flash=1;o.onFlash?.(1)}}
+  return {set,destroy,advance,release,canvas:cv,flash:()=>hit(),sky}
  }
  // Vorschau ohne Abruf: typische Lagen zum Ausprobieren.
  const P=(label,code,temp,precip,wind,gust,dir,cloud,vis,x={})=>({label,code,temp,feel:temp-(wind>20?4:1),hum:precip>0?92:60,precip,wind,gust,dir,cloud,low:Math.min(100,cloud),mid:Math.round(cloud*.7),high:Math.round(cloud*.4),vis,pressure:precip>3||gust>70?992:1014,...x})
