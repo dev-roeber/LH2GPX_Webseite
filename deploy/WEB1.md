@@ -1,19 +1,19 @@
 # Web1 auf devroeber
 
-## Produktiver Release-Nachweis · 29.12.2026, 14:56 MEZ (`0829595`)
+## Produktiver Release-Nachweis · 30.12.2026, 01:55 MEZ (Website `442907d`, Backend `734f14a`)
 
 Nur lesend geprüft, nichts verändert.
 
-- **Website.** `/var/www/lh2gpx/current` zeigt auf `releases/082959516a1a00efcd860ad47f24ce741e82ba6e` (Merge von PR #225), live seit 14:26 MEZ. Alle 128 HTML-, CSS-, JS- und JSON-Dateien aus `dist/` waren öffentlich bytegleich mit `main`.
-- **Backend.** API, Datenbank, Import, Export und Vorschau laufen seit 14:13 MEZ auf demselben Commit. `GET /api/v1/ready` intern 200.
+- **Website.** `/var/www/lh2gpx/current` zeigt auf `releases/442907de923acd6087269b02ed011c30bc746830` (Merge von PR #231), live seit 00:10 MEZ. Alle 132 HTML-, CSS-, JS- und JSON-Dateien aus `dist/` waren öffentlich bytegleich mit `main`.
+- **Backend.** API, Datenbank, Import, Export und Vorschau laufen seit 29.12.2026, 18:29 MEZ auf `734f14a7b14b24cc3582afffde816ef802d259f0` (PR #228). Spätere PRs ändern am Backend nichts. Der Server wurde am 29.12. aktualisiert und neu gestartet, er läuft seit 15:22 MEZ. `GET /api/v1/ready` intern 200.
 - **Ortssuche.** `lh2gpx-web1-places` läuft weiter auf dem Image `8cc6785`. Das ist gewollt.
-- **Straßenabgleich.** Neuer Dienst `lh2gpx-web1-roads` (Valhalla, ohne Netzwerk) seit 11:23 MEZ, Straßennetz vom 29.12.2026, 8 GB auf der Platte. 39.065 Teilstücke in `web1.road_pieces`. Einzelheiten unter [Wege an Straßen anpassen](#wege-an-straßen-anpassen).
+- **Straßenabgleich.** Neuer Dienst `lh2gpx-web1-roads` (Valhalla, ohne Netzwerk) seit 29.12.2026, Straßennetz vom 29.12.2026, 8 GB auf der Platte. 39.065 Teilstücke in `web1.road_pieces` (gezählt am 29.12.). Einzelheiten unter [Wege an Straßen anpassen](#wege-an-straßen-anpassen).
 - **Datenbank.** Migrationsstand 36 per SQL gelesen. 034: GPS-Ausreißer, 035: Ländergrenzen, 036: Straßenabgleich. 768 von 244.801 Punkten sind als Ausreißer markiert.
 - **Wikipedia.** `deploy/apply-csp-wikipedia.sh` lief am 29.12.2026, 12:07 MEZ. Die öffentliche CSP erlaubt `de.` und `en.wikipedia.org` in `connect-src`. Caddyfile SHA-256 `857b41e5…`, Sicherung `Caddyfile.before-lh2gpx-wikipedia-20261229-120717`.
-- **Europaradar.** Timer aktiv, letzter Lauf 14:55 MEZ.
-- **Sicherungen.** Dump vom 29.12.2026, 11:18 MEZ, letzter WAL-Eintrag 14:25 MEZ, Basissicherung 27.12.2026, 03:10 MEZ. Kein neuer Wiederherstellungstest. Das Straßennetz liegt nicht in der Sicherung und lässt sich neu bauen.
-- **Fehler-Monitoring.** 13 aktive Gruppen in 7 Tagen, fünf mit Meldungen am 29.12. PR #225 behebt die langsamen Kartenteile während einer Live-Aufzeichnung: Kacheln warten höchstens 1 s auf neue Punkte, die Karte lädt sie nach. Löschungen und Privatzonen wirken weiter sofort. `SyntaxError` in `storage.js` kam von einem fremden Skript, das einen unserer Namen schon belegt hatte. Die Ursache von `UnknownError` ist weiter unbekannt, neue Gruppen grenzen sie ein. Letzte Meldung 13:48 MEZ, seit dem Release keine; der Zeitraum ist zu kurz für eine Aussage.
-- **CI.** Die fünf Pflichtprüfungen sind auf `0829595` grün.
+- **Europaradar.** Timer aktiv, letzter Lauf 01:55 MEZ.
+- **Sicherungen.** Dump vom 29.12.2026, 11:18 MEZ, letzter WAL-Eintrag 30.12.2026, 01:00 MEZ, Basissicherung 27.12.2026, 03:10 MEZ. Kein neuer Wiederherstellungstest. Das Straßennetz liegt nicht in der Sicherung und lässt sich neu bauen.
+- **Fehler-Monitoring.** 10 aktive Gruppen in 7 Tagen. PR #225 behebt die langsamen Kartenteile während einer Live-Aufzeichnung: Kacheln warten höchstens 1 s auf neue Punkte, die Karte lädt sie nach. Löschungen und Privatzonen wirken weiter sofort. `SyntaxError` in `storage.js` kam von einem fremden Skript, das einen unserer Namen schon belegt hatte. Die Ursache von `UnknownError` ist weiter unbekannt, neue Gruppen grenzen sie ein. Letzte Meldung 29.12.2026, 15:41 MEZ (langsame Abfrage `/api/v1/sync/stats`), seit dem Release keine; der Zeitraum ist zu kurz für eine Aussage.
+- **CI.** Die fünf Pflichtprüfungen sind auf `442907d` grün.
 - **Nicht geprüft.** Alles hinter der Anmeldung mit echtem Konto, echte Geräte, die angepassten Wege auf der echten Karte.
 
 ## Produktiver Release-Nachweis · 29.12.2026, 07:34 MEZ (Website `b25fc70`, Backend `b7979f8`, historisch)
@@ -177,10 +177,10 @@ Ein dedizierter LISTEN-Kanal je API-Prozess, begrenzte Abonnements (3 je Konto/3
 
 ## Sicherungen des Live-Empfängers
 
-Der Live-Empfänger hat ein eigenes Repo (`dev-roeber/lh2gpx-live-receiver`) und eigene Sicherungen. Stand 29.12.2026:
+Der Live-Empfänger hat ein eigenes Repo (`dev-roeber/lh2gpx-live-receiver`) und eigene Sicherungen. Stand 30.12.2026:
 
 - **Auf dem Server.** `lh2gpx-backup.timer` sichert alle 6 Stunden nach `~/ki-backups/lh2gpx-live-receiver`. Am 29.12. wurden einmalig 387 von 457 Ständen gelöscht (72,9 GB), 70 bleiben. Gelöscht wird bewusst nichts automatisch, der Ordner wächst um knapp 1 GB am Tag.
-- **Außerhalb.** `lh2gpx-offsite.timer` kopiert täglich um 01:45 Uhr die neueste Sicherung verschlüsselt nach `/mnt/storagebox/LH2GPX-Receiver/backups` (Skript `~/.config/lh2gpx-offsite/offsite-copy.sh`) und löscht dort nie. Der erste Lauf ist am 30.12.2026 und noch nicht bestätigt. Eine von Hand angestoßene Kopie wurde zurückgeholt und testweise wiederhergestellt (712.535 Punkte).
+- **Außerhalb.** `lh2gpx-offsite.timer` kopiert täglich um 01:45 Uhr die neueste Sicherung verschlüsselt nach `/mnt/storagebox/LH2GPX-Receiver/backups` (Skript `~/.config/lh2gpx-offsite/offsite-copy.sh`) und löscht dort nie. Der erste Lauf am 30.12.2026 endete ohne Fehler, die Datei liegt dort. Eine am 29.12. von Hand angestoßene Kopie wurde zurückgeholt und testweise wiederhergestellt (712.535 Punkte).
 - **Öffnen.** `age -d -i recovery.agekey DATEI.age > DATEI`, dann `scripts/test-lh2gpx-restore.py DATEI` aus dem Repo des Live-Empfängers. Schlüsselpaar wie bei der Webseite: `~/.config/lh2gpx-web1/recovery.pub` und `recovery.agekey`. Der private Schlüssel gehört zusätzlich außerhalb des Servers aufbewahrt, nie auf die Storage Box und nie ins Repo.
 - **Offen.** Skript und Units liegen nur auf dem Server, die Sicherungsdoku im Repo des Live-Empfängers ist veraltet.
 
