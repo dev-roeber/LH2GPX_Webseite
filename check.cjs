@@ -873,14 +873,32 @@ test('Lebensfilm: jedes Jahr kommt vor, Reisen nach Entfernung, Zahlen und Zeite
   let q=cam(0);for(let t=1/30;t<=p.secs;t+=1/30){const c=cam(t);assert.ok(Math.abs(c.zoom-q.zoom)<1.2,'Zoomsprung bei '+t);const x=((c.lng-q.lng+540)%360+360)%360-180;assert.ok(Math.abs(x)/360*512*2**Math.min(c.zoom,q.zoom)<400,'Lagesprung bei '+t);q=c}
   let m=0;for(let t=0;t<=p.secs;t+=.1){const s=L.state(p,t);assert.ok(s.m>=m-1e-6);m=s.m}assert.ok(Math.abs(m-p.m)<1)
  }
- assert.deepEqual(L.plan({ways,trips,home,secs:45}).shots.filter(s=>s.trip).map(s=>s.trip.from),['2024-07-02'],'die weitesten Reisen zuerst')
+ assert.deepEqual(L.plan({ways,trips,home,secs:35}).shots.filter(s=>s.trip).map(s=>s.trip.from),trips.map(t=>t.from),'auch der kurze Film zeigt alle drei')
  assert.equal(L.ways([day('2026-01-01',53,8,true)])[0].lines.length,2,'keine Linie über GPS-Lücken')
  const zone=L.ways([day('2026-01-01',53)],{hidden:p=>p[0]>53.005&&p[0]<53.01})[0];assert.equal(zone.lines.length,2);assert.ok(zone.lines.flat().every(p=>p[0]<=53.005||p[0]>=53.01))
  assert.ok(L.ways(ds,{budget:400}).reduce((s,w)=>s+w.lines.reduce((a,l)=>a+l.length-1,0),0)<=400);assert.equal(L.plan({ways:[]}),null);assert.ok(L.plan({ways:ways.slice(0,1)}).secs>0)
 })
 
+test('Lebensfilm: Fernreisen fehlen nie, auch bei vielen Jahren, lückenhaften Punkten oder nur Aufenthalten',()=>{
+ const L=require('./dist/lifefilm.js'),J=require('./dist/journey.js'),D=864e5,iso=t=>new Date(t).toISOString().slice(0,10)
+ const day=(d,lat,lon,kind='track',step=1)=>{const t=Date.parse(d+'T09:00Z'),pts=Array.from({length:21},(_,i)=>[lat+i*.003,lon+i*.002,t+i*6e4*step,null]),r={id:d,m:7000,start:t,end:pts.at(-1)[2]};return {day:d,m:7000,items:[kind==='visit'?{...r,kind,m:0,pts:[pts[0]]}:kind==='activity'?{...r,kind,pts:[pts[0],pts.at(-1)]}:{...r,kind,pts}]}}
+ for(const [kind,step] of [['track',1],['track',9],['activity',1],['visit',1]]){
+  const m=new Map(),put=(from,n,...a)=>{for(let i=0;i<n;i++){const d=iso(Date.parse(from)+i*D);m.set(d,day(d,...a))}}
+  for(let y=2013;y<=2026;y++){for(let i=0;i<100;i++){const d=iso(Date.UTC(y,0,1)+i*3*D);m.set(d,day(d,53,8))}put(y+'-03-10',4,48,11.5);put(y+'-10-10',5,39.6,2.9)}
+  put('2017-08-01',14,37,-120,kind,step);put('2019-05-01',12,40,-75,kind,step);put('2026-07-01',10,56,9,kind,step)
+  const ds=[...m.values()].sort((a,b)=>a.day.localeCompare(b.day)),ways=L.ways(ds),args={ways,trips:J.find(ds),home:J.homes(ds)}
+  for(const [secs,most] of [[60,110],[100,180]]){const p=L.plan({...args,secs,most}),on=p.shots.filter(s=>s.trip)
+   for(const d of ['2017-08-01','2019-05-01','2026-07-01'])assert.ok(on.some(s=>s.trip.from===d),kind+step+' '+d);assert.equal(new Set(p.ways.map(w=>w.year)).size,14);assert.ok(p.secs<=most+1e-6,'Länge '+p.secs)
+   const usa=on.find(s=>s.trip.from==='2017-08-01');assert.ok(usa.box.w>-121&&usa.box.e<-119,'Ausschnitt liegt in den USA, nicht auf dem Atlantik');assert.ok(p.ways.slice(usa.a,usa.b)[0].path.some(q=>q.m>8e6),'Flug als Bogen')}
+  const own=L.plan({...args,secs:60,most:110,pick:['2026-07-01']});assert.deepEqual(own.shots.filter(s=>s.trip).map(s=>s.trip.from),['2026-07-01'],'eigene Auswahl')
+ }
+ // Unmögliches Tempo ist ein Messfehler, kein Flug. In der Privatzone entsteht kein Punkt.
+ const t=Date.parse('2026-01-01T08:00Z'),v=(lat,lon,h)=>({kind:'visit',id:h,m:0,start:t+h*36e5,end:t+h*36e5+6e5,pts:[[lat,lon,t+h*36e5,null]]}),w=L.ways([{day:'2026-01-01',items:[v(53,8,0),v(40,-75,1),v(53,8,2),v(53.2,8,3)]}],{hidden:p=>p[0]===53.2})[0]
+ assert.equal(w.path.filter(q=>q.hop).length,0);assert.equal(w.dots.length,2)
+})
+
 test('Lebensfilm: ein Jahr ganz ohne Wege bricht das Zeichnen nicht ab',()=>{
- const vm=require('node:vm'),fs=require('node:fs'),ctx={module:{exports:{}},require:n=>require('./dist/'+n),cfg:{unit:'km'},num:n=>String(Math.round(n))};vm.runInNewContext(fs.readFileSync('dist/lifefilm.js','utf8'),ctx);const L=ctx.module.exports
+ const vm=require('node:vm'),fs=require('node:fs'),ctx={module:{exports:{}},require:n=>require('./dist/'+n),cfg:{unit:'km'},num:n=>String(Math.round(n)),date:d=>d};vm.runInNewContext(fs.readFileSync('dist/lifefilm.js','utf8'),ctx);const L=ctx.module.exports
  const day=d=>{const t=Date.parse(d+'T08:00Z');return {day:d,items:[{kind:'track',m:2224,start:t,pts:Array.from({length:21},(_,i)=>[53+i*.001,8,t+i*6e4,null])}]}}
  const p=L.plan({ways:L.ways([day('2018-05-01'),day('2021-05-01'),day('2024-02-01')]),home:()=>[53,8],secs:35}),fills=new Set()
  const g=new Proxy({},{get:(o,k)=>k==='measureText'?t=>({width:String(t).length*8}):k==='createLinearGradient'?()=>({addColorStop(){}}):()=>{},set:(o,k,v)=>{if(k==='fillStyle')fills.add(v);return true}}),paint=L.painter(p,{})
@@ -947,6 +965,17 @@ test('Regenradar: Vorhersage mischt Stunden, verschiebt Regen und behält die Ar
  assert.ok(n.every(i => i >= 0 && i < 32)); assert.ok(f.v.every(x => x === 80) && f.k.every(x => x === 3))
  assert.equal(R.amount(3, 3), 'leichter Schneefall'); assert.equal(R.amount(8, 0), 'mäßiger Regen'); assert.equal(R.amount(6, 5), 'Hagel')
  const now = Date.UTC(2026, 11, 28, 18, 33); assert.equal(R.outlook([{ t: now, l: 0 }, { t: now + 15e5, l: 5, k: 3 }, { t: now + 2e6, l: 5, k: 3 }], now), 'Mäßiger Schneefall in etwa 25 Min')
+})
+test('Regenradar: eigene Bilder werden ohne Zeichenfläche gelesen, einzelne Artpunkte beruhigt', async () => {
+ const R = require('./dist/radar.js'), { deflateSync, crc32 } = require('node:zlib'), part = (t, d) => { const b = Buffer.alloc(12 + d.length); b.writeUInt32BE(d.length); b.write(t, 4, 'latin1'); d.copy(b, 8); b.writeUInt32BE(crc32(b.subarray(4, 8 + d.length)), 8 + d.length); return b }
+ const file = (type, rows) => { const head = Buffer.alloc(13); head.writeUInt32BE(3); head.writeUInt32BE(2, 4); head[8] = 8; head[9] = type; const b = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), part('IHDR', head), part('IDAT', deflateSync(Buffer.from(rows))), part('IEND', Buffer.alloc(0))]); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }
+ const q = await R.gray(file(0, [0, 1, 2, 183, 0, 15, 0, 255])); assert.deepEqual([q.w, q.h], [3, 2]); assert.deepEqual([...q.d].filter((_, i) => i % 4 === 0), [1, 2, 183, 15, 0, 255])
+ assert.equal(await R.gray(file(0, [1, 1, 2, 3, 0, 1, 1, 1])), null, 'gefilterte Zeilen'); assert.equal(await R.gray(file(2, [0, 1, 2, 3, 0, 1, 1, 1])), null, 'Farbbild')
+ const v = new Uint8Array(49).fill(64), k = new Uint8Array(49); k[24] = 1; k[10] = 5; const c = R.calm(v, k, 7, 7); assert.equal(c[24], 0, 'einzelner Punkt'); assert.equal(c[10], 5, 'Hagel bleibt')
+ for (let y = 0; y < 7; y++) for (let x = 4; x < 7; x++) k[y * 7 + x] = 3; assert.equal(R.calm(v, k, 7, 7)[25], 3, 'Fläche bleibt')
+ const W = 40, vv = new Uint8Array(W * W).fill(80), kw = new Uint8Array(W * W); for (let i = 0; i < W * W; i++) if (i % W >= 20) kw[i] = 3
+ const two = new Uint32Array(W * W * 4); R.paint(two, W * 2, vv, vv, 0, [0, 0], W, W, 2, kw); const row = x => { const p = two[40 * W * 2 + x]; return [p & 255, p >>> 8 & 255, p >>> 16 & 255] }, L = row(36), M = row(39), N = row(44)
+ assert.ok(M[2] > Math.min(L[2], N[2]) && M[2] < Math.max(L[2], N[2]), 'weicher Übergang ' + [L, M, N])
 })
 test('Wetterwarnungen: lesen, Ort, Reihenfolge, Höhenlage und Klartext', () => {
  const W = require('./dist/warn.js'), now = new Date(2026, 11, 28, 19).getTime(), iso = h => new Date(now + h * 36e5).toISOString()

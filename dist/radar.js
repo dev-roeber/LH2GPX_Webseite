@@ -110,6 +110,17 @@ const Radar=(()=>{
  function strikes(d,w){
   const out=[];for(let i=0,o=0;o<d.length;i++,o+=4)if(d[o+3]>120&&Math.max(d[o],d[o+1],d[o+2])-Math.min(d[o],d[o+1],d[o+2])>20)out.push([i%w,i/w|0]);return out
  }
+ /* Eigene Bilder (8 Bit Grau, ohne Filter) direkt aus der Datei lesen. Der Umweg über eine Zeichenfläche ist nicht verlässlich:
+    Safari verändert ausgelesene Punkte zum Schutz vor Wiedererkennung um eine Stufe, aus „Regen“ (1) wird so „gefrierender Regen“ (2).
+    null: anderes Bildformat oder Browser ohne DecompressionStream. */
+ async function gray(buffer){
+  const b=new Uint8Array(buffer),z=new DataView(buffer),parts=[];if(typeof DecompressionStream==='undefined'||b.length<45||z.getUint32(0)!==0x89504e47||b[24]!==8||b[25]!==0||b[28]!==0)return null
+  const w=z.getUint32(16),h=z.getUint32(20);if(w*h>4e6)return null
+  for(let i=8;i+12<=b.length;){const n=z.getUint32(i);if(z.getUint32(i+4)===0x49444154)parts.push(b.subarray(i+8,i+8+n));i+=12+n}
+  const raw=new Uint8Array(await new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());if(raw.length!==(w+1)*h)return null
+  const d=new Uint8ClampedArray(w*h*4);for(let y=0,i=0,o=0;y<h;y++){if(raw[i++])return null;for(let x=0;x<w;x++,o+=4){d[o]=d[o+1]=d[o+2]=raw[i++];d[o+3]=255}}
+  return {d,w,h}
+ }
  // Leichtes Glätten nimmt die Kästchen der 1-km-Messung heraus.
  function soften(v,w,h){
   const o=new Uint8Array(v.length),c=i=>v[i]===NONE?0:v[i]
@@ -118,9 +129,21 @@ const Radar=(()=>{
    o[i]=(c(i)*4+(c(i-1)+c(i+1)+c(i-w)+c(i+w))*2+c(i-w-1)+c(i-w+1)+c(i+w-1)+c(i+w+1)+8)>>4}
   return o
  }
+ /* Einzelne Punkte zwischen Regen und Schnee sind Messrauschen: Haben höchstens zwei der acht Nachbarn dieselbe Art, gilt die
+    häufigste Art der nassen Nachbarn. Graupel und Hagel treten wirklich so kleinräumig auf und bleiben. */
+ function calm(v,k,w,h){
+  const o=k.slice(),n=new Uint8Array(8)
+  for(let y=1;y<h-1;y++)for(let x=1,i=y*w+1;x<w-1;x++,i++){
+   const a=k[i]&7;if(!v[i]||v[i]===NONE||a>3)continue
+   if((k[i-1]&7)===a&&(k[i+1]&7)===a&&(k[i-w]&7)===a)continue
+   n.fill(0);let wet=0;for(let b=-1;b<2;b++)for(let c=-1;c<2;c++){const j=i+b*w+c;if(j!==i&&v[j]&&v[j]!==NONE){n[k[j]&7]++;wet++}}
+   if(wet<4||n[a]>2)continue
+   let m=a;for(let q=0;q<4;q++)if(n[q]>n[m])m=q;o[i]=k[i]&SAT|m}
+  return o
+ }
  // Die Art steht nur an nassen Punkten. Für den weichen Rand übernehmen trockene Punkte die Art eines nassen Nachbarn.
  function spread(v,k,w,h){
-  const o=k.slice();for(let y=1;y<h-1;y++)for(let x=1,i=y*w+1;x<w-1;x++,i++)if(!v[i]||v[i]===NONE)o[i]=k[i-1]||k[i+1]||k[i-w]||k[i+w]||k[i-w-1]||k[i-w+1]||k[i+w-1]||k[i+w+1]
+  const o=calm(v,k,w,h);for(let y=1;y<h-1;y++)for(let x=1,i=y*w+1;x<w-1;x++,i++)if(!v[i]||v[i]===NONE)o[i]=k[i-1]||k[i+1]||k[i-w]||k[i+w]||k[i-w-1]||k[i-w+1]||k[i+w-1]||k[i+w+1]
   return o
  }
  // Verschiebung des Regens von A nach B in Pixeln (kleinste Abweichung, erst grob, dann fein). null: zu wenig Regen oder kein klarer Zug.
@@ -182,14 +205,18 @@ const Radar=(()=>{
   const at=(v,x,y)=>{if(x<0||y<0||x>=w-1||y>=h-1)return 0
    const X=x|0,Y=y|0,i=Y*w+X,a=v[i],b=v[i+1],c=v[i+w],e=v[i+w+1];if(!(a|b|c|e))return 0
    const u=x-X,t=y-Y;return (a+(b-a)*u)*(1-t)+(c+(e-c)*u)*t}
-  const pick=(K,x,y)=>K[Math.max(0,Math.min(h-1,y+.5|0))*w+Math.max(0,Math.min(w-1,x+.5|0))]&7
+  // Farbe je Art. Zwischen zwei Arten laufen die Farben ineinander, statt an der Kante eines Messfelds zu springen.
+  const tint=(K,x,y,v)=>{const X=Math.max(0,Math.min(w-2,x|0)),Y=Math.max(0,Math.min(h-2,y|0)),i=Y*w+X,a=K[i]&7,b=K[i+1]&7,c=K[i+w]&7,e=K[i+w+1]&7
+   if(a===b&&a===c&&a===e)return (LUTS[a]||L0)[v]
+   const u=Math.max(0,Math.min(1,x-X)),t=Math.max(0,Math.min(1,y-Y)),A=(LUTS[a]||L0)[v],B=(LUTS[b]||L0)[v],C=(LUTS[c]||L0)[v],E=(LUTS[e]||L0)[v];let o=A&0xff000000
+   for(let s=0;s<24;s+=8)o|=((A>>>s&255)*(1-u)*(1-t)+(B>>>s&255)*u*(1-t)+(C>>>s&255)*(1-u)*t+(E>>>s&255)*u*t+.5|0)<<s
+   return o>>>0}
   const L0=LUTS[0]
   for(let j=0,q=0;j<h*s;j++){const y=(j+.5)/s-.5
    for(let i=0;i<W;i++,q++){const x=(i+.5)/s-.5
     const a=f<1?at(A,x+ax,y+ay)*(1-f):0,b=f>0?at(B,x+bx,y+by)*f:0,v=a+b
     if(v<5)continue
-    const L=a>=b?KA?LUTS[pick(KA,x+ax,y+ay)]||L0:L0:KB?LUTS[pick(KB,x+bx,y+by)]||L0:L0
-    let c=L[v+.5|0];const m=Math.min(x,y,w-1-x,h-1-y);if(m<rim)c=((c>>>24)*Math.max(0,m/rim)<<24|c&0xffffff)>>>0
+    const V=v+.5|0;let c=a>=b?KA?tint(KA,x+ax,y+ay,V):L0[V]:KB?tint(KB,x+bx,y+by,V):L0[V];const m=Math.min(x,y,w-1-x,h-1-y);if(m<rim)c=((c>>>24)*Math.max(0,m/rim)<<24|c&0xffffff)>>>0
     out[q]=c}}
  }
  /* ---------- Karte und Anzeige ---------- */
@@ -234,7 +261,8 @@ const Radar=(()=>{
   }
   async function pixels(address,stop,w,h,opts){
    const r=await fetch(address,{credentials:'omit',signal:stop.signal,...opts});if(r.status===204)return null;if(!r.ok||!/^image\//.test(r.headers.get('content-type')||''))throw Error('Radar '+r.status)
-   const bm=await createImageBitmap(await r.blob());w??=bm.width;h??=bm.height;tool.canvas.width=w;tool.canvas.height=h;tool.drawImage(bm,0,0);bm.close?.()
+   const blob=await r.blob(),own=address.startsWith('http')?null:await gray(await blob.arrayBuffer()).catch(()=>null);if(own)return own
+   const bm=await createImageBitmap(blob);w??=bm.width;h??=bm.height;tool.canvas.width=w;tool.canvas.height=h;tool.drawImage(bm,0,0);bm.close?.()
    return {d:tool.getImageData(0,0,w,h).data,w,h}
   }
   // Welche Kacheln einer Zeit trocken, nass oder ohne Radar sind.
@@ -514,8 +542,8 @@ const Radar=(()=>{
   map.on('moveend',follow)
   setInterval(()=>{if(!document.hidden&&box&&!halt)update()},MIN)
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&box&&!halt)update()})
-  return {el,follow,now,update,again(){eu.asked=w.asked=0;update()},rebuild(){drawn='';follow()},recolor,refresh(){drawn='';if(map.getLayer(ID))map.setPaintProperty(ID,'raster-opacity',ground());update()},moved(){if(map.getLayer(ID))try{map.moveLayer(ID,o.before())}catch{}},get state(){return {shown,at,box,eu:eu.times.length,world:w.times.length,model:modelOn(),playing:!!halt,frames:store.size,bytes,busy,open:pend.size}}}
+  return {el,follow,now,update,again(){eu.asked=w.asked=0;update()},rebuild(){drawn='';follow()},recolor,refresh(){drawn='';if(map.getLayer(ID))map.setPaintProperty(ID,'raster-opacity',ground());update()},moved(){if(map.getLayer(ID))try{map.moveLayer(ID,o.before())}catch{}},kinds(){const f=box&&have(box,newest()),s=new Set();if(f?.k)for(let i=0;i<f.v.length;i++)if(f.v[i]>=16&&f.v[i]!==NONE)s.add(f.k[i]&7);return [...s]},get state(){return {shown,at,box,eu:eu.times.length,world:w.times.length,model:modelOn(),playing:!!halt,frames:store.size,bytes,busy,open:pend.size}}}
  }
- return {create,frame,tile,EU,WORLD,KIND,SAT,stamp,cells,needs,model,mix,shift,spread,kindAt,amount,url,level,decode,strikes,soften,flow,motion,probe,outlook,paint,palette,SAFE,MM,NONE}
+ return {create,frame,tile,EU,WORLD,KIND,SAT,stamp,cells,needs,model,mix,shift,spread,calm,gray,kindAt,amount,url,level,decode,strikes,soften,flow,motion,probe,outlook,paint,palette,SAFE,MM,NONE}
 })()
 if(typeof module!=='undefined')module.exports=Radar
