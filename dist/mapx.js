@@ -34,7 +34,7 @@ Object.assign(paths,{
 })
 const MX=(()=>{
  const OFM='https://tiles.openfreemap.org/',OFM_ATTR='<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> · Daten © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
- const D={appPhotos:true,density:'Punkten',trackMode:'solid',allColorMode:'vivid',trackWidth:1,trackOpacity:.94,trackCasing:true,trackFocus:'low',corridorWidth:false,arrows:true,ends:true,glow:true,googleLines:false,heatMode:'2d',heatPalette:'glut',heatRadius:1,heatIntensity:1,buildings:true,exag:1.4,pitch:62,camPreset:'oblique',light:'auto',lightHour:15,shadow:'mid',wxConsent:false,fx:'2',fxManual:'2',hill:'mid',haze:'mid',bStyle:'natur',bOpacity:.93,flyLen:'mid',flyDist:'mid',wx3d:true,tilt3d:true,dop:true,wxFx:'mid',wxDeep:true,wxVol:true,wxRain:true,wxWind:true,wxClouds:true,wxFog:true,wxSky:true,wxRun:true,forest:true,water:true,lights:true,wxFlash:true,wxPreview:'real',autoNight:true,seasons:true,keepMap:true,safeColors:false,slope:false,radar:true,warnings:true,radarBolts:true,radarOpacity:.85}
+ const D={appPhotos:true,density:'Punkten',trackMode:'solid',allColorMode:'vivid',trackWidth:1,trackOpacity:.94,trackCasing:true,trackFocus:'low',corridorWidth:false,arrows:true,ends:true,glow:true,googleLines:false,heatMode:'2d',heatPalette:'glut',heatRadius:1,heatIntensity:1,buildings:true,exag:1.4,pitch:62,camPreset:'oblique',light:'auto',lightHour:15,shadow:'mid',wxConsent:false,fx:'2',fxManual:'2',hill:'mid',haze:'mid',bStyle:'natur',bOpacity:1,windows:true,trees:true,grain:true,flyLen:'mid',flyDist:'mid',wx3d:true,tilt3d:true,dop:true,wxFx:'mid',wxDeep:true,wxVol:true,wxRain:true,wxWind:true,wxClouds:true,wxFog:true,wxSky:true,wxRun:true,forest:true,water:true,lights:true,wxFlash:true,wxPreview:'real',autoNight:true,seasons:true,keepMap:true,safeColors:false,slope:false,radar:true,warnings:true,radarBolts:true,radarOpacity:.85}
  const CAM_PRESETS={flat:{pitch:0,zoomDelta:0,label:'Flach'},bird:{pitch:35,zoomDelta:-.4,label:'Vogel'},oblique:{pitch:60,zoomDelta:0,label:'Schräg'},chase:{pitch:72,zoomDelta:.5,label:'Verfolger'}}
  const opt=k=>cfg[k]??D[k],rad=Math.PI/180,root=document.documentElement
  const calm=()=>!cfg.motion||matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.webdriver
@@ -106,6 +106,8 @@ const MX=(()=>{
    if(l.layout?.['text-field'])n.layout={...l.layout,'text-field':deLabel(l.layout['text-field'])}
    if(hybrid&&l.type==='line')n.paint={...l.paint,'line-opacity':.5}
    if(l.type==='symbol'&&(hybrid||name==='dark'))n.paint={...l.paint,'text-color':hybrid?'#ffffff':'#d3dcd8','text-halo-color':'rgba(5,10,14,.9)','text-halo-width':1.5}
+   // Papierkörbe, Bänke und Ähnliches überladen die schräge Ansicht.
+   if(l['source-layer']==='poi'&&l.filter)n.filter=['all',l.filter,['!',['in',['coalesce',['get','subclass'],''],['literal',['waste_basket','bench','recycling','vending_machine','bicycle_parking','post_box','telephone','toilets','information','picnic_site','bollard','gate','lift_gate','cycle_barrier','atm','parking','drinking_water','motorcycle_parking']]]]]
    const nt=name==='dark'&&NIGHT[l.id];if(nt)n.paint={...n.paint,[nt[0]]:nt[1]}
    if(name==='liberty'&&!hybrid&&l['source-layer']==='water')n.paint={...n.paint,'fill-color':'#8cc3ea'}
    try{map.addLayer(n,l.type==='symbol'?upper():before())}catch(e){console.warn(e)}
@@ -672,7 +674,13 @@ const MX=(()=>{
   el.innerHTML='<i class="mx-wxstrip-bar"></i>'+marks.filter((m,i)=>i===0||m[0]-marks[i-1][0]>.08).map(m=>'<span style="left:'+(m[0]*100).toFixed(1)+'%" title="'+hh(m[3])+' Uhr: '+m[2].label+'">'+wxIcon(m[1]==='storm'?'storm':m[1],false)+'</span>').join('')
  }
  const snowy=()=>!!wx3&&(wx3.kind==='snow'||wx3.snowDepth>.01)
- const noRoofs=()=>{if(typeof Lod2==='object')Lod2.sync(map,false,{},undefined,()=>{})}
+ const noRoofs=()=>{if(typeof Lod2==='object')for(const L of [Lod2,OsmHouses])L.sync(map,false,{},undefined,()=>{})}
+ const noTrees=()=>{if(typeof Nature3D==='object')Nature3D.sync(map,false)}
+ // Häuser aus OSM brauchen Geländehöhen und Farbwerte.
+ if(typeof OsmHouses==='object')OsmHouses.setup(()=>({ground:async p=>(await DEM.sample(p,{maxTiles:16,regional:!!demFine})).heights,rgb:c=>rgba(c).slice(0,3)}))
+ // Farben von Himmel und Dunst für Häuser und Bäume (0 bis 1), damit Fernes wie die Karte im Dunst verschwindet.
+ function air(s){const k=sky(s),c=v=>rgba(v).slice(0,3).map(x=>x/255),w=wx3?.kind,hz={off:0,low:.45,mid:.75,high:.95}[opt('haze')]??.75
+  return {sky:c(k['sky-color']),fog:c(mixC(k['fog-color'],k['horizon-color'],.5)),haze:Math.min(1,w==='fog'?hz*1.4:w&&w!=='clear'?hz*1.15:hz),lamp:Math.max(0,Math.min(1,(5-s.alt)/9))}}
  function apply3D(){
   if(!map.getLayer('heat'))return
   {const l=opt('light'),day=tilted&&!lapse&&(['morning','day','golden'].includes(l)||l==='hour'&&lightNow().alt>-6);if(day!==dayLight&&!lapse)hourOf(otherHour,day)}
@@ -681,16 +689,17 @@ const MX=(()=>{
   if(!tilted){
    try{if(map.getTerrain?.())map.setTerrain(null)}catch{}
    for(const id of ['hill3d','b3d','wood3d','water3d','glow3d','glowres3d'])if(map.getLayer(id))map.removeLayer(id)
-   waves(false);noRoofs();Shade.sync(map,false)
+   waves(false);noRoofs();noTrees();grain(false);Shade.sync(map,false)
    for(const s of ['dem3d','dem3dh'])if(map.getSource(s))map.removeSource(s)
    return
   }
-  for(const id of ['hill3d','b3d'])if(map.getLayer(id))map.moveLayer(id,before())
+  for(const id of ['hill3d','b3d'])if(map.getLayer(id)){const L=map.getStyle().layers.map(l=>l.id),at=L.indexOf(before()),i=L.indexOf(id);if(L.slice(i+1,at).some(x=>x.startsWith('base-')))map.moveLayer(id,before())}
   const s=lightNow(),dk=dark()||s.alt<-4
   const wk=wx3?.kind;wx3L={anchor:'map',position:[1.4,s.az,Math.max(15,Math.min(62,90-Math.max(s.alt,6)))],color:s.alt<-4?'#9fb4ff':s.alt<12?'#ffd2a0':'#ffffff',intensity:(s.alt<-4?.2+.15*(wx3Moon?.illum??0)*(wx3Moon?.alt>0?1:0):s.alt<12?.5:.4)*(!wk||wk==='clear'?1:wk==='cloud'?.75:wk==='storm'?.4:wx3.gale?.45:.55)}
   try{map.setLight(wx3L)}catch{}
   skyTo(sky(s))
   const T=typeof Tier==='object'?Tier.level():2
+  const rich=typeof Tier!=='object'||Tier.rich(map.painter?.context?.gl)
   if(cfg.online&&T>0){
    const terrainOn=opt('realTerrain')!==false
    if(terrainOn){
@@ -719,17 +728,36 @@ const MX=(()=>{
     if(map.getLayer('local-roofs'))map.moveLayer('local-roofs',before())
     const ramp=['interpolate',['linear'],h,0,c[0],25,c[1],120,c[2]],real=bs==='natur'&&s.alt>=-4&&!snowy()
     // Wo OSM eine Gebäudefarbe oder ein Material kennt, gilt sie. Sonst eine freie Farbe nach Höhe.
-    map.setPaintProperty('b3d','fill-extrusion-color',real?['case',['has','colour'],['to-color',['get','colour'],c[1]],ramp]:ramp);map.setPaintProperty('b3d','fill-extrusion-opacity',+opt('bOpacity')||.93)
+    map.setPaintProperty('b3d','fill-extrusion-color',real?['case',['has','colour'],['to-color',['get','colour'],c[1]],ramp]:ramp);map.setPaintProperty('b3d','fill-extrusion-opacity',+opt('bOpacity')||1)
     // Wo es sie gibt, ersetzen amtliche Dachformen die OSM-Blöcke, nie beide zugleich.
-    const roofs=typeof Lod2==='object'&&Lod2.sync(map,true,{style:bs,snow:snowy(),night:s.alt<-4,bright:!darkBase(),alt:s.alt,az:s.az,dull:!wx3?.kind||wx3.kind==='clear'?1:.55,opacity:+opt('bOpacity')||1,shadow:T>1?opt('shadow'):'off',fast:!!lapse},before(),()=>apply3D())
-    map.setFilter('b3d',roofs?['all',['!=',['get','hide_3d'],true],['>',['distance',Lod2.area()],0]]:['!=',['get','hide_3d'],true])
+    const paint={style:bs,snow:snowy(),night:s.alt<-4,bright:!darkBase(),alt:s.alt,az:s.az,dull:!wx3?.kind||wx3.kind==='clear'?1:.55,opacity:+opt('bOpacity')||1,shadow:T>1?opt('shadow'):'off',fast:!!lapse,windows:rich&&opt('windows'),...air(s)}
+    const sets=typeof Lod2==='object'?[Lod2,...(rich?[OsmHouses]:[])].filter(L=>L.sync(map,true,paint,before(),()=>apply3D())):[];if(!rich&&typeof Lod2==='object')OsmHouses.sync(map,false,{},undefined,()=>{})
+    const own=sets.length?{type:'MultiPolygon',coordinates:sets.flatMap(L=>L.area().coordinates)}:null
+    map.setFilter('b3d',own?['all',['!=',['get','hide_3d'],true],['>',['distance',own],0]]:['!=',['get','hide_3d'],true])
    }else{if(map.getLayer('b3d'))map.removeLayer('b3d');noRoofs()}
    forest(opt('forest')&&T>1)
-   const official=map.getLayer('lod2')?Lod2.key:''
+   const official=(map.getLayer('lod2')?Lod2.key:'')+(map.getLayer('town3d')?OsmHouses.key:'')
    Shade.sync(map,terrainOn&&T>1,{az:s.az,alt:s.alt,night:s.alt<-4,dull:!wx3?.kind||wx3.kind==='clear'?1:.55,shadow:opt('shadow'),houses:opt('buildings'),official,fine:demFine,fast:!!lapse,before:labelAt()})
-   water3d(opt('water')&&T>0);lights3d(opt('lights')&&T>0&&(s.alt<-4||!!wx3?.night))
-  }else{noRoofs();Shade.sync(map,false);try{map.setTerrain(null)}catch{};for(const id of ['hill3d','b3d','wood3d','water3d','glow3d','glowres3d'])if(map.getLayer(id))map.removeLayer(id);for(const id of ['dem3d','dem3dh'])if(map.getSource(id))map.removeSource(id);waves(false);dop20(false)}
+   if(typeof Nature3D==='object')Nature3D.sync(map,opt('trees')&&rich,{az:s.az,alt:s.alt,night:s.alt<-4,bright:!darkBase(),dull:!wx3?.kind||wx3.kind==='clear'?1:.55,snow:snowy(),season:opt('seasons')?seasonNow():'summer',fine:demFine,...air(s)},before())
+   grain(opt('grain')&&rich&&!darkBase());water3d(opt('water')&&T>0);lights3d(opt('lights')&&T>0&&(s.alt<-4||!!wx3?.night))
+  }else{noRoofs();noTrees();grain(false);Shade.sync(map,false);try{map.setTerrain(null)}catch{};for(const id of ['hill3d','b3d','wood3d','water3d','glow3d','glowres3d'])if(map.getLayer(id))map.removeLayer(id);for(const id of ['dem3d','dem3dh'])if(map.getSource(id))map.removeSource(id);waves(false);dop20(false)}
+  ground()
   updateSceneHud()
+ }
+ /* Reihenfolge am Boden. Die Grundkarte wird später geladen als diese Ebenen und legte sich sonst über Luftbild, Wald und Wasser. */
+ function ground(){const all=map.getStyle().layers.map(l=>l.id),list=['dop3d','wood3d','grain3d','water3d','glowres3d','glow3d','shade3d'].filter(id=>all.includes(id)),at=labelAt();if(!list.length)return
+  const i=all.indexOf(at);if(list.every((id,k)=>all[i-list.length+k]===id))return
+  for(const id of list)map.moveLayer(id,at)}
+ /* Körnung: Wiese, Acker, Wald und Sand bekommen aus der Nähe eine Struktur statt einer glatten Farbfläche. Luftbilder haben sie schon. */
+ function grainImage(kind){const N=128,d=new Uint8Array(N*N*4),R=(x,y,k)=>{x=(x%N+N)%N;y=(y%N+N)%N;const n=Math.sin(x*127.1+y*311.7+k*74.7)*43758.5453;return n-Math.floor(n)}
+  const soft=(x,y,s,k)=>{const n=N/s,X=x/s,Y=y/s,i=Math.floor(X),j=Math.floor(Y),u=X-i,v=Y-j,q=(a,b)=>R((a%n+n)%n,(b%n+n)%n,k);return (q(i,j)*(1-u)+q(i+1,j)*u)*(1-v)+(q(i,j+1)*(1-u)+q(i+1,j+1)*u)*v}
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=(y*N+x)*4,row=kind==='field'?Math.sin((x+y)*Math.PI/8)*.5:0,v=(soft(x,y,32,1)-.5)*.9+(soft(x,y,8,2)-.5)*.6+(R(x,y,3)-.5)*(kind==='field'?.35:.7)+row*.45
+   d[i]=v>0?255:30;d[i+1]=v>0?250:55;d[i+2]=v>0?200:25;d[i+3]=Math.min(110,Math.abs(v)*95)}
+  return {width:N,height:N,data:d}}
+ function grain(on){
+  if(!on||map.getLayer('dop3d')){if(map.getLayer('grain3d'))map.removeLayer('grain3d');return}
+  ensureOfm();for(const k of ['meadow','field'])if(!map.hasImage('grain-'+k))map.addImage('grain-'+k,grainImage(k),{pixelRatio:2})
+  if(!map.getLayer('grain3d'))map.addLayer({id:'grain3d',type:'fill',source:'ofm','source-layer':'landcover',minzoom:13,filter:['in',['get','class'],['literal',['grass','farmland','wood','sand','wetland']]],paint:{'fill-pattern':['match',['get','class'],'farmland','grain-field','grain-meadow'],'fill-opacity':zoomed(13,0,14.5,.9)}},labelAt())
  }
  /* Waldflächen im 3D-Modus: als hangfolgende Fläche (fill statt fill-extrusion), damit Wälder an Bergen nicht als flache Platten schweben. */
  function forest(on){
@@ -774,14 +802,38 @@ const MX=(()=>{
  }
  /* Echte Luftbilder Niedersachsen: LGLN DOP20 (20 cm) per WMS, nur im Landesgebiet, unter Beschriftung und Gebäuden.
     Lizenz CC BY 4.0, Quellenvermerk „LGLN (Jahr)“. */
- const DOP='https://opendata.lgln.niedersachsen.de/doorman/noauth/dop_wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=ni_dop20&STYLES=&CRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=256&HEIGHT=256&FORMAT=image/jpeg'
+ const DOP='dop20://opendata.lgln.niedersachsen.de/doorman/noauth/dop_wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=ni_dop20&STYLES=&CRS=EPSG:3857&BBOX={bbox-epsg-3857}&FORMAT=image/jpeg&TILE={z}/{x}/{y}'
+ /* Außerhalb des Landes (Hamburg, Bremen, Nachbarländer) liefert der Dienst weiße Bilder. Sie würden die Karte zudecken:
+    weiße Kacheln bleiben leer, bei Grenzkacheln wird nur das Weiße durchsichtig. */
+ let dopReady=false,dopOwn=true
+ // Zuerst der eigene Server (backend/app/ground.py): gespeicherte Bilder sofort, ältere holt er dabei neu. Sonst das Landesamt selbst.
+ async function dopFetch(url,signal){
+  const [,tile]=url.match(/&TILE=([\d/]+)/)||[]
+  if(tile&&dopOwn)try{const r=await fetch('/api/v1/map/tiles/'+tile+'?ground='+(url.includes('WIDTH=512')?'photo':'photo256'),{headers:{'X-Web1':'1'},signal})
+   if(r.ok&&r.headers.get('content-type')==='image/jpeg')return r
+   if(r.status<500&&r.status!==429)dopOwn=false}catch(e){if(e.name==='AbortError')throw e}
+  return fetch(url.replace('dop20:','https:').replace(/&TILE=[\d/]+/,''),{signal})
+ }
+ function dopProtocol(){
+  if(dopReady)return;dopReady=true
+  maplibregl.addProtocol('dop20',async(q,ac)=>{
+   const r=await dopFetch(q.url,ac.signal);if(!r.ok)throw Object.assign(Error('Luftbild '+r.status),{status:r.status})
+   const b=await r.blob(),n=32,small=await createImageBitmap(b,{resizeWidth:n,resizeHeight:n}),c=document.createElement('canvas');c.width=c.height=n
+   const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(small,0,0);small.close?.();const d=g.getImageData(0,0,n,n).data;let white=0;for(let i=0;i<d.length;i+=4)if(d[i]>252&&d[i+1]>252&&d[i+2]>252)white++
+   if(white<20)return {data:await b.arrayBuffer()}
+   const img=await createImageBitmap(b);c.width=img.width;c.height=img.height
+   if(white<n*n*.995){g.drawImage(img,0,0);const m=g.getImageData(0,0,c.width,c.height),p=m.data;for(let i=0;i<p.length;i+=4)if(p[i]>247&&p[i+1]>247&&p[i+2]>247)p[i+3]=0;g.putImageData(m,0,0)}
+   img.close?.();const o=await new Promise(ok=>c.toBlob(ok,'image/png'));return {data:await o.arrayBuffer()}})
+ }
  function dop20(on){
   const ni=typeof Region3D==='object'&&Region3D.bounds?.('ni-dop20')||[6.6,51.28,11.6,53.9]
   const b=map.getBounds?.(),inNI=b&&b.getEast()>ni[0]&&b.getWest()<ni[2]&&b.getNorth()>ni[1]&&b.getSouth()<ni[3]
   if(!on||!inNI){if(map.getLayer('dop3d'))map.removeLayer('dop3d');if(map.getSource('dop20'))map.removeSource('dop20');return}
-  if(!map.getSource('dop20'))map.addSource('dop20',{type:'raster',tiles:[DOP],tileSize:256,minzoom:12,maxzoom:19,bounds:ni,attribution:'Luftbild © <a href="https://ni-lgln-opengeodata.hub.arcgis.com/" target="_blank" rel="noopener">LGLN ('+new Date().getFullYear()+')</a> · CC BY 4.0'})
+  dopProtocol()
+  if(!map.getSource('dop20'))map.addSource('dop20',{type:'raster',tiles:[DOP+(typeof Tier==='object'&&Tier.level()>1&&Tier.pixelRatio()>=2?'&WIDTH=512&HEIGHT=512':'&WIDTH=256&HEIGHT=256')],tileSize:256,minzoom:12,maxzoom:19,bounds:ni,attribution:'Luftbild © <a href="https://ni-lgln-opengeodata.hub.arcgis.com/" target="_blank" rel="noopener">LGLN ('+new Date().getFullYear()+')</a> · CC BY 4.0'})
   const at=labelAt()
   if(!map.getLayer('dop3d'))map.addLayer({id:'dop3d',type:'raster',source:'dop20',minzoom:12,paint:{'raster-opacity':['interpolate',['linear'],['zoom'],12,0,13.2,1],'raster-fade-duration':200}},at)
+  grain(false);ground()
  }
  /* ---------- Echtes Wetter im 3D-Modus ---------- */
  let wx3Moon=null,wx3=null,wx3H=null,wx3Key='',wx3Job=0,wx3E=null,wx3Open=false,wx3L=null
@@ -1221,8 +1273,8 @@ const MX=(()=>{
    seg('camPreset','Perspektive',[['flat','Flach'],['bird','Vogel'],['oblique','Schräg'],['chase','Verfolger']],'1-Klick-Kamerawinkel für 3D-Ansicht und Kameraflug.')+
    rng('pitch','Neigung',30,85,1,FMT.pitch,'Feinabstimmung für den schrägen Blickwinkel.')+'</div>'+
    '<h3 class="sub">Gelände</h3><div class="settings-list">'+sw('realTerrain','Echtes Gelände','Berge und Täler in ihrer echten Höhe.',cfg.realTerrain!==false)+rng('exag','Höhen verstärken',0,3,.1,FMT.exag,'Nur Darstellung, gemessene Höhen bleiben gleich. 1× ist naturgetreu, 0× flach.')+'<button class="ui-btn ui-btn--sm" id="mxExag1">Naturgetreu (1×)</button>'+(typeof Region3D==='object'?sw('fineTerrain','Amtliches Gelände','Oldenburg, Wesermarsch, Ammerland und Braunlage im Harz: Höhen aus dem 1-Meter-Modell des LGLN statt des weltweiten Modells.',opt('fineTerrain')!==false,!cfg.online):'')+seg('hill','Schattierung',[['off','Aus'],['low','Leicht'],['mid','Normal'],['high','Kräftig']],'Schatten an Hängen, damit man die Form der Landschaft sieht.')+sw('dop','Luftbilder Niedersachsen','Echte Fotos aus der Luft (20 cm genau), ab nahem Zoom. Quelle: LGLN.',opt('dop'),!cfg.online)+'</div>'+
-   '<h3 class="sub">Gebäude und Natur</h3><div class="settings-list">'+sw('buildings','3D-Gebäude','Häuser stehen in ihrer echten Höhe auf der Karte.',opt('buildings'),!cfg.online)+seg('bStyle','Gebäudefarbe',[['natur','Natur'],['hell','Hell'],['glas','Glas'],['hoehe','Nach Höhe']],'„Nach Höhe“ färbt hohe Gebäude kräftiger.')+rng('bOpacity','Durchsichtigkeit der Gebäude',.4,1,.05,FMT.bOpacity,'Weniger Deckkraft lässt deinen Weg zwischen den Häusern durchscheinen.')+sw('forest','Waldflächen','Wälder folgen dem Gelände und färben sich nach Jahreszeit und Schnee (nur bei Effekte „Alle“).',opt('forest'),!cfg.online)+sw('water','Wasser mit Wellen','Seen und Flüsse glänzen in der Sonne, Wellen folgen dem Wind.',opt('water'),!cfg.online)+'</div>'+
-   '<h3 class="sub">Licht und Himmel</h3><div class="settings-list">'+seg('light','Tageszeit',[['auto','Echt'],['now','Jetzt'],['morning','Morgen'],['day','Mittag'],['golden','Abend'],['night','Nacht'],['hour','Uhrzeit']],'„Echt“ nimmt den Sonnenstand von jetzt im Kartenausschnitt und beim Abspielen den zur Zeit deines Wegs, „Jetzt“ den von diesem Moment.')+'<div id="mxHour"'+(opt('light')==='hour'?'':' hidden')+'>'+rng('lightHour','Uhrzeit',0,23.75,.25,FMT.lightHour,'Am Tag deines Wegs, sonst heute. Zeitzone dieses Geräts: '+esc(Intl.DateTimeFormat().resolvedOptions().timeZone||'lokal')+'.')+'</div>'+seg('shadow','Schatten',[['off','Aus'],['low','Leicht'],['mid','Normal'],['high','Stark']],'Berge und Häuser werfen Schatten passend zum Sonnenstand. Angenähert, ohne Bäume.')+seg('haze','Dunst',[['off','Aus'],['low','Leicht'],['mid','Normal'],['high','Stark']],'Leichter Nebel am Horizont, wie bei weiter Sicht in der Natur.')+sw('lights','Stadtlichter','Nachts leuchten Straßen, Orte und Fenster.',opt('lights'),!cfg.online)+'</div><button class="ui-btn mx-wide" id="mxLapse">'+icon('sun')+'Sonnenlauf abspielen</button><p class="muted mx-note">Zeigt den Tag deines Wegs im Zeitraffer: vom Morgengrauen über den Sonnenuntergang bis in die Nacht.</p>'+
+   '<h3 class="sub">Gebäude und Natur</h3><div class="settings-list">'+sw('buildings','3D-Gebäude','Häuser stehen in ihrer echten Höhe auf der Karte.',opt('buildings'),!cfg.online)+seg('bStyle','Gebäudefarbe',[['natur','Natur'],['hell','Hell'],['glas','Glas'],['hoehe','Nach Höhe']],'„Nach Höhe“ färbt hohe Gebäude kräftiger.')+sw('windows','Fenster und Fassaden','Häuser bekommen Fenster, Putz und Dachziegel, nachts brennt Licht. Weltweit entstehen passende Dachformen. Umriss und Höhe sind echt, der Rest ist frei gestaltet (nur bei Effekte „Alle“).',opt('windows'),!cfg.online)+rng('bOpacity','Durchsichtigkeit der Gebäude',.4,1,.05,FMT.bOpacity,'Weniger Deckkraft lässt deinen Weg zwischen den Häusern durchscheinen.')+sw('trees','Bäume','In Wäldern, Parks und Gärten stehen 3D-Bäume, passend zur Jahreszeit. Die Flächen stammen aus der Karte, der einzelne Baum nicht. Deine Wege bleiben frei (nur bei Effekte „Alle“).',opt('trees'),!cfg.online)+sw('forest','Waldflächen','Wälder folgen dem Gelände und färben sich nach Jahreszeit und Schnee (nur bei Effekte „Alle“).',opt('forest'),!cfg.online)+sw('water','Wasser mit Wellen','Seen und Flüsse glänzen in der Sonne, Wellen folgen dem Wind.',opt('water'),!cfg.online)+'</div>'+
+   '<h3 class="sub">Licht und Himmel</h3><div class="settings-list">'+seg('light','Tageszeit',[['auto','Echt'],['now','Jetzt'],['morning','Morgen'],['day','Mittag'],['golden','Abend'],['night','Nacht'],['hour','Uhrzeit']],'„Echt“ nimmt den Sonnenstand von jetzt im Kartenausschnitt und beim Abspielen den zur Zeit deines Wegs, „Jetzt“ den von diesem Moment.')+'<div id="mxHour"'+(opt('light')==='hour'?'':' hidden')+'>'+rng('lightHour','Uhrzeit',0,23.75,.25,FMT.lightHour,'Am Tag deines Wegs, sonst heute. Zeitzone dieses Geräts: '+esc(Intl.DateTimeFormat().resolvedOptions().timeZone||'lokal')+'.')+'</div>'+seg('shadow','Schatten',[['off','Aus'],['low','Leicht'],['mid','Normal'],['high','Stark']],'Berge und Häuser werfen Schatten passend zum Sonnenstand. Angenähert.')+seg('haze','Dunst',[['off','Aus'],['low','Leicht'],['mid','Normal'],['high','Stark']],'Leichter Nebel am Horizont, wie bei weiter Sicht in der Natur.')+sw('lights','Stadtlichter','Nachts leuchten Straßen, Orte und Fenster.',opt('lights'),!cfg.online)+'</div><button class="ui-btn mx-wide" id="mxLapse">'+icon('sun')+'Sonnenlauf abspielen</button><p class="muted mx-note">Zeigt den Tag deines Wegs im Zeitraffer: vom Morgengrauen über den Sonnenuntergang bis in die Nacht.</p>'+
    '<h3 class="sub">Kameraflug</h3><div class="settings-list">'+seg('flyLen','Dauer',[['short','Kurz'],['mid','Normal'],['long','Lang']],'Wie lange der Flug über deinen Weg dauert (Knopf „Flug“).')+seg('flyDist','Abstand',[['near','Nah'],['mid','Mittel'],['far','Weit']],'Wie nah die Kamera deinem Weg folgt.')+'</div>'+
    (()=>{const c=map.getCenter?.(),cov=typeof Region3D==='object'&&Region3D.coverage?Region3D.coverage(c?.lng,c?.lat):null;if(!cov)return ''
     const row=(k,s,badge)=>s?'<div class="setting"><span><b>'+k+(badge?' <small class="ui-badge">'+esc(badge)+'</small>':'')+'</b><small>'+esc(s.label)+' · '+esc(s.provider)+' ('+esc(s.license)+')</small></span><a class="ui-btn ui-btn--ghost" href="'+esc(s.url)+'" target="_blank" rel="noopener">Quelle</a></div>':''
@@ -1261,7 +1313,7 @@ const MX=(()=>{
    else if(k==='warnings')warn.refresh()
    else if(k==='keepMap')keepMap()
    else if(k==='seasons'){seasonKey='';seasons();apply3D()}
-   else if(['fineTerrain','buildings','exag','light','lightHour','shadow','hill','haze','bStyle','bOpacity','dop','forest','water','lights'].includes(k))apply3D()
+   else if(['fineTerrain','buildings','exag','light','lightHour','shadow','hill','haze','bStyle','bOpacity','windows','trees','dop','forest','water','lights'].includes(k))apply3D()
    else if(k==='wx3d'){if(!cfg.wx3d)wx3Off();else if(opt('wxConsent')||opt('wxPreview')!=='real')wx3Update(true);else{$('#modal').close();setTimeout(()=>wx3Update(true),80)}}
    else if(k==='wxPreview'){wx3Key='';if(!cfg.wx3d){cfg.wx3d=true;save();const el=$('[data-mx="wx3d"]');if(el)el.checked=true}if(cfg.wxPreview==='real'&&!opt('wxConsent')){$('#modal').close();setTimeout(()=>wx3Update(true),80)}else wx3Update(true)}
    else if(['wxFx','wxFlash','wxDeep','wxVol','wxRain','wxWind','wxClouds','wxFog','wxSky','wxRun'].includes(k)){wx3E?.destroy();wx3E=null;wx3Paint()}

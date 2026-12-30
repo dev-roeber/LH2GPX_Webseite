@@ -46,14 +46,14 @@ const Shade=(()=>{
  let map=null,on=false,look={},ground=null,wait=0,ac=null,drawn='',cv=null,job=0,last=null,running=null
  const strength=()=>look.night||look.dull<.7||!(look.alt>1)?0:({off:0,low:.16,mid:.3,high:.45}[look.shadow??'mid']??.3)*Math.min(1,(look.alt-1)/8)
  const reach=alt=>alt>=20?2500:alt>=8?7000:15000
- function drop(){ac?.abort();ac=null;job++;clearTimeout(wait);wait=0;running=null;drawn='';last=null;if(map?.getLayer(ID))map.removeLayer(ID);if(map?.getSource(ID))map.removeSource(ID);if(typeof Lod2==='object')Lod2.shade(null)}
+ function drop(){ac?.abort();ac=null;job++;clearTimeout(wait);wait=0;running=null;drawn='';last=null;if(map?.getLayer(ID))map.removeLayer(ID);if(map?.getSource(ID))map.removeSource(ID);if(typeof Lod2==='object'){Lod2.shade(null);OsmHouses.shade(null)}}
  const stale=f=>!ground||ground.f.fine!==f.fine||ground.reach<reach(look.alt)||f.half/ground.f.half>1.3||ground.f.half/f.half>1.5||Math.hypot(f.x-ground.f.x,f.y-ground.f.y)>ground.f.half*.3
  function houses(f,n,cell){
   if(cell>4||!look.houses||!map.getSource('ofm'))return []
   const own=look.official,out=[],px=x=>(x-f.x+f.half)/(2*f.half)*(n-1),py=y=>(f.y+f.half-y)/(2*f.half)*(n-1)
   for(const b of map.querySourceFeatures('ofm',{sourceLayer:'building'})){if(b.properties.hide_3d||out.length>15000)continue
    const g=b.geometry,polys=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[]
-   for(const poly of polys){const p=poly[0][0];if(own&&Lod2.covers(p[0],p[1]))continue
+   for(const poly of polys){const p=poly[0][0];if(own&&(Lod2.covers(p[0],p[1])||OsmHouses.covers(p[0],p[1])))continue
     const x=px(mx(p[0])),y=py(my(p[1]));if(x<-60||y<-60||x>n+60||y>n+60)continue
     out.push({x,y,h:+b.properties.render_height||8,rings:poly.map(r=>r.map(q=>[px(mx(q[0])),py(my(q[1]))]))})}}
   return out
@@ -77,16 +77,20 @@ const Shade=(()=>{
    try{const [near,wide]=await Promise.all([heights(want,want.half,me.signal),heights({...want,fine:false},want.half+far*want.scale,me.signal)]);if(me!==ac||my1!==job)return;ground={f:want,near,wide,reach:far};drawn=''}
    catch(e){if(e.name!=='AbortError')console.warn('Schatten nicht möglich',e);return}
   }
-  const f=ground.f,n=px>900?1024:768,cell=2*f.half/f.scale/(n-1),list=houses(f,n,cell),key=[look.az.toFixed(1),look.alt.toFixed(1),k.toFixed(3),list.length,look.official,n].join()
+  const f=ground.f,n=px>900?1024:768,cell=2*f.half/f.scale/(n-1),list=houses(f,n,cell),key=[look.az.toFixed(1),look.alt.toFixed(1),k.toFixed(3),list.length,look.official,n,cell<=4&&typeof Nature3D==='object'?Nature3D.rev:0].join()
   if(key===drawn)return;drawn=key
   const t=performance.now(),{az,alt}=look
   const H0=ground.up?.n===n?ground.up.H:(ground.up={n,H:resample(ground.near,GRID,n)}).H
   // Ferne Berge: grobes Raster rundherum liefert die Schattendecke am Rand des feinen Rasters.
   const wide=f.half+ground.reach*f.scale,Sw=ceiling(ground.wide,GRID,2*wide/f.scale/(GRID-1),az,alt),q=2*f.half/(n-1),r=(GRID-1)/(2*wide),edge=(i,j)=>bilinear(Sw,GRID,(wide-f.half+i*q)*r,(wide-f.half+j*q)*r)
   let H=H0;if(list.length){H=H0.slice();for(const b of list)polygon(H,n,b.rings,bilinear(H0,n,b.x,b.y)+b.h)}
+  // Bäume werfen Schatten wie Häuser, mit gewölbter Krone.
+  if(cell<=4&&typeof Nature3D==='object'&&Nature3D.trees.length){if(H===H0)H=H0.slice();const s=(n-1)/(2*f.half)
+   for(const q of Nature3D.trees){const x=(q.x-f.x+f.half)*s,y=(f.y+f.half-q.y)*s,r=Math.max(.7,q.r/cell);if(x<2||y<2||x>n-3||y>n-3)continue;const g=H0[Math.round(y)*n+Math.round(x)]
+    for(let j=Math.max(0,Math.ceil(y-r));j<=Math.min(n-1,y+r);j++)for(let i=Math.max(0,Math.ceil(x-r));i<=Math.min(n-1,x+r);i++){const d=((i-x)**2+(j-y)**2)/(r*r);if(d>1)continue;const h=g+q.h*(q.type===1?1-.75*Math.sqrt(d):.6+.35*Math.sqrt(1-d)),k=j*n+i;if(H[k]<h)H[k]=h}}}
   const S=ceiling(H,n,cell,az,alt,edge);let T=null
-  if(look.official&&cell<=4){const G=H===H0?H0.slice():H;for(const t of Lod2.roofs((x,y)=>[(x-f.x+f.half)/(2*f.half)*(n-1),(f.y+f.half-y)/(2*f.half)*(n-1)]))triangle(G,n,t);T=ceiling(G,n,cell,az,alt,edge)}
-  if(look.official)Lod2.shade({n,x:f.x-f.half,y:f.y+f.half,size:2*f.half,ground:S,all:T||S})
+  if(look.official&&cell<=4){const G=H===H0?H0.slice():H;for(const L of [Lod2,OsmHouses])for(const t of L.roofs((x,y)=>[(x-f.x+f.half)/(2*f.half)*(n-1),(f.y+f.half-y)/(2*f.half)*(n-1)]))triangle(G,n,t);T=ceiling(G,n,cell,az,alt,edge)}
+  if(look.official)for(const L of [Lod2,OsmHouses])L.shade({n,x:f.x-f.half,y:f.y+f.half,size:2*f.half,ground:S,all:T||S})
   paint(f,n,H0,S,k);last={ms:Math.round(performance.now()-t),n,cell,houses:list.length}
  }
  // Höchstens eine Rechnung gleichzeitig; Rückgabe endet, wenn der Schatten zur Ansicht passt.
@@ -97,6 +101,6 @@ const Shade=(()=>{
   look=opts||look;if(!want){if(on)drop();on=false;ground=null;return}
   on=true;if(map.getLayer(ID))map.moveLayer(ID,look.before);if(!strength())drop();else soon(look.fast?60:120)
  }
- return {sync,update,ceiling,polygon,triangle,resample,frame,get info(){return last}}
+ return {sync,update,touch:()=>soon(120),bilinear,ceiling,polygon,triangle,resample,frame,get info(){return last}}
 })()
 if(typeof module!=='undefined')module.exports=Shade
