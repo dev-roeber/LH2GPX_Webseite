@@ -127,7 +127,8 @@ const StatPage=(()=>{
   if(!moved)return
   // Klebt die Leiste schon oben, beginnt der neue Bereich direkt darunter statt mitten im Inhalt.
   const top=bar.previousElementSibling.getBoundingClientRect().bottom,stop=parseFloat(getComputedStyle(bar).top)||0;if(top<stop)scrollTo({top:scrollY+top-stop+12,behavior:'instant'})
-  if(!Motion.still())seen.slice(0,5).forEach((e,i)=>e.animate([{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],{duration:380,delay:i*55,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}))
+  // Nie ganz unsichtbar beginnen: Auf überlasteten Geräten kann das erste Bild der Bewegung Sekunden stehen.
+  if(!Motion.still())seen.slice(0,5).forEach((e,i)=>e.animate([{opacity:.4,transform:'translateY(16px)'},{opacity:1,transform:'none'}],{duration:380,delay:i*55,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}))
  }
  // Den Bereich öffnen, in dem das Element liegt, damit man hinscrollen oder es bedienen kann.
  function reveal(e){const top=e?.closest('#statistik>*');if(top?.classList.contains('st-off'))show(areaOf(top));return e}
