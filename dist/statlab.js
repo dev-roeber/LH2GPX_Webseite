@@ -54,7 +54,7 @@ const StatLab=(()=>{
    const k=e.target.closest('button[data-l]')?.dataset.l;if(k==='full'){from=lo;to=hi;cur=-1;brush();draw()}else if(k==='days')open(from,to);else if(k==='map'){setRange(iso(from)+'..'+iso(to));location.hash='karte'}else if(k==='csv')csv()}
   root.onchange=e=>{const k=e.target.dataset.l;if(!k)return;S[k]=e.target.type==='checkbox'?e.target.checked:e.target.value;cur=-1;brush();draw()}
   for(const i of root.querySelectorAll('[data-r]')){i.min=0;i.max=Math.round((hi-lo)/D);i.oninput=()=>{const A=$$('[data-r=a]'),B=$$('[data-r=b]');if(+A.value>+B.value){if(i===A)A.value=B.value;else B.value=A.value}from=lo+A.value*D;to=lo+B.value*D;cur=-1;brush();draw()}}
-  let w=0;ro=new ResizeObserver(()=>{if(!root.isConnected){ro.disconnect();sky?.destroy();sky=null;return}const n=root.clientWidth;if(n!==w){w=n;brush();draw()}});ro.observe(root);brush();draw()
+  let w=0;ro=new ResizeObserver(()=>{if(!root.isConnected){ro.disconnect();sky?.destroy();sky=null;return}const n=root.clientWidth;if(n&&n!==w){w=n;requestAnimationFrame(()=>{if(root.isConnected){brush();draw()}})}});ro.observe(root);brush();draw()
  }
  function brush(){
   const n=Math.round((hi-lo)/D)||1,A=Math.round((from-lo)/D),B=Math.round((to-lo)/D);$$('[data-r=a]').value=A;$$('[data-r=b]').value=B

@@ -33,7 +33,7 @@ const TripCmp=(()=>{
   root.onchange=e=>{const w=e.target.dataset.w;if(!w)return;S[w]=e.target.value;load()}
   root.onclick=e=>{const k=e.target.closest('[data-tc]')?.dataset.tc,g=e.target.closest('[data-go]')?.dataset.go
    if(k){S.key=k;for(const b of root.querySelectorAll('[data-tc]'))b.setAttribute('aria-pressed',b.dataset.tc===k);draw()}else if(g)go(g)}
-  let w=0;ro=new ResizeObserver(()=>{if(!root.isConnected)return ro.disconnect();if(root.clientWidth!==w){w=root.clientWidth;draw()}});load();ro.observe(root)
+  let w=0;ro=new ResizeObserver(()=>{if(!root.isConnected)return ro.disconnect();if(root.clientWidth&&root.clientWidth!==w){w=root.clientWidth;requestAnimationFrame(()=>root.isConnected&&draw())}});load();ro.observe(root)
  }
  // Vorschlag für B: ähnlich langer Weg, bevorzugt gleiche Fortbewegung.
  const twin=r=>list.filter(x=>x.id!==r.id).reduce((a,x)=>{const s=Math.abs(Math.log(x.m/r.m))+(x.mode===r.mode?0:1);return !a||s<a.s?{s,x}:a},null).x

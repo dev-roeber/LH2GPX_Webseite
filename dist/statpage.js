@@ -97,7 +97,8 @@ const StatPage=(()=>{
    svg.onpointerleave=e=>{if(e.pointerType==='mouse'){tip.hidden=true;cur.setAttribute('hidden','')}}
    svg.onkeydown=e=>{const j={ArrowRight:1,ArrowLeft:-1,ArrowUp:1,ArrowDown:-1,PageUp:30,PageDown:-30}[e.key];if(j){e.preventDefault();go(at<0?0:at+j)}else if(e.key==='Home'||e.key==='End'){e.preventDefault();go(e.key==='Home'?0:365)}}
   }
-  let w=0;const ro=new ResizeObserver(()=>{if(!box.isConnected)return ro.disconnect();if(box.clientWidth!==w){w=box.clientWidth;draw()}});ro.observe(box)
+  // Erst im nächsten Bild zeichnen: Wird ein Bereich eingeblendet, ändert das Zeichnen sonst mitten in der Messung die Größe.
+  let w=0;const ro=new ResizeObserver(()=>{if(!box.isConnected)return ro.disconnect();if(box.clientWidth&&box.clientWidth!==w){w=box.clientWidth;requestAnimationFrame(()=>box.isConnected&&draw())}});ro.observe(box)
  }
 
  /* ---------- Verdrahten ---------- */
