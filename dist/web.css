@@ -638,7 +638,7 @@ nav a.active{font-weight:700}
 .item.selected{box-shadow:inset 3px 0 var(--accent)}
 .period,.seg-group{border:1px solid var(--line)}
 .hero{background:radial-gradient(ellipse at 80% 10%,#245e6d,transparent 65%),#0a1a2a}
-.hero::after{background:linear-gradient(180deg,transparent 25%,#07111eee)}
+.hero::after{background:linear-gradient(90deg,#07111ed9,#07111e59 75%,transparent),linear-gradient(180deg,transparent 25%,#07111eee)}
 .viz-panel{background:radial-gradient(700px 420px at 92% 0%,#1d5361,transparent 65%),linear-gradient(145deg,#102b3c,#0a1422);border-color:#335768}
 .viz-kpis>div strong,.viz-panel .tag{color:#7aebd8}
 .lab-stage{border:1px solid var(--line);box-shadow:var(--shadow-3)}
@@ -703,8 +703,9 @@ i.tc-a,i.tc-b{flex:none;width:18px;height:0;border-top:3px solid var(--accent)}i
 @media(max-width:840px),(max-width:1000px) and (max-height:500px){.sample-note{width:auto;margin:10px 12px 0}}
 
 /* Tablets und schmale Fenster: Die Kopfzeile passt ohne abgeschnittenen Knopf. */
-@media(min-width:841px) and (max-width:1120px) and (min-height:501px),(min-width:1001px) and (max-width:1120px){header{gap:10px}header .ui-btn--primary[data-action=import]{font-size:0;gap:0;width:44px;padding:0;justify-content:center;flex:none}}
-@media(min-width:841px) and (max-width:980px) and (min-height:501px){nav a svg{display:none}.acct-name{max-width:9ch}}
+@media(min-width:841px) and (max-width:1260px) and (min-height:501px),(min-width:1001px) and (max-width:1260px){header{gap:10px}header .ui-btn--primary[data-action=import]{font-size:0;gap:0;width:44px;padding:0;justify-content:center;flex:none}}
+@media(min-width:841px) and (max-width:1110px) and (min-height:501px){nav a svg{display:none}.acct-name{max-width:9ch}}
+@media(min-width:841px) and (max-width:940px) and (min-height:501px){nav a{padding:0 9px}header{gap:7px}}
 #side .numbers>div{container-type:inline-size}#side .numbers strong{white-space:nowrap;font-size:clamp(16px,19cqi,25px)}
 /* Handy quer: Navigation in der Kopfzeile statt am unteren Rand */
 @media(min-width:560px) and (max-width:1000px) and (max-height:500px){
@@ -717,7 +718,7 @@ i.tc-a,i.tc-b{flex:none;width:18px;height:0;border-top:3px solid var(--accent)}i
  nav .nav-ink{top:3px;bottom:3px;border-radius:11px}
  header .ui-btn--primary[data-action=import]{font-size:0;gap:0;width:44px;padding:0;justify-content:center}
 }
-@media(min-width:560px) and (max-width:700px) and (max-height:500px){nav a svg{display:none}}
+@media(min-width:560px) and (max-width:700px) and (max-height:500px){nav a svg{display:none}nav{gap:1px}nav a{padding:0 6px;font-size:12.5px}header{gap:5px}}
 #tage>.row.spread>#toTrips{margin-left:auto}
 
 /* Aura (aura.js): Höhenlinien hinter der Seite, Karten heben sich beim Scrollen ins Bild. Nur mit Effekten, nie in Tests. */
@@ -738,3 +739,5 @@ html.aura body{background:radial-gradient(1200px 600px at 85% -10%,color-mix(in 
 .maplibregl-map:not(#map) .maplibregl-ctrl-group button+button{border-top:1px solid #ffffff1f}
 .maplibregl-map:not(#map) .maplibregl-ctrl-group button:hover{background-color:#ffffff1f}
 .maplibregl-map:not(#map) .maplibregl-ctrl-group .maplibregl-ctrl-icon{filter:invert(1)}
+input[type=file]{max-width:100%;font-size:14px;color:var(--ink-2)}
+input[type=file]::file-selector-button{font:inherit;font-weight:700;min-height:40px;margin-right:12px;padding:0 16px;border:1px solid var(--line);border-radius:var(--r-control);background:var(--surface-2);color:var(--ink);cursor:pointer}

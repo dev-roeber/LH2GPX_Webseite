@@ -113,5 +113,6 @@ const StatPage=(()=>{
   for(const b of chips)b.onclick=()=>{document.getElementById(b.dataset.goto)?.scrollIntoView({behavior:Motion.still()?'auto':'smooth',block:'start'});mark(b.dataset.goto)}
   watch=new IntersectionObserver(es=>{const e=es.filter(x=>x.isIntersecting).at(-1);if(e)mark(e.target.id)},{rootMargin:'-30% 0px -60%'});for(const [id] of NAV){const e=document.getElementById(id);if(e)watch.observe(e)}
  }
- return {nav,head,kpis,goalHTML,miles,weekHTML,bestHTML,mount,openDay}
+ const nextMile=()=>{const m=sum(days,'m'),w=WAYS.find(x=>x[0]>m);return w&&{left:w[0]-m,name:w[1],part:m/w[0]}}
+ return {ring,round,nextMile,nav,head,kpis,goalHTML,miles,weekHTML,bestHTML,mount,openDay}
 })()

@@ -12,8 +12,8 @@ const {server,chromium}=require('./insights.cjs'),assert=require('node:assert/st
    await p.goto(url+'/#tage');await p.waitForFunction(()=>typeof days==='object'&&new Set(days.map(d=>d.day.slice(0,4))).size===4&&!!document.querySelector('#query'))
    const chosen=()=>p.locator('.qk [aria-selected=true] b').innerText(),ask=async t=>{await p.locator('#quick').click();await p.locator('.qk input').fill(t)}
    // Ohne Eingabe: alle Funktionen mit Namen, Pfeile wandern durch die Kacheln, Escape schließt und gibt den Fokus zurück
-   await p.keyboard.press('Control+k');assert.ok(await p.locator('.qk [role=option]').count()>=25,name+': alle Funktionen');assert.equal(await chosen(),'Karte')
-   await p.keyboard.press('ArrowRight');assert.equal(await chosen(),'Deine Tage')
+   await p.keyboard.press('Control+k');assert.ok(await p.locator('.qk [role=option]').count()>=25,name+': alle Funktionen');assert.equal(await chosen(),'Übersicht')
+   await p.keyboard.press('ArrowRight');await p.keyboard.press('ArrowRight');assert.equal(await chosen(),'Deine Tage')
    await p.addScriptTag({content:axe});const r=await p.evaluate(()=>axe.run(document.querySelector('.qk'),{runOnly:['wcag2a','wcag2aa','wcag21aa','wcag22aa']}));assert.deepEqual(r.violations.map(v=>v.id+' '+v.nodes[0].target),[],name+': axe')
    assert.equal(await p.evaluate(()=>document.querySelector('.qk').scrollWidth-document.querySelector('.qk').clientWidth),0,name+': kein seitliches Scrollen')
    await p.keyboard.press('Escape');await p.locator('.qk').waitFor({state:'detached'})

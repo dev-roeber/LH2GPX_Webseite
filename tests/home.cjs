@@ -1,0 +1,31 @@
+'use strict'
+/* Übersicht (#start) mit nachgestelltem Webkonto (Server aus insights.cjs): Startseite für Angemeldete, Karten, Sprünge, axe. */
+const {server,chromium}=require('./insights.cjs'),assert=require('node:assert/strict'),axe=require('node:fs').readFileSync(process.env.LH2GPX_AXE||require.resolve('axe-core/axe.min.js'),'utf8')
+;(async()=>{
+ let browser
+ try{
+  await new Promise(ok=>server.listen(0,'127.0.0.1',ok));const url='http://127.0.0.1:'+server.address().port,errors=[]
+  browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
+  for(const [name,width,height,colorScheme] of [['Rechner',1280,900,'dark'],['Handy',390,844,'light']]){
+   const p=await browser.newPage({locale:'de-DE',viewport:{width,height},colorScheme});p.setDefaultTimeout(60000);p.on('pageerror',e=>errors.push(name+': '+e.message))
+   await p.route(u=>u.hostname!=='127.0.0.1',r=>r.abort());await p.addInitScript(()=>{localStorage.setItem('lh2gpx-fx','2');localStorage.setItem('lh2gpx-acct','1')})
+   // Ohne Ziel in der Adresse: Angemeldete sehen die Übersicht. Alle Jahre abwarten, die Karten füllen sich nach.
+   await p.goto(url+'/');await p.waitForFunction(()=>typeof days==='object'&&new Set(days.map(d=>d.day.slice(0,4))).size===4&&!document.querySelector('.hm-back')?.hidden)
+   assert.equal(await p.locator('#start').isVisible(),true);assert.equal(await p.locator('#karte').isVisible(),false);assert.equal(await p.locator('nav a.active').innerText(),'Start')
+   assert.match(await p.locator('.hm-hero h1').innerText(),/^Gute[nr]? .+, Alex Beispiel$/);assert.equal(await p.locator('.hm-card:visible').count(),7,name+': alle Karten')
+   assert.equal(await p.locator('#hmStage canvas').count(),1);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0,name+': kein seitliches Scrollen')
+   await p.addScriptTag({content:axe});await p.waitForTimeout(100);await p.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'&&a.effect?.getComputedTiming().iterations!==Infinity&&a.timeline===document.timeline))
+   const r=await p.evaluate(()=>axe.run(document.querySelector('#start'),{runOnly:['wcag2a','wcag2aa','wcag21aa','wcag22aa']}));assert.deepEqual(r.violations.map(v=>v.id+' '+v.nodes[0].target+' '+(v.nodes[0].any[0]?.message||'')),[],name+': axe')
+   // Nachladen lässt Relief und Gebirge stehen
+   await p.evaluate(()=>{document.querySelector('.hm-last canvas').dataset.same='1';document.querySelector('#hmStage canvas').dataset.same='1';return reload(true)});assert.equal(await p.locator('#start canvas[data-same]').count(),2)
+   // Sprünge: Balken öffnet den Tag, Jahresziel setzt den Fokus, „Auf der Karte“ zeigt den Weg
+   const day=await p.locator('.hm-list [data-day]').first().getAttribute('data-day');await p.locator('.hm-list [data-day]').first().click();await p.waitForFunction(d=>location.hash==='#tage'&&selectedDay===d,day)
+   await p.locator('nav a[href="#start"]').click();await p.locator('[data-do=ziel]').click();await p.waitForFunction(()=>document.activeElement?.closest('.st-goal-form'))
+   await p.locator('nav a[href="#start"]').click();await p.locator('[data-do=zeigen]').click();await p.waitForFunction(()=>location.hash==='#karte'&&!document.querySelector('#karte').hidden&&scope===dated()[0].day)
+   // Abgewählt: beim Öffnen kommt gleich die Karte
+   await p.evaluate(()=>{cfg.homePage=false;return save()});await p.goto(url+'/?neu');await p.waitForFunction(()=>typeof records==='object'&&records.length>0&&!document.querySelector('#karte').hidden)
+   await p.close()
+  }
+  assert.deepEqual(errors,[]);console.log('Übersicht geprüft')
+ }finally{await browser?.close();server.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

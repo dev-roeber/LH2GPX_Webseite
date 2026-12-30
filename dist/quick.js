@@ -37,7 +37,8 @@ const Quick=(()=>{
  const has=id=>()=>{const b=el(id);return !!b&&!b.hidden&&!b.disabled}
  // Gruppe, Zeichen, Name, Erklärung, Stichwörter, Aktion, verfügbar?
  const ALL=[
-  ['Ansehen','map','Karte','Alle Wege auf der Karte','start',go('karte')],
+  ['Ansehen','home','Übersicht','Dein Stand auf einen Blick','start heute dashboard',go('start')],
+  ['Ansehen','map','Karte','Alle Wege auf der Karte','',go('karte')],
   ['Ansehen','calendar','Deine Tage','Kalender und einzelne Tage','liste monat kalender',go('tage')],
   ['Ansehen','route','Deine Reisen','Mehrtägige Reisen','urlaub ausflug',go('reisen')],
   ['Ansehen','chart','Statistik','Kilometer, Rekorde, Vergleiche','zahlen auswertung jahr',go('statistik')],

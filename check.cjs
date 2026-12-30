@@ -706,6 +706,12 @@ test('Rhythm: Serien, Jahreskurve, Jahresziel, Rekorde und Wochenuhr',()=>{
  const r=R.records(ds,'UTC','2026-01-10');assert.equal(Math.round(r.early.v),480);assert.equal(r.late.day,'2026-01-05');assert.equal(r.streak.v,2)
  assert.equal(R.streaks([], '2026-01-10').best,null);assert.equal(R.rank(ds[0],ds),null)
 })
+test('Übersicht: Woche und Jahresgebirge',()=>{
+ const H=require('./dist/home.js'),ds=[['2026-12-30',5000],['2026-12-24',1000],['2026-12-23',4000],['2025-01-01',9000]].map(([day,m])=>({day,m,items:[]}))
+ const w=H.week(ds,'2026-12-30');assert.equal(w.sum,6000);assert.equal(w.old,4000);assert.equal(w.days[0].day,'2026-12-24');assert.equal(w.days[1].m,null)
+ const r=H.relief(ds,'2026-12-30');assert.equal(r.v.length,371);assert.equal(new Date(r.from).getUTCDay(),1);assert.equal(r.v[r.today],5000);assert.equal(r.n,3);assert.equal(r.today,366)
+ assert.deepEqual([H.greeting(4),H.greeting(9),H.greeting(14),H.greeting(21)],['Gute Nacht','Guten Morgen','Guten Tag','Guten Abend'])
+})
 test('Monatsbericht: Vergleich, neue Orte und Ortsnamen',()=>{
  const M=require('./dist/monthly.js'),day=(d,m,...pts)=>({day:d,m,items:pts.map(p=>({kind:'visit',pts:[p]}))})
  assert.deepEqual([M.shift('2026-01',-1),M.shift('2026-12',1),M.length('2024-02'),M.length('2026-12')],['2025-12','2027-01',29,31])

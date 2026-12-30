@@ -12,7 +12,7 @@ const Landing=(()=>{
  function leave(){if(!root.classList.contains('landing-mode'))return
   // Mit offenem App-Fenster stecken Beispieljahre in der App: sauber neu laden.
   if(window.lightLanding||typeof LandingApp==='object'&&LandingApp.active()){
-   if(!location.hash)location.hash='karte'
+   if(!location.hash)location.hash=typeof firstPage==='function'?firstPage():'karte'
    location.reload()
    return
   }

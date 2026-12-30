@@ -121,6 +121,6 @@ const Monthly=(()=>{
   if(now===key&&el.firstChild)return
   leave();key=now;el.onclick=null;page(el,m);document.title=el.querySelector('h1').textContent+' · LH2GPX'
  }
- return {mount,leave,latest,link,landsHTML}
+ return {mount,leave,latest,link,landsHTML,title,length}
 })()
 if(typeof module!=='undefined'&&module.exports)module.exports=Monthly
