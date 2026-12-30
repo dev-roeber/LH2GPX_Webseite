@@ -80,7 +80,7 @@ const Journey=(()=>{
   root.onclick=e=>{const q=k=>e.target.closest('[data-'+k+']')?.dataset[k],k=q('jv'),s=q('sum'),o=q('open')
    if(k||s){if(k)S.key=k;else S.sum=s==='1';for(const b of root.querySelectorAll('[data-jv]'))b.setAttribute('aria-pressed',b.dataset.jv===S.key);for(const b of root.querySelectorAll('[data-sum]'))b.setAttribute('aria-pressed',(b.dataset.sum==='1')===S.sum);draw()}
    else if(o){const t=S[o];selectedDay=trip(all,t.from,t.to).has.at(0)?.day||selectedDay;filter={s:t.from,u:t.to};page=0;location.hash='tage'}}
-  let w=0;ro=new ResizeObserver(()=>{if(!root.isConnected)return ro.disconnect();if(root.clientWidth!==w){w=root.clientWidth;maps(false);draw()}});load();w=root.clientWidth;ro.observe(root)
+  let w=0;ro=new ResizeObserver(()=>{if(!root.isConnected)return ro.disconnect();if(root.clientWidth&&root.clientWidth!==w){w=root.clientWidth;requestAnimationFrame(()=>{if(root.isConnected){maps(false);draw()}})}});load();w=root.clientWidth;ro.observe(root)
  }
  function load(){
   for(const w of ['a','b']){const s=root.querySelector('[data-side='+w+']'),t=S[w],k=found.findIndex(x=>x.from===t.from&&x.to===t.to),sel=s.querySelector('select')

@@ -14,7 +14,7 @@ const LandingApp=(()=>{
  const best=id=>items.filter(r=>r.kind==='track'&&r.name.startsWith(id)&&!/Rückweg/.test(r.name)).at(-1)
  const until=async(f,ms=6000)=>{for(let t=0;t<ms;t+=120){const v=f();if(v)return v;await sleep(120)}}
  const press=async(sel,on=true)=>{const b=await until(()=>q(sel));if(b&&(b.getAttribute('aria-pressed')==='true')!==on)b.click()}
- const bring=async sel=>{const e=await until(()=>q(sel));if(e)box.scrollTo({top:box.scrollTop+e.getBoundingClientRect().top-box.getBoundingClientRect().top-12,behavior:still()?'auto':'smooth'})}
+ const bring=async sel=>{const e=await until(()=>q(sel));StatPage.reveal(e);if(e)box.scrollTo({top:box.scrollTop+e.getBoundingClientRect().top-box.getBoundingClientRect().top-12,behavior:still()?'auto':'smooth'})}
  // Jede Schaltfläche führt eine echte Funktion der App aus, keine Vorführung.
  const ACTS={
   karte:[['Kameraflug','Die Kamera fliegt den Weg entlang, mit Tempo, Höhe und Uhrzeit.',async()=>{await choosing('Stilfser');await press('#heat',false);await until(()=>q('#flyBtn'));await sleep(still()?0:900);Flight.fly()}],

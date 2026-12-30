@@ -10,16 +10,18 @@ const Home=(()=>{
   const days=row(0),before=row(7);return {days,before,sum:add(days),old:add(before)}
  }
  /* Werte für das Gebirge: beginnt an einem Montag, endet am Sonntag der laufenden Woche. Die Skala endet am 97. Perzentil. */
- function relief(ds,now){
+ function relief(ds,now,key='m'){
   const t=R.ms(now),end=t+(6-(new Date(t).getUTCDay()+6)%7)*DAY,from=end-(WEEKS*7-1)*DAY,v=Array(WEEKS*7).fill(null)
-  for(const d of ds){const k=Math.round((R.ms(d.day)-from)/DAY);if(k>=0&&k<v.length&&R.ms(d.day)<=t)v[k]=d.m||0}
+  for(const d of ds){const k=Math.round((R.ms(d.day)-from)/DAY);if(k>=0&&k<v.length&&R.ms(d.day)<=t)v[k]=key==='up'&&d.ele===false?0:d[key]||0}
   const s=v.filter(x=>x>0).sort((a,b)=>a-b);return {v,from,today:Math.round((t-from)/DAY),max:s[Math.min(s.length-1,Math.ceil(s.length*.97))]||1,sum:s.reduce((a,b)=>a+b,0),n:s.length}
  }
  const greeting=h=>h<5?'Gute Nacht':h<11?'Guten Morgen':h<18?'Guten Tag':'Guten Abend'
  if(NODE)return {week,relief,greeting}
 
  const MON=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'],DOW=['So','Mo','Di','Mi','Do','Fr','Sa'],WORD=['','einem Jahr','zwei Jahren','drei Jahren','vier Jahren','fünf Jahren']
- let hill=null,base=0,html={}
+ let hill=null,base=0,html={},metric='m'
+ /* Was das Gebirge zeigt: [Knopf, Text zum Tag, Summe der zwölf Monate] */
+ const SHOW={m:['Strecke',v=>dist(v),v=>StatPage.round(v)],up:['Aufstieg',v=>num(v,0)+' m Aufstieg',v=>num(v,0)+' m'],moving:['Zeit',v=>hours(v)+' in Bewegung',v=>num(v/3600,0)+' h']}
  const today=()=>{const t=new Date();return cfg.timezone==='local'?t.toLocaleDateString('sv'):t.toISOString().slice(0,10)}
  const btn=(what,sign,t,cls='secondary')=>'<button type="button" class="ui-btn ui-btn--'+cls+'" data-do="'+what+'">'+icon(sign)+'<span>'+t+'</span></button>'
  const weekday=k=>new Date(k+'T12:00Z').toLocaleDateString('de-DE',{weekday:'long',timeZone:'UTC'})
@@ -27,7 +29,7 @@ const Home=(()=>{
 
  function frame(el){
   html={};hill=null
-  el.innerHTML='<section class="st-hero hm-hero"><div class="st-stage" id="hmStage"></div><div class="st-hero-text" id="hmText"></div><small class="st-tip">Jeder Gipfel ist ein Tag. Ziehen dreht, Antippen öffnet.</small></section>'+
+  el.innerHTML='<section class="st-hero hm-hero"><div class="st-stage" id="hmStage"></div><div class="st-hero-text" id="hmText"></div><small class="st-tip">Jeder Gipfel ist ein Tag. Ziehen dreht, Antippen öffnet.</small><div class="hm-what" role="group" aria-label="Was das Gebirge zeigt" hidden>'+Object.entries(SHOW).map(([k,[t]])=>'<button type="button" data-show="'+k+'" aria-pressed="'+(k===metric)+'">'+t+'</button>').join('')+'</div></section>'+
    '<div class="hm-do" role="group" aria-label="Schnellzugriff">'+btn('import','plus','Importieren','primary')+btn('karte','map','Karte')+btn('live','live','Live')+btn('suche','search','Suchen')+btn('jahr','spark','Jahr in 3D')+btn('film','play','Lebensfilm')+'</div>'+
    '<div class="hm-grid">'+['last','week','goal','back','mile','trip','month'].map((k,i)=>'<section class="card hm-card hm-'+k+'" data-card="'+k+'" style="--i:'+i+'" hidden></section>').join('')+'</div>'
   hill=typeof Stage3D==='object'?Stage3D.mount(el.querySelector('#hmStage'),{scene:'ridge',yaw:-.3,pitch:.42,dist:3.5,y:.14,sway:.13,fit:1.9,reach:18,label:'3D-Gebirge: Strecke je Tag in den letzten zwölf Monaten',onPick:k=>StatPage.openDay(R.iso(base+k*DAY))}):null
@@ -35,11 +37,12 @@ const Home=(()=>{
   el.onclick=act
  }
  function act(e){
-  const b=e.target.closest('[data-do],[data-day]');if(!b)return
+  const b=e.target.closest('[data-do],[data-day],[data-show]');if(!b)return
+  if(b.dataset.show){metric=b.dataset.show;for(const x of b.parentNode.children)x.setAttribute('aria-pressed',x===b);return mount()}
   if(b.dataset.day)return StatPage.openDay(b.dataset.day)
   const d=dated()[0],stat=f=>{addEventListener('hashchange',()=>setTimeout(f,60),{once:true});location.hash='statistik'}
   const run={import:importDialog,karte:()=>{location.hash='karte'},suche:()=>$('#quick').click(),live:()=>{addEventListener('hashchange',()=>requestAnimationFrame(()=>requestAnimationFrame(()=>$('#live').click())),{once:true});location.hash='karte'},
-   jahr:()=>stat(()=>$('#year3d')?.click()),film:()=>stat(()=>$('#lifeFilm')?.click()),ziel:()=>stat(()=>{const g=$('#stGoal');g?.scrollIntoView({block:'center'});g?.querySelector('input')?.focus({preventScroll:true})}),
+   jahr:()=>stat(()=>$('#year3d')?.click()),film:()=>stat(()=>$('#lifeFilm')?.click()),ziel:()=>stat(()=>{const g=StatPage.reveal($('#stGoal'));g?.scrollIntoView({block:'center'});g?.querySelector('input')?.focus({preventScroll:true})}),
    tag:()=>d&&StatPage.openDay(d.day),zeigen:()=>d&&pick(tracks(d)[0]||d.items[0]),flug:()=>d&&Trips.play(tracks(d)[0],'film')}[b.dataset.do];run?.()
  }
  // Nur neu schreiben, was sich geändert hat: Relief und Balken bleiben beim Nachladen älterer Jahre stehen.
@@ -47,14 +50,15 @@ const Home=(()=>{
 
  function mount(){
   const el=$('#start'),all=dated(),now=today();if(!el.querySelector('.hm-hero'))frame(el)
-  const w=week(all,now),r=relief(all,now),last=all[0],name=records.length&&LH2GPX.user?.display_name,than=w.old>0?(Math.abs(w.sum/w.old-1)<.005?'genauso viel wie in den 7 Tagen davor':num(Math.abs(w.sum/w.old-1)*100,0)+' % '+(w.sum>w.old?'mehr':'weniger')+' als in den 7 Tagen davor'):''
+  const w=week(all,now),r=relief(all,now),rise=metric==='m'?r:relief(all,now,metric),last=all[0],name=records.length&&LH2GPX.user?.display_name,than=w.old>0?(Math.abs(w.sum/w.old-1)<.005?'genauso viel wie in den 7 Tagen davor':num(Math.abs(w.sum/w.old-1)*100,0)+' % '+(w.sum>w.old?'mehr':'weniger')+' als in den 7 Tagen davor'):''
   const text='<span class="tag">'+(records.length?'Übersicht':'Beispieldaten')+'</span><h1><span>'+greeting(new Date().getHours())+'</span>'+(name?'<span translate="no">, '+esc(name)+'</span>':'')+'</h1>'+
    (w.sum>0?'<p><b>'+dist(w.sum)+'</b> <span>in den letzten 7 Tagen</span></p>'+(than?'<p class="hm-than">'+than+'</p>':''):last?'<p>Zuletzt unterwegs am '+date(last.day)+'</p>':'<p>Noch keine Wege. Importiere deine Google-Zeitachse oder eine GPX-Datei.</p>')+
-   (r.n?'<dl><div><dt>12 Monate</dt><dd>'+StatPage.round(r.sum)+'</dd></div><div><dt>Tage unterwegs</dt><dd>'+num(r.n,0)+'</dd></div></dl>':'')
+   (r.n?'<dl><div><dt>12 Monate</dt><dd>'+SHOW[metric][2](rise.sum)+'</dd></div><div><dt>Tage unterwegs</dt><dd>'+num(r.n,0)+'</dd></div></dl>':'')
   if(html.text!==text){html.text=text;el.querySelector('#hmText').innerHTML=text}
-  base=r.from;const sig=now+r.sum+r.n+cfg.unit
+  base=r.from;const sig=now+metric+rise.sum+r.n+cfg.unit,what=el.querySelector('.hm-what')
+  what.hidden=!hill||!r.n;for(const k of ['up','moving'])what.querySelector('[data-show='+k+']').hidden=!all.some(d=>d[k]>0&&!(k==='up'&&d.ele===false))
   if(hill&&html.hill!==sig){html.hill=sig;const marks=[];for(let k=0;k<r.v.length;k++){const t=new Date(base+k*DAY);if(t.getUTCDate()===15)marks.push({t:MON[t.getUTCMonth()],i:k})}
-   hill.update({v:r.v,max:r.max,today:r.today,marks,now:'Heute',tip:k=>date(R.iso(base+k*DAY))+' · '+dist(r.v[k]||0)})}
+   hill.update({v:rise.v,max:rise.max,today:r.today,marks,now:'Heute',tip:k=>date(R.iso(base+k*DAY))+' · '+SHOW[metric][1](rise.v[k]||0)},'3D-Gebirge: '+SHOW[metric][0]+' je Tag in den letzten zwölf Monaten')}
 
   // Zuletzt unterwegs
   const way=last&&all.find(d=>tracks(d).length)
@@ -77,6 +81,8 @@ const Home=(()=>{
 
   const t=Trips.list().slice().sort((a,b)=>b.from.localeCompare(a.from))[0],trip=t&&Journey.trip(all,t.from,t.to)
   put(el,'trip',trip?'<h2>Letzte Reise</h2><a class="hm-tripto" href="#reise='+t.from+'..'+t.to+'"><span class="hm-sketch" aria-hidden="true">'+(Trips.sketch(trip)||'')+'</span><span><b>'+esc(Trips.title(trip))+'</b><small>'+num(trip.n,0)+(trip.n===1?' Tag':' Tage')+' · '+dist(trip.has.reduce((a,d)=>a+(d.m||0),0))+'</small></span></a><a class="hm-all" href="#reisen">Alle Reisen</a>':'')
+
+  if(trip){const box=el.querySelector('.hm-sketch');if(box&&!box.job&&!box.classList.contains('has-relief'))Trips.relief(box,trip)}
 
   const m=all.length&&Monthly.latest(),md=m?all.filter(d=>d.day.startsWith(m+'-')):[],mm=Math.max(1,...md.map(d=>d.m||0))
   put(el,'month',m?'<h2>Monatsbericht</h2><a class="hm-monthto" href="'+Monthly.link(m)+'"><b>'+Monthly.title(m)+'</b><span class="hm-dots" aria-hidden="true">'+Array.from({length:Monthly.length(m)},(_,i)=>{const d=md.find(x=>+x.day.slice(8)===i+1);return '<i style="--h:'+((d?.m||0)/mm).toFixed(2)+'"></i>'}).join('')+'</span><small>'+dist(md.reduce((a,d)=>a+(d.m||0),0))+' an '+num(md.filter(d=>d.m>0).length,0)+' Tagen</small></a>':'')

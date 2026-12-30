@@ -48,6 +48,31 @@ const Trips=(()=>{
   const W=320,HH=180,k=Math.max(q.w/(W-40),q.h/(HH-40),1),x=v=>(W/2+(v-q.x)/k).toFixed(1),y=v=>(HH/2+(v-q.y)/k).toFixed(1)
   return '<svg viewBox="0 0 '+W+' '+HH+'" aria-hidden="true"><path class="jr-way" pathLength="1" d="'+q.lines.map(l=>'M'+l.map(p=>x(p[0])+' '+y(p[1])).join('L')).join('')+'"/>'+q.nights.map(n=>'<circle class="jr-night" cx="'+x(n[0])+'" cy="'+y(n[1])+'" r="4"/>').join('')+'</svg>'
  }
+ /* ---------- Echtes Gelände als Bild: Karten zeigen zuerst die Skizze, danach das 3D-Relief der Reise. Jedes Relief wird einmal gezeichnet,
+    fotografiert und wieder abgebaut, immer nur eines zur Zeit: So bleibt es bei höchstens einem weiteren WebGL-Kontext. ---------- */
+ const shots=new Map(),queue=[];let busy=false,eye=null
+ const reliefOn=()=>typeof Scene3D==='object'&&cfg.realTerrain!==false&&cfg.online&&navigator.onLine&&(typeof Tier!=='object'||Tier.level()>0)
+ function photo(box,img,now){const c=document.createElement('canvas');c.className='tp-relief';c.width=img.width;c.height=img.height;c.getContext('2d').drawImage(img,0,0);c.setAttribute('aria-hidden','true');box.append(c);box.classList.add('has-relief');if(now)c.style.animation='none'}
+ function relief(box,t){
+  if(!reliefOn()||!box)return
+  const id=t.from+t.to+sum(t.has,'m')+[1,1.5,2][Tier.level()],hit=shots.get(id);if(hit)return photo(box,hit,true)
+  eye||=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){eye.unobserve(e.target);queue.push(e.target);work()}},{rootMargin:'120px'})
+  box.job={id,t};eye.observe(box)
+ }
+ async function work(){
+  if(busy)return;busy=true
+  try{for(let box;box=queue.shift();){
+   if(!box.isConnected||!reliefOn())continue
+   const {id,t}=box.job,{pts,cuts}=ReliefView.join(away(t));if(pts.length<2)continue
+   const hold=document.createElement('span'),c=document.createElement('canvas');hold.className='tp-dark';hold.append(c);box.append(hold);let sc=null
+   try{
+    const real=await new Promise(ok=>{sc=Scene3D.mount(c,pts,{key:id,cuts,orbit:false,noIntro:true,dem:true});if(sc?.kind!=='webgl')return ok(false);sc.setProgress(1);sc.onReal=()=>ok(true);sc.onFail=()=>ok(false);setTimeout(ok,15000,false)})
+    if(real&&box.isConnected){sc.setLight(ReliefView.prefs.light);const img=sc.snapshot();shots.set(id,img);if(shots.size>30)shots.delete(shots.keys().next().value);photo(box,img)}
+   }catch(e){console.warn(e)}finally{sc?.dispose();hold.remove()}
+   await new Promise(ok=>setTimeout(ok,60))
+  }}finally{busy=false}
+ }
+
  /* ---------- Übersicht: Globus mit allen Zielen, darunter die Reisen als Karten ---------- */
  const RAD=Math.PI/180,ORDER={new:['Neueste zuerst',()=>0],far:['Weiteste zuerst',(a,b)=>b.away-a.away],long:['Längste zuerst',(a,b)=>b.t.n-a.t.n],km:['Meiste Kilometer',(a,b)=>(b.f.m||0)-(a.f.m||0)]}
  const pickOf={year:'all',sort:'new'};let globe=null,last=null
@@ -71,7 +96,7 @@ const Trips=(()=>{
   const ds=dated(),found=list().map(x=>{const t=Journey.trip(ds,x.from,x.to),home=homeAt(t),g=goal(t,home);return {x,t,home,f:Journey.facts(t),title:title(t),at:g?.p,away:g?.m||0,short:place(t)||MONTH[+x.from.slice(5,7)-1]+' '+x.from.slice(0,4)}})
   const years=[...new Set(found.map(q=>q.x.from.slice(0,4)))];if(!years.includes(pickOf.year))pickOf.year='all'
   const head='<div class="row spread"><h1>Deine Reisen</h1><a class="pill" href="#tage">Alle Tage</a></div>'
-  if(!found.length){el.innerHTML=head+'<p class="muted">Noch keine Reise erkannt. Sobald du mindestens eine Nacht weiter als '+dist(30e3)+' von deinem häufigsten Ort verbringst, erscheint sie hier.</p>';return}
+  if(!found.length){el.innerHTML=head+'<section class="card tp-empty"><div class="st-stage"></div><div><h2>Noch keine Reise erkannt</h2><p>Sobald du mindestens eine Nacht weiter als '+dist(30e3)+' von deinem häufigsten Ort verbringst, erscheint sie hier.</p><div class="row wrap"><button type="button" class="ui-btn ui-btn--primary" data-import>'+icon('plus')+'<span>Importieren</span></button><a class="pill" href="#tage">Alle Tage</a></div></div></section>';el.querySelector('[data-import]').onclick=importDialog;globe=sphere(el.querySelector('.st-stage'),[30,10],{});if(!globe)el.querySelector('.st-stage').remove();else globe.update({items:[],home:null},'Globus');return}
   const top=k=>found.reduce((a,b)=>k(b)>k(a)?b:a),far=top(q=>q.away),long=top(q=>q.t.n),km=found.reduce((a,q)=>a+(q.f.m||0),0),cell=(n,v,sub)=>'<div><dt>'+n+'</dt><dd>'+v+(sub?'<small>'+esc(sub)+'</small>':'')+'</dd></div>'
   el.innerHTML=head+
    '<section class="st-hero tp-hero"><div class="st-hero-text"><span class="tag">'+(records.length?'Alle Jahre':'Beispieldaten')+'</span><strong class="st-big">'+plural(found.length,'Reise','Reisen')+'</strong><p>'+plural(found.reduce((a,q)=>a+q.t.n,0),'Tag','Tage')+' unterwegs</p><dl>'+
@@ -86,6 +111,7 @@ const Trips=(()=>{
   const draw=first=>{
    const [,order]=ORDER[pickOf.sort];shown=found.filter(q=>pickOf.year==='all'||q.x.from.startsWith(pickOf.year)).sort(order)
    let y='';el.querySelector('.tp-grid').innerHTML=shown.map((q,i)=>{const mark=q.x.from.slice(0,4)!==y;y=q.x.from.slice(0,4);return '<a class="card tp-card" href="'+link(q.x)+'" data-k="'+i+'" style="--i:'+Math.min(i,11)+'"><span class="tp-scene"><span class="tp-plane">'+sketch(q.t)+'</span>'+(mark||pickOf.sort!=='new'?'<em>'+y+'</em>':'')+'</span>'+facts(q)+'</a>'}).join('')
+   el.querySelectorAll('.tp-card').forEach((a,i)=>relief(a.querySelector('.tp-scene'),shown[i].t))
    const v=shown.filter(q=>q.at);globe?.update({items:v.map(q=>({lat:q.at[0],lon:q.at[1],name:q.title,short:q.short})),home:v[0]?.home||null},'Globus mit '+plural(v.length,'Reiseziel','Reisezielen'));fit(first)}
   globe=sphere(el.querySelector('.st-stage'),v0(found),{onPick:k=>{const q=shown.filter(q=>q.at)[k];if(q)location.hash=link(q.x)}})
   if(!globe)el.querySelector('.tp-globe').hidden=true
@@ -190,5 +216,5 @@ const Trips=(()=>{
   leave();key=now;el.onclick=null;m?page(el,m[1],m[2]):overview(el);if(m)el.querySelector('.tp-stage')?.style.setProperty('view-transition-name','trip')
   document.title=el.querySelector('h1').textContent+' · LH2GPX'
  }
- return {sketch,mount,leave,play,record,inside,list,title,place,tracks,away,stays,homeAt,pictures,onRoads}
+ return {sketch,relief,mount,leave,play,record,inside,list,title,place,tracks,away,stays,homeAt,pictures,onRoads}
 })()

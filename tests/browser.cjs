@@ -45,7 +45,7 @@ const server=createServer(async(req,res)=>{
    }
    await page.setViewportSize({width:390,height:844})
   }
-  await page.locator('nav a[href="#statistik"]').click()
+  await page.locator('nav a[href="#statistik"]').click();await page.locator('.pg-nav button',{hasText:'Alles'}).click()
   await page.locator('.calendar-viz').waitFor();assert.ok(await page.locator('.calendar-cell').count()>=365)
   const png=page.waitForEvent('download');await page.locator('#storyImage').click();assert.match((await png).suggestedFilename(),/\.png$/)
   await page.locator('nav a[href="#mehr"]').click()

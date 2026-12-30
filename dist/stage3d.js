@@ -271,7 +271,7 @@ const Stage3D=(()=>{
   },
   ridge(){
    /* v: Werte je Tag, der erste ist ein Montag (null = keine Daten), marks: [{t,i}] Monatsnamen an Tag i, today: Nummer von heute. */
-   let d=null,since=0,name='',W=0,sx=0,sz=0
+   let d=null,next=null,sunk=0,since=0,name='',W=0,sx=0,sz=0
    const id=++globes,high=.72,wide=3.5,deep=1.3
    function drop(){if(name){if(gl&&buf[name])gl.deleteBuffer(buf[name].b);if(bound===name)bound='';delete buf[name];delete shapes[name];name=''}}
    const spot=k=>[(Math.floor(k/7)+.5-W/2)*sx,(k%7-3)*sz]
@@ -290,12 +290,14 @@ const Stage3D=(()=>{
     name='ridge'+id;shapes[name]=()=>out
    }
    return {
-    update(n,now){if(!d)since=now;d=n;drop()},
+    update(n,now){if(d&&name&&!still()&&d.v.some((x,i)=>x!==n.v[i])&&now-since>2100){next=n;sunk=now;return}
+     if(!d)since=now;next=null;sunk=0;d=n;drop()},
     done:drop,
     draw(r,now){
      if(!d)return
+     if(next&&now-sunk>=380){d=next;next=null;sunk=0;since=now-150;drop()}
      if(!name)build()
-     const c=r.c,g=ease((now-since-150)/1900),h=high*Math.max(.02,g)
+     const c=r.c,g=next?1-ease((now-sunk)/380)*.97:ease((now-since-150)/1900),h=high*Math.max(.02,g)
      r.floor(2.5,c.accent,.42)
      r.mesh(name,[0,0,0],[1,h,1],c.accent,{k:7,i:clamp(r.far/4.6,.6,1.6),a:clamp(g*3)})
      d.f.forEach((f,k)=>{if(f>0)r.pick(k,spot(k)[0],f*h,spot(k)[1])})

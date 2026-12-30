@@ -33,7 +33,7 @@ const TripCmp=(()=>{
   root.onchange=e=>{const w=e.target.dataset.w;if(!w)return;S[w]=e.target.value;load()}
   root.onclick=e=>{const k=e.target.closest('[data-tc]')?.dataset.tc,g=e.target.closest('[data-go]')?.dataset.go
    if(k){S.key=k;for(const b of root.querySelectorAll('[data-tc]'))b.setAttribute('aria-pressed',b.dataset.tc===k);draw()}else if(g)go(g)}
-  let w=0;ro=new ResizeObserver(()=>{if(!root.isConnected)return ro.disconnect();if(root.clientWidth!==w){w=root.clientWidth;draw()}});load();ro.observe(root)
+  let w=0;ro=new ResizeObserver(()=>{if(!root.isConnected)return ro.disconnect();if(root.clientWidth&&root.clientWidth!==w){w=root.clientWidth;requestAnimationFrame(()=>root.isConnected&&draw())}});load();ro.observe(root)
  }
  // Vorschlag für B: ähnlich langer Weg, bevorzugt gleiche Fortbewegung.
  const twin=r=>list.filter(x=>x.id!==r.id).reduce((a,x)=>{const s=Math.abs(Math.log(x.m/r.m))+(x.mode===r.mode?0:1);return !a||s<a.s?{s,x}:a},null).x
@@ -68,7 +68,7 @@ const TripCmp=(()=>{
   if(cur>=0)show(cur)
  }
  // Aus dem Player heraus: dieser Weg als A, passender Partner als B.
- function open(id){S.a=id;S.b=null;year='';location.hash='statistik';setTimeout(()=>document.getElementById('tripCmp')?.scrollIntoView({block:'start'}),350)}
+ function open(id){S.a=id;S.b=null;year='';location.hash='statistik';setTimeout(()=>StatPage.reveal(document.getElementById('tripCmp'))?.scrollIntoView({block:'start'}),350)}
  if(typeof document==='object'){const ref=document.getElementById('open3');if(ref){ref.insertAdjacentHTML('beforebegin','<button class="ui-btn ui-btn--secondary fx-btn" id="cmpBtn" aria-label="Weg vergleichen" title="Diesen Weg mit einem anderen vergleichen">'+icon('chart')+'<span>Vergleich</span></button>');document.getElementById('cmpBtn').onclick=()=>replay&&open(replay.id)
   const b=document.getElementById('cmpBtn'),fit=()=>{b.hidden=!replay||replay.kind!=='track'||days.reduce((n,d)=>n+d.items.filter(r=>r.kind==='track'&&r.pts?.length>2&&r.m>200).length,0)<2};addEventListener('lh2gpx-seek',e=>{if(e.detail.f===0)fit()});fit()}}
  return {mount,open,curve,value,samples,place,facts,get state(){return {...S,A,B,cur}}}
