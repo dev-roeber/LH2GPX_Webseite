@@ -164,6 +164,10 @@ Ein dedizierter LISTEN-Kanal je API-Prozess, begrenzte Abonnements (3 je Konto/3
 
 `backend/ops/radar.py` (Nutzer-Timer alle 5 Minuten, `deploy/enable-radar.sh`) holt das Europabild von EUMETNET OPERA (kostenlos, ohne Schlüssel, etwa 3 MB je Abruf) und legt es als Kacheln unter `/var/www/lh2gpx/geo/radar` ab, gut 3 Stunden, etwa 50 MB. Kein Teil der Sicherung. Fällt es aus, zeigt die Karte nach 40 Minuten wieder nur das deutsche Radar.
 
+`backend/ops/worldradar.py` (Nutzer-Timer alle 5 Minuten, `deploy/enable-worldradar.sh`) legt unter `/var/www/lh2gpx/geo/world` den Regen der ganzen Welt ab. Alle Quellen sind kostenlos, ohne Schlüssel und auch für bezahlte Angebote frei: Satellitenschätzung der NOAA (Enterprise Rain Rate, 2 km, alle 10 Minuten, etwa 20 Minuten alt), Radar der USA (NOAA MRMS), Niederschlagsart in Deutschland (DWD HymecNG, CC BY 4.0) sowie Art und Vorhersage weltweit (NOAA GFS, 0,25°, stündlich). Neun Stunden Verlauf, zusammen einige hundert MB, kein Teil der Sicherung. Netz: etwa 1 GB am Tag. Anders als `radar.py` braucht es numpy, h5py und eccodes, die in einer eigenen Umgebung unter `~/.config/lh2gpx-web1/worldradar-venv` liegen (feste Prüfsummen in `backend/ops/worldradar.txt`). Fällt es aus, zeigt die Karte nach 75 Minuten wieder nur Europa.
+
+Alte Regenbilder (NASA GPM IMERG über GIBS, CC0, halbstündlich seit Juni 2000) liefert die API unter `GET /api/v1/weather/day?rain=<Minuten seit 1970>&z=&x=&y=`. Sie nutzt absichtlich die schon freigegebene Wetteradresse, Caddy bleibt unverändert. Je Adresse höchstens 240 neue Abrufe in der Minute, Bilder liegen nur im Speicher.
+
 `backend/ops/geonames.sh` (Timer alle 15 Minuten, `deploy/enable-geonames.sh`) fragt für neue Aufenthaltsorte (auf ~100 m gerundet) den lokalen Photon-Container `dawarich-photon` (Deutschland-Extrakt) und speichert den Namen in `web1.geonames` (Migration 023, ohne Nutzerbezug). Die Statistik nimmt für Lieblingsorte ohne Namen oder mit reinem Typ (HOME, UNKNOWN …) den nächsten Namen im Umkreis von ~150 m. Es gehen keine Koordinaten an Dritte.
 
 ## Wege an Straßen anpassen

@@ -1,0 +1,7 @@
+[Unit]
+Description=LH2GPX Regen weltweit alle fünf Minuten
+[Timer]
+OnCalendar=*:2/5:15
+AccuracySec=10
+[Install]
+WantedBy=timers.target

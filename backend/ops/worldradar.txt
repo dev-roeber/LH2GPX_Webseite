@@ -1,0 +1,10 @@
+# Umgebung für worldradar.py (Python 3.14, x86_64). Erzeugt mit: pip download --only-binary=:all: numpy h5py eccodes
+attrs==26.1.0 --hash=sha256:c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309
+cffi==2.1.1 --hash=sha256:b0431303acaea1089ad4b3e9ce4e6518193def1118d4073ca848635ee4ea2e96
+eccodes==2.51.0 --hash=sha256:67d291c4cec0fd413be3d8a39b1fd95ef4134fa6892844c2141d077381e6d8e6
+eccodeslib==2.50.2.38 --hash=sha256:1e59411fc5f3d5d5f16c17b3577f0efdd4934f9caca935927e421ae9f8bb6343
+eckitlib==2.5.1.38 --hash=sha256:9c015f900e861f151aa562b34ef222f3d31b800c950dac293fe20355875ea857
+findlibs==0.1.5 --hash=sha256:48088b276ea3699422fb3921934db05f9eddfb3cd3fb689c39f5127a97350661
+h5py==3.16.0 --hash=sha256:e4360f15875a532bc7b98196c7592ed4fc92672a57c0a621355961cafb17a6dd
+numpy==2.6.0 --hash=sha256:36bd76d5de4638a9e9557e867de74853b309235e7fb4861a41ad8cc88b8c800a
+pycparser==3.12 --hash=sha256:a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e
