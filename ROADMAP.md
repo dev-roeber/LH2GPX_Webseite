@@ -2,7 +2,7 @@
 
 ## Statusabgleich 30.12.2026
 
-Geprüft am 30.12.2026, 19:25 MEZ: Website `2748990`, Backend `8073f17` (Stand von `main`, `dist/` in beiden gleich), Schema 36 ([Nachweis](deploy/WEB1.md)). Die Kürzel stammen aus den Prüfungen vom 23. und 28.12. Seit dem 23.12. fertig und live:
+Geprüft am 31.12.2026, 00:48 MEZ: Website und Backend `3a8759b` (Stand von `main`), Schema 36 ([Nachweis](deploy/WEB1.md)). Die Kürzel stammen aus den Prüfungen vom 23. und 28.12. Seit dem 23.12. fertig und live:
 
 - [x] **Ortssuche** auf der Karte, weltweit (#183)
 - [x] **W1** geteilte Links als 3D-Flug mit Wetter und **W2** Beispieljahre für Gäste (#190)
@@ -29,7 +29,7 @@ Kartenvorschläge vom 29.12., von Sebastian ausgewählt, live seit 29.12., 07:20
 - [x] **K3** Wetterabrufe auf dem Server speichern (PR 208)
 - [x] **K4** besuchte Kartenausschnitte offline (PR 208)
 - [x] **K5** Regenradar außerhalb Deutschlands, kostenlos über EUMETNET OPERA, ohne Vorhersage (PR 208)
-- [x] **R1 bis R5** Regenradar weltweit, Radar der USA, Niederschlagsarten, Vorhersage überall, Regen auf alten Reisen (nur kostenlose Quellen)
+- [x] **R1 bis R5** Regenradar weltweit, Radar der USA, Niederschlagsarten, Vorhersage überall, Regen auf alten Reisen, nur kostenlose Quellen, live seit 30.12. (#240, #242)
 - [x] **K6** weißer Boden, wenn vor Ort Schnee liegt (PR 208)
 - [x] **K7** schnelle Fahrten ohne Messpunkt im Ausschnitt trotzdem zeigen (PR 208)
 
@@ -61,6 +61,11 @@ Weitere Punkte vom 29.12., live:
 - [x] **Karte beginnt mit dem heutigen Tag**, sonst mit dem letzten Tag mit Daten (#237)
 - [x] **Neues Level, Runde 5:** Ortsnamen, Gewässer und Grenzen in Reliefs, Start und Ziel an allen Wegen, Zeitspirale, Münzen, Monatsbericht in 3D, „Mehr“ in Bereichen (#238)
 - [x] **Neues Level, Runde 6:** Echte Sonne und eigene Wege im Relief, Globus mit Tag, Nacht und Rundflug, Rekorde in 3D (#239)
+- [x] **Wetter und Himmel in 3D:** plastische Wolken, Sterne, 72 Stunden vorspulen, ruhiger Horizont (#241, #244, #245, #249)
+- [x] **Lebensfilm:** Fernreisen fehlen nie mehr, Gelände, Flugbögen, Musik, Video bleibt auf dem Gerät (#246, #250)
+- [x] **Landingpage** zeigt alle Seiten der App, `check.cjs` meldet fehlende (#248)
+- [x] **3D-Karte:** Bäume, Fassaden und Dächer weltweit, Luftbild wieder sichtbar (#252)
+- [x] **Tempo T2 bis T4:** Höhen und Luftbilder vom eigenen Server, Wegekacheln wiederverwenden, schnellere Datenbank (#253). T1 (Jahre beim Start gleichzeitig laden), T5 (Dateien bündeln) und T6 (HTTP/3) sind nicht ausgewählt
 
 Offene Vorschläge, gebaut wird nur nach Auswahl:
 
