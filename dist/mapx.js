@@ -42,9 +42,10 @@ const MX=(()=>{
  const chosen=()=>cfg.online?(cfg.layer||'vector'):'local'
  /* Nachtkarte: „Modern“ wird nach Sonnenuntergang (Sonne unter −6°, am Kartenmittelpunkt, jetzt) von selbst „Nacht“. */
  // Wetter-Vorschau und Sonnenlauf zeigen eine andere Stunde als jetzt: Sie laufen auf der hellen Karte und dunkeln sie selbst ab.
- let otherHour=false
- const nightNow=()=>{if(otherHour||!opt('autoNight'))return false;let c=null;try{c=map.getCenter()}catch{};return sun(Date.now(),c?c.lat:52.2,c?c.lng:8.2).alt<-6}
- const hourOf=on=>{const was=base();otherHour=on;if(base()!==was)mapBase()}
+ // Dasselbe gilt in 3D, wenn unter „Tageszeit“ fest eine helle Stunde gewählt ist: kein Mittagshimmel über einer Nachtkarte.
+ let otherHour=false,dayLight=false
+ const nightNow=()=>{if(otherHour||dayLight||!opt('autoNight'))return false;let c=null;try{c=map.getCenter()}catch{};return sun(Date.now(),c?c.lat:52.2,c?c.lng:8.2).alt<-6}
+ const hourOf=(on,day=dayLight)=>{const was=base();otherHour=on;dayLight=day;if(base()!==was)mapBase()}
  const base=()=>{const b=chosen();return b==='vector'&&nightNow()?'night':b}
  const darkBase=()=>['sat','hybrid','night'].includes(base())||(base()==='local'&&dark())
  const before=()=>map.getLayer('trk-focus')?'trk-focus':map.getLayer('heat-dim')?'heat-dim':'heat'
@@ -674,6 +675,7 @@ const MX=(()=>{
  const noRoofs=()=>{if(typeof Lod2==='object')Lod2.sync(map,false,{},undefined,()=>{})}
  function apply3D(){
   if(!map.getLayer('heat'))return
+  {const l=opt('light'),day=tilted&&!lapse&&(['morning','day','golden'].includes(l)||l==='hour'&&lightNow().alt>-6);if(day!==dayLight&&!lapse)hourOf(otherHour,day)}
   guideNames();seasons()
   localRoofs(tilted&&cfg.online&&opt('buildings')&&(typeof Tier!=='object'||Tier.level()>0))
   if(!tilted){

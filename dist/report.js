@@ -28,7 +28,7 @@
   const key=message+'|'+place;if(seen.has(key))return;seen.add(key);sent++;
   try{fetch('/api/v1/errors',{method:'POST',keepalive:true,credentials:'omit',
    headers:{'Content-Type':'application/json','X-Web1':'1'},
-   body:JSON.stringify({message,place,release:'ui-ecb84267'})}).catch(()=>{});}catch{}
+   body:JSON.stringify({message,place,release:'ui-dc0933c6'})}).catch(()=>{});}catch{}
  };
  addEventListener('error',e=>{
   // Browsers report skipped size updates this way, without an error: harmless by specification.

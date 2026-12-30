@@ -27,6 +27,8 @@ const H=36e5,DAY=24*H,iso=t=>new Date(t).toISOString().slice(0,10)
    await page.evaluate(async()=>{await ready;cfg.wxConsent=true;$('#tilt').click()})
    if(force){await page.evaluate(()=>{cfg.wxPreview='storm';MX.apply3D()});await page.waitForFunction(()=>MX.wxLevel()>0);await page.waitForTimeout(1500);assert.deepEqual(errors,[],name+': Shader');return ctx.close()}
    await page.waitForFunction(()=>MX.isTilted())
+   // Feste helle Tageszeit in 3D: keine Nachtkarte unter Mittagshimmel
+   const night=await page.evaluate(()=>MX.base());await page.evaluate(()=>{cfg.light='day';MX.apply3D()});assert.notEqual(await page.evaluate(()=>MX.base()),'night',name+': Mittag auf heller Karte');await page.evaluate(()=>{cfg.light='auto';MX.apply3D()});assert.equal(await page.evaluate(()=>MX.base()),night)
    // Wetterkarte: Sonnenbogen, Ausblick über mehrere Tage, Knopf zur Vorschau
    await page.evaluate(()=>MX.weather(null,true));await page.locator('#wxCard .wx-arc').waitFor();await page.waitForFunction(()=>document.querySelectorAll('#wxCard .wx-days:not([hidden])>*').length>=3)
    // Abends bleiben vom Tag weniger als 6 Stunden, dann beginnt der Ausblick mit morgen.

@@ -14,6 +14,7 @@
 - Wetter-Vorschau: „3 Tage in 3D vorspulen“ spielt die nächsten 72 Stunden am Ort der Kartenmitte ab, mit Temperatur, Regen, Tag und Nacht als Leiste zum Schieben. Tagesstunden erscheinen auch abends hell, Nachtstunden dunkel; das gilt auch für den Sonnenlauf.
 - Wetterkarte: Ausblick auf die nächsten Tage und Sonnenbogen mit Auf- und Untergang.
 - Steilerer Blick in 3D bis 82°.
+- Behoben: ferne Wolken flimmerten; bei sehr flachem Blick stand ein heller Streifen am Horizont. Ist in 3D fest eine helle Tageszeit gewählt, bleibt die Karte auch abends hell.
 
 ## 30.12.2026 · Echte Sonne im Relief, Globus bei Tag und Nacht, Rekorde in 3D
 
