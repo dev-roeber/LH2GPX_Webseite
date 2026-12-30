@@ -1,5 +1,12 @@
 # Änderungen
 
+## 30.12.2026 · Plastisches Wetter und Wetter-Vorschau in 3D
+
+- 3D-Karte: Wolken sind räumlich, mit Licht und Schatten je nach Sonnenstand, Wolkenschatten auf dem Boden, Regen- und Schneeschleiern, Nebel in den Tälern, Blitzen zwischen den Bergen, Regenbogen und 758 echten Sternen samt Milchstraße. Auf langsamen Geräten schaltet es sich selbst zurück, abschaltbar unter Kartenstil › Wetter „Plastische Wolken“.
+- Wetter-Vorschau: „3 Tage in 3D vorspulen“ spielt die nächsten 72 Stunden am Ort der Kartenmitte ab, mit Temperatur, Regen, Tag und Nacht als Leiste zum Schieben.
+- Wetterkarte: Ausblick auf die nächsten Tage und Sonnenbogen mit Auf- und Untergang.
+- Steilerer Blick in 3D bis 82°.
+
 ## 30.12.2026 · Echte Sonne im Relief, Globus bei Tag und Nacht, Rekorde in 3D
 
 - 3D-Reliefs: neues Licht „Echte Uhrzeit“ (Vorgabe). Die Sonne steht wie zur Aufnahmezeit am Ort des Wegs, beim Abspielen wandern Schatten und Himmelsfarbe mit. Ohne Uhrzeit oder bei Wegen über mehr als anderthalb Tage bleibt es bei Tageslicht. Eine gespeicherte Lichtwahl gilt weiter.
