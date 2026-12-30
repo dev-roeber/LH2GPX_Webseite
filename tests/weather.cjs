@@ -51,7 +51,10 @@ const H=36e5,DAY=24*H,iso=t=>new Date(t).toISOString().slice(0,10)
    assert.match(await bar.locator('.wc-src').innerText(),/Weitere Tage gerade nicht abrufbar/);const end=await page.evaluate(()=>{MX.cast().set(72);return MX.cast().at()});assert.equal(iso(end),iso(Date.now()+DAY),name+': endet morgen')
    await bar.locator('.wc-x').click();await bar.waitFor({state:'detached'})
    // Ganz ohne Wetter: Hinweis statt leerer Leiste
-   await page.reload();await page.locator('[data-sample][aria-pressed=true]').waitFor();gone=()=>true;await page.evaluate(async()=>{await ready;cfg.wxConsent=true;MX.forecast()});await page.getByText('Die Wetter-Vorschau ist gerade nicht abrufbar.').first().waitFor();assert.equal(await bar.count(),0)
+   await page.reload();await page.locator('[data-sample][aria-pressed=true]').waitFor();gone=()=>true
+   // Der Hinweis steht nur 5 s da. Auf einem langsamen Rechner kann er zwischen zwei Blicken des Tests schon wieder weg sein, deshalb wird er mitgeschrieben.
+   await page.evaluate(async()=>{await ready;window.said=[];const t=document.querySelector('#toast');new MutationObserver(()=>{if(!t.hidden)said.push(t.textContent)}).observe(t,{childList:true,attributes:true});cfg.wxConsent=true;MX.forecast()})
+   await page.waitForFunction(()=>said.includes('Die Wetter-Vorschau ist gerade nicht abrufbar.')).catch(async e=>{throw Error(name+': Hinweis fehlt, gezeigt wurde '+await page.evaluate(()=>JSON.stringify([said,!!MX.cast()])),{cause:e})});assert.equal(await bar.count(),0)
    // Schalter für die plastischen Wolken
    gone=()=>false;await page.evaluate(()=>MX.styles('wetter'));await page.locator('#mxCast').waitFor();const sw=page.locator('#modal').getByText('Plastische Wolken',{exact:true});const was=await page.evaluate(()=>MX.opt('wxVol'));await sw.click();assert.equal(await page.evaluate(()=>MX.opt('wxVol')),!was)
    assert.deepEqual(errors,[],name+': Fehler auf der Seite');await ctx.close()
