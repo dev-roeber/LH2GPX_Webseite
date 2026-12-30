@@ -133,7 +133,10 @@ if(require.main===module)(async()=>{
     await p.locator('.tp-bar select').selectOption('long');const len=await p.evaluate(()=>[...document.querySelectorAll('.tp-card>span:last-child')].map(e=>parseInt(e.textContent)));assert.deepEqual(len,len.slice().sort((a,b)=>b-a));await p.locator('.tp-bar select').selectOption('new')
     await p.locator('.tp-globe canvas').waitFor();
     // Rundflug: Karte zeigt die erste Reise, erneutes Drücken beendet ihn
-    await p.locator('[data-tour]').click();assert.match(await text(p,'.tp-now'),/^1 von \d+[\s\S]*Auf Reisen bisher/);assert.equal(await p.locator('[data-tour]').getAttribute('aria-pressed'),'true');await p.waitForFunction(()=>/^2 von/.test(document.querySelector('.tp-now').innerText));await p.locator('[data-tour]').click();assert.equal(await p.locator('.tp-now').isVisible(),false)
+    // Alles in der Seite mitschreiben: Auf vollen Rechnern vergeht zwischen zwei Abfragen von außen mehr als eine Etappe.
+    const seen=await p.evaluate(async()=>{const b=document.querySelector('[data-tour]'),c=document.querySelector('.tp-now'),log=[];const o=new MutationObserver(()=>{const t=c.innerText;if(t&&t!==log.at(-1))log.push(t)});o.observe(c,{childList:true});b.click();const on=b.getAttribute('aria-pressed')
+     while(log.length<2)await new Promise(k=>setTimeout(k,50));if(!c.hidden)b.click();o.disconnect();return {on,log,off:b.getAttribute('aria-pressed'),hidden:c.hidden}})
+    assert.deepEqual([seen.on,seen.off,seen.hidden],['true','false',true]);assert.match(seen.log[0],/^1 von \d+[\s\S]*Auf Reisen bisher/);assert.match(seen.log[1],/^2 von/)
     await audited(p,'reisen-'+w,'#reisen')
     // Echtes Gelände: aus der Skizze wird ein Reliefbild, kein WebGL-Kontext bleibt übrig, beim Sortieren kommt es aus dem Speicher.
     await p.evaluate(()=>{localStorage.setItem('lh2gpx-fx','2');DEM.surface=async(g,n)=>Object.assign(Float32Array.from({length:n*n},(_,i)=>400+300*Math.sin(i%n/9)*Math.cos(i/n/9)),{res:30,regional:false});DEM.water=async()=>null;document.querySelector('.tp-bar [data-year=all]').click()})
