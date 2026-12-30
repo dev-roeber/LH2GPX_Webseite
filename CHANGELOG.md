@@ -1,5 +1,10 @@
 # Änderungen
 
+## 30.12.2026 · Karte beginnt mit dem heutigen Tag
+
+- Angemeldet zeigt die Karte beim ersten Laden den heutigen Tag, ohne Daten von heute den letzten Tag mit Daten.
+- Behoben: Sobald ältere Jahre nachgeladen waren, sprang die Karte vom gewählten Tag auf die letzten 30 Tage.
+
 ## 30.12.2026 · Statistik in Bereichen, Reisen mit echtem Gelände
 
 - Statistik: Überblick, Verlauf, Muster, Rekorde, Reisen, Monate und Vergleich sind jetzt eigene Bereiche statt einer sehr langen Seite. „Alles“ zeigt weiterhin die ganze Seite, gedruckt wird immer alles.
