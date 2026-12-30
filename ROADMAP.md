@@ -1,8 +1,8 @@
 # LH2GPX Web · Roadmap
 
-## Statusabgleich 29.12.2026
+## Statusabgleich 30.12.2026
 
-Geprüft am 30.12.2026, 01:55 MEZ: Website `442907d` (Stand von `main`), Backend `734f14a` ohne Rückstand, Schema 36 ([Nachweis](deploy/WEB1.md)). Die Kürzel stammen aus den Prüfungen vom 23. und 28.12. Seit dem 23.12. fertig und live:
+Geprüft am 30.12.2026, 15:20 MEZ: Website `a8f728c` (Stand von `main`), Backend `734f14a` (Rückstand nur ein Dateiname in der Liste des Fehlerprotokolls), Schema 36 ([Nachweis](deploy/WEB1.md)). Die Kürzel stammen aus den Prüfungen vom 23. und 28.12. Seit dem 23.12. fertig und live:
 
 - [x] **Ortssuche** auf der Karte, weltweit (#183)
 - [x] **W1** geteilte Links als 3D-Flug mit Wetter und **W2** Beispieljahre für Gäste (#190)
@@ -55,6 +55,8 @@ Weitere Punkte vom 29.12., live:
 - [x] **Fehlerprotokoll** untersucht, Karte wartet nicht mehr auf die Live-Aufzeichnung (#225), Messen bei schnellen Tipps (#223), Freiflug läuft nach einem Fehler weiter (#227)
 - [x] **Neues Level, Runde 1:** Schnellsuche, bewegte Höhenlinien, feinere 3D-Reliefs (#228)
 - [x] **Neues Level, Runde 2:** Reisen auf dem 3D-Globus, Wetterzeile auf der Karte, schwebender Abgleich (#229, #230), Beispieljahre beim Wechsel von der Startseite (#231)
+- [x] **Neues Level, Runde 3:** Übersicht mit 3D-Jahresgebirge als Startseite, Wege in 3D ganz im Bild (#233, #234)
+- [x] **Neues Level, Runde 4:** Statistik in Bereichen, Reisen-Karten mit echtem Gelände, Gebirge umschaltbar (#235, #236)
 
 Offene Vorschläge, gebaut wird nur nach Auswahl:
 
