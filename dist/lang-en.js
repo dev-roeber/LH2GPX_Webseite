@@ -3613,6 +3613,7 @@ const LANG_EN={
 "Die Wetter-Vorschau ist gerade nicht abrufbar.":"The weather preview is not available right now.",
 "Übersicht beim Öffnen":"Overview when opening",
 "Zeigt zuerst die Übersicht. Aus = gleich die Karte.":"Shows the overview first. Off = straight to the map.",
+"Feuerwerk nicht möglich":0,
 "Silvester":"New Year's Eve",
 "Feuerwerk":"Fireworks",
 "Am 31. Dezember und 1. Januar steigen Raketen über der 3D-Karte auf. Orte und Zeiten sind erfunden. Bei „Bewegung reduzieren“ immer aus.":"On 31 December and 1 January, rockets rise above the 3D map. Places and times are made up. Always off with “Reduce motion”."
