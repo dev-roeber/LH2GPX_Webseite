@@ -160,6 +160,10 @@ const MX=(()=>{
   const v=['osm','topo'].includes(base())&&!tilted?'none':'visible'
   for(const l of map.getStyle().layers)if(l.type==='symbol'&&l.id.startsWith('base-n-')&&(l.layout?.visibility||'visible')!==v)map.setLayoutProperty(l.id,'visibility',v)
  }
+ // Straßennamen liegen in 3D sonst verzerrt am Boden und wiederholen sich alle paar Meter.
+ function streetNames(){for(const id of ['path','minor','major'].map(k=>'base-v-highway-name-'+k))if(map.getLayer(id)){
+  if(map.getLayoutProperty(id,'text-pitch-alignment')===(tilted?'viewport':'map'))continue
+  map.setLayoutProperty(id,'text-pitch-alignment',tilted?'viewport':'map');map.setLayoutProperty(id,'symbol-spacing',tilted?900:250)}}
  const glyphs=()=>{try{map.setGlyphs(OFM+'fonts/{fontstack}/{range}.pbf')}catch{}}
  function raster(id,url,o){map.addSource('base-'+id,{type:'raster',tiles:[url],tileSize:256,...o});map.addLayer({id:'base-'+id,type:'raster',source:'base-'+id,paint:{'raster-fade-duration':200}},before())}
  function image(id,url,b){map.addSource('base-'+id,{type:'image',url,coordinates:[[b[0][1],b[1][0]],[b[1][1],b[1][0]],[b[1][1],b[0][0]],[b[0][1],b[0][0]]]});map.addLayer({id:'base-'+id,type:'raster',source:'base-'+id,paint:{'raster-fade-duration':0}},before())}
@@ -684,11 +688,11 @@ const MX=(()=>{
  function apply3D(){
   if(!map.getLayer('heat'))return
   {const l=opt('light'),day=tilted&&!lapse&&(['morning','day','golden'].includes(l)||l==='hour'&&lightNow().alt>-6);if(day!==dayLight&&!lapse)hourOf(otherHour,day)}
-  guideNames();seasons()
+  guideNames();streetNames();seasons()
   localRoofs(tilted&&cfg.online&&opt('buildings')&&(typeof Tier!=='object'||Tier.level()>0))
   if(!tilted){
    try{if(map.getTerrain?.())map.setTerrain(null)}catch{}
-   for(const id of ['hill3d','b3d','wood3d','water3d','glow3d','glowres3d'])if(map.getLayer(id))map.removeLayer(id)
+   for(const id of ['hill3d','b3d','wood3d','lake3d','water3d','glow3d','glowres3d'])if(map.getLayer(id))map.removeLayer(id)
    waves(false);noRoofs();noTrees();grain(false);Shade.sync(map,false)
    for(const s of ['dem3d','dem3dh'])if(map.getSource(s))map.removeSource(s)
    return
@@ -740,12 +744,12 @@ const MX=(()=>{
    Shade.sync(map,terrainOn&&T>1,{az:s.az,alt:s.alt,night:s.alt<-4,dull:!wx3?.kind||wx3.kind==='clear'?1:.55,shadow:opt('shadow'),houses:opt('buildings'),official,fine:demFine,fast:!!lapse,before:labelAt()})
    if(typeof Nature3D==='object')Nature3D.sync(map,opt('trees')&&rich,{az:s.az,alt:s.alt,night:s.alt<-4,bright:!darkBase(),dull:!wx3?.kind||wx3.kind==='clear'?1:.55,snow:snowy(),season:opt('seasons')?seasonNow():'summer',fine:demFine,...air(s)},before())
    grain(opt('grain')&&rich&&!darkBase());water3d(opt('water')&&T>0);lights3d(opt('lights')&&T>0&&(s.alt<-4||!!wx3?.night))
-  }else{noRoofs();noTrees();grain(false);Shade.sync(map,false);try{map.setTerrain(null)}catch{};for(const id of ['hill3d','b3d','wood3d','water3d','glow3d','glowres3d'])if(map.getLayer(id))map.removeLayer(id);for(const id of ['dem3d','dem3dh'])if(map.getSource(id))map.removeSource(id);waves(false);dop20(false)}
+  }else{noRoofs();noTrees();grain(false);Shade.sync(map,false);try{map.setTerrain(null)}catch{};for(const id of ['hill3d','b3d','wood3d','lake3d','water3d','glow3d','glowres3d'])if(map.getLayer(id))map.removeLayer(id);for(const id of ['dem3d','dem3dh'])if(map.getSource(id))map.removeSource(id);waves(false);dop20(false)}
   ground()
   updateSceneHud()
  }
  /* Reihenfolge am Boden. Die Grundkarte wird später geladen als diese Ebenen und legte sich sonst über Luftbild, Wald und Wasser. */
- function ground(){const all=map.getStyle().layers.map(l=>l.id),list=['dop3d','wood3d','grain3d','water3d','glowres3d','glow3d','shade3d'].filter(id=>all.includes(id)),at=labelAt();if(!list.length)return
+ function ground(){const all=map.getStyle().layers.map(l=>l.id),list=['dop3d','wood3d','grain3d','lake3d','water3d','glowres3d','glow3d','shade3d'].filter(id=>all.includes(id)),at=labelAt();if(!list.length)return
   const i=all.indexOf(at);if(list.every((id,k)=>all[i-list.length+k]===id))return
   for(const id of list)map.moveLayer(id,at)}
  /* Körnung: Wiese, Acker, Wald und Sand bekommen aus der Nähe eine Struktur statt einer glatten Farbfläche. Luftbilder haben sie schon. */
@@ -789,8 +793,13 @@ const MX=(()=>{
   waveRaf=Motion.loop((dt,now)=>{if(now-waveLast<90)return;waveLast=now;waveT+=.09;try{map.updateImage('wx-waves',wavePx(waveT))}catch{}})
  }
  function water3d(on){
-  if(!on){if(map.getLayer('water3d'))map.removeLayer('water3d');waves(false);return}
+  if(!on){for(const id of ['water3d','lake3d'])if(map.getLayer(id))map.removeLayer(id);waves(false);return}
   ensureOfm();waves(true)
+  // Auf Luftbildern sind Teiche braun oder schwarz. Eine Wasserfarbe darüber macht sie wieder als Wasser erkennbar.
+  if(map.getLayer('dop3d')||base()==='sat'||base()==='hybrid'){const night=lightNow().alt<-4
+   if(!map.getLayer('lake3d'))map.addLayer({id:'lake3d',type:'fill',source:'ofm','source-layer':'water',filter:['!=',['get','brunnel'],'tunnel'],paint:{}},labelAt())
+   map.setPaintProperty('lake3d','fill-color',night?'#1d5f86':'#3f8fbe');map.setPaintProperty('lake3d','fill-opacity',zoomed(12,0,13.2,night?.8:.62))}
+  else if(map.getLayer('lake3d'))map.removeLayer('lake3d')
   if(!map.getLayer('water3d'))map.addLayer({id:'water3d',type:'fill',source:'ofm','source-layer':'water',filter:['!=',['get','brunnel'],'tunnel'],paint:{'fill-pattern':'wx-waves','fill-opacity':['interpolate',['linear'],['zoom'],9,0,12,.9]}},labelAt())
  }
  /* Stadtlichter: Straßen leuchten warm, Wohngebiete schimmern, Fenster leuchten (Gebäudefarbe in apply3D). */

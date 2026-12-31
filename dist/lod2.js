@@ -143,9 +143,9 @@ c*=mix(.8,1.,clamp(z/250.,0.,1.));c=mix(c,vec3(1.,.69,.23),on*.6);c=mix(c,fog,mi
    if(ex>0&&data.list[0].base>25&&Math.abs(map.queryTerrainElevation(map.getCenter())||0)<1){matrix=null;return}
    const L=light(),az=L.az*Math.PI/180,al=Math.max(9,L.alt)*Math.PI/180,shade=ex>0?shadow():0
    const V=Buildings.view(map,R,data.origin,ex)
-   g.useProgram(prog);g.bindVertexArray(vao);g.uniform1f(U.w0,V.w0);g.uniform3fv(U.eye,V.eye);g.uniform3fv(U.sky,look.sky||[.55,.72,.9]);g.uniform3fv(U.fog,look.fog||[.92,.94,.92]);g.uniform1f(U.lamp,look.lamp??(L.night?1:0));g.uniform1f(U.haze,look.haze??.8);g.uniform1f(U.fine,look.windows===false||typeof Nature3D==='object'&&Nature3D.share<.2?0:1);g.uniformMatrix4fv(U.m,false,R);g.uniform1f(U.ex,ex)
+   g.useProgram(prog);g.bindVertexArray(vao);g.uniform1f(U.w0,V.w0);g.uniform3fv(U.eye,V.eye);g.uniform3fv(U.sky,look.sky||[.55,.72,.9]);g.uniform3fv(U.fog,look.fog||[.92,.94,.92]);g.uniform1f(U.lamp,look.lamp??(L.night?1:0));g.uniform1f(U.haze,look.haze??.8);g.uniform1f(U.fine,look.windows===false||typeof Nature3D==='object'&&Nature3D.share<.4?0:1);g.uniformMatrix4fv(U.m,false,R);g.uniform1f(U.ex,ex)
    g.uniform3f(U.sun,Math.sin(az)*Math.cos(al),Math.cos(az)*Math.cos(al),Math.sin(al));g.uniform3fv(U.tint,L.night?[.62,.7,1]:L.alt<12?[1,.82,.62]:[1,.98,.94])
-   g.uniform1f(U.amb,L.night?(look.bright?.52:.34):.62);g.uniform1f(U.dir,(L.night?.16:.5)*(L.dull??1));const al2=Math.max(.05,Math.min(1,L.opacity??1))
+   g.uniform1f(U.amb,L.night?(look.bright?.6:.58):.62);g.uniform1f(U.dir,(L.night?.16:.5)*(L.dull??1));const al2=Math.max(.05,Math.min(1,L.opacity??1))
    if(cast&&cast!==sent)upload(g);if(tex){g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,tex)}
    g.uniform1i(U.ceil_,0);g.uniform4f(U.at,...(cast&&tex&&shadow()>0?[(cast.x-ox)*100,(cast.y-oy)*100,.01/cast.size,cast.ref]:[0,0,0,0]))
    g.uniform1f(U.k,1/Math.cos(lat));g.uniform1f(U.on,0);g.uniform1f(U.fall,0);g.enable(g.DEPTH_TEST);g.depthFunc(g.LEQUAL);g.depthMask(true);g.disable(g.CULL_FACE);g.disable(g.STENCIL_TEST);g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA)

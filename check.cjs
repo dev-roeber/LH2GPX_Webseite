@@ -293,10 +293,12 @@ test('Bäume: nur auf Grün, nie auf gesperrten Flächen, feste Plätze, Obergre
  const N=require('./dist/nature3d.js'),n=200,f={x:1e6,y:7e6,half:500,scale:1},px=new Uint8ClampedArray(n*n*4)
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const k=(y*n+x)*4;if(x<100)px[k]=250;if(x>=60&&x<80)px[k+2]=255;if(x>=150)px[k+1]=77}
  const a=N.plant(px,n,f,{most:1e5}),col=t=>(t.x-f.x+f.half)/5
- assert.ok(a.length>2000);assert.ok(a.every(t=>!(col(t)>=60&&col(t)<80)&&!(col(t)>=100&&col(t)<150)));assert.ok(a.filter(t=>col(t)<60).length>a.filter(t=>col(t)>=150).length*2)
- const key=t=>t.x.toFixed(2)+','+t.y.toFixed(2),all=new Set(a.map(key)),g={...f,x:f.x+100},b=N.plant(new Uint8ClampedArray(px.length).fill(250).map((v,i)=>i%4===2?0:v),n,g,{most:50});assert.equal(b.length,50);assert.ok(b.every((t,i)=>!i||t.d>=b[i-1].d));assert.ok(all.size===a.length)
+ assert.ok(a.length>1500);assert.ok(a.every(t=>!(col(t)>=60&&col(t)<80)&&!(col(t)>=100&&col(t)<150)));assert.ok(a.filter(t=>col(t)<60).length>a.filter(t=>col(t)>=150).length*2)
+ const key=t=>t.x.toFixed(2)+','+t.y.toFixed(2),all=new Set(a.map(key)),g={...f,x:f.x+100},b=N.plant(new Uint8ClampedArray(px.length).fill(250).map((v,i)=>i%4===2?0:v),n,g,{most:50});assert.equal(b.length,50)
+ // Gekürzt wird überall ein wenig: keine kahle Hälfte, vorn dichter als hinten
+ const wide=N.plant(new Uint8ClampedArray(px.length).fill(250).map((v,i)=>i%4===2?0:v),n,f,{most:3000,ey:f.y-900,ez:300,look:0}),row=[0,1,2,3].map(q=>wide.filter(t=>Math.floor((t.y-f.y+f.half)/250)===q).length);assert.ok(row[0]>row[3]&&row[3]>150,row.join());const half=wide.slice(0,1500).filter(t=>t.y>f.y).length;assert.ok(half>300);assert.ok(all.size===a.length)
  for(let k=0;k<4;k++)for(const fine of [true,false]){const m=N.mesh(k,fine);assert.equal(m.length%21,0);assert.ok(m.every(Number.isFinite)&&m.length/21<=260)}
- let t=0;for(let i=0;i<200;i++)N.pace(t+=16,true);assert.equal(N.share,1);for(let i=0;i<50;i++)N.pace(t+=40,false);assert.equal(N.share,1);for(let i=0;i<140;i++)N.pace(t+=40,true);assert.equal(N.share,.25)
+ let t=0;for(let i=0;i<200;i++)N.pace(t+=33.4,true);assert.equal(N.share,1);for(let i=0;i<50;i++)N.pace(t+=60,false);assert.equal(N.share,1);for(let i=0;i<140;i++)N.pace(t+=60,true);assert.equal(N.share,.5)
 })
 test('LoD2-Pilot: Dächer zeigen nach oben, keine negativen Höhen, Boden passt zum Gelände, eindeutige IDs',()=>{
  const L=require('./dist/lod2.js'),reg=require('./dist/region.js'),raw=JSON.parse(require('node:fs').readFileSync('dist/'+reg.lod2.file)),d=L.decode(raw),f=L.vertices(d),n=new Int8Array(f.buffer)

@@ -10,20 +10,23 @@ const Nature3D=(()=>{
  /* Wo wächst was: Rot = Wald, Grün = lockerer Bewuchs, Blau = frei halten. Eine Zelle wird zu höchstens einem Baum. */
  const WOOD=250,LOOSE={park:.3,garden:.34,cemetery:.34,allotments:.3,scrub:.5,shrubbery:.6,golf_course:.12,village_green:.3,recreation_ground:.16,residential:.2,neighbourhood:0,suburb:0,quarter:0,school:.1,hospital:.14,university:.14,college:.12,kindergarten:.2,zoo:.35,playground:.2,meadow:.015,grassland:.03,grass:.05,wetland:.06,plant_nursery:.3}
  // Standorte aus der gemalten Karte. px: RGBA, n: Kantenlänge, f: Ausschnitt. Feste Plätze je Weltzelle, damit beim Verschieben nichts springt.
- function plant(px,n,f,{most=9000,conifers=.3,ex=f.x,ey=f.y}={}){
-  const step=CELL*f.scale,i0=Math.floor((f.x-f.half)/step),i1=Math.ceil((f.x+f.half)/step),j0=Math.floor((f.y-f.half)/step),j1=Math.ceil((f.y+f.half)/step),out=[],r=n/(2*f.half),far=f.half/f.scale
+ function plant(px,n,f,{most=9000,conifers=.3,ex=f.x,ey=f.y,ez=0,look=null}={}){
+  const step=CELL*f.scale,i0=Math.floor((f.x-f.half)/step),i1=Math.ceil((f.x+f.half)/step),j0=Math.floor((f.y-f.half)/step),j1=Math.ceil((f.y+f.half)/step),out=[],r=n/(2*f.half)
   for(let j=j0;j<j1;j++)for(let i=i0;i<i1;i++){
    const x=(i+.12+.76*hash(i,j,1))*step,y=(j+.12+.76*hash(i,j,2))*step,u=(x-f.x+f.half)*r|0,v=(f.y+f.half-y)*r|0;if(u<0||v<0||u>=n||v>=n)continue
    const k=(v*n+u)*4;if(px[k+2]>90)continue
-   const wood=px[k]>120,p=wood?.93:px[k+1]/255;if(!p||hash(i,j,3)>=p)continue
-   const s=hash(i,j,4),d=Math.hypot(x-ex,y-ey)/f.scale,thin=d>far*.5
-   // In der Ferne halb so viele, dafür größere Bäume.
-   if(thin&&hash(i,j,5)<.5)continue
+   const wood=px[k]>120,p=wood?.62:px[k+1]/255;if(!p||hash(i,j,3)>=p)continue
+   const s=hash(i,j,4),dx=x-ex,dy=y-ey,d=Math.hypot(dx/f.scale,dy/f.scale,ez)
+   /* Reihenfolge nach Bildwirkung: nah dicht, fern lockerer, außerhalb des Blicks zuletzt. Wird gekürzt, dünnt die ganze
+      Ansicht gleichmäßig aus. Eine Kante oder ein Loch im Wald entsteht so nie. */
+   const side=look!==null&&dx*Math.sin(look)+dy*Math.cos(look)<Math.hypot(dx,dy)*.5,rank=(.04+hash(i,j,5))*d*d*(side?9:1)
    // Baumarten stehen in Gruppen beisammen.
    const patch=hash(Math.floor(i/9),Math.floor(j/9),6)*.6+hash(i,j,7)*.4,type=!wood&&p>.45?2:wood?(patch<conifers?1:0):(hash(i,j,8)<conifers*.35?1:hash(i,j,8)>.86?2:0)
-   const h=(type===2?2+2*s:wood?12+11*s:6+8*s)*(thin?1.18:1)
-   out.push({x,y,h,r:h*(type===1?.2:type===2?.62:.34+.08*hash(i,j,9))*(thin?1.25:1),type,seed:hash(i,j,10),d})}
-  out.sort((a,b)=>a.d-b.d);if(out.length>most)out.length=most
+   const h=(type===2?2+2*s:wood?12+11*s:6+8*s)
+   out.push({x,y,h,r:h*(type===1?.2:type===2?.62:(wood?.39:.34)+.08*hash(i,j,9)),type,seed:hash(i,j,10),d,rank})}
+  out.sort((a,b)=>a.rank-b.rank);if(out.length>most){out.length=most
+   // Wo Bäume fehlen, werden die übrigen breiter und etwas höher.
+   const top=out[most-1].rank;for(const t of out){const part=Math.min(1,top/(t.d*t.d)),g=Math.min(1.55,1/Math.sqrt(Math.max(.05,part)));t.r*=g;t.h*=1+(g-1)*.35}}
   return out
  }
  // Kugel aus 80 Dreiecken, dazu ein Stamm und für Nadelbäume Kegel. part: 0 Stamm, 1 Laub, 2 Nadeln.
@@ -33,7 +36,7 @@ const Nature3D=(()=>{
   for(;sub--;)f=f.flatMap(([a,b,c])=>{const x=mid(a,b),y=mid(b,c),z=mid(c,a);return [[a,x,z],[x,b,y],[z,y,c],[x,y,z]]})
   return f}
  /* Je Ecke: Lage (Einheitsbaum: Höhe 1, Kronenradius 1), Normale, Teil. */
- function mesh(kind,fine){
+ function mesh(kind,fine,few){
   const o=[],put=(p,n,part)=>o.push(...p,...n,part)
   const ball=(cx,cy,cz,rx,rz,sub)=>{for(const t of sphere(sub))for(const p of t)put([cx+p[0]*rx,cy+p[1]*rx,cz+p[2]*rz],p,1)}
   const cone=(z0,z1,r0,r1,seg,part)=>{for(let i=0;i<seg;i++){const a=i/seg*2*Math.PI,b=(i+1)/seg*2*Math.PI,A=[Math.cos(a),Math.sin(a)],B=[Math.cos(b),Math.sin(b)],P=[[A[0]*r0,A[1]*r0,z0],[B[0]*r0,B[1]*r0,z0],[B[0]*r1,B[1]*r1,z1],[A[0]*r1,A[1]*r1,z1]],n=q=>[q[0]*.88,q[1]*.88,part?.47:0]
@@ -46,7 +49,7 @@ const Nature3D=(()=>{
    limb([0,0,0],[.02,.03,1],.34,fine?.085:.1,fine?3:2);return Float32Array.from(o)}
   if(kind===1){if(fine)cone(0,.2,.13,.11,5,0);const L=fine?4:2;for(let i=0;i<L;i++)cone(.1+.72*i/L,Math.min(1,.1+.72*i/L+(fine?.42:.62)),1-.68*i/L,0,fine?9:6,2)}
   else if(kind===2)ball(0,0,.45,1,.55,fine?1:0)
-  else{if(fine){cone(0,.45,.13,.08,5,0);ball(0,0,.63,.86,.36,1);ball(.38,.2,.5,.58,.24,1);ball(-.36,-.24,.54,.56,.23,1)}else ball(0,0,.6,.95,.39,1)}
+  else{if(fine){cone(0,.45,.13,.08,5,0);ball(0,0,.63,.86,.36,1);ball(.38,.2,.5,.58,.24,1);ball(-.36,-.24,.54,.56,.23,1)}else ball(0,0,.6,.95,.39,few?0:1)}
   return Float32Array.from(o)}
  const VS=`#version 300 es
 in vec3 p;in vec3 n;in float part;in vec4 t;in vec4 s;uniform mat4 m;uniform float ex,w0,k;uniform vec3 eye;out vec3 N;out vec3 O;out vec3 V;out float far;out float H;flat out vec3 S;flat out float P;
@@ -73,11 +76,12 @@ o=vec4(min(mix(c,fog,mist),vec3(1.)),1.);}`
     Das gilt bis zum Neuladen, damit nichts hin und her springt. */
  let share=1,last=0,sum=0,n=0
  function pace(now,moving){const dt=now-last;last=now;if(!moving||!(dt>0)||dt>250){return share}
-  sum+=dt;n++;if(n>=45){if(sum/n>30)share=share>.6?.5:share>.3?.25:.12;sum=n=0}return share}
+  // iPhones im Stromsparmodus zeichnen höchstens 30 Bilder je Sekunde (33 ms). Das ist kein Ruckeln.
+  sum+=dt;n++;if(n>=60){if(sum/n>45)share=share>.8?.7:share>.6?.5:.3;sum=n=0}return share}
  // Instanzen: x, y (cm ab Ursprung), Boden (m), Höhe (m) | Radius (m), Zufall, Art, frei. Je Art zuerst die nahen Bäume.
  function pack(f){
-  const near=phone()?500:1500,groups=[0,1,2].flatMap(k=>[true,false].map(fine=>({k,fine,list:[]})))
-  trees.forEach((t,i)=>groups[t.type*2+(i<near?0:1)].list.push(t))
+  let near=phone()?400:1500;const reach=Math.min(700,(trees.reduce((m,t)=>Math.min(m,t.d),1/0)||0)*1.7),groups=[0,1,2].flatMap(k=>[true,false].map(fine=>({k,fine,list:[]})))
+  for(const t of trees)groups[t.type*2+(t.d<reach&&near-->0?0:1)].list.push(t)
   const a=new Float32Array(trees.length*8);let i=0
   for(const g of groups){g.first=i;for(const t of g.list){a.set([(t.x-f.x)*100,(t.y-f.y)*100,t.base,t.h,t.r,t.seed,t.type,0],i*8);i++}g.count=g.list.length;delete g.list}
   return {array:a,groups,origin:[f.x,f.y],scale:f.scale}}
@@ -87,7 +91,7 @@ o=vec4(min(mix(c,fog,mist),vec3(1.)),1.);}`
    prog=g.createProgram();for(const [t,s] of [[g.VERTEX_SHADER,VS],[g.FRAGMENT_SHADER,FS]]){const o=sh(t,s);g.attachShader(prog,o);g.deleteShader(o)}
    g.linkProgram(prog);if(!g.getProgramParameter(prog,g.LINK_STATUS))throw Error(g.getProgramInfoLog(prog))
    for(const k of ['m','ex','w0','k','eye','sun','tint','sky','fog','leafA','leafB','amb','dir','haze','bare','snow'])U[k]=g.getUniformLocation(prog,k)
-   inst=g.createBuffer();sets=[0,1,2,3].flatMap(k=>[true,false].map(fine=>{const v=mesh(k,fine),vao=g.createVertexArray(),b=g.createBuffer(),L=n=>g.getAttribLocation(prog,n)
+   inst=g.createBuffer();sets=[0,1,2,3].flatMap(k=>[true,false].map(fine=>{const v=mesh(k,fine,phone()),vao=g.createVertexArray(),b=g.createBuffer(),L=n=>g.getAttribLocation(prog,n)
     g.bindVertexArray(vao);g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,v,g.STATIC_DRAW)
     for(const [n,size,off] of [['p',3,0],['n',3,12],['part',1,24]]){g.enableVertexAttribArray(L(n));g.vertexAttribPointer(L(n),size,g.FLOAT,false,28,off)}
     g.enableVertexAttribArray(L('t'));g.vertexAttribDivisor(L('t'),1);g.enableVertexAttribArray(L('s'));g.vertexAttribDivisor(L('s'),1)
@@ -104,14 +108,16 @@ o=vec4(min(mix(c,fog,mist),vec3(1.)),1.);}`
    g.useProgram(prog);g.uniformMatrix4fv(U.m,false,R);g.uniform1f(U.ex,ex);g.uniform1f(U.k,data.scale);g.uniform1f(U.w0,V.w0);g.uniform3fv(U.eye,V.eye)
    g.uniform3f(U.sun,Math.sin(az)*Math.cos(al),Math.cos(az)*Math.cos(al),Math.sin(al));g.uniform3fv(U.tint,look.night?[.62,.7,1]:look.alt<12?[1,.82,.62]:[1,.98,.94])
    g.uniform3fv(U.sky,look.sky||[.55,.72,.9]);g.uniform3fv(U.fog,look.fog||[.92,.94,.92]);g.uniform1f(U.haze,look.haze??.8)
-   g.uniform1f(U.amb,look.night?(look.bright?.46:.24):.66);g.uniform1f(U.dir,(look.night?.14:.62)*(look.dull??1));g.uniform1f(U.bare,look.season==='winter'?1:0);g.uniform1f(U.snow,look.snow?1:0)
+   g.uniform1f(U.amb,look.night?.68:.66);g.uniform1f(U.dir,(look.night?.26:.62)*(look.dull??1));g.uniform1f(U.bare,look.season==='winter'?1:0);g.uniform1f(U.snow,look.snow?1:0)
    const L={spring:[[.36,.55,.24],[.55,.7,.34]],summer:[[.2,.38,.17],[.38,.52,.24]],autumn:[[.62,.32,.12],[.78,.6,.2]],winter:[[.4,.35,.3],[.5,.45,.38]]}[look.season]||[[.2,.38,.17],[.38,.52,.24]];g.uniform3fv(U.leafA,L[0]);g.uniform3fv(U.leafB,L[1])
    g.enable(g.DEPTH_TEST);g.depthFunc(g.LEQUAL);g.depthMask(true);g.disable(g.CULL_FACE);g.disable(g.STENCIL_TEST);g.disable(g.BLEND)
    g.bindBuffer(g.ARRAY_BUFFER,inst);if(dirty){g.bufferData(g.ARRAY_BUFFER,data.array,g.STATIC_DRAW);dirty=false}
    data.groups.forEach((q,i)=>{const count=Math.ceil(q.count*share);if(!count)return;const e=sets[look.season==='winter'&&i<2?i+6:i];g.bindVertexArray(e.vao);g.vertexAttribPointer(e.t,4,g.FLOAT,false,32,q.first*32);g.vertexAttribPointer(e.s,4,g.FLOAT,false,32,q.first*32+16);g.drawArraysInstanced(g.TRIANGLES,0,e.n,count)})
    g.bindVertexArray(null);g.bindBuffer(g.ARRAY_BUFFER,null);g.enable(g.BLEND)}}
+ // Standort der Kamera über dem Boden (Öffnungswinkel der Karte 36,87°: Abstand = 1,5 Bildhöhen).
+ function eye(c,z,scale,b){const p=map.getPitch()*rad,far=1.5*map.getContainer().clientHeight*78271.517/scale/2**z,back=far*Math.sin(p)*scale;return {ex:mx(c.lng)-Math.sin(b)*back,ey:my(c.lat)-Math.cos(b)*back,ez:far*Math.cos(p),look:p>.5?b:null}}
  // Ausschnitt: beim schrägen Blick liegt er vor der Kamera.
- function want(){const c=map.getCenter().wrap(),z=map.getZoom(),scale=1/Math.cos(c.lat*rad),half=Math.max(650,Math.min(phone()?1300:1900,900*2**(15.6-z)))*scale,p=Math.sin(map.getPitch()*rad)*half*.4,b=map.getBearing()*rad;return {x:mx(c.lng)+Math.sin(b)*p,y:my(c.lat)+Math.cos(b)*p,half,scale,cx:mx(c.lng),cy:my(c.lat)}}
+ function want(){const c=map.getCenter().wrap(),z=map.getZoom(),scale=1/Math.cos(c.lat*rad),half=Math.max(650,Math.min(phone()?1700:2200,1100*2**(15.6-z)))*scale,p=Math.sin(map.getPitch()*rad)*half*.4,b=map.getBearing()*rad;return {x:mx(c.lng)+Math.sin(b)*p,y:my(c.lat)+Math.cos(b)*p,half,scale,...eye(c,z,scale,b)}}
  function mask(f){
   cv||=Object.assign(document.createElement('canvas'),{width:N,height:N});const g=cv.getContext('2d',{willReadFrequently:true}),r=N/(2*f.half),m=f.scale*r
   g.globalCompositeOperation='source-over';g.fillStyle='#000';g.fillRect(0,0,N,N);g.lineJoin='round'
@@ -137,17 +143,17 @@ o=vec4(min(mix(c,fog,mist),vec3(1.)),1.);}`
   busy=true
   try{
    const f=want(),t=performance.now(),m=mask(f);let sum=0;for(let i=0;i<m.px.length;i+=404)sum=Math.imul(sum,31)+m.px[i]+m.px[i+1]*3+m.px[i+2]*7|0
-   const key=[f.x|0,f.y|0,f.half|0,sum].join();if(key===stamp)return
+   const key=[f.x|0,f.y|0,f.half|0,f.ex|0,f.ey|0,sum].join();if(key===stamp)return
    ac?.abort();const me=ac=new AbortController(),G=65,pts=[]
    for(let j=0;j<G;j++)for(let i=0;i<G;i++){const [lng,lat]=lngLat(f.x-f.half+2*f.half*i/(G-1),f.y+f.half-2*f.half*j/(G-1));pts.push([lat,lng])}
    const t1=performance.now(),h=(await DEM.sample(pts,{maxTiles:16,signal:me.signal,regional:!!look.fine})).heights,t2=performance.now();if(!on||me!==ac)return
-   const mid=h[(G*G)>>1]||0,lat=Math.abs(lngLat(f.x,f.y)[1]),list=plant(m.px,N,f,{most:phone()?7000:20000,ex:f.cx,ey:f.cy,conifers:lat<30?.05:Math.max(lat>58?.7:.3,Math.min(.9,(mid-300)/500))})
+   const mid=h[(G*G)>>1]||0,lat=Math.abs(lngLat(f.x,f.y)[1]),list=plant(m.px,N,f,{most:phone()?12000:26000,ex:f.ex,ey:f.ey,ez:f.ez,look:f.look,conifers:lat<30?.05:Math.max(lat>58?.7:.3,Math.min(.9,(mid-300)/500))})
    trees=list.filter(q=>{q.base=Shade.bilinear(h,G,(q.x-f.x+f.half)/(2*f.half)*(G-1),(f.y+f.half-q.y)/(2*f.half)*(G-1));return Number.isFinite(q.base)&&q.base<(lat<50?2300:lat<60?1500:700)+(q.seed-.5)*200})
    stamp=key;frame=f;data=pack(f);dirty=true;rev++;info={trees:trees.length,ms:Math.round(t1-t+performance.now()-t2)};Shade.touch();map.triggerRepaint()
   }catch(e){if(e.name!=='AbortError')console.warn('Bäume nicht möglich',e)}
   finally{busy=false;if(again){again=false;soon(200)}}}
  const soon=ms=>{if(on&&!wait)wait=setTimeout(()=>{wait=0;build()},ms)}
- const moved=()=>{if(!frame||!on)return soon(250);const f=want();if(Math.hypot(f.x-frame.x,f.y-frame.y)>frame.half*.22||f.half/frame.half>1.25||frame.half/f.half>1.5)soon(250)}
+ const moved=()=>{if(!frame||!on)return soon(250);const f=want();if(Math.hypot(f.x-frame.x,f.y-frame.y)>frame.half*.22||f.half/frame.half>1.25||frame.half/f.half>1.5||f.look!==null&&(frame.look===null||Math.cos(f.look-frame.look)<.9)||Math.hypot(f.ex-frame.ex,f.ey-frame.ey)>frame.half*.4)soon(250)}
  function sync(m,yes,opts,before){
   if(!map){map=m;map.on('moveend',moved);if(!navigator.webdriver)map.on('render',()=>pace(performance.now(),on&&map.isMoving()));map.on('sourcedata',e=>{if((e.sourceId==='ofm'||e.sourceId==='tracks')&&e.isSourceLoaded)soon(900)})}
   look=opts||look;const was=on;on=!!yes&&!broken
