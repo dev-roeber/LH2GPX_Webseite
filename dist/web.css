@@ -742,3 +742,11 @@ html.aura body{background:radial-gradient(1200px 600px at 85% -10%,color-mix(in 
 .maplibregl-map:not(#map) .maplibregl-ctrl-group .maplibregl-ctrl-icon{filter:invert(1)}
 input[type=file]{max-width:100%;font-size:14px;color:var(--ink-2)}
 input[type=file]::file-selector-button{font:inherit;font-weight:700;min-height:40px;margin-right:12px;padding:0 16px;border:1px solid var(--line);border-radius:var(--r-control);background:var(--surface-2);color:var(--ink);cursor:pointer}
+/* Mitteilungen (notices.js) */
+#noticeBell{position:relative}
+#noticeBell b{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:var(--accent);color:var(--on-accent);font-size:11px;line-height:18px;text-align:center}
+#noticeList{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}
+#noticeList li{display:flex;gap:8px;align-items:center}
+#noticeList .item{flex:1}#noticeList .item span{display:grid;gap:2px}#noticeList .item small{font-weight:400}
+#noticeList .is-new .item{border-color:var(--accent)}
+@media(max-width:1360px){header:has(#noticeBell) #shield{display:none}}

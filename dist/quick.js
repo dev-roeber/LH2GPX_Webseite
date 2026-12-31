@@ -67,6 +67,7 @@ const Quick=(()=>{
   ['Daten','plus','Importieren','Zeitachse, GPX, FIT, KML …','hochladen datei google',()=>importDialog()],
   ['Daten','record','Aufnahme','Weg jetzt aufzeichnen','tracker gps start',press('#record'),has('#record')],
   ['Daten','cloud','Meine Daten','Export, Sicherung, Geräte','speicher löschen download backup freigaben',go('mehr')],
+  ['Daten','bell','Mitteilungen','Rückblick, Berichte, Meldungen der App','nachrichten glocke benachrichtigungen',()=>Notices.open(),()=>Notices.signed()],
   ['Daten','user','Konto','Profil, Passkeys, Sitzungen','abmelden passwort sicherheit',()=>{location.href='account.html'},()=>{try{return localStorage.getItem('lh2gpx-acct')==='1'}catch{return false}}],
   ['Daten','auto','Hell oder dunkel','Design wechseln','theme farbe nacht',()=>el('#themeToggle').click()],
   ['Daten','lock','Sichtschutz','Ansicht sofort verdecken','pin sperren privat',()=>el('#shield').click()]]
