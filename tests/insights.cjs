@@ -272,7 +272,9 @@ if(require.main===module)(async()=>{
   }
   const D='#dayDetail .rv',S='.st-curves svg',L='#shelf [aria-pressed=true]'
   await Promise.all([days(),stats(),trips(),lab()])
-  await Promise.all([memory(),life(),month()])
+  await Promise.all([memory(),month()])
+  // Der Lebensfilm lastet den Rechner ohne Grafikkarte allein aus, daneben liefen andere Seiten in die Zeitgrenze.
+  await life()
   // Das Reisebuch rechnet acht große Reliefs: ohne Grafikkarte über eine Minute, neben anderen 3D-Seiten über der Zeitgrenze.
   await book()
   await Promise.all([['/#tage',390,'light','tage-handy-hell',D],['/#tage',1280,'dark','tage-desktop-dunkel',D],['/#statistik',390,'dark','statistik-handy-dunkel',S]].map(still))
