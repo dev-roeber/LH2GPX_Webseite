@@ -36,6 +36,18 @@ const {server,chromium}=require('./insights.cjs'),assert=require('node:assert/st
     Cloud.records=async()=>own;firstFocus='demo';scope=null;await reload(true)
     return [scope,t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')]});assert.equal(now[0],now[1],name+': heute')
    await p.close()
+   // Mitteilungen: Glocke mit Anzahl, Liste öffnen, entfernen, Ziel öffnen. Künftige und verworfene fehlen.
+   const q=await browser.newPage({locale:'de-DE',viewport:{width,height},colorScheme,serviceWorkers:'block'}),sent=[];q.setDefaultTimeout(60000);q.on('pageerror',e=>errors.push(name+': '+e.message))
+   const at=h=>new Date(Date.now()+h*36e5).toISOString(),note=(key,title,link,due,more)=>({key,kind:key.split(':')[0],title,body:'Do, 01.01.2025: 12,3 km unterwegs.',link,created:at(-2),due,read:false,dismissed:false,...more})
+   const list=[note('memory:2099-01-01','Heute vor zwei Jahren','day=2097-01-01',at(9)),note('recording:a','Aufnahme unterbrochen','track=a',at(-1)),note('month:2026-01','Dein Monatsbericht für Januar','month=2026-01',at(-2)),note('import:b:done','Import fertig','import=b',at(-3),{read:true,dismissed:true})]
+   await q.route(u=>u.hostname!=='127.0.0.1',r=>r.abort());await q.addInitScript(()=>{localStorage.setItem('lh2gpx-fx','2');localStorage.setItem('lh2gpx-acct','1')})
+   await q.route(u=>u.pathname==='/api/v1/settings',r=>{if(r.request().method()!=='POST')return r.fulfill({json:{data:{}}});for(const n of r.request().postDataJSON().notices){sent.push(n);const x=list.find(y=>y.key===n.key);if(!x)continue;x.read=true;x.dismissed||=!!n.dismissed}return r.fulfill({json:{notices:list}})})
+   await q.goto(url+'/');await q.locator('#noticeBell').waitFor();assert.equal(await q.locator('#noticeBell').innerText(),'2');assert.equal(await q.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0,name+': Kopfzeile mit Glocke')
+   await q.locator('#noticeBell').click();assert.equal(await q.locator('#noticeList .item').count(),2);await q.addScriptTag({content:axe});await q.waitForTimeout(400)
+   const m=await q.evaluate(()=>axe.run(document.querySelector('header,#modal'),{runOnly:['wcag2a','wcag2aa','wcag21aa','wcag22aa']}));assert.deepEqual(m.violations.map(v=>v.id+' '+v.nodes[0].target),[],name+': axe Mitteilungen')
+   if(process.env.SHOTS)await q.screenshot({path:process.env.SHOTS+'/notices-'+width+'.png'})
+   await q.locator('[data-drop="recording:a"]').click();assert.equal(await q.locator('#noticeList .item').count(),1);await q.locator('[data-key="month:2026-01"]').click();await q.waitForFunction(()=>location.hash==='#monat=2026-01'&&!document.querySelector('#modal').open)
+   assert.equal(await q.locator('#noticeBell').count(),0);await q.waitForTimeout(200);assert.deepEqual(sent.map(n=>n.key),['recording:a','month:2026-01']);assert.equal(sent[0].dismissed,true);await q.close()
   }
   assert.deepEqual(errors,[]);console.log('Übersicht geprüft')
  }finally{await browser?.close();server.close()}

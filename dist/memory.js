@@ -13,7 +13,8 @@ const Memory=(()=>{
  const tracks=d=>d.items.filter(r=>r.kind==='track'&&r.pts.length>1).sort((a,b)=>(a.start??0)-(b.start??0))
  function clear(){epoch++;scene?.dispose();scene=null;if(url)URL.revokeObjectURL(url);url=''}
  function remove(){clear();el?.remove();el=null;key=''}
- function done(){
+ function done(told){
+  if(!told)Notices.seenMemory()
   const s=read(),m=list[at];try{localStorage.setItem(KEY,JSON.stringify({done:today(),seen:m?.near?[...s.seen,m.d.day].slice(-30):s.seen}))}catch{}
   key='done|'+today();clear();el?.remove();el=null
  }
@@ -68,5 +69,7 @@ const Memory=(()=>{
   }catch(e){console.warn(e)}
  }
  const draw=drawMap;drawMap=function(...a){const out=draw.apply(this,a);try{update()}catch(e){console.warn(e)}return out}
- return {update,title}
+ // Auf einem anderen Gerät schon angesehen.
+ const handled=()=>{if(read().done!==today())done(true)}
+ return {update,title,handled}
 })()

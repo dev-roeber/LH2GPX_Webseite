@@ -58,7 +58,9 @@ const Settings=(()=>{
    sw('hideOutliers','GPS-Ausreißer ausblenden','Lässt Messpunkte weg, die kurz weit neben deinem Weg liegen. Gespeichert bleiben sie. Gilt für Karte und Statistik im Webkonto.')+
    sw('roads','Wege an Straßen anpassen','Zeigt Auto-, Rad- und Fußwege auf der Karte auf der wahrscheinlichsten Straße. Kilometer und gespeicherte Punkte ändern sich nicht. Für Deutschland, die Niederlande, Dänemark, Schweden und Norwegen, berechnet auf unserem Server.')+
    sw('homePage','Übersicht beim Öffnen','Zeigt zuerst die Übersicht. Aus = gleich die Karte.')+
-   sw('memory','Heute vor einem Jahr','Zeigt beim Öffnen der Karte einen Tag aus einem früheren Jahr.'))+
+   sw('memory','Heute vor einem Jahr','Zeigt beim Öffnen der Karte einen Tag aus einem früheren Jahr.')+
+   sw('noticeMemory','Rückblick als Mitteilung','Meldet „Heute vor einem Jahr“ morgens um 9 Uhr, hier und in den Apps.')+
+   sw('noticeMonth','Monatsbericht als Mitteilung','Meldet am 1. den Bericht über den letzten Monat, hier und in den Apps.'))+
   card('setGps','gps','Aufnahme','Standard für Wege, die du hier aufzeichnest.',
    '<label class="set-row set-select"><b>Unterwegs mit</b><select data-config="mode">'+['Zu Fuß','Wandern','Fahrrad','Auto','Bahn','Sonstiges'].map(v=>'<option '+(cfg.mode===v?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'+
    seg('gap','Punktabstand','Kleiner = genauer, größer = weniger Daten.',[[5,'5 m'],[10,'10 m'],[25,'25 m']])+

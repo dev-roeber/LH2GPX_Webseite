@@ -21,6 +21,7 @@ from .dedup import insert_fixes, lock_account, unseen_fixes
 from .downloads import Download
 from .elevation import sample
 from .geo import Circle, ensure_zone
+from .notices import Notices, listed, store
 from .ownership import AccountLimits
 from .render import photo, photo_semaphore
 from .stats import cached, zone
@@ -82,13 +83,14 @@ def sync_routes(connect, account, guard):
         return {"sync": enabled}
 
     @router.get("/sync/changes")
-    async def changes(request: Request, after: str = "", limit: int = 500, include_imports: bool = False):
+    async def changes(request: Request, after: str = "", limit: int = 500, include_imports: bool = False,
+                      include_notices: bool = False, tz: str = "UTC"):
         guard(request)
         if not 1 <= limit <= 1000:
             raise HTTPException(422)
         tx, kind, item = cursor(after)
         async with await connect() as db:
-            await device(request, db)
+            uid = await device(request, db)
             rows = await (await db.execute("""SELECT tx::text,kind,item,deleted FROM web1.changes
                 WHERE (tx,kind,item)>(%s::text::xid8,%s,%s) AND tx<pg_snapshot_xmin(pg_current_snapshot())
                 ORDER BY tx,kind,item LIMIT %s""", (tx, kind, item, limit))).fetchall()
@@ -122,6 +124,7 @@ def sync_routes(connect, account, guard):
                 r = await (await db.execute("SELECT data,changed FROM web1.settings")).fetchone()
                 if r:
                     data[wanted["settings"][0]] = dict(data=r[0], changed=r[1])
+            notices = await listed(db, uid, tz) if include_notices else None
         out = []
         for t, k, i, gone in rows:
             entry = dict(kind=k, id=i, deleted=gone)
@@ -135,7 +138,18 @@ def sync_routes(connect, account, guard):
                       cursor=f"{last[0]}.{last[1]}.{last[2]}" if last else after)
         if include_imports:
             result["imports"] = imports
+        if include_notices:
+            result["notices"] = notices
         return result
+
+    @router.post("/sync/changes")
+    async def exchange(request: Request, data: Notices, tz: str = "UTC"):
+        """Hands in notices made, read or dismissed on the device and returns the list of the account."""
+        guard(request)
+        async with await connect() as db:
+            uid = await device(request, db)
+            await store(db, uid, data.notices)
+            return {"notices": await listed(db, uid, tz)}
 
     @router.get("/sync/tracks/{track}/points")
     async def points(request: Request, track: UUID, after_segment: int | None = None,
@@ -380,6 +394,15 @@ def sync_routes(connect, account, guard):
             await account(request, db)
             row = await (await db.execute("SELECT data,changed FROM web1.settings")).fetchone()
         return {"data": row[0], "changed": row[1]} if row else {"data": {}, "changed": None}
+
+    # Next to the settings because the front server lets this address through already.
+    @router.post("/settings")
+    async def web_notices(request: Request, data: Notices, tz: str = "UTC"):
+        guard(request)
+        async with await connect() as db:
+            uid, _ = await account(request, db)
+            await store(db, uid, data.notices)
+            return {"notices": await listed(db, uid, tz)}
 
     @router.put("/settings")
     async def web_settings_put(request: Request, data: dict):
