@@ -1,20 +1,21 @@
 # Web1 auf devroeber
 
-## Produktiver Release-Nachweis · 30.12.2026, 19:25 MEZ (Website `2748990`, Backend `8073f17`)
+## Produktiver Release-Nachweis · 31.12.2026, 00:48 MEZ (Website und Backend `3a8759b`)
 
 Nur lesend geprüft, nichts verändert.
 
-- **Website.** `/var/www/lh2gpx/current` zeigt auf `releases/2748990cf8b2f1f9861d45b38bc81d8967b2ed3c` (Merge von PR #239), live seit 18:40 MEZ. Alle 134 HTML-, CSS-, JS- und JSON-Dateien aus `dist/` waren öffentlich bytegleich mit `main` (`8073f17`, dort ist `dist/` unverändert).
-- **Backend.** API, Datenbank, Import, Export und Vorschau laufen seit 30.12.2026, 19:22 MEZ auf `8073f17daf48db68e8867d9f26eea650a4c45a66` (PR #240). Darin enthalten: gleichzeitige Abrufe von `/api/v1/sync/stats` werden nur einmal berechnet (#238), `home.js` steht in der Liste bekannter Dateinamen (#233). Kein Rückstand zu `main`, keine neue Migration. Der Server läuft seit 29.12., 15:22 MEZ. `GET /api/v1/ready` intern 200.
+- **Website.** `/var/www/lh2gpx/current` zeigt auf `releases/3a8759b2cde2640eb2e34ed134486dd659333a46` (Merge von PR #253), live seit 31.12.2026, 00:32 MEZ. Alle 139 HTML-, CSS-, JS- und JSON-Dateien aus `dist/` waren öffentlich bytegleich mit `main`.
+- **Backend.** API, Datenbank, Import, Export und Vorschau laufen seit 31.12.2026, 00:18 MEZ auf demselben Commit. Kein Rückstand zu `main`, keine neue Migration. Der Server läuft seit 29.12., 15:22 MEZ. `GET /api/v1/ready` intern 200.
+- **Höhen und Luftbilder.** Der Zwischenspeicher `~/.local/share/lh2gpx-ground` ist aktiv und belegt 196 MB, frei sind 175 GB. Regeln unter [Zwischenspeicher für Gelände und Luftbilder](#zwischenspeicher-für-gelände-und-luftbilder).
 - **Ortssuche.** `lh2gpx-web1-places` läuft weiter auf dem Image `8cc6785`. Das ist gewollt.
 - **Straßenabgleich.** Neuer Dienst `lh2gpx-web1-roads` (Valhalla, ohne Netzwerk) seit 29.12.2026, Straßennetz vom 29.12.2026, 8 GB auf der Platte. 39.065 Teilstücke in `web1.road_pieces` (gezählt am 29.12.). Einzelheiten unter [Wege an Straßen anpassen](#wege-an-straßen-anpassen).
-- **Datenbank.** Migrationsstand 36, um 15:20 MEZ per SQL gelesen, seitdem keine neue Migration. 034: GPS-Ausreißer, 035: Ländergrenzen, 036: Straßenabgleich. 768 von 244.801 Punkten sind als Ausreißer markiert.
+- **Datenbank.** Migrationsstand 36 per SQL gelesen. 034: GPS-Ausreißer, 035: Ländergrenzen, 036: Straßenabgleich. 768 von 244.801 Punkten sind als Ausreißer markiert.
 - **Wikipedia.** `deploy/apply-csp-wikipedia.sh` lief am 29.12.2026, 12:07 MEZ. Die öffentliche CSP erlaubt `de.` und `en.wikipedia.org` in `connect-src`. Caddyfile SHA-256 `857b41e5…`, Sicherung `Caddyfile.before-lh2gpx-wikipedia-20261229-120717`.
-- **Europaradar.** Timer aktiv, letzter Lauf 19:20 MEZ.
-- **Sicherungen.** Dump vom 30.12.2026, 03:40 MEZ, letzter WAL-Versand 19:20 MEZ, Basissicherung 27.12.2026, 03:10 MEZ. Kein neuer Wiederherstellungstest. Das Straßennetz liegt nicht in der Sicherung und lässt sich neu bauen.
-- **Fehler-Monitoring.** Stand 15:20 MEZ, um 19:25 nicht erneut gelesen: 9 aktive Gruppen in 7 Tagen. PR #225 behebt die langsamen Kartenteile während einer Live-Aufzeichnung: Kacheln warten höchstens 1 s auf neue Punkte, die Karte lädt sie nach. Löschungen und Privatzonen wirken weiter sofort. `SyntaxError` in `storage.js` kam von einem fremden Skript, das einen unserer Namen schon belegt hatte. Die Ursache von `UnknownError` ist weiter unbekannt, neue Gruppen grenzen sie ein. Vom 29.12., 18:29 MEZ bis 30.12., 15:20 MEZ kam nur die langsame Abfrage `/api/v1/sync/stats` dazu, zuletzt 30.12.2026, 13:29 MEZ. Die Entlastung aus #238 läuft seit 19:22 MEZ, ihre Wirkung ist noch nicht gemessen.
-- **CI.** Die fünf Pflichtprüfungen sind auf `2748990` grün. Auf `8073f17` waren `api`, `postgis`, `lighthouse` und `mobile` grün, die Browsertests liefen um 19:25 MEZ noch.
-- **Nicht geprüft.** Alles hinter der Anmeldung mit echtem Konto, echte Geräte, die angepassten Wege auf der echten Karte.
+- **Regenradar.** Timer für Europa (`lh2gpx-web1-radar`, letzter Lauf 00:45 MEZ) und die übrige Welt (`lh2gpx-web1-worldradar`, letzter Lauf 00:47 MEZ) sind aktiv.
+- **Sicherungen.** Dump vom 30.12.2026, 03:40 MEZ, letzter WAL-Versand 31.12.2026, 00:00 MEZ, Basissicherung 27.12.2026, 03:10 MEZ. Kein neuer Wiederherstellungstest. Straßennetz und Zwischenspeicher liegen nicht in der Sicherung, beides lässt sich neu aufbauen.
+- **Fehler-Monitoring.** 10 aktive Gruppen in 7 Tagen. PR #225 behebt die langsamen Kartenteile während einer Live-Aufzeichnung: Kacheln warten höchstens 1 s auf neue Punkte, die Karte lädt sie nach. Löschungen und Privatzonen wirken weiter sofort. `SyntaxError` in `storage.js` kam von einem fremden Skript, das einen unserer Namen schon belegt hatte. Die Ursache von `UnknownError` ist weiter unbekannt, neue Gruppen grenzen sie ein. Neu am 30.12.: ein einzelner `TypeError` in `wxfx.js` (22:27 MEZ, Ursache offen) und dreimal langsames `/api/v1/weather/day` (zuletzt 20:42 MEZ). `/api/v1/sync/stats` meldete sich zuletzt am 30.12. um 13:29 MEZ, also nicht mehr seit der Entlastung aus #238 (19:22 MEZ). Nach dem Release vom 31.12. kam bis 00:48 MEZ keine Meldung. Beide Zeiträume sind zu kurz für eine Aussage.
+- **CI.** Alle Prüfungen sind auf `3a8759b` grün.
+- **Nicht geprüft.** Alles hinter der Anmeldung mit echtem Konto, echte Geräte, die angepassten Wege auf der echten Karte, die Ladezeit eigener Wege nach PR #253 im echten Konto, die Bildrate der 3D-Karte auf echten Geräten, das Sichern des Lebensfilms in „Fotos“ auf dem iPhone.
 
 ## Produktiver Release-Nachweis · 29.12.2026, 07:34 MEZ (Website `b25fc70`, Backend `b7979f8`, historisch)
 
