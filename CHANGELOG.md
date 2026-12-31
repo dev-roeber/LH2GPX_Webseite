@@ -1,5 +1,13 @@
 # Änderungen
 
+## 31.12.2026 · 3D-Karte: Wald ohne Löcher, Teiche blau, Nacht heller
+
+- Behoben: Der Wald endete an einer harten Kante oder hatte ein Loch. Bäume werden jetzt mit der Entfernung gleichmäßig lockerer, und die Tempobremse dünnt die ganze Ansicht aus. Sie hielt die 30 Bilder je Sekunde im Stromsparmodus des iPhones für Ruckeln.
+- Behoben: Senkrechte Streifen quer durchs Bild. Amtliche und weltweite Geländehöhen stießen dort rund 10 m versetzt aneinander, dahinter versanken Bäume und Häuser (`terrain.js`).
+- Teiche und Seen auf Luftbildern sind wieder als Wasser erkennbar (`lake3d`).
+- Bäume und Häuser sind nachts heller.
+- Straßennamen stehen in 3D aufrecht zum Betrachter und wiederholen sich seltener.
+
 ## 30.12.2026 · 3D-Karte: Bäume, Fassaden, Dächer weltweit, Luftbild wieder sichtbar
 
 - Behoben: Luftbild, Wald und Wellen lagen in 3D unter der später geladenen Grundkarte und waren meist unsichtbar (`ground()` in `mapx.js`). Außerhalb Niedersachsens liefert der Luftbilddienst Weiß, das bleibt jetzt durchsichtig (`dop20://`). Auf scharfen Bildschirmen kommen Luftbilder in doppelter Auflösung.

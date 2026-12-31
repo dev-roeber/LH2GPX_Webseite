@@ -45,14 +45,22 @@ const DEM=(()=>{
    for(let i=0;i<256;i++){const x=Math.max(0,Math.min(255,(ox*256+i+.5)/f-.5)),a=Math.min(254,x|0),u=x-a,k=b*256+a
     o[j*256+i]=(h[k]*(1-u)+h[k+1]*u)*(1-v)+(h[k+256]*(1-u)+h[k+257]*u)*v}}
   return o}
+ /* Zoom 12 und 13 im amtlichen Gebiet entstehen aus den feineren Kacheln. Das weltweite Modell liegt dort im Wald rund 10 m höher:
+    In der Ferne stand sonst eine Stufe quer im Bild, dahinter versanken Bäume und Häuser im Boden. */
+ const built=(z,x,y)=>{if(z<12||z>13||!R()?.has)return false;const f=2**(14-z);for(let j=0;j<f;j++)for(let i=0;i<f;i++)if(R().has(14,x*f+i,y*f+j))return true;return false}
+ async function join(z,x,y,signal){
+  const q=await Promise.all([0,1,2,3].map(i=>tile(z+1,2*x+i%2,2*y+(i>>1),true,signal))),o=new Float32Array(65536)
+  for(let j=0;j<256;j++)for(let i=0;i<256;i++){const h=q[(i>>7)+2*(j>>7)],k=(j%128)*512+(i%128)*2;o[j*256+i]=(h[k]+h[k+1]+h[k+256]+h[k+257])/4}
+  return o}
  function tile(z,x,y,regional=true,signal){
   const n=2**z;x=(x%n+n)%n
-  const local=regional&&!!R()?.has?.(z,x,y),key=(local?'r':'g')+[z,x,y].join('/')
+  const local=regional&&!!R()?.has?.(z,x,y),mix=regional&&!local&&built(z,x,y),key=(local||mix?'r':'g')+[z,x,y].join('/')
   const hit=pool.get(key);if(hit){pool.delete(key);pool.set(key,hit)
    // Bricht ein anderer Abnehmer die gemeinsame Kachel ab, wird sie für diesen neu geholt.
    return hit.catch(e=>{if(e.name==='AbortError'&&!signal?.aborted)return tile(z,x,y,regional,signal);throw e})}
   const load=async()=>{
    if(local)try{return Object.assign(await image(R().url(z,x,y),signal),{src:'regional',z})}catch(e){if(e.name==='AbortError')throw e}
+   if(mix)try{return Object.assign(await join(z,x,y,signal),{src:'mixed',z})}catch(e){if(e.name==='AbortError')throw e}
    if(z>14){const f=2**(z-14),p=await tile(14,Math.floor(x/f),Math.floor(y/f),false);return Object.assign(crop(p,f,x%f,y%f),{src:'global',z:14})}
    return Object.assign(await world(z,x,y,signal),{src:'global',z})
   }
