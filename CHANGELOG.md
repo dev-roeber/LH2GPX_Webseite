@@ -1,5 +1,10 @@
 # Änderungen
 
+## 31.12.2026 · Silvesterfeuerwerk auf der 3D-Karte
+
+- Neu: Am 31. Dezember und 1. Januar steigen Raketen über der 3D-Karte auf (`fireworks.js`), auch beim Ansehen eines Wegs von diesen Tagen. Kugeln, Goldregen, Palmen, Ringe, Knistersterne, Herzen und Batterien stehen fest im Raum, mit Leuchtspur, Rauch und Lichtschein am Boden; Berge verdecken sie. Dazu die neue Jahreszahl, um Mitternacht Countdown und Finale.
+- Wird nur an diesen Tagen geladen. Abschaltbar unter Kartenstil → Wetter („Feuerwerk“), aus bei „Bewegung reduzieren“, weniger Raketen auf langsamen Geräten. Zum Testen: localStorage `lh2gpx-fire=force`.
+
 ## 31.12.2026 · 3D-Karte: Wald ohne Löcher, Teiche blau, Nacht heller
 
 - Behoben: Der Wald endete an einer harten Kante oder hatte ein Loch. Bäume werden jetzt mit der Entfernung gleichmäßig lockerer, und die Tempobremse dünnt die ganze Ansicht aus. Sie hielt die 30 Bilder je Sekunde im Stromsparmodus des iPhones für Ruckeln.

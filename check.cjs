@@ -1165,3 +1165,9 @@ test('Landingpage: Titel, Beschreibung und Überschriften für Suchmaschinen ble
  assert.deepEqual([...land.matchAll(/<h1[^>]*>(.*?)<\/h1>/g)].map(m=>text(m[1])),['Deine Wege. Für immer auf deiner Karte.'])
  assert.deepEqual([...land.matchAll(/<h2[^>]*>(.*?)<\/h2>/g)].map(m=>text(m[1])).sort(),['Deine Zeitachse, gerettet','Jeder Tag als Film','Wo du wirklich lebst','Jeder Kilometer zählt','Deine Stadt in echtem 3D','Gestochen scharf von oben','Der Harz aus amtlicher Vermessung','Einmal um die Welt, bei jedem Wetter','Dein Jahr auf dem Globus','Das ist die echte App','Teste deine eigene Datei',"So geht's in 3 Schritten",'LH2GPX für iPhone','Deine Daten bleiben deine','Bereit für deine Karte?','Fragen und Antworten'].sort())
 })
+test('Silvesterfeuerwerk: nur am 31.12. und 1.1., richtiges Jahr, um Mitternacht am meisten',()=>{
+ const F=require('./dist/fireworks.js'),d=(...a)=>new Date(...a)
+ assert.deepEqual([d(2026,11,30,23,59),d(2026,11,31),d(2027,0,1,23,59),d(2027,0,2)].map(F.isDay),[false,true,true,false])
+ assert.equal(F.year(d(2026,11,31,12)),2027);assert.equal(F.year(d(2027,0,1)),2027)
+ assert.equal(F.power(d(2027,0,1,0,5)),1);assert.ok(F.power(d(2026,11,31,12))<F.power(d(2026,11,31,20)))
+})
