@@ -42,7 +42,7 @@ const Fold=(()=>{
  /* ---------- Seitenwechsel mit View Transition ---------- */
  /* Richtung folgt der Reihenfolge in der Navigation. Seiten mit laufender WebGL-Karte werden nicht abfotografiert:
     das kostet auf iPhones spürbar Zeit und kann die Navigation blockieren; dort bewegt sich nur die neue Seite. */
- const order=['start','karte','tage','statistik','mehr'],at=()=>location.hash.startsWith('#reise')?2:location.hash.startsWith('#monat')?3:Math.max(0,order.indexOf(location.hash.slice(1)||firstPage()))
+ const order=['start','karte','tage','statistik','mehr'],at=()=>location.hash.startsWith('#reise')?2:/^#(monat|jahr)/.test(location.hash)?3:Math.max(0,order.indexOf(location.hash.slice(1)||firstPage()))
  let place=at()
  window.onhashchange=()=>{
   const next=at(),was=place,live=was===1||next===1;place=next

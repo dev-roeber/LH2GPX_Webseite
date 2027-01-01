@@ -193,8 +193,9 @@ test('Kameraflug hält Abstand zu Gelände, Gebäuden und Datumsgrenze',()=>{
  const hill=guard.correction(view,([,lat])=>lat<51.999?200:25,0)
  assert.ok(hill.pitch<65)
  const tower=guard.correction(view,()=>0,220)
- assert.equal(tower.pitch,0)
- assert.ok(tower.zoom<16)
+ assert.ok(tower.pitch>=38&&tower.pitch<65) // steiler, aber nie in die Draufsicht
+ const close=guard.correction({...view,cameraToCenterDistance:300},()=>0,220)
+ assert.ok(close.pitch===38&&close.zoom<16&&close.zoom>14) // zu nah: das Auge weicht nach hinten aus
  // Lokales Gebäude nur weit weg beeinflusst Kamera nicht; Gebäude am Kamerapunkt hebt Pitch an
  const farTower=guard.correction(view,()=>0,([,lat])=>lat>52.01?220:0)
  assert.deepEqual(farTower,{})
@@ -487,6 +488,32 @@ test('MapTools (O06): Jahr-Vergleich, Gebietsauswahl, Ortssuche und Favoriten', 
  assert.equal(MT.buildView('   ', { lng: 8.21, lat: 53.14, zoom: 14 }), null)
 })
 
+test('Jahresbericht: Gebirge, Vergleich mit dem Vorjahr und Wahl des Jahres',()=>{
+ const Y=require('./dist/yearly.js'),d=(day,m,up=0)=>({day,m,up}),ds=[d('2025-01-01',5),d('2025-06-30',100),d('2025-12-31',50),d('2026-01-01',10),d('2026-07-04',200,40),d('2024-02-29',7),d('ohne',9)]
+ // 2026 beginnt an einem Donnerstag: drei leere Tage davor, volle Wochen, letzter Tag an der richtigen Stelle
+ const r=Y.ridge(ds,'2026','2027-01-01');assert.equal(new Date(r.from).getUTCDay(),1);assert.deepEqual(r.v.slice(0,4),[null,null,null,10]);assert.equal(r.v.length%7,0);assert.equal(r.v[3+184],200);assert.equal(r.today,null);assert.equal(r.n,2);assert.equal(r.sum,210)
+ assert.equal(Y.ridge(ds,'2026','2026-01-02').today,4);assert.equal(Y.ridge(ds,'2026','2027-01-01','up').sum,40)
+ const c=Y.compare(ds,'2026','2027-01-01');assert.deepEqual([c.live,c.sum,c.before,c.place,c.years],[false,210,155,1,3]);assert.equal(c.months[6],200);assert.equal(c.old[5],100)
+ assert.equal(Y.compare(ds,'2026','2026-07-04').before,105) // laufendes Jahr: Vorjahr nur bis zum selben Tag
+ assert.equal(Y.pickYear(['2025','2026','2027'],'2027-01-01'),'2026');assert.equal(Y.pickYear(['2025','2026'],'2026-12-03'),'2026');assert.equal(Y.pickYear(['2026'],'2026-05-01'),'2026');assert.equal(Y.pickYear([],'2026-05-01'),undefined)
+})
+test('Kamera gleitet an Hochhäusern vorbei, ohne zu springen',()=>{
+ const guard=require('./dist/camguard.js'),real=[globalThis.setTimeout,globalThis.performance],on={};let now=0,timers=[],update,eased=null
+ // Straßenschlucht: alle 120 m ein 200 m hoher Block, 40 m breit
+ const box=i=>({geometry:{coordinates:[[[139.7+i*.0012,35.68],[139.7004+i*.0012,35.6812]]]},properties:{render_height:200}})
+ const map={setTransformCameraUpdate:f=>{update=f},on:(e,f)=>{(on[e]||=[]).push(f)},getZoom:()=>16,getPitch:()=>65,isMoving:()=>false,getLayer:id=>id==='b3d'?{source:'ofm','source-layer':'building'}:null,getLayoutProperty:()=>'visible',querySourceFeatures:()=>Array.from({length:30},(_,i)=>box(i)),getTerrain:()=>null,easeTo:(o,d)=>{eased=[o,d]}}
+ try{
+  globalThis.setTimeout=f=>{timers.push(f);return timers.length};globalThis.performance={now:()=>now}
+  guard.install(map);on.sourcedata[0]({tile:{}});timers.shift()()
+  const view=i=>({center:{lng:139.702+i*.00001,lat:35.6806},pitch:65,bearing:90,zoom:16.5,cameraToCenterDistance:900,pixelsPerMeter:5,elevation:0})
+  let before=65,step=0,least=90
+  for(let i=0;i<600;i++){now+=16;const p=update(view(i)).pitch??65;if(i)step=Math.max(step,Math.abs(p-before));before=p;least=Math.min(least,p);if(i%3===0)on.moveend[0]()}
+  assert.ok(least<55,'weicht aus: '+least);assert.ok(least>=37.9,'keine Draufsicht: '+least);assert.ok(step<3,'größter Schritt je Bild: '+step)
+  // Sprung mitten in ein Haus: Den Rest gleitet die Karte nach, sobald sie steht.
+  let k=0;while(guard.correction(view(k),()=>0,guard.grid(Array.from({length:30},(_,i)=>[139.7+i*.0012,35.68,139.7004+i*.0012,35.6812,200]))).pitch===undefined)k++
+  timers=[];guard.install(map);on.sourcedata[1]({tile:{}});timers.shift()();timers=[];update(view(k));on.moveend[1]();assert.ok(timers.length);timers.at(-1)();assert.ok(eased[0].pitch<65&&eased[1].refit)
+ }finally{[globalThis.setTimeout,globalThis.performance]=real}
+})
 test('O07 Welle 3: Steigungsberechnung, Korridor-Gewichtung, CamGuard-Überhöhung und Tier-Standard', () => {
  // 1. Geglättete Steigungsberechnung (flach, Anstieg ~10 %, Abfahrt ~-10 %, Lücke, Ausreißer-Kappung)
  const climb = [

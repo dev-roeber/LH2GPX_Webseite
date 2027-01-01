@@ -169,7 +169,14 @@ if(require.main===module)(async()=>{
     await audited(p,'monat-neu-'+w,'#monat');if(shots)await p.screenshot({path:shots+'/monat-ganz-'+w+'.png',fullPage:true})
     await p.locator('.mo-days button').first().click();await p.locator('.dy-head h2').waitFor()
     await p.evaluate(()=>{location.hash='mehr'});await p.locator('#mehr [data-goto=setLook]').click();await Promise.all([p.waitForResponse(r=>r.request().method()==='PUT'&&r.url().endsWith('/settings')),p.locator('[data-config=hideOutliers]').dispatchEvent('click')]);await p.waitForFunction(()=>cfg.hideOutliers===false&&Cloud.complete());assert.deepEqual(sent,[{outliers:true}])
-    await p.evaluate(()=>{location.hash='monat=1999-01'});await p.getByText('liegen keine Daten vor').waitFor();await p.close()}))
+    // Jahresbericht: Vergleich, Monate mit Vorjahr, größter Tag, Länder, Gebirge umschalten, Sprung in den Monat
+    await p.evaluate(y=>{location.hash='jahr='+y},Y-1);await p.locator('#jahr .st-best button').first().waitFor();assert.match(await p.title(),/^Jahresbericht \d{4}/);assert.equal(await p.locator('nav a[aria-current=page]').first().getAttribute('href'),'#statistik')
+    assert.match(await text(p,'.yr-line'),/(mehr|weniger|Genauso viel)[\s\S]*(Platz \d von 4 Jahren|stärkstes Jahr)/);assert.equal(await p.locator('.yr-months>a').count(),12);assert.equal(await p.locator('.yr-trips a').count(),1);await p.locator('#yrNew',{hasText:'schon kanntest'}).waitFor();assert.match(await text(p,'#yrLands'),/Deutschland[\s\S]*240 Tage/)
+    assert.equal(await p.evaluate(()=>{const d=days.filter(x=>x.day.startsWith(location.hash.slice(6))).reduce((a,b)=>b.m>a.m?b:a);return document.querySelector('.yr-top [data-day]').dataset.day===d.day||document.querySelector('.yr-top button[data-day]').dataset.day===d.day}),true)
+    await p.locator('.yr-hero [data-show=up]').click();assert.match(await p.locator('#yrStage canvas').getAttribute('aria-label'),/Aufstieg je Tag im Jahr/);await audited(p,'jahr-'+w,'#jahr')
+    await p.locator('.yr-months>a').nth(6).click();await p.waitForFunction(()=>/^#monat=\d{4}-07$/.test(location.hash)&&document.querySelector('#monat h1')?.textContent.startsWith('Monatsbericht Juli'))
+    await p.evaluate(()=>{location.hash='jahr=1999'});await p.locator('#jahr').getByText('liegen keine Daten vor').waitFor()
+    await p.evaluate(()=>{location.hash='monat=1999-01'});await p.getByText('Für diesen Monat liegen keine Daten vor').waitFor();await p.close()}))
   }
   // Reisebuch: abbrechen, dann ein echtes PDF mit Titel, Überblick, einer Seite je Tag und Quellen
   const book=async()=>{

@@ -126,8 +126,8 @@ const WxFx=(()=>{
    if(document.hidden){raf=requestAnimationFrame(tick);last=now;return}
    const dt=Math.min(.05,(now-last)/1000||.016);real=(now-last)/1000;last=now;const moving=grow(dt)
    resize();draw(dt)
-   const idle=Object.entries(tgt).every(([k,v])=>k==='wind'||k==='gust'?v<12:!v)
-   if(idle&&moving<.01){if(++settle>30){idle=true;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);sky?.draw(cur,{dir,gust:1,dt:0,dark,amount,...lit()});return}}
+   const calm=Object.entries(tgt).every(([k,v])=>k==='wind'||k==='gust'?v<12:!v)
+   if(calm&&moving<.01){if(++settle>30){idle=true;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);sky?.draw(cur,{dir,gust:1,dt:0,dark,amount,...lit()});return}}
    raf=requestAnimationFrame(tick)
   }
   // Böen: zwei überlagerte langsame Wellen ergeben Stoßzeiten von einigen Sekunden.
