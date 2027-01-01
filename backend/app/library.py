@@ -196,7 +196,10 @@ def routes(connect,account):
         async with await connect() as db:
             uid,_ = await account(request,db)
             base,marks = await versions(db)
-            version = (base,marks.get(year))
+            # A new name must show at once but leaves the points alone, so it is no reason to drop the map's ways.
+            names = {str(t):n for t,n in await (await db.execute(
+                "SELECT track_id,name FROM web1.tracks WHERE name IS NOT NULL ORDER BY track_id")).fetchall()}
+            version = (base,marks.get(year),tuple(names.items()))
             body = bodies.get((uid,year,tz),version)
             if body:
                 return Response(body,media_type="application/json")
@@ -205,7 +208,8 @@ def routes(connect,account):
             events = await (await db.execute(EVENTS.format("started IS NULL" if year==0 else
                 "started>=make_timestamptz(%(y)s,1,1,0,0,0,%(tz)s::text) AND started<make_timestamptz(%(y)s+1,1,1,0,0,0,%(tz)s::text)"),
                 {"y":year,"tz":tz})).fetchall()
-        body = JSONResponse(jsonable_encoder({"tracks":tracks,"events":events})).body
+        body = JSONResponse(jsonable_encoder({"tracks":tracks,"events":events,
+            "names":{t:names[t] for t in {str(row[0]) for row in tracks} if t in names}})).body
         bodies.put((uid,year,tz),version,body,len(body))
         return Response(body,media_type="application/json")
 

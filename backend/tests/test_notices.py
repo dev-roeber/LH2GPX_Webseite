@@ -81,7 +81,14 @@ def test_notices(client, monkeypatch):  # noqa: F811
     start = client.get(url, headers=tablet).json()
     track = next(c for c in start["changes"] if c["kind"] == "track" and c["client"] == mine)
     assert track["name"] == "Heimweg"
+    # The website shows the name at once and can change it, although the points of the year are cached.
+    def year():
+        return client.get("/api/v1/records/2025?tz=Europe/Berlin").json()["names"]
+    assert year() == {track["id"]: "Heimweg"}
+    assert client.post(web, json={"names": [{"track": track["id"], "name": "Zur Arbeit"}]}).json()["renamed"] == [track["id"]]
+    assert year() == {track["id"]: "Zur Arbeit"}
     assert names((track["id"], "")).json()["renamed"] == [track["id"]]
+    assert year() == {}
     later = client.get(url+"&after="+start["cursor"], headers=tablet).json()["changes"]
     assert [c["name"] for c in later if c["kind"] == "track"] == [None]
     assert names((mine, "x"*81)).status_code == 422 and names((mine, "a\nb")).status_code == 422

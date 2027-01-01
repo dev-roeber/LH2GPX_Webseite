@@ -140,6 +140,7 @@ const PLACES={unknown:'Aufenthalt',home:'Zuhause',inferred_home:'Zuhause',work:'
 const modeKey=s=>String(s||'').trim().toLowerCase().replace(/[\s-]+/g,'_')
 const modeName=s=>MODES[modeKey(s)]||String(s||'')
 function label(r){
+ if(r.title)return r.title // vom Nutzer vergeben, auf allen Geräten gleich
  if(r.kind==='visit')return PLACES[modeKey(r.name)]||r.name||'Aufenthalt'
  if(r.kind==='activity')return modeName(r.mode||r.name)||'Aktivität'
  if(r.mode)return modeName(r.mode)
@@ -283,9 +284,10 @@ function side(){
  $('#side').innerHTML=(!records.length?'<div class="hero"><div class="relief"><canvas data-scene="side" aria-hidden="true"></canvas></div><span class="tag">Beispieldaten</span>'+intro()+'</div>'+(sampled?'<div class="sample-picks" role="group" aria-label="Beispieltage">'+SAMPLES.map(([t,n])=>{const r=DemoYear.best(demo,n);return r?'<button type="button" class="seg" data-sample="'+esc(r.id)+'" aria-pressed="'+(scope===r.day)+'">'+t+'</button>':''}).join('')+'<a class="seg" href="#reisen">Alle Reisen</a><a class="seg" href="#statistik">Statistik</a></div>'+(scope?'':periodBar()):''):'<div class="tag">Webkonto</div><h2>'+(scope?date(scope):'Meine Wege')+'</h2>'+(scope?'':periodBar())+'<p>'+(scope?'Ausgewählter Tag':periodNote(ds))+'</p><div class="relief-card"><div class="relief"><canvas data-scene="side" aria-hidden="true"></canvas></div><button type="button" class="rv-open" data-relief-big hidden aria-label="Relief in der Großansicht öffnen" title="Großansicht">'+icon('fit')+'</button><div class="caption"><b data-scene-name></b><span>'+icon('cube')+'3D · ziehen</span></div></div>')+
  (scope?'<button id="unscope" class="ui-btn ui-btn--secondary ui-btn--block">Alle Tage auf der Karte</button>':'')+numbers(ds)+
  (records.length&&!cfg.online?'<button class="ui-btn ui-btn--secondary ui-btn--block" id="tiles">Hintergrundkarte wählen</button>':'')+
- '<div class="row spread"><h3>Wege & Orte</h3><button class="ui-btn ui-btn--secondary ui-btn--sm" id="mapFilters">Filter</button><button class="ui-btn ui-btn--secondary ui-btn--sm" id="exportMap">GPX</button><button class="ui-btn ui-btn--secondary ui-btn--sm" data-share>Teilen</button></div><div class="list">'+(shownItems.length?list(shownItems.slice(0,visibleCount)):'<div class="ui-empty"><strong class="ui-empty__title">Keine Einträge</strong><p>In diesem Zeitraum gibt es nichts. Wähle oben einen anderen Zeitraum.</p></div>')+'</div>'+(shownItems.length>visibleCount?'<button id="loadMore" class="ui-btn ui-btn--secondary ui-btn--block">Weitere '+Math.min(50,shownItems.length-visibleCount)+' anzeigen'+(shownItems.length-visibleCount>50?' · noch '+(shownItems.length-visibleCount):'')+'</button>':'')+(hidden?'<small class="hint">'+hidden+' Zeitachsenpfade unter 20 m ausgeblendet (auf der Karte sichtbar).</small>':'')+
+ '<div class="row spread"><h3>Wege & Orte</h3><button class="ui-btn ui-btn--secondary ui-btn--sm" id="mapFilters">Filter</button><button class="ui-btn ui-btn--secondary ui-btn--sm" id="exportMap">GPX</button><button class="ui-btn ui-btn--secondary ui-btn--sm" data-share>Teilen</button></div>'+(selected?.cloud&&selected.kind==='track'?'<div class="row"><button class="ui-btn ui-btn--secondary ui-btn--sm" id="renameSel">Strecke umbenennen</button></div>':'')+'<div class="list">'+(shownItems.length?list(shownItems.slice(0,visibleCount)):'<div class="ui-empty"><strong class="ui-empty__title">Keine Einträge</strong><p>In diesem Zeitraum gibt es nichts. Wähle oben einen anderen Zeitraum.</p></div>')+'</div>'+(shownItems.length>visibleCount?'<button id="loadMore" class="ui-btn ui-btn--secondary ui-btn--block">Weitere '+Math.min(50,shownItems.length-visibleCount)+' anzeigen'+(shownItems.length-visibleCount>50?' · noch '+(shownItems.length-visibleCount):'')+'</button>':'')+(hidden?'<small class="hint">'+hidden+' Zeitachsenpfade unter 20 m ausgeblendet (auf der Karte sichtbar).</small>':'')+
  '<div class="row wrap gap"><a href="#tage">Tage öffnen</a><a href="tour.html">3D-Streckenlabor</a></div>'
  wire($('#side'));$('#mapFilters').onclick=mapFilterDialog;$('#exportMap').onclick=()=>exportDialog(active)
+ if($('#renameSel'))$('#renameSel').onclick=()=>renameForm(selected,close)
  for(const b of all('[data-sample]'))b.onclick=()=>pick(demo.find(r=>r.id===b.dataset.sample))
  if($('#unscope'))$('#unscope').onclick=()=>{scope=null;selected=null;drawMap()}
  if($('#tiles'))$('#tiles').onclick=styles
@@ -296,12 +298,30 @@ function side(){
  if($('#rangeLive'))$('#rangeLive').onclick=()=>{if(Live.state.on)return Live.stop();location.hash='karte';Live.start(cfg.liveSource==='feed'?'feed':cfg.liveSource||'tracker')}
 }
 function stop(){playing=false;cancelAnimationFrame(timer);$('#play').innerHTML=icon('play');$('#play').setAttribute('aria-label','Abspielen')}
+// Der Name gehört zur ganzen Aufnahme, also auch zu ihren Abschnitten an anderen Tagen.
+function renameForm(r,done=()=>detail(r)){
+ show('Strecke umbenennen','<form id="renameForm"><label>Name der Strecke<input id="trackName" maxlength="80" autocomplete="off" value="'+esc(r.title||'')+'"></label><small>Gilt im Webkonto und in den Apps. Leer lassen, um den Namen zu entfernen.</small><p id="renameState" role="status"></p><button class="ui-btn ui-btn--primary">Speichern</button></form>')
+ $('#trackName').focus()
+ $('#renameForm').onsubmit=async e=>{
+  e.preventDefault();const name=$('#trackName').value.trim(),b=e.submitter||$('#renameForm button');b.disabled=true
+  try{
+   const q=await fetch('/api/v1/settings?tz='+encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'),{method:'POST',headers:{'X-Web1':'1','Content-Type':'application/json'},body:JSON.stringify({names:[{track:r.cloud.track,name}]}),cache:'no-store'})
+   if(!q.ok||!(await q.json()).renamed?.length)throw 0
+   for(const x of new Set([r,...records,...days.flatMap(d=>d.items)]))if(x.cloud?.track===r.cloud.track&&x.kind==='track'){if(name)x.title=name;else delete x.title}
+   render();done()
+  }catch{b.disabled=false;$('#renameState').textContent='Der Name konnte nicht gespeichert werden. Bitte später noch einmal versuchen.'}
+ }
+}
 function detail(r){
  const p=r.pts[0]
  show('Details','<div class="tag">'+date(r.day)+' · '+esc(r.source)+'</div><h2>'+esc(label(r))+'</h2><p>'+clock(r.start)+' – '+clock(r.end)+'</p><p>'+dist(r.m)+' · '+num(r.count||r.pts.length)+' Punkte · '+num(r.up,0)+' m Aufstieg</p><p>'+p[0].toFixed(5)+', '+p[1].toFixed(5)+'</p>'+(r.kind==='activity'?'<p>Gestrichelte Verbindung aus Aktivitätsdaten. Kein GPS-Track.</p>':'')+'<div class="row wrap"><button id="focus" class="ui-btn ui-btn--primary">Auf Karte</button><button class="ui-btn ui-btn--secondary" id="single">GPX prüfen</button>'+(records.length?'<button class="ui-btn ui-btn--secondary" id="zone">Privatzone hier</button><button id="remove" class="ui-btn ui-btn--danger">Entfernen</button>':'')+'</div>')
  $('#focus').onclick=()=>{close();pick(r)}
  if(r.cloud){
   $('#remove')?.remove()
+  if(r.kind==='track'){
+   const n=document.createElement('button');n.className='ui-btn ui-btn--secondary';n.id='rename';n.textContent='Umbenennen'
+   $('#focus').parentNode.append(n);n.onclick=()=>renameForm(r)
+  }
   if(r.kind==='track'&&r.cloud.segment!=null){
    const b=document.createElement('button');b.className='ui-btn ui-btn--secondary';b.textContent='GPS-Qualität'
    $('#focus').parentNode.append(b);b.onclick=()=>qualityView(r)

@@ -85,7 +85,7 @@ const Quick=(()=>{
   for(const [,a] of fn)out.push(row(a))
   if(!w&&q.length>1){
    try{for(const t of Trips.list().filter(t=>rank(q,Trips.title(t))).slice(0,4))out.push({g:'Reisen',i:'route',t:Trips.title(t),s:date(t.from)+' bis '+date(t.to),f:go('reise='+t.from+'..'+t.to)})}catch(e){console.warn(e)}
-   const s=fold(q);let n=0;for(const d of days){if(n>4)break;if(real(d)&&d.items.some(r=>r.name&&fold(r.name).includes(s))){out.push(dayRow(d,d.items.find(r=>r.name&&fold(r.name).includes(s)).name));n++}}
+   const s=fold(q);let n=0;for(const d of days){if(n>4)break;const hit=real(d)&&d.items.map(r=>r.title||r.name).find(n=>n&&fold(n).includes(s));if(hit){out.push(dayRow(d,hit));n++}}
   }
   if(q.length>1){
    if(!w)out.push({g:'Weitersuchen',i:'pin',t:'Als Ort suchen',s:q,own:true,f:onMap(()=>{if(!el('.pf-box'))el('#placeFind').click();const i=el('.pf-box input');if(i){i.value=q;i.dispatchEvent(new Event('input',{bubbles:true}))}})})
