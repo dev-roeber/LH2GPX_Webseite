@@ -34,7 +34,7 @@ Object.assign(paths,{
 })
 const MX=(()=>{
  const OFM='https://tiles.openfreemap.org/',OFM_ATTR='<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> · Daten © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
- const D={appPhotos:true,density:'Punkten',trackMode:'solid',allColorMode:'vivid',trackWidth:1,trackOpacity:.94,trackCasing:true,trackFocus:'low',corridorWidth:false,arrows:true,ends:true,glow:true,googleLines:false,heatMode:'2d',heatPalette:'glut',heatRadius:1,heatIntensity:1,buildings:true,exag:1.4,pitch:62,camPreset:'oblique',light:'auto',lightHour:15,shadow:'mid',wxConsent:false,fx:'2',fxManual:'2',hill:'mid',haze:'mid',bStyle:'natur',bOpacity:1,windows:true,trees:true,grain:true,flyLen:'mid',flyDist:'mid',wx3d:true,tilt3d:true,dop:true,wxFx:'mid',wxDeep:true,wxVol:true,wxRain:true,wxWind:true,wxClouds:true,wxFog:true,wxSky:true,wxRun:true,forest:true,water:true,lights:true,wxFlash:true,wxPreview:'real',autoNight:true,seasons:true,keepMap:true,safeColors:false,slope:false,radar:true,warnings:true,fireworks:true,radarBolts:true,radarOpacity:.85}
+ const D={appPhotos:true,density:'Punkten',trackMode:'solid',allColorMode:'vivid',trackWidth:1,trackOpacity:.94,trackCasing:true,trackFocus:'low',corridorWidth:false,arrows:true,ends:true,pauses:true,glow:true,googleLines:false,heatMode:'2d',heatPalette:'glut',heatRadius:1,heatIntensity:1,buildings:true,exag:1.4,pitch:62,camPreset:'oblique',light:'auto',lightHour:15,shadow:'mid',wxConsent:false,fx:'2',fxManual:'2',hill:'mid',haze:'mid',bStyle:'natur',bOpacity:1,windows:true,trees:true,grain:true,flyLen:'mid',flyDist:'mid',wx3d:true,tilt3d:true,dop:true,wxFx:'mid',wxDeep:true,wxVol:true,wxRain:true,wxWind:true,wxClouds:true,wxFog:true,wxSky:true,wxRun:true,forest:true,water:true,lights:true,wxFlash:true,wxPreview:'real',autoNight:true,seasons:true,keepMap:true,safeColors:false,slope:false,radar:true,warnings:true,fireworks:true,radarBolts:true,radarOpacity:.85}
  const CAM_PRESETS={flat:{pitch:0,zoomDelta:0,label:'Flach'},bird:{pitch:35,zoomDelta:-.4,label:'Vogel'},oblique:{pitch:60,zoomDelta:0,label:'Schräg'},chase:{pitch:72,zoomDelta:.5,label:'Verfolger'}}
  const opt=k=>cfg[k]??D[k],rad=Math.PI/180,root=document.documentElement
  const calm=()=>!cfg.motion||matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.webdriver
@@ -272,6 +272,9 @@ const MX=(()=>{
   ShowMap.endLayer(map,{id:'way-ends'})
   map.addImage('mx-arrow',arrowImage(),{sdf:true,pixelRatio:2})
   map.addLayer({id:'trk-arrows',type:'symbol',source:'tracks',filter:['==',['get','sel'],1],layout:{'symbol-placement':'line','symbol-spacing':95,'icon-image':'mx-arrow','icon-size':['interpolate',['linear'],['zoom'],8,.65,16,1.05],'icon-allow-overlap':true,'icon-ignore-placement':true,'icon-rotation-alignment':'map'},paint:{'icon-color':'#ffffff','icon-halo-color':'#000b','icon-halo-width':1.4}},R())
+  map.addSource('trk-rests',{type:'geojson',data:emptyFC})
+  map.addLayer({id:'trk-rests',type:'circle',source:'trk-rests',paint:{'circle-radius':['interpolate',['linear'],['zoom'],8,3,16,6.5],'circle-color':'#ffffff','circle-stroke-color':'#7c3aed','circle-stroke-width':['interpolate',['linear'],['zoom'],8,2,16,3.4]}},R())
+  map.addLayer({id:'trk-rests-label',type:'symbol',source:'trk-rests',minzoom:9,layout:{'text-field':['get','t'],'text-font':['Noto Sans Bold'],'text-size':['interpolate',['linear'],['zoom'],9,10.5,16,13],'text-variable-anchor':['left','right','top','bottom'],'text-radial-offset':.9,'text-justify':'auto','symbol-sort-key':['get','k'],'text-padding':4},paint:{'text-color':'#4c1d95','text-halo-color':'#fffffff2','text-halo-width':1.8}},R())
   map.addLayer({id:'live-halo',type:'line',source:'live',layout:round,paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],6,7,15,11],'line-opacity':.92}},'live')
   map.addLayer({id:'loc-halo',type:'circle',source:'loc',paint:{'circle-radius':22,'circle-color':'#246ee3','circle-opacity':.18,'circle-stroke-color':'#246ee3','circle-stroke-opacity':.35,'circle-stroke-width':1}},'loc')
   map.setPaintProperty('replay','circle-opacity',0);map.setPaintProperty('replay','circle-stroke-opacity',0)
@@ -312,7 +315,7 @@ const MX=(()=>{
  // Farben je Fortbewegung, gleich für Karte und Legende: Zu Fuß, Rad, Auto, ÖPNV, Flug
  const actCols=dk=>opt('safeColors')?dk?['#2fd6a3','#56b4e9','#ff8a2b','#e79ac6','#f0e442']:['#009e73','#0072b2','#d55e00','#cc79a7','#3d3d3d']:dk?['#00ff87','#00d4ff','#ff6b00','#d05cff','#ff3b9a']:['#00b85c','#0088ff','#ff4d00','#a200ff','#ff006e']
  // Beim Jahresvergleich (maptools.js) treten die eigenen Wege zurück, dort zeichnet der Regler je Seite ein Jahr.
- const WAYS=['trk','trk-casing','trk-halo','trk-glow','trk-hover','trk-hit','pts','prog','prog-glow','trail','trail-glow','trk-dash','trk-arrows','selseg','selseg-glow','account-vectors','account-vectors-casing'];let waysOff=false
+ const WAYS=['trk','trk-casing','trk-halo','trk-glow','trk-hover','trk-hit','pts','prog','prog-glow','trail','trail-glow','trk-dash','trk-arrows','trk-rests','trk-rests-label','selseg','selseg-glow','account-vectors','account-vectors-casing'];let waysOff=false
  const showWays=v=>{for(const id of WAYS)if(map.getLayer(id))map.setLayoutProperty(id,'visibility',v?'visible':'none')}
  function hideWays(on){waysOff=on;if(!on)showWays(true);paintTracks()}
  let waysDown=false // Serverkacheln der Wege fehlen gerade: dann zeichnet die Karte ihre eigenen, ausgedünnten Wege
@@ -386,6 +389,7 @@ const MX=(()=>{
    map.setLayoutProperty('selseg-glow','visibility',seg?'visible':'none')
   }
   map.setLayoutProperty('trk-arrows','visibility',opt('arrows')&&!heat?'visible':'none')
+  for(const id of ['trk-rests','trk-rests-label'])if(map.getLayer(id))map.setLayoutProperty(id,'visibility',opt('pauses')&&!heat?'visible':'none')
   map.setLayoutProperty('trk-dash','visibility',opt('googleLines')&&!heat?'visible':'none')
   map.setPaintProperty('prog','line-color',dk?'#ffffff':'#064e3b');map.setPaintProperty('prog-glow','line-color',dk?'#ffffff':selCol)
   if(waysOff)showWays(false)
@@ -401,7 +405,7 @@ const MX=(()=>{
  const endM=new maplibregl.Marker({element:mk('mx-end mx-finish',icon('flag')),anchor:'center'})
  for(const m of [startM,endM])m.getElement().title=m===startM?'Start':'Ziel'
  let runnerOn=false
- function hideDeco(){cache.r=null;cache.seg=false;setData('prog',[]);setData('trail',[]);setData('selseg',[]);runner.remove();startM.remove();endM.remove();runnerOn=false}
+ function hideDeco(){cache.r=null;cache.seg=false;setData('prog',[]);setData('trail',[]);setData('selseg',[]);setData('trk-rests',[]);runner.remove();startM.remove();endM.remove();runnerOn=false}
  function build(){
   const r=replay;cache.r=r;if(!r)return
   const pts=r.pts,n=pts.length,step=Math.max(1,Math.ceil(n/2500))
@@ -409,7 +413,13 @@ const MX=(()=>{
   for(let i=0;i<n;i+=step){cache.c.push(ll(nearMap(pts[i])));cache.i.push(i)}
   if(cache.i.at(-1)!==n-1){cache.c.push(ll(nearMap(pts[n-1])));cache.i.push(n-1)}
   startM.setLngLat(cache.c[0]).addTo(map);endM.setLngLat(cache.c.at(-1)).addTo(map)
+  rests()
   segments()
+ }
+ // Wo du länger gestanden hast: Punkt und Dauer am gewählten Weg, die längste Pause behält ihre Schrift zuerst
+ const restSpan=ms=>{const m=Math.round(ms/60000);return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'')}
+ function rests(){
+  const r=cache.r;setData('trk-rests',r&&opt('pauses')&&series?.timed?Playback.pauses(series,r.pts).map(s=>({type:'Feature',properties:{t:Lang.t('Pause')+' '+restSpan(s.ms),k:-s.ms},geometry:{type:'Point',coordinates:ll(nearMap(s.p))}})):[])
  }
  function segments(){
   const r=cache.r,mode=opt('trackMode');cache.seg=false;setData('selseg',[])
@@ -1311,7 +1321,7 @@ const MX=(()=>{
    seg('trackMode','Ausgewählter Weg',[['solid','Signal'],['speed','Tempo'],['ele','Höhe'],['grade','Steigung'],['time','Uhrzeit']],'Färbt den gewählten Weg nach Signal-Farbe, Tempo, Höhe, Steigung (%) oder Uhrzeit.')+
    seg('allColorMode','Übrige Wege färben',[['vivid','Kontrast'],['activity','Aktivität'],['day','Nach Tag'],['custom','Eigene']],'„Kontrast“ wählt gut sichtbare Signalfarben, „Aktivität“ unterscheidet Fuß, Rad, Auto &amp; Zug.')+
    '<div class="setting"><span><b>Eigene Wegfarbe</b><small>Wählt eine feste Wunschfarbe für alle übrigen Wege.</small></span><div class="mx-swatches" role="radiogroup" aria-label="Wegfarbe">'+['',...COLORS].map(c=>'<button role="radio" data-color="'+c+'" aria-checked="'+((cfg.trackColor||'')===c)+'" aria-label="'+(c||'Automatisch')+'" style="--c:'+(c||'conic-gradient(#e85d2a 0 50%,#38e8b0 0)')+'"></button>').join('')+'</div></div></div>'+
-   '<h3 class="sub">Aussehen</h3><div class="settings-list">'+sw('corridorWidth','Häufige Wege betonen','Oft genutzte Korridore werden breiter gezeichnet, damit Hauptrouten sofort auffallen.',opt('corridorWidth'))+sw('arrows','Richtungspfeile','Kleine Pfeile zeigen, in welche Richtung du unterwegs warst.',opt('arrows'))+sw('ends','Start und Ziel','Jeder gezeigte Weg bekommt ein Zeichen für Anfang (grün) und Ende (dunkel).',opt('ends'))+sw('glow','Leuchten','Ein weicher Schein macht den gewählten Weg besser sichtbar.',opt('glow'))+'</div>'+
+   '<h3 class="sub">Aussehen</h3><div class="settings-list">'+sw('corridorWidth','Häufige Wege betonen','Oft genutzte Korridore werden breiter gezeichnet, damit Hauptrouten sofort auffallen.',opt('corridorWidth'))+sw('arrows','Richtungspfeile','Kleine Pfeile zeigen, in welche Richtung du unterwegs warst.',opt('arrows'))+sw('ends','Start und Ziel','Jeder gezeigte Weg bekommt ein Zeichen für Anfang (grün) und Ende (dunkel).',opt('ends'))+sw('pauses','Pausen','Zeigt am gewählten Weg, wo du mindestens 5 Minuten gestanden hast und wie lange.',opt('pauses'))+sw('glow','Leuchten','Ein weicher Schein macht den gewählten Weg besser sichtbar.',opt('glow'))+'</div>'+
    '<h3 class="sub">Was angezeigt wird</h3><div class="settings-list">'+sw('googleLines','Ungenaue Google-Fahrten','Gestrichelte Linien für Fahrten, bei denen Google nur Start und Ziel kennt. Sie zeigen nicht die echte Strecke.',opt('googleLines'))+sw('appPhotos','Fotos aus der App','Deine Fotos aus der iPhone-App erscheinen dort, wo du sie gemacht hast.',opt('appPhotos'))+'</div></section>'+
   '<section class="mx-pane" data-pane="heat"><p class="muted mx-note">Die Heatmap zeigt, wo du am häufigsten warst: je wärmer die Farbe, desto öfter.</p><button class="ui-btn ui-btn--primary mx-wide" id="mxHeat">'+icon('heat')+(heat?'Heatmap ausblenden':'Heatmap anzeigen')+'</button>'+
    '<h3 class="sub">Darstellung</h3><div class="settings-list">'+seg('heatMode','Form',[['2d','Fläche'],['3d','3D-Säulen']],'„3D-Säulen“ zeigt Häufigkeit als Höhe, am schönsten in der 3D-Karte.')+
@@ -1358,6 +1368,7 @@ const MX=(()=>{
     if(pSlider&&pOut&&cfg.camPreset!=='flat'){pSlider.value=cfg.pitch;pOut.textContent=FMT.pitch(cfg.pitch)}
    }
    else if(k==='trackMode')segments()
+   else if(k==='pauses'){rests();paintTracks()}
    else if(['trackWidth','trackOpacity','trackCasing','trackFocus','allColorMode','corridorWidth','arrows','glow','trackColor','googleLines'].includes(k))paintTracks()
    else if(['heatPalette','heatRadius','heatIntensity','heatMode'].includes(k)){applyHeat();hexUpdate(true);if(k==='heatMode'&&!heat)$('#heat').click()}
    else if(k==='density')drawMap(false)

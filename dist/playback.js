@@ -19,6 +19,14 @@ const Playback=(()=>{
   }
   return out
  }
+ // Pausen zum Anzeigen: Aufenthalte ab min, ohne GPS-Lücken, die längsten zuerst. p ist ein echter Punkt nahe der Mitte.
+ function pauses(series,pts,min=300000,limit=40){
+  const mid=(a,b,i)=>{let lo=a,hi=b;while(lo<hi){const m=(lo+hi)>>1;if(pts[m][i]<(pts[a][i]+pts[b][i])/2)lo=m+1;else hi=m}return lo}
+  return stops(series,pts).filter(s=>!s.gap&&s.to-s.from>=min).sort((a,b)=>b.to-b.from-a.to+a.from).slice(0,limit).map(s=>{
+   let a=0,b=pts.length-1;while(a<b){const m=(a+b)>>1;if(pts[m][2]<s.from)a=m+1;else b=m}
+   let e=a;while(e+1<pts.length&&pts[e+1][2]<=s.to)e++
+   return {...s,ms:s.to-s.from,p:pts[mid(a,e,2)]}})
+ }
  const same={f:u=>clamp(u,0,1),u:f=>clamp(f,0,1),stops:[],at:()=>null}
  function pace(series,pts,raff=true){
   const list=raff?stops(series,pts):[];if(!list.length)return same
@@ -76,6 +84,6 @@ const Playback=(()=>{
   for(let k=out.length-1,end=secs;k>=0;k--){out[k].at=Math.min(out[k].at,end-hold);end=out[k].at}
   return out.map(x=>({...x,to:x.at+hold}))
  }
- return {match,shots,pace,speeds,stops,cuts,lines,size,crop,plan,SHAPES}
+ return {match,shots,pace,speeds,stops,pauses,cuts,lines,size,crop,plan,SHAPES}
 })()
 if(typeof module!=='undefined')module.exports=Playback

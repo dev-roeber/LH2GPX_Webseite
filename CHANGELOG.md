@@ -1,5 +1,13 @@
 # Änderungen
 
+## 01.01.2027 · Runde 8: GPS-Zittern, Pausen auf der Karte, schnellere Statistik
+
+- Behoben: Liegt das Gerät still, zählte das Zittern des GPS als Strecke. Wer mindestens drei Minuten im Umkreis von 25 m bleibt, legt jetzt 0 m zurück. Gilt für alle Wege, auch alte, im Webkonto (Migration 039, `points.still`) und im Browser (`Engine.rests`). Punkte, Zeiten und Aufstieg bleiben unverändert, langsames Gehen zählt weiter.
+- Neu: Am gewählten Weg steht, wo du mindestens fünf Minuten gestanden hast und wie lange. Im Höhenprofil sind diese Pausen zarte Streifen. Abschaltbar unter Kartenstil → Wege → „Pausen“.
+- Server, Statistik: Regionen werden je Jahr gemerkt statt jedes Mal über alle Jahre gerechnet, gemerkte Jahre gelten bis zur nächsten Änderung der Wege (`stats.py`).
+- Statistik auf dem Handy: „Jahresbericht“ und „Monatsbericht“ waren abgeschnitten.
+- Tests: `webkonto.cjs` wartet, bis vorläufige Kacheln nachgeladen sind.
+
 ## 01.01.2027 · Runde 7: ruhige 3D-Kamera, Jahresbericht, schnellere Häuser und Luftbilder
 
 - Behoben: Zwischen Hochhäusern (Tokio, Oldenburg) kippte die 3D-Kamera in die Draufsicht. `camguard.js` prüft Häuser jetzt nur noch am Standort der Kamera, hebt sie höchstens leicht an, zoomt danach heraus und gleitet statt zu springen. Flacher als 38° Neigung wird der Blick nie.

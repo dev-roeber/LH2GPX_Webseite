@@ -94,7 +94,7 @@ dialog.rv-full[open]{display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px
 .dy-find{position:relative;flex:1 1 220px;min-width:0}.dy-find input{width:100%;min-height:44px;padding-left:42px}.dy-find svg{position:absolute;left:13px;top:12px;width:20px;height:20px;color:var(--ink-2);pointer-events:none}
 #dayMore svg{width:18px;height:18px}#dayMore b{display:grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--accent);color:var(--on-accent);font-size:12px}#dayMore[aria-expanded=true]{border-color:var(--accent);color:var(--accent)}
 .dy-more{display:flex;flex-wrap:wrap;gap:12px;flex-basis:100%;padding-top:var(--s3);border-top:1px solid var(--line)}.dy-more:not([hidden]){animation:appear .3s var(--ease) both}
-.st-pick{margin-left:auto}.st-pick svg{width:18px;height:18px}
+.st-month{font-style:normal}.st-pick{margin-left:auto}.st-pick svg{width:18px;height:18px}
 .lab-samples{display:grid;gap:4px;min-width:min(420px,100%)}.lab-samples small{padding-left:4px}
 @media(max-width:600px){
  .dy-filters .pg-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:calc(var(--s4)*-1);padding-inline:var(--s4);width:calc(100% + 2*var(--s4));flex-basis:calc(100% + 2*var(--s4))}.dy-filters .pg-chips button{flex:none}
@@ -283,7 +283,7 @@ html:not(.still) .tp-now>*{animation:insRise .4s var(--ease) both}html:not(.stil
 /* Unter 1000 px wären die Balken schmaler als ein Finger: dann ein Kalender mit sieben Spalten. */
 @media(max-width:1000px){.mo-days{grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.mo-days>*{grid-template-rows:34px auto;padding:6px 6px 4px;background:var(--surface-2)}.mo-days>div{background:none}.mo-days>:first-child{grid-column-start:var(--first)}}
 .st-more{margin-top:var(--s3)}.st-more summary{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:700;cursor:pointer;color:var(--accent)}.st-more summary::before{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform var(--t-fast)}.st-more[open] summary::before{transform:rotate(45deg)}.st-more summary::-webkit-details-marker{display:none}
-.st-pick{flex-wrap:wrap}.st-pick select{flex:0 0 auto;min-width:92px}@media(max-width:480px){.st-pick{flex-wrap:nowrap}.st-pick .pill{min-width:0;gap:6px}.st-pick .pill span{overflow:hidden;text-overflow:ellipsis}.st-pick .pill svg{display:none}}
+.st-pick{flex-wrap:wrap}.st-pick select{flex:0 0 auto;min-width:92px}@media(max-width:480px){.st-pick{flex-wrap:nowrap}.st-pick .pill{min-width:0;gap:6px;padding:0 4px;font-size:.84rem;justify-content:center}.st-pick .st-month{display:none}.row.st-pick select{flex:0 0 82px;min-width:0;width:82px;padding-inline:8px 2px}.st-pick:has(option:first-child:checked){flex-wrap:wrap}.row.st-pick select:has(option:first-child:checked){flex:1 0 100%}.st-pick .pill span{overflow:hidden;text-overflow:ellipsis}.st-pick .pill svg{display:none}}
 
 /* ---------- Jahresbericht ---------- */
 #jahr h2{margin:0 0 var(--s3)}#jahr>.card,#jahr>.st-two{margin-block:var(--s4)}#jahr .st-best em{font-style:normal;font-weight:700;color:var(--accent)}

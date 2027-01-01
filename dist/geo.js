@@ -276,6 +276,11 @@ function profile(cv,pts,line){
   return
  }
  cv.title='Höhen- & Steigungsprofil'
+ // Pausen als zarte Streifen hinter der Linie
+ if(line.timed&&typeof Playback==='object'){
+  g.fillStyle='rgba(124,58,237,.13)'
+  for(const s of Playback.pauses(line,pts)){const x=W*(s.from-pts[0][2])/line.duration;g.fillRect(x,0,Math.max(2*dpr,W*s.ms/line.duration),H)}
+ }
  const gradeColor=v=>v==null?'#379960':v<=-6?'#0284c7':v<-2?'#06b6d4':v<=2?'#22c55e':v<=7?'#f59e0b':'#ef4444'
  const grades=replay?.pts===pts&&replayGrades.length===pts.length?replayGrades:Engine.grades(pts)
  const coords=[]

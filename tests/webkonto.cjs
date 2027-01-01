@@ -13,7 +13,7 @@ const api={
  'records/2021':{tracks:[['a1',0,0,3,t0,t0+180000,1200,3,4,'google',pts]],names:{a1:'Runde & Meer'},
   events:[['a1',0,'visit',t0-3600000,t0,53.1,8.2,null,null,'Café','',null,'google'],['a1',1,'activity',t0,t0+180000,53.1,8.2,53.109,8.209,null,'WALKING',1300,'google']]},
 }
-let early=true
+let early=true;const open=new Set()
 const asked={},near=[],found=[],tiles=[],saved=[],named=[]
 const server=createServer(async(req,res)=>{
  const u=new URL(req.url,'http://localhost')
@@ -25,7 +25,7 @@ const server=createServer(async(req,res)=>{
   if(key==='tracks'&&u.searchParams.has('lat')){near.push(+u.searchParams.get('radius'));return res.end(JSON.stringify({total:2,seconds:5400,first:new Date(t0-864e5).toISOString(),day_count:2,days:[{day:'2021-05-01',start:new Date(t0).toISOString(),end:new Date(t0+54e5).toISOString(),seconds:5400,name:'Café <b>'},{day:'2021-04-30',start:new Date(t0-864e5).toISOString(),end:new Date(t0-864e5).toISOString(),seconds:0,name:null}]}))}
   if(key in api)return res.end(JSON.stringify(api[key]))
   if(key==='tracks/a1/points'){const on=u.searchParams.get('roads')==='true',row=p=>[...p,null];return res.end(JSON.stringify(on?[row(pts[0]),[53.1,8.21,t0+30000,10.5,null],...pts.slice(1).map(row)]:pts.map(row)))}
-  if(key.startsWith('map/vectors/')){tiles.push(u.search);const n=asked[u.pathname]=(asked[u.pathname]||0)+1;res.setHeader('content-type','application/vnd.mapbox-vector-tile');res.setHeader('etag','W/"s4-u1-v1-'+(early&&!/0\/0\/0/.test(key)&&n<3?'p0123456789abcdef':'1-0-0')+'"');return res.end('')}
+  if(key.startsWith('map/vectors/')){tiles.push(u.search);const n=asked[u.pathname]=(asked[u.pathname]||0)+1;res.setHeader('content-type','application/vnd.mapbox-vector-tile');const soon=early&&!/0\/0\/0/.test(key)&&n<3;open[soon?'add':'delete'](u.pathname);res.setHeader('etag','W/"s4-u1-v1-'+(soon?'p0123456789abcdef':'1-0-0')+'"');return res.end('')}
   if(key==='settings'&&req.method==='POST'){let t='';for await(const d of req)t+=d;const n=JSON.parse(t).names;if(n){named.push(...n);return res.end(JSON.stringify({notices:[],renamed:n.map(x=>x.track)}))}}
   if(key==='settings'){if(req.method==='PUT'){let t='';for await(const d of req)t+=d;saved.push(JSON.parse(t))}return res.end('{"data":{}}')}
   res.statusCode=404;return res.end('{}')}
@@ -68,7 +68,10 @@ const server=createServer(async(req,res)=>{
   // Läuft eine Aufzeichnung, kommen die vorläufigen Kacheln von selbst noch einmal, fertige nicht.
   await assert.doesNotReject((async()=>{for(let i=0;i<80&&!Object.values(asked).some(n=>n===3);i++)await page.waitForTimeout(250);assert.ok(Object.values(asked).some(n=>n===3),JSON.stringify(asked))})());early=false
   // Neu gezeichnet ohne neue Daten: Die fertigen Kacheln bleiben liegen, nur der Stand wird erfragt.
-  {await page.waitForFunction(()=>map.areTilesLoaded());const rest=()=>JSON.stringify(Object.entries(asked).filter(([k])=>!/0\/0\/0/.test(k))),was=rest(),probes=asked['/api/v1/map/vectors/0/0/0.mvt']
+  // Was eben noch vorläufig kam, wird vorher ein letztes Mal geholt. Gezählt wird nur, was noch auf der Karte liegt.
+  {const due=async()=>{const now=await page.evaluate(()=>{const m=map.style.tileManagers['account-vectors'];return m?m.getVisibleCoordinates().map(t=>['/api/v1/map/vectors',t.canonical.z,t.canonical.x,t.canonical.y].join('/')+'.mvt'):[]});return now.filter(k=>open.has(k))}
+   for(let i=0;i<120&&(await due()).length;i++)await page.waitForTimeout(250);assert.deepEqual(await due(),[])
+   await page.waitForFunction(()=>map.areTilesLoaded());const rest=()=>JSON.stringify(Object.entries(asked).filter(([k])=>!/0\/0\/0/.test(k))),was=rest(),probes=asked['/api/v1/map/vectors/0/0/0.mvt']
    await page.evaluate(()=>drawMap(false));await page.waitForTimeout(800);assert.equal(rest(),was);assert.equal(asked['/api/v1/map/vectors/0/0/0.mvt'],probes+1);assert.ok(await page.evaluate(()=>!!map.getLayer('account-vectors')))}
   assert.deepEqual(await page.evaluate(async()=>[(await loadRoute(selected)).pts.length,(await Cloud.full(selected)).road]),[4,undefined])
   // Ortssuche: Verzeichnis, eigene Orte, Adresse vom Server, weltweit nur wenn nötig
