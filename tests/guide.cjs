@@ -63,7 +63,7 @@ const cors={'access-control-allow-origin':'*'}
   }
   // Fehlende Kacheln holt die Karte nach einer Störung von selbst nach, ohne abzustürzen.
   await page.evaluate(()=>{cfg.layer='sat';MX.setTilt(false);MX.mapBase(true)})
-  await page.waitForTimeout(1500);assert.ok(satLost>0,'Störung hat Kacheln getroffen');satDown=false;satOk=0
+  for(let i=0;i<60&&!satLost;i++)await page.waitForTimeout(250);await page.waitForTimeout(1500);assert.ok(satLost>0,'Störung hat Kacheln getroffen');satDown=false;satOk=0
   await page.evaluate(()=>dispatchEvent(new Event('online')))
   for(let i=0;i<40&&!satOk;i++)await page.waitForTimeout(250);assert.ok(satOk>0,'fehlende Kacheln werden nachgeladen')
   await page.waitForTimeout(800)
