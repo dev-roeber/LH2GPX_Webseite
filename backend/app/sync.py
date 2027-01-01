@@ -34,6 +34,15 @@ class Points(BaseModel):
     name: str | None = Field(default=None, max_length=200)
 
 
+class Name(BaseModel):
+    track: UUID
+    name: str = Field(max_length=80, pattern=r"^[^\x00-\x1f\x7f]*$")
+
+
+class Exchange(Notices):
+    names: list[Name] = Field(default=[], max_length=50)
+
+
 KINDS = ("photo", "settings", "track", "zone")
 # Nil UUID in /sync/tracks/{id}/points: all tracks at once (same Caddy route).
 ALL = UUID(int=0)
@@ -104,10 +113,10 @@ def sync_routes(connect, account, guard):
             data = {}
             if wanted["track"]:
                 for r in await (await db.execute("""SELECT t.track_id,t.client_id,
-                    extract(epoch FROM min(v.recorded_at))*1000,extract(epoch FROM max(v.recorded_at))*1000,count(v.seq)
+                    extract(epoch FROM min(v.recorded_at))*1000,extract(epoch FROM max(v.recorded_at))*1000,count(v.seq),t.name
                     FROM web1.tracks t LEFT JOIN web1.visible v USING(user_id,track_id)
-                    WHERE t.track_id=ANY(%s) GROUP BY t.track_id,t.client_id""", (wanted["track"],))).fetchall():
-                    data[r[0]] = dict(client=r[1], first=r[2], last=r[3], points=r[4])
+                    WHERE t.track_id=ANY(%s) GROUP BY t.track_id,t.client_id,t.name""", (wanted["track"],))).fetchall():
+                    data[r[0]] = dict(client=r[1], first=r[2], last=r[3], points=r[4], name=r[5])
             if wanted["photo"]:
                 for r in await (await db.execute("""SELECT p.id,p.client_id,p.taken,p.day,p.name,p.track,
                     CASE WHEN hidden THEN NULL ELSE ST_Y(p.place::geometry) END,
@@ -143,13 +152,21 @@ def sync_routes(connect, account, guard):
         return result
 
     @router.post("/sync/changes")
-    async def exchange(request: Request, data: Notices, tz: str = "UTC"):
-        """Hands in notices made, read or dismissed on the device and returns the list of the account."""
+    async def exchange(request: Request, data: Exchange, tz: str = "UTC"):
+        """Hands in notices made, read or dismissed and track names given on the device. Returns the notices of
+        the account and the names taken over; a track missing there has not been uploaded yet."""
         guard(request)
         async with await connect() as db:
             uid = await device(request, db)
             await store(db, uid, data.notices)
-            return {"notices": await listed(db, uid, tz)}
+            renamed = []
+            for item in data.names:
+                done = await db.execute("UPDATE web1.tracks SET name=%s WHERE track_id=%s OR client_id=%s",
+                                        (item.name.strip() or None, item.track, item.track))
+                if done.rowcount:
+                    renamed.append(item.track)
+            result = {"notices": await listed(db, uid, tz)}
+            return result | {"renamed": renamed} if data.names else result
 
     @router.get("/sync/tracks/{track}/points")
     async def points(request: Request, track: UUID, after_segment: int | None = None,

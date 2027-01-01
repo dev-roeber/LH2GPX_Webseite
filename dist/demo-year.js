@@ -1,14 +1,15 @@
 'use strict'
 /* LH2GPX · Beispieljahre für Gäste (Karte, Tage, Reisen, Statistik, 3D-Seite) und das App-Fenster der Landingpage: erfundene Tage auf echten Wegen mit echter Geländehöhe
-   (demo-year.json, erzeugt von scripts/build-demo-year.cjs). Reicht vom 1. Januar des Vorjahres bis gestern und
+   (demo-year.json, erzeugt von scripts/build-demo-year.cjs). Reicht vom 1. Januar des Vorjahres (bis Juni: des vorletzten Jahres) bis gestern und
    ist an einem Datum immer gleich. Alle Kennzahlen rechnet die App selbst aus diesen Punkten. */
 const DemoYear=(()=>{
  const D=864e5,TRIPS=[[0,1,9,2,'tromso'],[0,5,12,3,'amalfi'],[0,7,21,2,'sylt'],[0,9,5,3,'stelvio'],[0,10,18,3,'tokio'],[1,2,14,2,'miami'],[1,4,3,3,'sf'],[1,6,26,3,'island'],[1,8,15,3,'stelvio'],[1,11,6,2,'dubai']]
  const SPEED={Rad:4.9,'Zu Fuß':1.25,Laufen:2.9,Auto:13},MODE={Rad:'cycling','Zu Fuß':'walking',Laufen:'running',Auto:'driving'}
  // Zufall aus dem Datum, damit jeder Tag bei jedem Besuch gleich aussieht
  const random=n=>{let s=(n*2654435761)>>>0||1;return()=>{s^=s<<13;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296}}
+ // In der ersten Jahreshälfte ein Jahr weiter zurück: Am 1. Januar wären die Beispieljahre sonst halb leer und die schönsten Reisen fehlten.
  function build(routes,record,now=Date.now()){
-  const R=Object.fromEntries(routes.map(r=>[r.id,r])),today=new Date(now),y0=today.getFullYear()-1,end=new Date(today.getFullYear(),today.getMonth(),today.getDate()).getTime(),out=[]
+  const R=Object.fromEntries(routes.map(r=>[r.id,r])),today=new Date(now),y0=today.getFullYear()-(today.getMonth()<6?2:1),end=new Date(today.getFullYear(),today.getMonth(),today.getDate()).getTime(),out=[]
   const cut=(id,f)=>{const p=R[id].pts;if(f>=1)return p;const a=p.slice(0,Math.max(12,Math.round(p.length*f)));return a.concat(a.slice(0,-1).reverse())}
   for(let d=new Date(y0,0,1),n=0;d.getTime()<end;d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1),n++){
    const rnd=random(n+7),yi=d.getFullYear()-y0,w=d.getDay(),warm=.5-.5*Math.cos((d.getMonth()+d.getDate()/31-.6)/12*2*Math.PI),go=.62+.24*warm+.08*yi

@@ -73,4 +73,16 @@ def test_notices(client, monkeypatch):  # noqa: F811
     late = (datetime.now(timezone.utc)-timedelta(days=100)).isoformat()
     for bad in ({"key": "x"}, {"key": "a:b", "title": ""}, {"key": "a:b", "title": "x\x00"}, {"key": "a:b", "title": "x", "due": late}):
         assert client.post(url, headers=phone, json={"notices": [bad]}).status_code == 422
+    # A track name reaches the other devices, by either id, and can be taken back.
+    def names(*items):
+        return client.post(url, headers=phone, json={"names": [dict(track=t, name=n) for t, n in items]})
+    mine, other = "12345678-0000-0000-0000-0000000000a7", "12345678-0000-0000-0000-0000000000ff"
+    assert names((mine, " Heimweg "), (other, "fehlt")).json()["renamed"] == [mine]
+    start = client.get(url, headers=tablet).json()
+    track = next(c for c in start["changes"] if c["kind"] == "track" and c["client"] == mine)
+    assert track["name"] == "Heimweg"
+    assert names((track["id"], "")).json()["renamed"] == [track["id"]]
+    later = client.get(url+"&after="+start["cursor"], headers=tablet).json()["changes"]
+    assert [c["name"] for c in later if c["kind"] == "track"] == [None]
+    assert names((mine, "x"*81)).status_code == 422 and names((mine, "a\nb")).status_code == 422
     assert client.post("/api/v1/sync/changes?tz=Mars/Base", headers=phone, json={}).status_code == 422
