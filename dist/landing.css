@@ -22,7 +22,7 @@
 .lp-head-in{display:flex;align-items:center;gap:var(--s4);max-width:1160px;margin:0 auto;padding:10px var(--s4);height:64px}
 .lp-head .brand{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:var(--fs-l);color:var(--ink);text-decoration:none;margin-right:auto}
 .lp-head .brand svg{width:30px;height:33px}
-.lp-head .mark-bg{fill:var(--accent)}.lp-head .mark-fg{fill:#06120a}
+
 .lp-links{display:flex;gap:var(--s4)}
 .lp-links a{color:var(--ink-2);text-decoration:none;font-size:var(--fs-s);font-weight:700}
 .lp-links a:hover{color:var(--ink)}
@@ -198,7 +198,7 @@
 .lp-head-in{max-width:1440px;height:76px;padding-inline:clamp(18px,4vw,48px)}
 .lp-head.lp-solid{background:#07121eef;box-shadow:0 1px 0 #c5e0f325}
 .lp-head .brand svg{filter:drop-shadow(0 3px 12px #63ead055)}
-.lp-head .mark-fg{fill:#082c2a}
+
 .lp-prog{background:linear-gradient(90deg,#63ead0,#78bfff)}
 .lp-stage{background:#081420 url(lp-poster.webp) center/cover no-repeat}
 .lp-stage.lp-ready{background:#081420}

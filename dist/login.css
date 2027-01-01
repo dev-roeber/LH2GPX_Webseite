@@ -6,7 +6,7 @@ body.login{--night:#0b1c28;min-height:100dvh;display:grid;grid-template-columns:
 .login-scene.on canvas{opacity:1}
 .login-scene::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(80% 62% at 0 0,#04101ae0,#04101a80 45%,transparent),linear-gradient(0deg,#04101ab3,transparent 22%)}
 .login-brand{position:relative;z-index:1;grid-column:1/-1;justify-self:start;color:#fff}
-.login-brand .mark-bg{fill:#65ead1}.login-brand .mark-fg{fill:#082c2a}
+
 
 .login-copy{position:relative;z-index:1;align-self:start;max-width:640px;padding-top:clamp(12px,5vh,64px);pointer-events:none}
 .login-copy .tag{color:#a9f6e8}
