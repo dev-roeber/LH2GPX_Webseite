@@ -4,6 +4,7 @@
 
 - Behoben: Zwischen Hochhäusern (Tokio, Oldenburg) kippte die 3D-Kamera in die Draufsicht. `camguard.js` prüft Häuser jetzt nur noch am Standort der Kamera, hebt sie höchstens leicht an, zoomt danach heraus und gleitet statt zu springen. Flacher als 38° Neigung wird der Blick nie.
 - Behoben: Bei ruhigem Wetter brach das Zeichnen des 3D-Himmels mit einem Fehler ab, der Himmel blieb stehen (`wxfx.js`).
+- Behoben: Eine gewählte Wetter-Vorschau konnte vom gerade noch ladenden echten Wetter überschrieben werden (`mapx.js`).
 - Neu: Jahresbericht (`yearly.js`, `#jahr=2026`) mit 3D-Gebirge, Vergleich zum Vorjahr, Rekorden, Reisen, neuen Orten, Ländern und Karte. Erreichbar über Übersicht, Statistik, Monatsbericht und Schnellsuche, druckbar und auf Englisch.
 - Monatsbericht: Rekorde des Monats.
 - 3D-Häuser werden in Häppchen von wenigen Millisekunden vorbereitet, die Karte läuft beim Nachladen weiter (`lod2.js`). Die Berechnung selbst ist etwa fünfmal so schnell.
