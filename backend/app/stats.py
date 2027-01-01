@@ -15,7 +15,7 @@ from .yearcache import Cache, versions
 # OFFSET 0 keeps the planner from copying the distance and zone checks into every sum below (four times the work).
 DAYS = """
 WITH p AS (
- SELECT track_id,segment_no,seq,recorded_at,position,bridge,coalesce(altitude_m,estimate) alt,
+ SELECT track_id,segment_no,seq,recorded_at,position,bridge,still,coalesce(altitude_m,estimate) alt,
   lag(recorded_at) OVER w pt,lag(seq) OVER w ps,lag(position) OVER w pp,lag(coalesce(altitude_m,estimate)) OVER w pa
  FROM web1.clean WHERE recorded_at>=make_timestamptz(%(a)s,1,1,0,0,0,%(tz)s::text)
   AND recorded_at<make_timestamptz(%(b)s,1,1,0,0,0,%(tz)s::text)
@@ -23,13 +23,13 @@ WITH p AS (
 ), d AS (
  SELECT *,ST_Distance(pp::geography,position::geography) metres,extract(epoch FROM recorded_at-pt) secs FROM p OFFSET 0
 ), b AS (
- SELECT track_id,(recorded_at AT TIME ZONE %(tz)s::text)::date AS on_day,metres,secs,alt,pa,
+ SELECT track_id,(recorded_at AT TIME ZONE %(tz)s::text)::date AS on_day,metres,still,secs,alt,pa,
   CASE WHEN pt IS NULL OR seq<>ps+1 AND ps IS DISTINCT FROM bridge OR secs<0 OR secs>300 OR metres/greatest(secs,1)>1200/3.6
   OR (recorded_at AT TIME ZONE %(tz)s::text)::date<>(pt AT TIME ZONE %(tz)s::text)::date
   OR EXISTS(SELECT FROM web1.zones z WHERE ST_DWithin(z.center,ST_MakeLine(pp,position)::geography,z.radius))
   THEN 0 ELSE 1 END ok FROM d OFFSET 0
 )
-SELECT on_day,sum(metres*ok),sum(secs*ok),sum(CASE WHEN ok=1 AND alt>pa THEN alt-pa ELSE 0 END),count(*),
+SELECT on_day,sum(CASE WHEN still THEN 0 ELSE metres*ok END),sum(secs*ok),sum(CASE WHEN ok=1 AND alt>pa THEN alt-pa ELSE 0 END),count(*),
  coalesce(i.source,'tracker'),b.track_id,sum(CASE WHEN ok=1 AND alt<pa THEN pa-alt ELSE 0 END)
 FROM b LEFT JOIN web1.imports i ON i.id=b.track_id
 GROUP BY on_day,i.source,b.track_id ORDER BY on_day
@@ -41,10 +41,12 @@ WHERE coalesce(taken,created)>=make_timestamptz(%(a)s,1,1,0,0,0,%(tz)s::text)
  AND coalesce(taken,created)<make_timestamptz(%(b)s,1,1,0,0,0,%(tz)s::text)
 """
 
+# Rows: first day of the year, degree square, points. Kept per year and added up in regions().
 REGIONS = """
-SELECT floor(ST_X(position)),floor(ST_Y(position)),count(*) FROM web1.visible
+SELECT make_date(extract(year FROM recorded_at AT TIME ZONE %(tz)s::text)::int,1,1),floor(ST_X(position)),floor(ST_Y(position)),count(*)
+FROM web1.visible
 WHERE recorded_at>=make_timestamptz(%(a)s,1,1,0,0,0,%(tz)s::text) AND recorded_at<make_timestamptz(%(b)s,1,1,0,0,0,%(tz)s::text)
-GROUP BY 1,2 ORDER BY 3 DESC LIMIT 10
+GROUP BY 1,2,3
 """
 
 EVENTS = """
@@ -243,7 +245,8 @@ async def year_rows(db, uid, wanted, tz, base, marks, query=DAYS, name="days"):
             fresh[row[0].year].append(row)
         for y, rows in fresh.items():
             parts[y] = rows
-            ROWS.put((str(uid), name, y, tz), (base, marks.get(y)), rows, len(rows)+1)
+            # The version decides whether they still hold, not their age. After a day without it, everything was counted again.
+            ROWS.put((str(uid), name, y, tz), (base, marks.get(y)), rows, len(rows)+1, 30*86400)
     return [row for y in wanted for row in parts[y]]
 
 
@@ -256,6 +259,14 @@ async def day_rows(db, uid, year, tz, base, marks):
     """Rows of DAYS for a year and the one before, or for all years."""
     wanted = await recorded_years(db, tz) if year == 0 else range(year-1, year+1)
     return await year_rows(db, uid, wanted, tz, base, marks)
+
+
+def regions(rows, limit=10):
+    """The degree squares with the most points: [x, y, points]."""
+    total = {}
+    for _, x, y, n in rows:
+        total[x, y] = total.get((x, y), 0)+n
+    return [[x, y, n] for (x, y), n in sorted(total.items(), key=lambda i: (-i[1], i[0]))[:limit]]
 
 
 def country_months(rows):
@@ -320,9 +331,9 @@ async def report(db, uid, year, tz):
     result = await compute(db, uid, year, tz, datetime.now(ZoneInfo(tz)).date())
     result["zone"] = tz
     result["photos"] = (await (await db.execute(PHOTOS, {**span(year), "tz": tz})).fetchone())[0]
-    result["regions"] = await (await db.execute(REGIONS, {**span(year), "tz": tz})).fetchall()
     base, marks = await versions(db)
     wanted = await recorded_years(db, tz) if year == 0 else range(year, year+1)
+    result["regions"] = regions(await year_rows(db, uid, wanted, tz, base, marks, REGIONS, "regions"))
     result["countries"] = country_months(await year_rows(db, uid, wanted, tz, base, marks, COUNTRIES, "countries"))
     result["outliers"] = (await (await db.execute(OUTLIERS, {**span(year), "tz": tz})).fetchone())[0]
     # Points never change the stays, so the clustering survives live tracking.

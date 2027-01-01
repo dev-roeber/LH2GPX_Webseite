@@ -700,6 +700,9 @@ test('Wiedergabe: Aufenthalte raffen, Tempo nur aus Messwerten, keine Linie übe
  assert.equal(w.f(0), 0); assert.equal(w.f(1), 1)
  assert.ok(w.u(120 / 180) - w.u(60 / 180) < .02, 'eine Stunde Rast braucht weniger als 2 % der Filmzeit')
  assert.ok(w.at(.5) && !w.at(.1)); assert.equal(P.pace(s, pts, false).f(.3), .3)
+ // Angezeigte Pause: echter Punkt aus der Mitte, kurze Halte und Lücken zählen nicht
+ const rest = P.pauses(s, pts); assert.equal(rest.length, 1); assert.equal(rest[0].ms, 60 * M); assert.ok(pts.includes(rest[0].p) && Math.abs(rest[0].p[2] - T - 90 * M) < 2 * M)
+ assert.equal(P.pauses(s, pts, 61 * M).length, 0)
  const v = P.speeds(s, pts); assert.ok(Math.abs(v[30] - 6.67) < .05); assert.ok(v[90] < 1)
  // Unregelmäßige Abstände: 1 s und 60 s gemischt, gleiches echtes Tempo
  const mix = [0, 1, 2, 62, 63, 123].map(x => [50 + x * .0001, 10, T + x * 1000, null]); for (const x of P.speeds(E.timeline(mix), mix)) assert.ok(Math.abs(x - 40) < .5, String(x))
@@ -1197,4 +1200,17 @@ test('Silvesterfeuerwerk: nur am 31.12. und 1.1., richtiges Jahr, um Mitternacht
  assert.deepEqual([d(2026,11,30,23,59),d(2026,11,31),d(2027,0,1,23,59),d(2027,0,2)].map(F.isDay),[false,true,true,false])
  assert.equal(F.year(d(2026,11,31,12)),2027);assert.equal(F.year(d(2027,0,1)),2027)
  assert.equal(F.power(d(2027,0,1,0,5)),1);assert.ok(F.power(d(2026,11,31,12))<F.power(d(2026,11,31,20)))
+})
+
+test('GPS-Zittern im Stillstand ist keine Strecke, langsames Gehen schon',()=>{
+ const E=require('./dist/engine.js'),t0=Date.UTC(2024,5,2,10),at=(x,y,s)=>[53+y/111195,8+x/66919,t0+s*1000,null]
+ const sofa=Array.from({length:67},(_,i)=>at(8*Math.sin(i*2.1),8*Math.cos(i*1.3),i*10)),walk=Array.from({length:30},(_,i)=>at((i+1)*10+20,0,(67+i)*10))
+ const rec=pts=>({kind:'track',pts}),m=pts=>E.metrics(rec(pts)).m
+ assert.equal(m(sofa),0);assert.equal(E.metrics(rec(sofa)).moving,0)
+ const both=m([...sofa,...walk]);assert.ok(both>300&&both<335,'danach zählt der Weg ab dort: '+both)
+ assert.equal(Math.round(E.timeline([...sofa,...walk]).d.at(-1)),Math.round(both))
+ const stroll=m(Array.from({length:121},(_,i)=>at(i*2.8,0,i*10)));assert.ok(stroll>330&&stroll<342,'1 km/h: '+stroll)
+ const light=m(Array.from({length:13},(_,i)=>at(i%2*5,0,i*10)));assert.ok(light>59&&light<61,'zwei Minuten: '+light)
+ // Ohne Uhrzeit gibt es keinen Stillstand
+ assert.ok(m(sofa.map(p=>[p[0],p[1],null,null]))>500)
 })

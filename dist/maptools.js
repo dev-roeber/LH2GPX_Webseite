@@ -10,7 +10,7 @@ const MapExtra=(()=>{
  /* ---------- Vergleichsregler ---------- */
  const STYLES=[['vector','Modern'],['night','Nacht'],['osm','Straßenkarte'],['sat','Satellit'],['topo','Topografie']]
  const SOURCES={osm:['https://tile.openstreetmap.org/{z}/{x}/{y}.png',19,'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'],topo:['https://tile.opentopomap.org/{z}/{x}/{y}.png',17,'© OpenStreetMap contributors, SRTM · <a href="https://opentopomap.org" target="_blank" rel="noopener">OpenTopoMap</a> (CC BY-SA)'],sat:[eox+'s2cloudless_3857/default/g/{z}/{y}/{x}.jpg',13,credits]}
- const WAYS=/^(trk|prog|trail|selseg|pts$|cmp-|account-vectors)/,DROP=/^(live|loc|replay|trk-arrows|trk-hit|trk-hover|relief-cut|radar|slide-)/,COL=['#0072b2','#e07b00']
+ const WAYS=/^(trk|prog|trail|selseg|pts$|cmp-|account-vectors)/,DROP=/^(live|loc|replay|trk-arrows|trk-rests|trk-hit|trk-hover|relief-cut|radar|slide-)/,COL=['#0072b2','#e07b00']
  let sl=null
  const yearSource=async y=>{
   // Im Webkonto kommen die Jahre vollständig als Kacheln vom Server, sonst aus den geladenen Wegen.

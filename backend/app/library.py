@@ -17,7 +17,7 @@ from .yearcache import Cache,versions
 # like web1.legs() and the web app.
 SPANS = """
 WITH p AS (
- SELECT track_id,segment_no,seq,recorded_at,position,bridge,coalesce(altitude_m,estimate) alt,
+ SELECT track_id,segment_no,seq,recorded_at,position,bridge,still,coalesce(altitude_m,estimate) alt,
   lag(recorded_at) OVER w pt,lag(seq) OVER w ps,lag(position) OVER w pp,lag(coalesce(altitude_m,estimate)) OVER w pa
  FROM web1.clean WHERE recorded_at>=make_timestamptz(%(y)s,1,1,0,0,0,%(tz)s::text)
   AND recorded_at<make_timestamptz(%(y)s+1,1,1,0,0,0,%(tz)s::text)
@@ -36,7 +36,7 @@ WITH p AS (
   count(*) OVER (PARTITION BY track_id,segment_no,span) cnt FROM s
 )
 SELECT n.track_id,segment_no,min(seq),max(seq),extract(epoch FROM min(recorded_at))*1000,
- extract(epoch FROM max(recorded_at))*1000,sum(CASE WHEN brk=0 THEN metres ELSE 0 END),
+ extract(epoch FROM max(recorded_at))*1000,sum(CASE WHEN brk=0 AND NOT still THEN metres ELSE 0 END),
  sum(CASE WHEN brk=0 AND alt>pa THEN alt-pa ELSE 0 END),max(cnt),i.source,
  json_agg(json_build_array(round(ST_Y(position)::numeric,6),round(ST_X(position)::numeric,6),
   (extract(epoch FROM recorded_at)*1000)::bigint,round(alt::numeric,1)) ORDER BY seq)

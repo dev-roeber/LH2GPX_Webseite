@@ -151,6 +151,8 @@ const LANG_EN={
 "Karte © OpenStreetMap":"Map © OpenStreetMap",
 "(AWS), Karte ©":"(AWS), map ©",
 "Start und Ziel":"Start and finish",
+"Pausen":"Breaks",
+"Zeigt am gewählten Weg, wo du mindestens 5 Minuten gestanden hast und wie lange.":"Shows on the selected track where you stood for at least 5 minutes and for how long.",
 "Jeder gezeigte Weg bekommt ein Zeichen für Anfang (grün) und Ende (dunkel).":"Every track shown gets a mark for its start (green) and its end (dark).",
 "Was das Gebirge zeigt":"What the mountains show",
 "3D-Gebirge: {} je Tag in den letzten zwölf Monaten":"3D mountains: {} per day over the last twelve months",

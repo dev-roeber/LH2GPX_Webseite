@@ -12,12 +12,24 @@ const Engine=(()=>{
   if(seg.length)parts.push(seg)
   return parts
  }
+ /* GPS-Zittern im Stillstand: Bleiben alle Punkte mindestens drei Minuten im Umkreis von 25 m um den ersten, zählen die
+    Schritte dazwischen nicht als Strecke. Langsames Gehen bleibt erhalten. Gleiche Regel wie web1.mark_still (Migration 039). */
+ function rests(pts){
+  const still=new Uint8Array(pts.length),n=pts.length
+  for(let a=0;a<n-1;){
+   const p=pts[a];if(p[2]==null){a++;continue}
+   const kx=111195*Math.cos(p[0]*Math.PI/180);let j=a+1
+   while(j<n&&pts[j][2]!=null&&pts[j][2]>=pts[j-1][2]&&(wrap(pts[j][1]-p[1])*kx)**2+((pts[j][0]-p[0])*111195)**2<=625)j++
+   if(pts[j-1][2]-p[2]>=180000){still.fill(1,a+1,j);a=j}else a++
+  }
+  return still
+ }
  function timeline(pts){
   let timed=pts.length>1&&pts.every((p,i)=>p[2]!=null&&(!i||pts[i-1][2]<=p[2]))&&pts.at(-1)[2]>pts[0][2]
-  let d=[0],gaps=0
+  let d=[0],gaps=0;const still=rests(pts)
   for(let i=1;i<pts.length;i++){
    let hole=gap(pts[i-1],pts[i]);if(hole)gaps++
-   d.push(d[i-1]+(hole?0:c.meters(pts[i-1],pts[i])))
+   d.push(d[i-1]+(hole||still[i]?0:c.meters(pts[i-1],pts[i])))
   }
   const duration=timed?pts.at(-1)[2]-pts[0][2]:25000
   function at(f){
@@ -38,7 +50,7 @@ const Engine=(()=>{
   return ''
  }
  function metrics(r){
-  const pts=r.pts
+  const pts=r.pts,still=r.kind==='track'?rests(pts):null
   let gaps=0,m=0,up=0,down=0,moving=0,top=0,lo=null,hi=null,anomalies=0
   for(let i=0;i<pts.length;i++){
    const p=pts[i],a=pts[i-1]
@@ -47,8 +59,8 @@ const Engine=(()=>{
    if(gap(a,p)){gaps++;continue}
    const meters=c.meters(a,p),secs=a[2]!=null&&p[2]!=null?(p[2]-a[2])/1000:0
    if(secs>0&&meters/secs>1200/3.6){anomalies++;continue}
-   m+=meters
-   if(secs>0&&meters/secs>.4){moving+=secs;top=Math.max(top,meters/secs*3.6)}
+   if(!still[i])m+=meters
+   if(!still[i]&&secs>0&&meters/secs>.4){moving+=secs;top=Math.max(top,meters/secs*3.6)}
    if(p[3]!=null&&a[3]!=null){up+=Math.max(0,p[3]-a[3]);down+=Math.max(0,a[3]-p[3])}
   }
   return {...r,m:r.kind==='track'?m:r.m,up,down,gaps,anomalies,moving,top,lo,hi,count:pts.length}
@@ -203,6 +215,6 @@ const Engine=(()=>{
    return +(1+Math.min(1,Math.log(Math.max(1,avg))/denom)*1.6).toFixed(2)
   })
  }
- return {paddedBounds,wrap,spans,gap,timeline,quality,metrics,summarize,adapt,uncovered,intervalCoverage,calendarDay,splitTrack,spatialIndex,grades,corridorWeights}
+ return {paddedBounds,wrap,spans,gap,rests,timeline,quality,metrics,summarize,adapt,uncovered,intervalCoverage,calendarDay,splitTrack,spatialIndex,grades,corridorWeights}
 })()
 if(typeof module!=='undefined')module.exports=Engine
