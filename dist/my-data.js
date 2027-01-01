@@ -235,7 +235,7 @@ const MyData=(()=>{
    }finally{clearTimeout(timeout);refresh.disabled=false}
   }
   function login(canLink){
-   panel.innerHTML='<span>Melde dich an, um dein Gerät zu verbinden. Deine bisherigen Wege bleiben hier.</span>'
+   panel.innerHTML='<span>Melde dich an, um dein Gerät zu verbinden.</span>'
    const b=document.createElement('button')
    b.textContent=canLink?'Webkonto verknüpfen':'Erneut anmelden'
    b.className='ui-btn ui-btn--primary'
