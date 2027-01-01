@@ -28,6 +28,14 @@ Schlüssel: `^[a-z][a-z_]{0,19}:[A-Za-z0-9:._-]{1,80}$`, UUIDs klein geschrieben
 - Website: gleicher Austausch mit Sitzung unter `POST /settings?tz=…`.
 - Einen Push vom Server gibt es nicht. Geräte gleichen beim Öffnen und in ihrem üblichen Hintergrundtakt ab.
 
+## Streckennamen und Pausen · 01.01.2027 (Migration 038)
+
+- **Name setzen:** `POST /sync/changes` nimmt zusätzlich `names: [{track, name}]` an (höchstens 50). `track` ist die Strecken-ID des Servers oder die `client_id` der App, `name` höchstens 80 Zeichen ohne Steuerzeichen, leer löscht ihn. `notices` darf fehlen.
+- Die Antwort enthält dann `renamed` mit den übernommenen IDs, so wie sie gesendet wurden. Fehlt eine ID, kennt der Server die Strecke noch nicht: nach dem Hochladen erneut senden. Der letzte Schreiber gewinnt.
+- **Name lesen:** `track` im Änderungsfeed enthält `name` (`null` = keiner). Jede Umbenennung meldet die Strecke neu.
+- **Pause in einer Aufnahme:** Die App lässt nach einer Pause eine Sequenznummer aus. Der Server verbindet nur unmittelbar folgende Nummern, Strecke und Zeit der Pause zählen also nicht.
+- **Ziele:** `goal_week` (ab Montag) und `goal_month` in Metern über `PUT /sync/settings`, fehlend = kein Ziel.
+
 ## Aktueller Vertragsnachtrag · 21.12.2026 (produktiv seit `acd4200`)
 
 - `GET /sync/changes?include_imports=true`: optional zusätzlich `imports` (max. 100 aktive/jüngere Aufträge, u. a. id, name, state, points, size, received, phase, progress, error). Nur autorisierte Geräte; lesend, Cursor/übrige Antwort unverändert. Ohne Flag unverändert.

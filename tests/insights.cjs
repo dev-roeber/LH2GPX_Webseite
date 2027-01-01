@@ -6,7 +6,7 @@ const {createServer}=require('node:http'),{readFile}=require('node:fs/promises')
 const root=resolve('dist'),axe=require('node:fs').readFileSync(process.env.LH2GPX_AXE||require.resolve('axe-core/axe.min.js'),'utf8'),shots=process.env.LH2GPX_SHOTS,net=!!process.env.LH2GPX_NET
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.webp':'image/webp','.woff':'font/woff'}
 /* Erfundene Wege im Harz: fester Verlauf je Nummer, damit jeder Lauf gleich aussieht. */
-const NOW=new Date(),Y=NOW.getUTCFullYear(),rnd=n=>{const s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s)}
+const NOW=new Date(),Y=new Date(NOW-864e5).getUTCFullYear() /* Jahr von gestern: am 1. Januar hat das neue Jahr noch keine Daten */,rnd=n=>{const s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s)}
 const AWAY=[190,197] // Reise: diese Jahrestage, 4° weiter südlich
 function loop(seed,t,km,speed,south=0){const pts=[],n=90,r=km/6.6/111;let at=t,prev=null
  for(let i=0;i<=n;i++){const a=i/n*Math.PI*2,q=r*(1+.35*Math.sin(a*3+seed)+.18*Math.cos(a*5-seed)),lat=51.752-south+q*Math.sin(a),lon=10.6+rnd(seed)*.03+q*1.6*Math.cos(a)
