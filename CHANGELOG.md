@@ -1,5 +1,9 @@
 # Änderungen
 
+## 01.01.2027 · Neues Logo und App-Symbol
+
+- Logo, Browser-Tab, Startbildschirm-Symbol und alle Vorschaubilder zeigen das neue Motiv der Apps: Nadel mit Berglandschaft und orangem Weg. Dateien: `mark.svg`, `app-180.png`, `app-192.png`, `app-512.png`, `app-maskable-512.png`. Erzeugt im iOS-Repo mit `scripts/icon/web.py`.
+
 ## 31.12.2026 · Silvesterfeuerwerk auf der 3D-Karte
 
 - Neu: Am 31. Dezember und 1. Januar steigen Raketen über der 3D-Karte auf (`fireworks.js`), auch beim Ansehen eines Wegs von diesen Tagen. Kugeln, Goldregen, Palmen, Ringe, Knistersterne, Herzen und Batterien stehen fest im Raum, mit Leuchtspur, Rauch und Lichtschein am Boden; Berge verdecken sie. Dazu die neue Jahreszahl, um Mitternacht Countdown und Finale.
