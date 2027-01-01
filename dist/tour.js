@@ -268,7 +268,7 @@ function collect(recs){
 function shelf(){
  const list=wayKind==='day'?days:ways,by=$('#waysSort').value,year=$('#waysYear').value,L=list.filter(w=>!year||w.day.startsWith(year)).sort((a,b)=>(b[by]??-1e9)-(a[by]??-1e9))
  $('#shelf').replaceChildren(...L.slice(0,limit).map(w=>{const b=document.createElement('button');b.type='button';b.dataset.way=w.id;b.setAttribute('aria-pressed',sel===3&&local?.id===w.id)
-  b.innerHTML=mini(w.recs.length>1?w.recs.slice().sort((a,b)=>b.m-a.m)[0].pts:w.recs[0].pts)+'<span><b>'+fmt(w.km)+' km</b><small>'+dayName(w.day)+'</small><small>'+(by==='hi'&&w.hi!=null?'bis '+fmt(w.hi,0)+' m':w.hi==null?'ohne Höhen':fmt(w.up||0,0)+' m bergauf')+'</small></span>';b.onclick=()=>{touched=true;openWay(w)};return b}))
+  b.innerHTML=mini(w.recs.length>1?w.recs.slice().sort((a,b)=>b.m-a.m)[0].pts:w.recs[0].pts)+'<span><b>'+fmt(w.km)+' km</b><small>'+dayName(w.day)+'</small><small>'+(by==='hi'&&w.hi!=null?'bis '+fmt(w.hi,0)+' m':w.hi==null?'ohne Höhen':fmt(w.up||0,0)+' m bergauf')+'</small></span>';if(w.recs.length===1&&w.recs[0].title){const n=document.createElement('small');n.translate=false;n.textContent=w.recs[0].title;b.querySelector('b').after(n)};b.onclick=()=>{touched=true;openWay(w)};return b}))
  if(L.length>limit){const b=document.createElement('button');b.type='button';b.innerHTML='<span style="grid-column:1/3"><b>Mehr zeigen</b><small>noch '+fmt(L.length-limit,0)+'</small></span>';b.onclick=()=>{const n=limit;limit+=24;shelf();$('#shelf').children[n]?.focus()};$('#shelf').append(b)}
  $('#waysNote').textContent=L.length?'':'Für diese Auswahl gibt es keine Wege.'
 }
@@ -278,7 +278,7 @@ async function openWay(w){
  let simple=false;const recs=await Promise.all(w.recs.map(r=>Cloud.full(r).catch(()=>{simple=true;return r})));if(id!==revision)return
  const {pts,cuts}=ReliefView.join(recs),dist=[0];for(let i=1;i<pts.length;i++)dist.push(dist[i-1]+(cuts.has(i)?0:Core.meters(pts[i-1],pts[i])))
  const heights=pts.some(p=>p[3]!=null);note.textContent=simple?'Die genaue Spur war nicht erreichbar, du siehst eine vereinfachte.':''
- local={id:w.id,recs:w.recs,pts,cuts,dist,km:w.km,up:heights?round(w.up||0):null,count:pts.length,missing:!heights,kind:sample?(w.recs.length>1?'Beispieltag':'Beispieltour'):w.recs.length>1?'Ganzer Tag aus deinem Webkonto':'Aus deinem Webkonto',name:(sample&&w.recs.length===1?w.recs[0].name+' · ':'')+dayName(w.day,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
+ local={id:w.id,recs:w.recs,pts,cuts,dist,km:w.km,up:heights?round(w.up||0):null,count:pts.length,missing:!heights,kind:sample?(w.recs.length>1?'Beispieltag':'Beispieltour'):w.recs.length>1?'Ganzer Tag aus deinem Webkonto':'Aus deinem Webkonto',name:(w.recs.length===1&&(w.recs[0].title||sample&&w.recs[0].name)?(w.recs[0].title||w.recs[0].name)+' · ':'')+dayName(w.day,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
  select(3)
 }
 const redo=()=>{limit=24;shelf();$('#shelf').scrollLeft=0}

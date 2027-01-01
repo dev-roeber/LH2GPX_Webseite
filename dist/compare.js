@@ -54,7 +54,7 @@
   const grouped=new Map()
   for(const r of recs||[]){
    if(!r?.pts?.length)continue
-   const title=String(r.name||r.title||'').trim()
+   const title=String(r.title||r.name||'').trim()
    if(!title||title==='Aufenthalt'||title==='GPS-Punkt'||title==='Track'||title==='Standortverlauf')continue
    if(q&&!title.toLowerCase().includes(q))continue
    const key=title.toLowerCase()

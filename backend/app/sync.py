@@ -43,6 +43,16 @@ class Exchange(Notices):
     names: list[Name] = Field(default=[], max_length=50)
 
 
+async def rename(db, names: list[Name]) -> list[UUID]:
+    """Takes over names by server or client id; returns the ids this account has."""
+    done = []
+    for item in names:
+        if (await db.execute("UPDATE web1.tracks SET name=%s WHERE track_id=%s OR client_id=%s",
+                             (item.name.strip() or None, item.track, item.track))).rowcount:
+            done.append(item.track)
+    return done
+
+
 KINDS = ("photo", "settings", "track", "zone")
 # Nil UUID in /sync/tracks/{id}/points: all tracks at once (same Caddy route).
 ALL = UUID(int=0)
@@ -159,12 +169,7 @@ def sync_routes(connect, account, guard):
         async with await connect() as db:
             uid = await device(request, db)
             await store(db, uid, data.notices)
-            renamed = []
-            for item in data.names:
-                done = await db.execute("UPDATE web1.tracks SET name=%s WHERE track_id=%s OR client_id=%s",
-                                        (item.name.strip() or None, item.track, item.track))
-                if done.rowcount:
-                    renamed.append(item.track)
+            renamed = await rename(db, data.names)
             result = {"notices": await listed(db, uid, tz)}
             return result | {"renamed": renamed} if data.names else result
 
@@ -414,12 +419,15 @@ def sync_routes(connect, account, guard):
 
     # Next to the settings because the front server lets this address through already.
     @router.post("/settings")
-    async def web_notices(request: Request, data: Notices, tz: str = "UTC"):
+    async def web_notices(request: Request, data: Exchange, tz: str = "UTC"):
+        """Notices and track names from the website, same as /sync/changes for devices."""
         guard(request)
         async with await connect() as db:
             uid, _ = await account(request, db)
             await store(db, uid, data.notices)
-            return {"notices": await listed(db, uid, tz)}
+            renamed = await rename(db, data.names)
+            result = {"notices": await listed(db, uid, tz)}
+            return result | {"renamed": renamed} if data.names else result
 
     @router.put("/settings")
     async def web_settings_put(request: Request, data: dict):

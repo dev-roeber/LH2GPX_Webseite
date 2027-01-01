@@ -206,7 +206,7 @@ async function gallery(d,root,epoch){
   const photo=await read(i)
   if(!photo?.blob||epoch!==dayEpoch)return
   const r=photo.match?.id?d.items.find(r=>r.id===photo.match.id||r.originalId===photo.match.id):null
-  show('Foto '+(i+1)+' / '+ids.length,'<img class="bigPhoto" alt="Tagesfoto" src="'+imageURL(photo.blob)+'"><p>'+esc(photo.name)+(r?' · '+esc(r.name)+' · '+photo.match.dist+' m Abstand':' · manuell')+'</p><div class="row wrap"><button class="ui-btn ui-btn--secondary" id="left">←</button><button class="ui-btn ui-btn--secondary" id="right">→</button>'+(r?'<button class="ui-btn ui-btn--secondary" id="way">Zum Weg</button>':'')+'<button id="delPhoto" class="ui-btn ui-btn--danger">Entfernen</button></div>')
+  show('Foto '+(i+1)+' / '+ids.length,'<img class="bigPhoto" alt="Tagesfoto" src="'+imageURL(photo.blob)+'"><p>'+esc(photo.name)+(r?' · '+esc(r.title||r.name)+' · '+photo.match.dist+' m Abstand':' · manuell')+'</p><div class="row wrap"><button class="ui-btn ui-btn--secondary" id="left">←</button><button class="ui-btn ui-btn--secondary" id="right">→</button>'+(r?'<button class="ui-btn ui-btn--secondary" id="way">Zum Weg</button>':'')+'<button id="delPhoto" class="ui-btn ui-btn--danger">Entfernen</button></div>')
   $('#left').onclick=()=>view((i+ids.length-1)%ids.length);$('#right').onclick=()=>view((i+1)%ids.length)
   if(r)$('#way').onclick=()=>{close();pick(r)}
   $('#delPhoto').onclick=async()=>{if(!confirm('Dieses Foto aus LH2GPX entfernen?'))return
@@ -266,7 +266,7 @@ async function cloudGallery(d,root,epoch){
   const p=list[i],b=await blob(p)
   if(!b||epoch!==dayEpoch)return
   const r=p.track?d.items.find(r=>r.id===p.track||r.originalId===p.track):null
-  show('Foto '+(i+1)+' / '+list.length,'<img class="bigPhoto" alt="Tagesfoto" src="'+imageURL(b)+'"><p>'+esc(p.name||'Foto')+(r?' · '+esc(r.name)+' · '+p.dist+' m Abstand':' · manuell')+'</p><div class="row wrap"><button class="ui-btn ui-btn--secondary" id="left">←</button><button class="ui-btn ui-btn--secondary" id="right">→</button>'+(r?'<button class="ui-btn ui-btn--secondary" id="way">Zum Weg</button>':'')+'<button id="delPhoto" class="ui-btn ui-btn--danger">Entfernen</button></div>')
+  show('Foto '+(i+1)+' / '+list.length,'<img class="bigPhoto" alt="Tagesfoto" src="'+imageURL(b)+'"><p>'+esc(p.name||'Foto')+(r?' · '+esc(r.title||r.name)+' · '+p.dist+' m Abstand':' · manuell')+'</p><div class="row wrap"><button class="ui-btn ui-btn--secondary" id="left">←</button><button class="ui-btn ui-btn--secondary" id="right">→</button>'+(r?'<button class="ui-btn ui-btn--secondary" id="way">Zum Weg</button>':'')+'<button id="delPhoto" class="ui-btn ui-btn--danger">Entfernen</button></div>')
   $('#left').onclick=()=>view((i+list.length-1)%list.length);$('#right').onclick=()=>view((i+1)%list.length)
   if(r)$('#way').onclick=()=>{close();pick(r)}
   $('#delPhoto').onclick=async()=>{if(!confirm('Dieses Foto aus dem Webkonto entfernen?'))return

@@ -40,12 +40,12 @@ const Cloud=(()=>{
  const label=s=>s==='gpx'?'GPX':s==='google'||s==='mixed'?'Google':'Tracker'
  // Der Server glättet den Aufstieg. Der Abstieg folgt daraus und aus dem Höhenunterschied, sonst zählte er jedes Messrauschen mit.
  function falls(p,up){const a=p[0]?.[3],b=p.at(-1)?.[3];return p.length>1&&up!=null&&a!=null&&b!=null?{down:Math.max(0,Math.round(up-(b-a)))}:{}}
- function track(row){
+ function track(row,names){
   const [id,segment,first,last,start,end,m,up,count,source,pts]=row
   const p=pts.map(q=>[q[0],q[1],q[2],q[3]])
   const kind=p.length===1?'visit':'track'
   const r=Engine.metrics(Core.record(kind,p,kind==='visit'?'GPS-Punkt':source==='gpx'?'Track':'Standortverlauf',label(source),start,end))
-  return Object.assign(r,{id:'cloud:'+id+':'+segment+':'+first,cloud:{track:id,segment,first,last},m:kind==='track'?m:0,up,count,...falls(p,up)})
+  return Object.assign(r,{id:'cloud:'+id+':'+segment+':'+first,cloud:{track:id,segment,first,last},m:kind==='track'?m:0,up,count,...falls(p,up),...(kind==='track'&&names?.[id]?{title:names[id]}:{})})
  }
  function event(row){
   const [id,seq,kind,start,end,lat,lon,lat2,lon2,name,mode,metres,source]=row
@@ -103,7 +103,7 @@ const Cloud=(()=>{
     const {data,bytes}=got
     totalBytes+=bytes
     for(const row of data.tracks){
-     out.push(track(row));trackCount++
+     out.push(track(row,data.names));trackCount++
      pointCount+=Number(row[8]||row[10]?.length||0)
     }
     for(const row of data.events){out.push(event(row));eventCount++}

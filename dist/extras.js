@@ -15,7 +15,7 @@ async function geoExport(kind){
   let seg=[],parts=[]
   for(const p of r.pts){if(seg.length&&Engine.gap(seg.at(-1),p)){parts.push(seg);seg=[]}seg.push(p)}if(seg.length)parts.push(seg)
   const coords=p=>[p[1],p[0],...(p[3]==null?[]:[p[3]])]
-  for(const part of parts){features.push({type:'Feature',properties:{name:r.name,source:r.source,day:r.day},geometry:part.length===1?{type:'Point',coordinates:coords(part[0])}:{type:'LineString',coordinates:part.map(coords)}})}
+  for(const part of parts){features.push({type:'Feature',properties:{name:r.title||r.name,source:r.source,day:r.day},geometry:part.length===1?{type:'Point',coordinates:coords(part[0])}:{type:'LineString',coordinates:part.map(coords)}})}
  }
  if(kind==='geojson')return extraJSON({type:'FeatureCollection',features},'LH2GPX.geojson')
  const xml=features.map(f=>'<Placemark><name>'+esc(f.properties.name).replace(/[\x00-\x08\x0b-\x1f]/g,'')+'</name>'+(f.geometry.type==='Point'?'<Point><coordinates>'+f.geometry.coordinates.join(',')+'</coordinates></Point>':'<LineString><coordinates>'+f.geometry.coordinates.map(c=>c.join(',')).join(' ')+'</coordinates></LineString>')+'</Placemark>').join('')

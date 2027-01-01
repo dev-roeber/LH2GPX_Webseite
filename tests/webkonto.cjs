@@ -10,11 +10,11 @@ const api={
  'stats/2021':{current_streak:1,streak:1,steepest_day:{day:'2021-05-01',climb:3},weeks:{'2021-W17':1200},modes:{WALKING:1300},visits:1,places:[{name:'Café',lat:53.1,lon:8.2,visits:3,hours:2.5,first:'2021-05-01',last:'2021-05-09'}]},
  'photos':[{id:'p1',name:'Bild.jpg',day:'2021-05-01',track:'a1',dist:5}],
  'records/2020':{tracks:[],events:[['b2',0,'visit',Date.UTC(2020,1,1),Date.UTC(2020,1,1,1),52,8,null,null,'Alt','',null,'gpx']]},
- 'records/2021':{tracks:[['a1',0,0,3,t0,t0+180000,1200,3,4,'google',pts]],
+ 'records/2021':{tracks:[['a1',0,0,3,t0,t0+180000,1200,3,4,'google',pts]],names:{a1:'Runde & Meer'},
   events:[['a1',0,'visit',t0-3600000,t0,53.1,8.2,null,null,'Café','',null,'google'],['a1',1,'activity',t0,t0+180000,53.1,8.2,53.109,8.209,null,'WALKING',1300,'google']]},
 }
 let early=true
-const asked={},near=[],found=[],tiles=[],saved=[]
+const asked={},near=[],found=[],tiles=[],saved=[],named=[]
 const server=createServer(async(req,res)=>{
  const u=new URL(req.url,'http://localhost')
  if(u.pathname.startsWith('/api/v1/')){const key=u.pathname.slice(8);res.setHeader('content-type','application/json')
@@ -26,6 +26,7 @@ const server=createServer(async(req,res)=>{
   if(key in api)return res.end(JSON.stringify(api[key]))
   if(key==='tracks/a1/points'){const on=u.searchParams.get('roads')==='true',row=p=>[...p,null];return res.end(JSON.stringify(on?[row(pts[0]),[53.1,8.21,t0+30000,10.5,null],...pts.slice(1).map(row)]:pts.map(row)))}
   if(key.startsWith('map/vectors/')){tiles.push(u.search);const n=asked[u.pathname]=(asked[u.pathname]||0)+1;res.setHeader('content-type','application/vnd.mapbox-vector-tile');res.setHeader('etag','W/"s4-u1-v1-'+(early&&!/0\/0\/0/.test(key)&&n<3?'p0123456789abcdef':'1-0-0')+'"');return res.end('')}
+  if(key==='settings'&&req.method==='POST'){let t='';for await(const d of req)t+=d;const n=JSON.parse(t).names;if(n){named.push(...n);return res.end(JSON.stringify({notices:[],renamed:n.map(x=>x.track)}))}}
   if(key==='settings'){if(req.method==='PUT'){let t='';for await(const d of req)t+=d;saved.push(JSON.parse(t))}return res.end('{"data":{}}')}
   res.statusCode=404;return res.end('{}')}
  try{const p=resolve(root,'.'+u.pathname.replace(/\/$/,'/index.html'));if(!p.startsWith(root+sep))throw 0
@@ -53,6 +54,14 @@ const server=createServer(async(req,res)=>{
   await page.locator('.hw-box li button').first().click()
   assert.match(await page.evaluate(()=>cfg.range),/^2021-05-01\.\.2021-05-01$/)
   assert.equal(await page.locator('.hw-box').count(),0)
+  // Streckenname aus dem Webkonto: sichtbar, umbenennbar, für die Auswertung bleibt es eine Google-Strecke
+  await page.evaluate(()=>{selected=records.find(r=>r.cloud?.track==='a1'&&r.kind==='track');drawMap()})
+  await page.locator('#side .item b',{hasText:'Runde & Meer'}).waitFor();await page.waitForFunction(()=>document.querySelector('#track').textContent.startsWith('Runde & Meer'))
+  await page.locator('#renameSel').click();await page.locator('#trackName').fill(' Abends <b> ');await page.locator('#renameForm button').click()
+  await page.locator('#side .item b',{hasText:'Abends <b>'}).waitFor();assert.deepEqual(named,[{track:'a1',name:'Abends <b>'}])
+  assert.equal(await page.evaluate(()=>selected.name),'Standortverlauf')
+  assert.ok(await page.evaluate(()=>{const s=document.querySelector('#side').getBoundingClientRect();return [...document.querySelectorAll('#side .spread button,#renameSel')].every(b=>b.getBoundingClientRect().right<=s.right&&b.scrollWidth<=b.clientWidth+1)}))
+  if(process.env.SHOT){await page.locator('#renameSel').scrollIntoViewIfNeeded();await page.screenshot({path:process.env.SHOT.replace('.png','-name.png')})}
   // An Straßen angepasst: mehr Punkte, aber die gemessenen Kilometer. Auch ein einzelner Tag kommt von den Serverkacheln.
   await page.waitForFunction(()=>selected&&replay?.id===selected.id&&replay.pts.length===5&&!!map.getLayer('account-vectors'))
   assert.equal(await page.evaluate(()=>Math.round(series.d.at(-1))),1200);assert.match(tiles.at(-1),/start=2021-05-01/)

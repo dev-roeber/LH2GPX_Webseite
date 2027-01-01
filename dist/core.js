@@ -125,7 +125,7 @@ function exportXML(list,zones=[],radius=0){
  let visits=[],tracks=[],count=0,dropped=0
  for(const r of list){
   if(r.kind==='activity'){dropped+=r.pts.length;continue}
-  const name=protect?'':'<name>'+esc(r.name)+'</name>'
+  const name=protect?'':'<name>'+esc(r.title||r.name)+'</name>'
   let seg=[],parts=[]
   function flush(){if(seg.length>1){parts.push('<trkseg>'+seg.join('')+'</trkseg>');count+=seg.length}else dropped+=seg.length;seg=[]}
   let prev
