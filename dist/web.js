@@ -51,7 +51,7 @@ async function sampleYears(){
 }
 const SAMPLES=[['Stilfser Joch','Stilfser'],['Radtour ans Meer','Radtour'],['Golden Gate','Golden'],['Island','Südküste'],['Amalfiküste','Amalfi']]
 function sampleNote(name){
- let n=$('#sampleNote');const on=!records.length&&sampled&&['start','tage','reisen','statistik','monat'].includes(name)
+ let n=$('#sampleNote');const on=!records.length&&sampled&&['start','tage','reisen','statistik','monat','jahr'].includes(name)
  if(!on){if(n)n.hidden=true;return}
  if(!n){n=document.createElement('aside');n.id='sampleNote';n.className='sample-note';n.setAttribute('aria-label','Beispieldaten');n.innerHTML='<span><b>Beispieljahre.</b> Alle Tage hier sind erfunden, die Wege und Höhen echt.</span>'+(Cloud.state()==='account'?'<button type="button" class="ui-btn ui-btn--primary ui-btn--sm" data-action="import">Daten importieren</button>':'<a class="ui-btn ui-btn--primary ui-btn--sm" href="login.html?next=%2F%23mehr">Eigene Wege ansehen</a>')}
  n.hidden=false;$('#'+name).before(n)
@@ -581,15 +581,15 @@ $('#locate').onclick=()=>{if(!navigator.geolocation)return say('Kein Standortzug
 function applyTheme(){document.documentElement.dataset.theme=cfg.theme||'system'}
 // Ohne Ziel in der Adresse sehen Angemeldete die Übersicht (abschaltbar unter „Mehr“), Gäste die Karte mit den Beispielwegen.
 const firstPage=()=>{try{return cfg.homePage!==false&&localStorage.getItem('lh2gpx-acct')==='1'?'start':'karte'}catch{return 'karte'}}
-const TITLES={start:'Übersicht',karte:'Karte',tage:'Deine Tage',reisen:'Deine Reisen',statistik:'Statistik',monat:'Monatsbericht',mehr:'Mehr'}
+const TITLES={start:'Übersicht',karte:'Karte',tage:'Deine Tage',reisen:'Deine Reisen',statistik:'Statistik',monat:'Monatsbericht',jahr:'Jahresbericht',mehr:'Mehr'}
 function render(){
  releaseImages();revisionMap++
- stop();let name=location.hash.slice(1)||firstPage();if(name.startsWith('reise='))name='reisen';if(name.startsWith('monat='))name='monat';if(!Object.hasOwn(TITLES,name))name='karte'
- if(!document.documentElement.classList.contains('landing-mode'))document.title=TITLES[name]+' · LH2GPX';sampleNote(name);if(name!=='reisen')Trips.leave();if(name!=='monat')Monthly.leave()
+ stop();let name=location.hash.slice(1)||firstPage();if(name.startsWith('reise='))name='reisen';if(name.startsWith('monat='))name='monat';if(name.startsWith('jahr='))name='jahr';if(!Object.hasOwn(TITLES,name))name='karte'
+ if(!document.documentElement.classList.contains('landing-mode'))document.title=TITLES[name]+' · LH2GPX';sampleNote(name);if(name!=='reisen')Trips.leave();if(name!=='monat')Monthly.leave();if(name!=='jahr')Yearly.leave()
  all('main').forEach(el=>el.hidden=el.id!==name)
- all('nav a').forEach(a=>{const active=a.hash==='#'+(name==='reisen'?'tage':name==='monat'?'statistik':name);a.classList.toggle('active',active);if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})
+ all('nav a').forEach(a=>{const active=a.hash==='#'+(name==='reisen'?'tage':name==='monat'||name==='jahr'?'statistik':name);a.classList.toggle('active',active);if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})
  if(cfg.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches)$('#'+name).animate([{opacity:.78,transform:'translateX('+(name==='karte'?0:(+document.documentElement.style.getPropertyValue('--dir')||0)*16)+'px)'},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.16,1,.3,1)'})
- ;({start:Home.mount,karte:drawMap,tage:dayView,reisen:Trips.mount,statistik:stats,monat:Monthly.mount,mehr:more})[name]()
+ ;({start:Home.mount,karte:drawMap,tage:dayView,reisen:Trips.mount,statistik:stats,monat:Monthly.mount,jahr:Yearly.mount,mehr:more})[name]()
 }
 document.addEventListener('click',e=>{if(e.target.closest('[data-action="import"]'))importDialog();const share=e.target.closest('[data-share]')
  if(share){
@@ -601,9 +601,9 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-action="import"
 function entered(){if(records.length||sampled||Cloud.failed())return;early();reload()}
 // Direkt auf „Tage“ oder „Statistik“ geöffnet: sofort diese Seite zeigen, nicht die Karte, bis die Jahre geladen sind.
 function early(){
- const name=(location.hash.slice(1)||firstPage()).replace(/^(reise|monat)=.*/,(m,k)=>k==='reise'?'reisen':'monat');if(name==='karte'||!Object.hasOwn(TITLES,name)||document.documentElement.classList.contains('landing-mode'))return
+ const name=(location.hash.slice(1)||firstPage()).replace(/^(reise|monat|jahr)=.*/,(m,k)=>k==='reise'?'reisen':k);if(name==='karte'||!Object.hasOwn(TITLES,name)||document.documentElement.classList.contains('landing-mode'))return
  all('main').forEach(el=>el.hidden=el.id!==name);$('#'+name).innerHTML='<div class="row spread"><h1>'+TITLES[name]+'</h1></div><p class="muted" role="status">Deine Daten werden geladen …</p><div class="ui-skeleton ui-skeleton--card" aria-hidden="true"></div><div class="ui-skeleton ui-skeleton--card" aria-hidden="true"></div>'
- all('nav a').forEach(a=>a.classList.toggle('active',a.hash==='#'+(name==='reisen'?'tage':name==='monat'?'statistik':name)))
+ all('nav a').forEach(a=>a.classList.toggle('active',a.hash==='#'+(name==='reisen'?'tage':name==='monat'||name==='jahr'?'statistik':name)))
 }
 async function init(){
  early()

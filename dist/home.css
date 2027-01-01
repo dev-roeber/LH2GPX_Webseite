@@ -17,7 +17,7 @@
 .hm-card strong{font-size:clamp(24px,2.5vw,34px);line-height:1.1}.hm-card small{line-height:1.4}
 .hm-card .ui-btn--ghost{margin:auto 0 -6px -12px}
 .hm-last{grid-column:span 8;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:0;padding:0;overflow:hidden;align-items:stretch}
-.hm-trip,.hm-month{grid-column:span 6}
+.hm-trip,.hm-month,.hm-annual{grid-column:span 4}
 .hm-pic{min-height:300px;position:relative}.hm-pic:empty{display:none}.hm-pic .relief-card{position:absolute;inset:0;height:auto;margin:0;border-radius:0;box-shadow:none}
 .hm-body{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:var(--s5)}.hm-body p{margin:0}.hm-body .row{margin-top:auto;padding-top:var(--s4)}
 .hm-pic:empty+.hm-body{grid-column:1/-1}

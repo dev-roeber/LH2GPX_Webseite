@@ -8,7 +8,7 @@
 const Buildings=(ID,osm)=>{
  const W=20037508.342789244,ROOF=[[150,82,62],[126,70,56],[84,88,94],[104,92,84]],WALL=[[233,224,210],[221,208,189],[239,233,223],[205,196,182],[158,96,76],[172,112,88],[226,214,192],[146,92,78]],FLAT=[[172,170,165],[150,149,147],[188,184,176],[134,136,138]]
  const R=()=>typeof Region3D==='object'?Region3D:null,RANGE=13.5
- let data=null,set=null,loading='',map=null,want=false,look={},gl=null,prog=null,vao=null,buf=null,U={},count=0,sel=-1,matrix=null,popup=null,ready=()=>{}
+ let data=null,set=null,loading='',map=null,want=false,look={},gl=null,prog=null,vao=null,buf=null,U={},count=0,sel=-1,matrix=null,popup=null,stale=false,paint=false,ready=()=>{}
  const lngLat=(x,y)=>[(data.origin[0]+x/100)/W*180,Math.atan(Math.sinh((data.origin[1]+y/100)/W*Math.PI))*180/Math.PI]
  const hash=s=>{let h=0;for(let i=0;i<s.length;i++)h=h*31+s.charCodeAt(i)|0;return h>>>0}
  // Liest das kompakte JSON: Punkte als Differenzen in cm, Dach- und Wanddreiecke als Indizes.
@@ -31,19 +31,20 @@ const Buildings=(ID,osm)=>{
   return {origin,list,vertices:first}
  }
  // Je Ecke 20 Byte: Lage (3×f32), Boden (f32), Normale (3×i8, 1 = Dach). Wände reichen 3 m in den Boden, damit am Hang kein Spalt bleibt.
- function vertices(d){
-  const f=new Float32Array(d.vertices*5),n=new Int8Array(f.buffer);let k=0
-  for(const b of d.list)for(const [idx,roof] of [[b.roofs,1],[b.walls,0]])for(let i=0;i<idx.length;i+=3){
-   const [p,q,r]=[0,1,2].map(j=>b.v.subarray(idx[i+j]*3,idx[i+j]*3+3)),u=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],w=[r[0]-p[0],r[1]-p[1],r[2]-p[2]]
-   const N=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]],l=Math.hypot(...N)||1
-   for(const t of [p,q,r]){f[k*5]=t[0];f[k*5+1]=t[1];f[k*5+2]=!roof&&t[2]<=1?-(b.deep||300):t[2];f[k*5+3]=b.base;for(let j=0;j<3;j++)n[k*20+16+j]=Math.round(N[j]/l*127);n[k*20+19]=roof;k++}}
+ function vertices(d,f=new Float32Array(d.vertices*5),from=0,to=d.list.length){
+  const n=new Int8Array(f.buffer)
+  for(let h=from;h<to;h++){const b=d.list[h],v=b.v,deep=-(b.deep||300);let k=b.first
+   for(let s=0;s<2;s++){const idx=s?b.walls:b.roofs,roof=s?0:1
+    for(let i=0;i<idx.length;i+=3){const p=idx[i]*3,q=idx[i+1]*3,r=idx[i+2]*3
+     const ux=v[q]-v[p],uy=v[q+1]-v[p+1],uz=v[q+2]-v[p+2],wx=v[r]-v[p],wy=v[r+1]-v[p+1],wz=v[r+2]-v[p+2],nx=uy*wz-uz*wy,ny=uz*wx-ux*wz,nz=ux*wy-uy*wx,l=127/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1)
+     for(let j=0;j<3;j++,k++){const t=idx[i+j]*3,o=k*5,z=v[t+2];f[o]=v[t];f[o+1]=v[t+1];f[o+2]=!roof&&z<=1?deep:z;f[o+3]=b.base;const c=k*20+16;n[c]=Math.round(nx*l);n[c+1]=Math.round(ny*l);n[c+2]=Math.round(nz*l);n[c+3]=roof}}}}
   return f
  }
  /* Je Ecke: Abstand vom linken Rand der Wand, Wandlänge, Wandfuß und Traufe in echten cm. Danach setzt der Shader die Fenster.
     Wanddreiecke derselben Ebene gehören zusammen, so sitzen Fenster mittig und werden nie von Ecken zerschnitten. */
- function facades(d,cos=1){
-  const f=new Uint16Array(d.vertices*4),lim=v=>v<0?0:v>65535?65535:v
-  for(const b of d.list){const W=b.walls,v=b.v,m=W.length/3,at=new Int32Array(m),us=new Float64Array(m*3),faces=[],keys=new Map()
+ function facades(d,cos=1,f=new Uint16Array(d.vertices*4),from=0,to=d.list.length){
+  const lim=v=>v<0?0:v>65535?65535:v
+  for(let h=from;h<to;h++){const b=d.list[h],W=b.walls,v=b.v,m=W.length/3,at=new Int32Array(m),us=new Float64Array(m*3),faces=[],keys=new Map()
    for(let i=0;i<m;i++){const p=W[i*3]*3,q=W[i*3+1]*3,r=W[i*3+2]*3
     const ax=v[q]-v[p],ay=v[q+1]-v[p+1],az=v[q+2]-v[p+2],bx=v[r]-v[p],by=v[r+1]-v[p+1],bz=v[r+2]-v[p+2];let nx=ay*bz-az*by,ny=az*bx-ax*bz;const l=Math.hypot(nx,ny);if(!l){at[i]=-1;continue}nx/=l;ny/=l
     const key=Math.round(Math.atan2(ny,nx)*20)*1e6+Math.round((v[p]*nx+v[p+1]*ny)/25);let n=keys.get(key);if(n===undefined){n=faces.length;keys.set(key,n);faces.push({nx,ny,a:1/0,b:-1/0,lo:1/0,hi:-1/0,e:1/0})}
@@ -53,11 +54,19 @@ const Buildings=(ID,osm)=>{
   return f
  }
  /* Gelände rund ums Haus als Ebene (aus der Quelle): Höhe über dem Hausboden an dieser Ecke in cm und Gefälle. */
- function grounds(d){
-  const f=new Float32Array(d.vertices*3);let k=0
-  for(const b of d.list){const [h,gx,gy]=b.ground,mx=(b.box[0]+b.box[2])/2,my=(b.box[1]+b.box[3])/2
+ function grounds(d,f=new Float32Array(d.vertices*3),from=0,to=d.list.length){
+  for(let n=from;n<to;n++){const b=d.list[n],[h,gx,gy]=b.ground,mx=(b.box[0]+b.box[2])/2,my=(b.box[1]+b.box[3])/2;let k=b.first*3
    for(const idx of [b.roofs,b.walls])for(const i of idx){f[k++]=h+gx/1000*(b.v[i*3]-mx)+gy/1000*(b.v[i*3+1]-my);f[k++]=gx/1000;f[k++]=gy/1000}}
   return f
+ }
+ /* Alles für die Grafikkarte vorab rechnen, in Häppchen von höchstens 6 ms: Die Karte läuft dabei weiter. */
+ const scale=d=>1/Math.cosh(d.origin[1]/W*Math.PI)
+ async function prepare(d){
+  if(!d||d.gpu)return d
+  const v=new Float32Array(d.vertices*5),g=new Float32Array(d.vertices*3),f=new Uint16Array(d.vertices*4),cos=scale(d);let t=performance.now()
+  for(let i=0;i<d.list.length;i+=40){const to=Math.min(d.list.length,i+40);vertices(d,v,i,to);grounds(d,g,i,to);facades(d,cos,f,i,to)
+   if(performance.now()-t>6){await new Promise(ok=>setTimeout(ok));t=performance.now()}}
+  d.gpu={v,g,f};return d
  }
  function colours(){
   const c=new Uint8Array(data.vertices*4),s=look.style||'natur',ramp=h=>{const t=Math.min(1,h/25),a=[244,215,161],b=[233,138,79],e=[139,63,168];return t<.5?a.map((v,i)=>v+(b[i]-v)*t*2):b.map((v,i)=>v+(e[i]-v)*(t*2-1))}
@@ -123,18 +132,24 @@ c*=mix(.8,1.,clamp(z/250.,0.,1.));c=mix(c,vec3(1.,.69,.23),on*.6);c=mix(c,fog,mi
    prog=g.createProgram();g.attachShader(prog,vs);g.attachShader(prog,fs);g.linkProgram(prog);g.deleteShader(vs);g.deleteShader(fs)
    if(!g.getProgramParameter(prog,g.LINK_STATUS))throw Error(g.getProgramInfoLog(prog))
    for(const k of ['ceil_','at','fall','k','m','ex','sun','tint','amb','dir','alpha','on','w0','eye','sky','fog','lamp','haze','fine'])U[k]=g.getUniformLocation(prog,k)
-   vao=g.createVertexArray();buf=[0,1,2,3].map(()=>g.createBuffer());g.bindVertexArray(vao)
-   g.bindBuffer(g.ARRAY_BUFFER,buf[0]);g.bufferData(g.ARRAY_BUFFER,vertices(data),g.STATIC_DRAW)
+   vao=g.createVertexArray();buf=[0,1,2,3].map(()=>g.createBuffer());stale=paint=false;layer.fill(g)
+  },
+  /* Neue Häuser in dieselben Puffer: Der Shader bleibt stehen, ihn neu zu übersetzen ruckelt auf Handys am stärksten. */
+  fill(g){
+   const ready=data.gpu||{v:vertices(data),g:grounds(data),f:facades(data,scale(data))};data.gpu=null
+   g.bindVertexArray(vao);g.bindBuffer(g.ARRAY_BUFFER,buf[0]);g.bufferData(g.ARRAY_BUFFER,ready.v,g.STATIC_DRAW)
    const at=(name,size,type,norm,stride,off)=>{const l=g.getAttribLocation(prog,name);g.enableVertexAttribArray(l);g.vertexAttribPointer(l,size,type,norm,stride,off)}
    at('p',3,g.FLOAT,false,20,0);at('base',1,g.FLOAT,false,20,12);at('n',4,g.BYTE,true,20,16)
    g.bindBuffer(g.ARRAY_BUFFER,buf[1]);g.bufferData(g.ARRAY_BUFFER,colours(),g.STATIC_DRAW);at('c',4,g.UNSIGNED_BYTE,true,4,0)
-   g.bindBuffer(g.ARRAY_BUFFER,buf[2]);g.bufferData(g.ARRAY_BUFFER,grounds(data),g.STATIC_DRAW);at('g',3,g.FLOAT,false,12,0)
-   g.bindBuffer(g.ARRAY_BUFFER,buf[3]);g.bufferData(g.ARRAY_BUFFER,facades(data,1/Math.cosh(data.origin[1]/W*Math.PI)),g.STATIC_DRAW);at('f',4,g.UNSIGNED_SHORT,false,8,0)
+   g.bindBuffer(g.ARRAY_BUFFER,buf[2]);g.bufferData(g.ARRAY_BUFFER,ready.g,g.STATIC_DRAW);at('g',3,g.FLOAT,false,12,0)
+   g.bindBuffer(g.ARRAY_BUFFER,buf[3]);g.bufferData(g.ARRAY_BUFFER,ready.f,g.STATIC_DRAW);at('f',4,g.UNSIGNED_SHORT,false,8,0)
    g.bindVertexArray(null);g.bindBuffer(g.ARRAY_BUFFER,null);count=data.vertices
   },
   onRemove(m,g){g.deleteTexture(tex);tex=null;for(const b of buf||[])g.deleteBuffer(b);g.deleteVertexArray(vao);g.deleteProgram(prog);vao=prog=buf=gl=null;sent=null},
   render(g,a){
    const M=a.defaultProjectionData?.mainMatrix||a.modelViewProjectionMatrix;if(!M||!prog)return
+   // Nur hier, nie zwischendurch: MapLibre merkt sich, welcher Puffer gebunden ist.
+   if(stale){stale=paint=false;layer.fill(g)}else if(paint){paint=false;g.bindBuffer(g.ARRAY_BUFFER,buf[1]);g.bufferData(g.ARRAY_BUFFER,colours(),g.STATIC_DRAW);g.bindBuffer(g.ARRAY_BUFFER,null)}
    // Verschiebung und Maßstab in doppelter Genauigkeit einrechnen, sonst zittern die Ecken beim Heranzoomen.
    const [ox,oy]=data.origin,X=(ox+W)/(2*W),Y=(W-oy)/(2*W),s=.01/(2*W),lat=Math.atan(Math.sinh(oy/W*Math.PI)),zs=s/Math.cos(lat),R=new Float32Array(16)
    for(let i=0;i<4;i++){R[i]=M[i]*s;R[4+i]=-M[4+i]*s;R[8+i]=M[8+i]*zs;R[12+i]=M[i]*X+M[4+i]*Y+M[12+i]}
@@ -197,12 +212,13 @@ c*=mix(.8,1.,clamp(z/250.,0.,1.));c=mix(c,vec3(1.,.69,.23),on*.6);c=mix(c,fog,mi
   const ok=got.flatMap((g,i)=>g.status==='fulfilled'?[i]:[])
   if(ok.length<got.length){failed.set(key,(failed.get(key)||0)+1);console.warn(got.find(g=>g.reason)?.reason)}
   if(!ok.length){loading='';return}
-  swap(merge(ok.map(i=>got[i].value)),{...next,boxes:ok.map(i=>next.boxes[i])})
+  const full=await prepare(merge(ok.map(i=>got[i].value)));if(loading!==key)return
+  swap(full,{...next,boxes:ok.map(i=>next.boxes[i])})
  }
- // Neue Gebäude ersetzen die alten in einem Zug: Ebene neu anlegen, Schatten und Auswahl verwerfen.
+ // Neue Gebäude ersetzen die alten in einem Zug. Schatten und Auswahl verfallen, die Ebene bleibt, solange es Häuser gibt.
  function swap(d,s){
-  loading='';if(map.getLayer(ID)){select(-1);map.removeLayer(ID)}credit(false)
-  data=d?.list.length?d:null;set=data?s:s&&{...s,boxes:[]};boxes=null;cast=null;if(want)ready()
+  loading='';const on=map.getLayer(ID);if(on)select(-1);if(on&&!(d?.list.length&&prog))map.removeLayer(ID);credit(false)
+  data=d?.list.length?d:null;set=data?s:s&&{...s,boxes:[]};boxes=null;cast=null;matrix=null;stale=!!(data&&prog);if(want)ready()
  }
  // Eigene 3D-Ebenen haben keine Quellenangabe. Eine unsichtbare Umrisslinie bringt sie in die Karte.
  function credit(on){const id=ID+'-credit';if(on){if(!map.getSource(id))map.addSource(id,{type:'geojson',data:area(),attribution:set.attribution||''});if(!map.getLayer(id))map.addLayer({id,type:'line',source:id,paint:{'line-opacity':0}})}
@@ -216,7 +232,7 @@ c*=mix(.8,1.,clamp(z/250.,0.,1.));c=mix(c,vec3(1.,.69,.23),on*.6);c=mix(c,fog,mi
   if(!want||!data||broken){if(map.getLayer(ID)){select(-1);map.removeLayer(ID)}credit(false);return false}
   credit(true)
   if(!map.getLayer(ID)){try{map.addLayer(layer,before)}catch(e){console.warn(e);return false}}
-  else{map.moveLayer(ID,before);if(old!==JSON.stringify([look.style,look.snow])&&gl){gl.bindBuffer(gl.ARRAY_BUFFER,buf[1]);gl.bufferData(gl.ARRAY_BUFFER,colours(),gl.STATIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,null)}}
+  else{map.moveLayer(ID,before);if(old!==JSON.stringify([look.style,look.snow])&&gl)paint=true}
   map.triggerRepaint();return true
  }
  // Fläche, in der amtliche Gebäude die OSM-Blöcke ersetzen
@@ -225,7 +241,7 @@ c*=mix(.8,1.,clamp(z/250.,0.,1.));c=mix(c,vec3(1.,.69,.23),on*.6);c=mix(c,fog,mi
  // Hindernisse für den Kameraschutz: [West, Süd, Ost, Nord, Höhe]
  let boxes=null
  const obstacles=()=>!data||!map?.getLayer(ID)?[]:boxes||=data.list.map(b=>[...lngLat(b.box[0],b.box[1]),...lngLat(b.box[2],b.box[3]),b.height])
- return {sync,reload:load,shade,roofs,covers,area,merge,obstacles,decode,vertices,grounds,facades,at,select,get boxes(){return set?.boxes||[]},fade(v){look.opacity=v;map?.triggerRepaint()},get data(){return data},get key(){return set?.key||''}}
+ return {sync,reload:load,shade,roofs,covers,area,merge,prepare,obstacles,decode,vertices,grounds,facades,at,select,get boxes(){return set?.boxes||[]},fade(v){look.opacity=v;map?.triggerRepaint()},get data(){return data},get key(){return set?.key||''}}
 }
 /* Lage der Kamera im Koordinatensystem eines Datensatzes (cm ab origin) und w der Kartenmitte: für Dunst und Spiegelung. */
 Buildings.view=(map,M,origin,ex)=>{
@@ -257,8 +273,8 @@ const OsmHouses=(()=>{
      if(!wanted())return
      parts.push(p)}
     if(me!==job)return
-    const full=parts.filter(p=>p.list.length)
-    swap(full.length?api.merge(full):null,{key,boxes:pick.map(a=>Town.degrees(Town.box(a.x,a.y)))})
+    const full=parts.filter(p=>p.list.length),next=full.length?await api.prepare(api.merge(full)):null;if(me!==job||!wanted())return
+    swap(next,{key,boxes:pick.map(a=>Town.degrees(Town.box(a.x,a.y)))})
    }catch(e){console.warn('Häuser aus OpenStreetMap nicht möglich',e)}
    finally{busy=false;if(again){again=false;setTimeout(()=>{if(wanted())api.reload()},60)}}
   }})

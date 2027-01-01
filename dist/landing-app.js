@@ -12,7 +12,7 @@ const LandingApp=(()=>{
  const active=()=>!!win
  const lib=async()=>{await loadDemoYear()
   routes??=(await(await fetch('demo-year.json')).json()).routes;items??=DemoYear.build(routes,C.record);return items}
- const VIEW={start:()=>Home.mount(),karte:()=>drawMap(),tage:()=>dayView(),reisen:()=>Trips.mount(),statistik:()=>stats(),monat:()=>Monthly.mount(),relief:()=>relief()},PAGES=['start','karte','tage','reisen','statistik','monat']
+ const VIEW={start:()=>Home.mount(),karte:()=>drawMap(),tage:()=>dayView(),reisen:()=>Trips.mount(),statistik:()=>stats(),monat:()=>Monthly.mount(),jahr:()=>Yearly.mount(),relief:()=>relief()},PAGES=['start','karte','tage','reisen','statistik','monat','jahr']
  const best=id=>items.filter(r=>r.kind==='track'&&r.name.startsWith(id)&&!/Rückweg/.test(r.name)).at(-1)
  const until=async(f,ms=6000)=>{for(let t=0;t<ms;t+=120){const v=f();if(v)return v;await sleep(120)}}
  const press=async(sel,on=true)=>{const b=await until(()=>q(sel));if(b&&(b.getAttribute('aria-pressed')==='true')!==on)b.click()}
@@ -32,6 +32,7 @@ const LandingApp=(()=>{
   tage:[['Bergtag','Der jüngste Tag am Stilfser Joch, mit Höhenprofil und 3D-Relief.',()=>goDay('Stilfser')],['Radtour','Hin und zurück ans Zwischenahner Meer, mit Pause am See.',()=>goDay('Radtour')],['Inselrunde','Ein Tag auf Sylt.',()=>goDay('Sylt')]],
   reisen:[['Rundflug','Alle Reisen der Reihe nach über den Globus. Antippen öffnet eine Reise.',async()=>{sub='';show('reisen');await click('#reisen [data-tour]',9000)}],['Neueste Reise','Mit Etappen, Orten, Fotos und dem Weg als Relief.',()=>click('#reisen .tp-card')]],
   monat:[['Neuester Monat','Der jüngste Monat der Beispieljahre als 3D-Kalender.',()=>{sub='';show('monat')}]],
+  jahr:[['Neuestes Jahr','Das jüngste Beispieljahr als Gebirge, mit Rekorden, Reisen und neuen Orten.',()=>{sub='';show('jahr')}],['Größter Tag','Der längste Tag des Jahres als echtes Gelände.',()=>bring('.yr-top')],['Monat für Monat','Zwölf Monate neben dem Vorjahr. Antippen öffnet den Monatsbericht.',()=>bring('.yr-months')]],
   statistik:[['Verlauf','Zeitraum wählen, Vorjahr vergleichen, als Tabelle lesen.',()=>bring('#statLab')],['Wege vergleichen','Zwei Wege nebeneinander: Höhe, Tempo oder Zeit.',()=>bring('#tripCmp')],['Rekorde','Der Tag des gewählten Rekords als echtes Gelände.',async()=>{await until(()=>q('#stBest'));StatPage.show('stBest');bring('#stBest')}],['Jahr in 3D','Der Jahresrückblick als Flug über die Karte, im Vollbild.',()=>Year3D.open(year||String(days[0].day).slice(0,4))],['Lebensfilm','Alle Jahre als Lichtspuren über den Globus, als Video speicherbar.',()=>lifeFilm()]],
   relief:[]}
  async function choosing(name){const r=best(name);if(selected?.id!==r.id||cur!=='karte'){selected=null;mark('karte');pick(r)}await until(()=>selected?.id===r.id)}
@@ -46,9 +47,9 @@ const LandingApp=(()=>{
  function chips(){const list=cur==='relief'?RELIEF.map(([id,n])=>[n,'',()=>{place=id;chips();relief()},id===place]):ACTS[cur]
   acts.innerHTML=list.map((a,i)=>'<button type="button" class="lp-chip" data-i="'+i+'" data-name="'+esc(a[0])+'"'+(a[3]!==undefined?' aria-pressed="'+a[3]+'"':'')+'>'+esc(a[0])+'</button>').join('')
   acts.onclick=async e=>{const b=e.target.closest('[data-i]');if(!b)return;inside=true;const a=list[b.dataset.i];b.disabled=true;const y=scrollY;try{await a[2]();if(Math.abs(scrollY-y)>4)realScroll({top:y,behavior:'instant'});if(a[1])note.textContent=a[1]}catch(err){console.warn(err);note.textContent='Das hat auf diesem Gerät nicht geklappt.'}finally{b.disabled=false}}}
- const TEXT={karte:'Deine Wege auf der Karte. Oben wählst du Tag, Kartenstil, 3D, Globus und Heatmap.',tage:'Jeder Tag mit Wegen, Aufenthalten und Höhenprofil.',statistik:'Alle Kennzahlen rechnet die App gerade aus den Punkten der Beispieljahre.',start:'Damit beginnt die App nach dem Anmelden: dein Stand auf einen Blick.',reisen:'Mehrtägige Reisen erkennt die App selbst. Zieh am Globus oder öffne eine Karte.',monat:'Ein Monat auf einer Seite, auch zum Drucken.',relief:'Dieselbe 3D-Ansicht wie im Streckenlabor. Zieh am Block, um ihn zu drehen.'}
+ const TEXT={karte:'Deine Wege auf der Karte. Oben wählst du Tag, Kartenstil, 3D, Globus und Heatmap.',tage:'Jeder Tag mit Wegen, Aufenthalten und Höhenprofil.',statistik:'Alle Kennzahlen rechnet die App gerade aus den Punkten der Beispieljahre.',start:'Damit beginnt die App nach dem Anmelden: dein Stand auf einen Blick.',reisen:'Mehrtägige Reisen erkennt die App selbst. Zieh am Globus oder öffne eine Karte.',monat:'Ein Monat auf einer Seite, auch zum Drucken.',jahr:'Ein ganzes Jahr auf einer Seite: Gebirge, Rekorde, Reisen und neue Orte.',relief:'Dieselbe 3D-Ansicht wie im Streckenlabor. Zieh am Block, um ihn zu drehen.'}
  function mark(tab){cur=tab;for(const b of win.querySelectorAll('[role=tab]')){const on=b.dataset.tab===tab;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;if(on)q('#lpWinBody').setAttribute('aria-labelledby',b.id)}
-  if(tab!=='reisen')Trips.leave();if(tab!=='monat')Monthly.leave()
+  if(tab!=='reisen')Trips.leave();if(tab!=='monat')Monthly.leave();if(tab!=='jahr')Yearly.leave()
   for(const m of box.children)m.hidden=m.id!==(tab==='relief'?'lpRelief':tab);if(tab!=='relief'){scene?.dispose();scene=null}
   win.dataset.tab=tab;note.textContent=TEXT[tab];chips()}
  function show(tab){if(cur==='karte'&&tab!=='karte'){try{Flight.close?.()}catch{}stop()}mark(tab);box.scrollTop=0;revisionMap++
@@ -86,7 +87,7 @@ const LandingApp=(()=>{
   if(tab==='relief'){place=RELIEF.find(x=>x[1]===name)?.[0]||place;return show(tab)}
   if(cur!==tab)show(tab);const b=[...acts.children].find(x=>x.dataset.name===name);b?.scrollIntoView({block:'nearest',inline:'center'});b?.click()}
  // Ein Klick im Fenster setzt in der App einen neuen Hash. Hier wechselt dann nur der Reiter.
- function hash(h){const tab=h.slice(1).replace(/^reise=.*/,'reisen').replace(/^monat=.*/,'monat');if(!win||!VIEW[tab]||!inside)return false;sub=h.includes('=')?h:'';show(tab);return true}
+ function hash(h){const tab=h.slice(1).replace(/^reise=.*/,'reisen').replace(/^monat=.*/,'monat').replace(/^jahr=.*/,'jahr');if(!win||!VIEW[tab]||!inside)return false;sub=h.includes('=')?h:'';show(tab);return true}
 
  /* ---------- Datei testen: gleicher Leser wie beim Import, ohne Hochladen ---------- */
  let worker=null

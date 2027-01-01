@@ -284,3 +284,27 @@ html:not(.still) .tp-now>*{animation:insRise .4s var(--ease) both}html:not(.stil
 @media(max-width:1000px){.mo-days{grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.mo-days>*{grid-template-rows:34px auto;padding:6px 6px 4px;background:var(--surface-2)}.mo-days>div{background:none}.mo-days>:first-child{grid-column-start:var(--first)}}
 .st-more{margin-top:var(--s3)}.st-more summary{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:700;cursor:pointer;color:var(--accent)}.st-more summary::before{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform var(--t-fast)}.st-more[open] summary::before{transform:rotate(45deg)}.st-more summary::-webkit-details-marker{display:none}
 .st-pick{flex-wrap:wrap}.st-pick select{flex:0 0 auto;min-width:92px}@media(max-width:480px){.st-pick{flex-wrap:nowrap}.st-pick .pill{min-width:0;gap:6px}.st-pick .pill span{overflow:hidden;text-overflow:ellipsis}.st-pick .pill svg{display:none}}
+
+/* ---------- Jahresbericht ---------- */
+#jahr h2{margin:0 0 var(--s3)}#jahr>.card,#jahr>.st-two{margin-block:var(--s4)}#jahr .st-best em{font-style:normal;font-weight:700;color:var(--accent)}
+.yr-hero{margin-bottom:var(--s4)}.st-hero-text .yr-line{font-size:clamp(17px,2vw,21px);line-height:1.45;max-width:24ch}.yr-line span{display:block}
+.yr-facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.yr-do{margin-block:var(--s4);gap:10px}
+.yr-key{display:flex;align-items:center;gap:8px;margin:0 0 var(--s3);color:var(--ink-2);font-size:14px}.yr-key i{width:12px;height:12px;border-radius:4px;background:var(--accent)}.yr-key i.old{margin-left:10px;background:color-mix(in srgb,var(--ink-2) 32%,transparent)}
+.yr-months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(4px,.9vw,12px)}
+.yr-months>*{display:grid;grid-template-rows:170px auto auto;justify-items:center;align-items:end;gap:5px;padding:8px 2px;border-radius:14px;color:var(--ink);text-decoration:none;min-width:0}
+.yr-months b{font-size:clamp(13px,1.3vw,17px);font-variant-numeric:tabular-nums}.yr-months span{font-size:13px;color:var(--ink-2)}
+.yr-months i{grid-area:1/1;width:48%;height:max(3px,calc(var(--h)*100%));border-radius:8px 8px 3px 3px;background:linear-gradient(var(--accent-2),var(--accent));transform-origin:bottom}
+.yr-months i.old{width:84%;background:color-mix(in srgb,var(--ink-2) 20%,transparent)}
+.yr-months a{transition:background var(--t-fast)}.yr-months a:hover,.yr-months a:focus-visible{background:var(--surface-2)}
+.yr-top{min-height:340px}.yr-top strong{font-size:clamp(34px,4.4vw,58px);line-height:1.05;letter-spacing:-.03em}.yr-top .relief-card{min-height:100%}
+.yr-trips{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:12px}
+.yr-trips a{display:grid;gap:2px;padding:12px;border:1px solid var(--line);border-radius:18px;background:var(--surface-2);color:var(--ink);text-decoration:none;transition:border-color var(--t-fast),transform var(--t-fast)}.yr-trips a:hover{border-color:var(--accent);transform:translateY(-3px)}
+.yr-trips .hm-sketch{width:100%;height:130px;margin-bottom:6px}.yr-trips small{color:var(--ink-2)}
+.yr-hours{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:3px;align-items:end;height:130px}.yr-hours i{height:max(3px,calc(var(--h)*100%));border-radius:4px 4px 2px 2px;background:color-mix(in srgb,var(--accent) 55%,transparent);transform-origin:bottom}.yr-hours i.on{background:var(--heat)}
+.yr-axis{display:flex;justify-content:space-between;margin-top:6px;font-size:13px;color:var(--ink-2)}
+/* Abschnitte heben sich beim Scrollen leicht, Balken wachsen mit. Nur Bewegung, keine Transparenz: Text bleibt jederzeit lesbar. */
+@supports (animation-timeline:view()){@media(prefers-reduced-motion:no-preference){html:not(.still) .yr-part{animation:yrRise linear both;animation-timeline:view();animation-range:entry 0% entry 70%}html:not(.still) :is(.yr-months i,.yr-hours i){animation:yrGrow linear both;animation-timeline:view();animation-range:entry 10% entry 100%}}}
+@keyframes yrRise{from{transform:translateY(46px) scale(.985)}}@keyframes yrGrow{from{transform:scaleY(.06)}}
+@media(max-width:840px){.yr-facts{grid-template-columns:1fr 1fr}.yr-hero .st-hero-text .yr-line{max-width:none}}
+@media(max-width:640px){.yr-months{grid-template-columns:repeat(6,minmax(0,1fr));row-gap:14px}.yr-months>*{grid-template-rows:96px auto auto}.yr-do .ui-btn{flex:1 1 auto}}
+@media print{.yr-part,.yr-months i,.yr-hours i{animation:none!important}.yr-do{display:none}}

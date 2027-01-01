@@ -45,6 +45,7 @@ const Quick=(()=>{
   ['Ansehen','play','Rundflug durch alle Reisen','Ziel für Ziel über den Globus','globus film',()=>{go('reisen')();setTimeout(()=>el('[data-tour]')?.click(),700)}],
   ['Ansehen','spark','Rekorde','Längster Tag, höchster Punkt in 3D','bestwerte serie',stat(()=>StatPage.show('stBest',true))],
   ['Ansehen','calendar','Monatsbericht','Ein Monat im Überblick','bericht pdf',go('monat')],
+  ['Ansehen','calendar','Jahresbericht','Ein Jahr im Überblick','bericht rückblick jahr',go('jahr')],
   ['Ansehen','cube','3D-Streckenlabor','Wege als Relief drehen','tour gelände',()=>{location.href='tour.html'}],
   ['Ansehen','spark','Jahr in 3D','Dein Jahr als 3D-Kalender','rückblick',stat(()=>el('#year3d')?.click())],
   ['Ansehen','play','Lebensfilm','Alle Jahre als Film','video rückblick',stat(()=>el('#lifeFilm')?.click())],

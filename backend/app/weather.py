@@ -19,7 +19,9 @@ HOURLY = ("temperature_2m,apparent_temperature,relative_humidity_2m,precipitatio
           "wind_speed_10m,wind_gusts_10m,cloud_cover_low,cloud_cover_mid,cloud_cover_high,pressure_msl,visibility,"
           "wind_direction_10m,cloud_cover,weather_code")
 hourly_cache = OrderedDict()
-kp_cache = OrderedDict()
+kp_cache = OrderedDict()  # first of the month: (valid until, {day: 24 values})
+kp_running = {}
+KP_WAIT = 1.5
 running = {}  # one upstream request per place and day, however many ask at the same time
 KEEP = 100000  # stored days, about 2 kB each
 
@@ -60,34 +62,53 @@ class Store:
 store = Store()
 
 
-async def kp_day(day):
-    """Planetary Kp index (GFZ Potsdam, CC BY 4.0) for one UTC day as 24 hourly values; None when unavailable.
+async def kp_days(first):
+    """Planetary Kp index (GFZ Potsdam, CC BY 4.0) for one month in a single question: 24 hourly values per UTC day.
     Kp is global, so one answer serves every place. GFZ sends no CORS header, hence the server fetch."""
-    cached = kp_cache.get(day)
-    if cached and cached[0] > time.monotonic():
-        return cached[1]
-    start = datetime(day.year, day.month, day.day, tzinfo=timezone.utc)
-    params = dict(start=start.strftime("%Y-%m-%dT%H:%M:%SZ"),
-                  end=(start+timedelta(hours=21)).strftime("%Y-%m-%dT%H:%M:%SZ"), index="Kp")
-    values = None
+    now = datetime.now(timezone.utc)
+    after = (first+timedelta(days=31)).replace(day=1)
+    params = dict(start=first.strftime("%Y-%m-%dT00:00:00Z"), end=(after-timedelta(days=1)).strftime("%Y-%m-%dT21:00:00Z"),
+                  index="Kp")
+    days = {}
     try:
-        async with httpx.AsyncClient(timeout=6, trust_env=False) as client:
+        async with httpx.AsyncClient(timeout=12, trust_env=False) as client:
             response = await client.get("https://kp.gfz.de/app/json/", params=params)
             response.raise_for_status()
             body = response.json()
-        slots = {}
         for stamp, kp in zip(body.get("datetime", []), body.get("Kp", [])):
             if isinstance(kp, (int, float)) and 0 <= kp <= 9:
-                slots[int(stamp[11:13])//3] = round(float(kp), 2)
-        if slots:
-            values = [slots.get(h//3) for h in range(24)]
-    except (httpx.HTTPError, ValueError, KeyError, TypeError, IndexError):
-        values = None
-    old = day < datetime.now(timezone.utc).date()-timedelta(days=30)
-    kp_cache[day] = (time.monotonic()+(30*86400 if old and values else 3600), values)
-    if len(kp_cache) > 2000:
+                days.setdefault(date.fromisoformat(stamp[:10]), {})[int(stamp[11:13])//3] = round(float(kp), 2)
+    except (httpx.HTTPError, ValueError, KeyError, TypeError, IndexError, AttributeError):
+        days = {}
+    # While the source is out of reach nobody asks it again for ten minutes.
+    final = days and after < now.date()-timedelta(days=30)
+    kp_cache[first] = (time.monotonic()+(30*86400 if final else 3600 if days else 600),
+                       {day: [slots.get(h//3) for h in range(24)] for day, slots in days.items()})
+    if len(kp_cache) > 400:
         kp_cache.popitem(last=False)
-    return values
+
+
+async def kp_day(day):
+    """Hourly Kp values for one UTC day, or None. Weather never waits long for it: GFZ was out of reach for a day
+    on 31 December 2026, and every new place and day took six seconds."""
+    first = day.replace(day=1)
+    cached = kp_cache.get(first)
+    if not cached or cached[0] <= time.monotonic():
+        task = kp_running.get(first)
+        if task is None:
+            task = kp_running[first] = asyncio.create_task(kp_days(first))
+            task.add_done_callback(lambda done: (kp_running.pop(first, None), done.cancelled() or done.exception()))
+        await asyncio.wait({task}, timeout=KP_WAIT)
+        cached = kp_cache.get(first)
+    return cached[1].get(day) if cached else None
+
+
+async def with_kp(day, values):
+    """Adds the Kp index to stored weather that was fetched while GFZ did not answer."""
+    if "kp" in values or day > datetime.now(timezone.utc).date():
+        return values
+    kp = await kp_day(day)
+    return {**values, "kp": kp} if kp else values
 
 
 async def hourly(lat, lon, day, miss=lambda: None):
@@ -99,14 +120,14 @@ async def hourly(lat, lon, day, miss=lambda: None):
     cached = hourly_cache.get(key)
     if cached and cached[0] > time.monotonic():
         hourly_cache.move_to_end(key)
-        return cached[1]
+        return await with_kp(day, cached[1])
     task = running.get(key)
     if task is None:
         archive = day < today-timedelta(days=6)
         values = await store.get(key) if archive else None
         if values:
             keep(key, 30*86400, values)
-            return values
+            return await with_kp(day, values)
         task = running.get(key)  # another request may have started while the database answered
     if task is None:
         miss()
@@ -132,21 +153,17 @@ async def fetch(key, archive, today):
             response = await client.get(url, params=params)
             response.raise_for_status()
             return response.json()["hourly"]
-
-    async def aurora():
-        return await kp_day(day) if day <= today else None
     # Two services at the same time instead of one after the other.
-    values, kp = await asyncio.gather(weather(), aurora(), return_exceptions=True)
+    values, kp = await asyncio.gather(weather(), with_kp(day, {}), return_exceptions=True)
     if isinstance(values, (httpx.HTTPError, ValueError, KeyError)):
         raise HTTPException(502) from None
     for result in (values, kp):
         if isinstance(result, BaseException):
             raise result
-    if kp:
-        values = {**values, "kp": kp}
-    # Past days do not change any more; recent and future ones are refreshed hourly. So are incomplete ones:
-    # the archive may lag behind, and the Kp index may be out for a while.
-    complete = archive and kp and any(v is not None for v in values.get("temperature_2m", []))
+    values = {**values, **kp}
+    # Past days do not change any more; recent and future ones are refreshed hourly, and so are days the archive
+    # does not have yet. A missing Kp index is added later by with_kp().
+    complete = archive and any(v is not None for v in values.get("temperature_2m", []))
     keep(key, 30*86400 if complete else 3600, values)
     if complete:
         await store.put(key, values)

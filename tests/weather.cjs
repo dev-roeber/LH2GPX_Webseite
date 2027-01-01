@@ -25,7 +25,8 @@ const H=36e5,DAY=24*H,iso=t=>new Date(t).toISOString().slice(0,10)
     return r.fulfill({json:{time,temperature_2m:f(i=>n*2+i/4-cold),weather_code:f(i=>n===1&&i>=12&&i<16?95:code),precipitation:f(()=>n<1?0:1.5),wind_speed_10m:f(()=>12),wind_direction_10m:f(()=>225),wind_gusts_10m:f(()=>30),cloud_cover:f(()=>n<1?10:95),cloud_cover_low:f(()=>n<1?10:80),visibility:f(()=>9000)}})})
    await page.goto('http://127.0.0.1:'+server.address().port+'/#karte');await page.locator('[data-sample][aria-pressed=true]').waitFor()
    await page.evaluate(async()=>{await ready;cfg.wxConsent=true;$('#tilt').click()})
-   if(force){await page.evaluate(()=>{cfg.wxPreview='storm';MX.apply3D()});await page.waitForFunction(()=>MX.wxLevel()>0);await page.waitForTimeout(1500);assert.deepEqual(errors,[],name+': Shader');return ctx.close()}
+   // Wie im Menü gewählt: Nur die Auswahl selbst stößt das Zeichnen an. Ohne sie hing der Test davon ab, ob die Karte sich danach noch einmal bewegt.
+   if(force){await page.waitForFunction(()=>MX.isTilted());await page.evaluate(()=>MX.styles('wetter'));await page.locator('#modal [data-sel=wxPreview]').selectOption('storm');await page.evaluate(()=>$('#modal').close());await page.waitForFunction(()=>MX.wxLevel()>0).catch(async e=>{throw Error(name+': keine plastischen Wolken, Stand '+await page.evaluate(()=>JSON.stringify({wahl:cfg.wxPreview,chip:document.querySelector('.mx-wx3')?.innerText,pitch:map.getPitch(),stufe:Tier.level(),ebene:!!map.getLayer('wxsky-cam'),versteckt:[...document.querySelectorAll('#geo canvas')].filter(c=>c.hidden).length,sichtbar:document.visibilityState}))+' '+errors,{cause:e})});await page.waitForTimeout(1500);assert.deepEqual(errors,[],name+': Shader');return ctx.close()}
    await page.waitForFunction(()=>MX.isTilted())
    // Feste helle Tageszeit in 3D: keine Nachtkarte unter Mittagshimmel
    const night=await page.evaluate(()=>MX.base());await page.evaluate(()=>{cfg.light='day';MX.apply3D()});assert.notEqual(await page.evaluate(()=>MX.base()),'night',name+': Mittag auf heller Karte');await page.evaluate(()=>{cfg.light='auto';MX.apply3D()});assert.equal(await page.evaluate(()=>MX.base()),night)
@@ -67,7 +68,9 @@ const H=36e5,DAY=24*H,iso=t=>new Date(t).toISOString().slice(0,10)
    gone=()=>false;await page.evaluate(()=>MX.styles('wetter'));await page.locator('#mxCast').waitFor();const sw=page.locator('#modal').getByText('Plastische Wolken',{exact:true});const was=await page.evaluate(()=>MX.opt('wxVol'));await sw.click();assert.equal(await page.evaluate(()=>MX.opt('wxVol')),!was)
    assert.deepEqual(errors,[],name+': Fehler auf der Seite');await ctx.close()
   }
-  await Promise.all([run('desktop',{viewport:{width:1280,height:800}}),run('iphone',devices['iPhone 13']),run('Shader',{viewport:{width:480,height:360}},true)])
+  await Promise.all([run('desktop',{viewport:{width:1280,height:800}}),run('iphone',devices['iPhone 13'])])
+  // Die Wolken rechnet hier der Prozessor. Neben zwei anderen 3D-Karten kam der Shader auf GitHub nicht immer in 60 s an die Reihe.
+  await run('Shader',{viewport:{width:480,height:360}},true)
   console.log('PASS: Wetter-Vorschau (Abspielen, Schieben, Ortswechsel, fehlende Tage, Ausfall), Tagesausblick, plastische Wolken')
  }catch(e){console.error(e);process.exitCode=1}finally{await browser?.close();server.close()}
 })()

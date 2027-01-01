@@ -61,19 +61,24 @@ def test_heights_are_kept_and_compared(tmp_path):
 
 
 def test_photo_shows_at_once_and_renews(tmp_path):
-    now = {"body": jpeg(512)}
+    now = {"body": jpeg(1024)}
     g, asked = setup(tmp_path, lambda r: httpx.Response(200, content=now["body"]))
     z, (x, y) = 17, ground.span((8.2, 53.1, 8.2, 53.1), 17)[:2]
+    x, y = x-x % 2, y-y % 2
+
+    def red(tile):
+        return Image.open(io.BytesIO(tile)).getpixel((256, 256))[0] > 128
 
     async def run():
-        first = await g.tile("photo", z, x, y)
-        assert asked[0].url.params["WIDTH"] == "512"
-        now["body"] = jpeg(512, (20, 200, 20))
-        assert await g.tile("photo", z, x, y) == first and len(asked) == 1
+        # Four neighbours at the same time cost one question.
+        four = await asyncio.gather(*(g.tile("photo", z, x+i, y+j) for j in range(2) for i in range(2)))
+        assert len(asked) == 1 and asked[0].url.params["WIDTH"] == "1024" and all(red(t) for t in four)
+        now["body"] = jpeg(1024, (20, 200, 20))
+        assert await g.tile("photo", z, x, y) == four[0] and len(asked) == 1
         age(g, "photo", z, x, y, ground.DAY+60)
-        assert await g.tile("photo", z, x, y) == first
+        assert await g.tile("photo", z, x, y) == four[0]
         await asyncio.gather(*g.jobs.values())
-        assert await g.tile("photo", z, x, y) == now["body"] and len(asked) == 2
+        assert not red(await g.tile("photo", z, x+1, y+1)) and len(asked) == 2
         # An error of the source never replaces a picture.
         now["body"] = b"<?xml version='1.0'?><ServiceExceptionReport/>"
         age(g, "photo", z, x, y, ground.DAY+60)
@@ -81,10 +86,28 @@ def test_photo_shows_at_once_and_renews(tmp_path):
         await asyncio.gather(*g.jobs.values(), return_exceptions=True)
         assert await g.tile("photo", z, x, y) == good
         with pytest.raises(HTTPException) as e:
-            await g.tile("photo", z, x+1, y)
+            await g.tile("photo", z, x+2, y)
         assert e.value.status_code == 502
         small = await ground.answer(g, "photo256", z, x, y, lambda: None)
         assert Image.open(io.BytesIO(small.body)).size == (256, 256)
+    asyncio.run(run())
+
+
+def test_newest_question_first_and_renewals_last():
+    async def run():
+        gate, order = ground.Gate(1), []
+
+        async def one(name, later=False):
+            async with gate.enter(later):
+                order.append(name)
+                await asyncio.sleep(0)
+        tasks = []
+        for name, later in (("first", False), ("renewal", True), ("old", False), ("gone", False), ("new", False)):
+            tasks.append(asyncio.create_task(one(name, later)))
+        await asyncio.sleep(0)
+        tasks[3].cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        assert order == ["first", "new", "old", "renewal"] and gate.free == 1
     asyncio.run(run())
 
 

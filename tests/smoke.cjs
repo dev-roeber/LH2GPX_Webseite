@@ -77,7 +77,7 @@ const server=createServer(async(req,res)=>{
    // Kachel öffnet die Seite im Fenster, eine Reise darin bleibt auf der Landingpage, die Monatsseite ebenso
    await lp.evaluate(()=>document.querySelector('.lp-tile[data-lp-app^="reisen"]').click());await lp.locator('.lp-win .tp-card').first().waitFor({timeout:20000})
    await lp.evaluate(()=>document.querySelector('.lp-win .tp-card').click());await lp.waitForFunction(()=>LandingApp.tab==='reisen'&&!document.querySelector('.lp-win .tp-grid')&&document.querySelector('.lp-win #reisen h1'))
-   for(const [tab,sel] of [['start','.hm-hero'],['monat','#monat h1']]){await lp.locator('.lp-win [data-tab='+tab+']').click();await lp.locator('.lp-win '+sel).first().waitFor({timeout:15000})}
+   for(const [tab,sel] of [['start','.hm-hero'],['monat','#monat h1'],['jahr','#jahr .yr-months']]){await lp.locator('.lp-win [data-tab='+tab+']').click();await lp.locator('.lp-win '+sel).first().waitFor({timeout:15000})}
    await lp.locator('.lp-win [data-tab=tage]').click();await lp.locator('.lp-win #dayMap').click()
    await lp.waitForFunction(()=>LandingApp.tab==='karte')
    assert.ok(await lp.evaluate(()=>!location.hash&&document.documentElement.classList.contains('landing-mode')),name+': window clicks stay on landing')

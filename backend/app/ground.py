@@ -3,12 +3,15 @@
 Heights: Mapzen Terrain Tiles on AWS (terrarium PNG, zoom 0-14), unchanged since 2017. A stored tile is compared
 with the source again after a week. Photos: DOP20 of the LGLN (Lower Saxony, CC BY 4.0), zoom 12-19, always stored
 with 512 px. The LGLN takes seconds per picture, so a stored one is shown at once and, if older than a day, fetched
-again in the background: whoever looks next sees the newest. For the home region the photos are fetched ahead,
-sixteen at a time, which costs the LGLN far less than single pictures.
+again in the background: whoever looks next sees the newest. The LGLN needs about as long for four tiles as for one,
+so photos are always asked for in blocks of two by two, and the newest question goes first: it belongs to what is on
+the screen now. For the home region the photos are fetched ahead, sixteen at a time.
 
 Nothing here belongs to an account. The files may be deleted at any time; they come back by themselves."""
 import asyncio
+import contextlib
 import hashlib
+import heapq
 import io
 import logging
 import math
@@ -31,7 +34,8 @@ SIDE = 512
 MONTH = 30*DAY
 LIMITS = {"dem": 5*1024**3, "photo": 20*1024**3}
 FRESH = {"dem": 7*DAY, "photo": DAY}
-WAITING = 80  # pictures under way; beyond that the browser asks the source itself
+WAITING = 80  # questions under way; beyond that the browser asks the source itself
+BLOCK = 2
 
 
 def column(lon, z):
@@ -92,13 +96,46 @@ def shrink(data):
         return out.getvalue()
 
 
+class Gate:
+    """Lets a few through at a time. Questions someone waits for go before renewals, and the newest goes first."""
+    def __init__(self, free):
+        self.free, self.count, self.waiting = free, 0, []
+
+    @contextlib.asynccontextmanager
+    async def enter(self, later=False):
+        if self.free > 0:
+            self.free -= 1
+        else:
+            self.count += 1
+            place = [later, -self.count, asyncio.get_running_loop().create_future()]
+            heapq.heappush(self.waiting, place)
+            try:
+                await place[2]
+            except asyncio.CancelledError:
+                if place[2].done() and not place[2].cancelled():  # it was just let in
+                    self.leave()
+                raise
+        try:
+            yield
+        finally:
+            self.leave()
+
+    def leave(self):
+        while self.waiting:
+            turn = heapq.heappop(self.waiting)[2]
+            if not turn.done():
+                turn.set_result(None)
+                return
+        self.free += 1
+
+
 class Ground:
     def __init__(self, folder=None, transport=None):
         folder = folder or os.getenv("WEB1_GROUND")
         self.root = Path(folder) if folder else None
         self.client = httpx.AsyncClient(timeout=httpx.Timeout(45, connect=8), trust_env=False, transport=transport,
                                         limits=httpx.Limits(max_connections=40, keepalive_expiry=60))
-        self.gates = {"dem": asyncio.Semaphore(24), "photo": asyncio.Semaphore(6)}
+        self.gates = {"dem": Gate(24), "photo": Gate(6)}
         self.jobs, self.used, self.tasks = {}, {}, []
 
     @property
@@ -150,50 +187,70 @@ class Ground:
         self.used[kind] = total
 
     # ---- sources -----------------------------------------------------------------------------------------------
-    async def fetch(self, kind, z, x, y, old=None):
-        async with self.gates[kind]:
-            if kind == "dem":
-                # The source names each file by its MD5: an unchanged tile costs no download.
-                same = {"If-None-Match": '"'+hashlib.md5(old, usedforsecurity=False).hexdigest()+'"'} if old else {}
-                answer = await self.client.get(f"{HEIGHTS}/{z}/{x}/{y}.png", headers=same)
-                good = answer.content.startswith(b"\x89PNG")
-            else:
-                answer = await self.client.get(PHOTOS, params=photo_query(z, x, y))
-                good = answer.content.startswith(b"\xff\xd8")
-        path = self.path(kind, z, x, y)
+    async def fetch_heights(self, z, x, y, old=None):
+        async with self.gates["dem"].enter(old is not None):
+            # The source names each file by its MD5: an unchanged tile costs no download.
+            same = {"If-None-Match": '"'+hashlib.md5(old, usedforsecurity=False).hexdigest()+'"'} if old else {}
+            answer = await self.client.get(f"{HEIGHTS}/{z}/{x}/{y}.png", headers=same)
+        path = self.path("dem", z, x, y)
         if answer.status_code == 304 and old:
             await asyncio.to_thread(os.utime, path)
-            return old
-        if answer.status_code != 200 or not good:  # a WMS reports errors as XML with status 200
-            raise ValueError(f"{kind} answered {answer.status_code}")
+            return {(x, y): old}
+        if answer.status_code != 200 or not answer.content.startswith(b"\x89PNG"):
+            raise ValueError(f"dem answered {answer.status_code}")
         try:
-            await asyncio.to_thread(self.write, kind, path, answer.content)
+            await asyncio.to_thread(self.write, "dem", path, answer.content)
         except OSError as error:
             log.warning("ground not stored: %s", type(error).__name__)
-        return answer.content
+        return {(x, y): answer.content}
+
+    async def fetch_photos(self, z, x, y, old=None):
+        """A block of BLOCK by BLOCK tiles; x, y is its north-west corner."""
+        async with self.gates["photo"].enter(old is not None):
+            answer = await self.client.get(PHOTOS, params=photo_query(z, x, y, BLOCK))
+        # a WMS reports errors as XML with status 200
+        if answer.status_code != 200 or not answer.content.startswith(b"\xff\xd8"):
+            raise ValueError(f"photo answered {answer.status_code}")
+        tiles = await asyncio.to_thread(cut, answer.content, BLOCK)
+        found = {(x+k % BLOCK, y+k//BLOCK): tile for k, tile in enumerate(tiles)}
+
+        def store():
+            for (i, j), tile in found.items():
+                self.write("photo", self.path("photo", z, i, j), tile)
+        try:
+            await asyncio.to_thread(store)
+        except OSError as error:
+            log.warning("ground not stored: %s", type(error).__name__)
+        return found
 
     def job(self, kind, z, x, y, old=None):
+        if kind == "photo":
+            x, y = x-x % BLOCK, y-y % BLOCK
         key = (kind, z, x, y)
         if key not in self.jobs:
-            task = self.jobs[key] = asyncio.create_task(self.fetch(*key, old))
+            work = self.fetch_photos if kind == "photo" else self.fetch_heights
+            task = self.jobs[key] = asyncio.create_task(work(z, x, y, old))
             task.add_done_callback(lambda done: (self.jobs.pop(key, None), done.cancelled() or done.exception()))
         return self.jobs[key]
+
+    def running(self, kind, z, x, y):
+        return ((kind, z, x-x % BLOCK, y-y % BLOCK) if kind == "photo" else (kind, z, x, y)) in self.jobs
 
     async def tile(self, kind, z, x, y, miss=lambda: None):
         if not self.on or not covers(kind, z, x, y):
             raise HTTPException(404)
         data, age = await asyncio.to_thread(self.read, self.path(kind, z, x, y))
         if data:
-            if age > FRESH[kind] and len(self.jobs) < WAITING:
+            if age > FRESH[kind] and len(self.jobs) < WAITING//2:
                 self.job(kind, z, x, y, data)
             return data
-        if (kind, z, x, y) not in self.jobs:
+        if not self.running(kind, z, x, y):
             if len(self.jobs) >= WAITING:
                 raise HTTPException(503)
             miss()
         try:  # whoever leaves early does not cancel it for the others
-            return await asyncio.shield(self.job(kind, z, x, y))
-        except (httpx.HTTPError, ValueError):
+            return (await asyncio.shield(self.job(kind, z, x, y)))[x, y]
+        except (httpx.HTTPError, ValueError, OSError):
             raise HTTPException(502) from None
 
     # ---- background --------------------------------------------------------------------------------------------

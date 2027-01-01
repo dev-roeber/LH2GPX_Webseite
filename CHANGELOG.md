@@ -1,5 +1,16 @@
 # Änderungen
 
+## 01.01.2027 · Runde 7: ruhige 3D-Kamera, Jahresbericht, schnellere Häuser und Luftbilder
+
+- Behoben: Zwischen Hochhäusern (Tokio, Oldenburg) kippte die 3D-Kamera in die Draufsicht. `camguard.js` prüft Häuser jetzt nur noch am Standort der Kamera, hebt sie höchstens leicht an, zoomt danach heraus und gleitet statt zu springen. Flacher als 38° Neigung wird der Blick nie.
+- Behoben: Bei ruhigem Wetter brach das Zeichnen des 3D-Himmels mit einem Fehler ab, der Himmel blieb stehen (`wxfx.js`).
+- Behoben: Eine gewählte Wetter-Vorschau konnte vom gerade noch ladenden echten Wetter überschrieben werden (`mapx.js`).
+- Neu: Jahresbericht (`yearly.js`, `#jahr=2026`) mit 3D-Gebirge, Vergleich zum Vorjahr, Rekorden, Reisen, neuen Orten, Ländern und Karte. Erreichbar über Übersicht, Statistik, Monatsbericht und Schnellsuche, druckbar und auf Englisch.
+- Monatsbericht: Rekorde des Monats.
+- 3D-Häuser werden in Häppchen von wenigen Millisekunden vorbereitet, die Karte läuft beim Nachladen weiter (`lod2.js`). Die Berechnung selbst ist etwa fünfmal so schnell.
+- Server, Luftbilder: Bilder kommen in Blöcken zu 2 × 2 vom Landesamt, die neueste Anfrage zuerst, Auffrischungen zuletzt (`ground.py`).
+- Server, Wetter: Ist der Dienst für den Kp-Index nicht erreichbar, wartet das Wetter nicht mehr auf ihn. Der Wert wird je Monat geholt und nachgetragen (`weather.py`).
+
 ## 01.01.2027 · Neues Logo und App-Symbol
 
 - Logo, Browser-Tab, Startbildschirm-Symbol und alle Vorschaubilder zeigen das neue Motiv der Apps: Nadel mit Berglandschaft und orangem Weg. Dateien: `mark.svg`, `app-180.png`, `app-192.png`, `app-512.png`, `app-maskable-512.png`. Erzeugt im iOS-Repo mit `scripts/icon/web.py`.

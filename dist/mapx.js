@@ -895,7 +895,7 @@ const MX=(()=>{
   if(cast)return
   if(!tilted||!opt('wx3d'))return wx3Off()
   const q=wx3Point(),pv=opt('wxPreview')
-  if(pv&&pv!=='real'){wx3H=null;wx3Key='pv:'+pv;wx3=WxFx.preset(pv,q?.t??Date.now());apply3D();wx3Paint();return}
+  if(pv&&pv!=='real'){wx3Job++;wx3H=null;wx3Key='pv:'+pv;wx3=WxFx.preset(pv,q?.t??Date.now());apply3D();wx3Paint();return}
   const key=q.p[0].toFixed(2)+','+q.p[1].toFixed(2)+','+Math.round(q.t/6e5)+(q.now?wxPos?'h':'m':'');if(key===wx3Key&&wx3&&!wx3.preview)return
   if(!navigator.onLine)return wx3Fail('Offline, kein Wetter')
   // Nach einem Fehler hier eine Minute Pause, danach von selbst neu. An einem anderen Ort gleich ein neuer Versuch.

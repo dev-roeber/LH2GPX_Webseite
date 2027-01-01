@@ -48,9 +48,9 @@ const Monthly=(()=>{
   const span=c.live?' bis zum selben Tag':'',parts=[than(c.sum,c.before,'im '+MONTH[+shift(m,-1).slice(5)-1]+span),than(c.sum,c.year,'im '+title(shift(m,-12))+span)].filter(Boolean)
   return (parts.length?'Das ist '+parts.join(' und ')+'.':'')+(c.months>2&&c.place?' '+(c.place===1?'Dein stärkster Monat überhaupt.':'Platz '+c.place+' von '+c.months+' Monaten.'):'')
  }
- function records(ds,all,m){
+ function records(ds,all,m,end=shift(m,1)){
   const L=[['day','Längster Tag',dist],['track','Längster Weg am Stück',dist],['up','Größter Aufstieg',v=>num(v,0)+' m'],['high','Höchster Punkt',v=>num(v,0)+' m'],['moving','Längste Zeit in Bewegung',hours]],zone=cfg.timezone==='local'?'local':'UTC'
-  const R=Rhythm.records(ds,zone,today()),upTo=all.filter(d=>d.day<shift(m,1)),A=upTo.length-ds.length>=30?Rhythm.records(upTo,zone,today()):{}
+  const R=Rhythm.records(ds,zone,today()),upTo=all.filter(d=>d.day<end),A=upTo.length-ds.length>=30?Rhythm.records(upTo,zone,today()):{}
   return L.filter(([k])=>R[k]).map(([k,t,f],i)=>{const r=R[k],d=ds.find(x=>x.day===r.day),top=A[k]?.day.startsWith(m);return '<button type="button" data-day="'+r.day+'" style="--i:'+i+'">'+dayGlyph(d)+'<span><small>'+t+'</small><b>'+f(r.v)+'</b><small>'+date(r.day)+(top?' · <em>neuer Rekord</em>':'')+'</small></span></button>'}).join('')
  }
  function page(el,m){
@@ -80,13 +80,14 @@ const Monthly=(()=>{
   const news=[...el.querySelectorAll('#moNew b')].map(b=>b.textContent),text=['Mein '+title(m),dist(c.sum)+' an '+plural(ds.filter(d=>d.m>0).length,'Tag','Tagen'),news.length&&'Zum ersten Mal in: '+news.join(', ')].filter(Boolean).join('\n')
   if(navigator.share)await navigator.share({text}).catch(e=>{if(e.name!=='AbortError')fail(e)});else download(new Blob([text]),'LH2GPX-'+m+'.txt')
  }
+ const names=async stops=>towns(stops,await (places??=fetch('places.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(d=>d.places.split('\n')).catch(e=>{places=null;throw e})))
  async function found(el,all,m,my){
   const box=el.querySelector('#moNew'),put=h=>{if(my===epoch)box.innerHTML='<h2>Neue Orte</h2>'+h}
   // Ob ein Ort neu ist, steht erst fest, wenn alle früheren Jahre da sind.
   if(loading())return put('<p class="muted">Frühere Jahre laden noch …</p>')
   const stops=fresh(all,m);if(!stops.length)return put('<p>'+(all.some(d=>d.day<m+'-01')?'In diesem Monat warst du nur in Gegenden, die du schon kanntest.':'Das ist dein erster Monat mit Daten, ab dem nächsten stehen hier neue Orte.')+'</p>')
   try{
-   const rows=await (places??=fetch('places.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(d=>d.places.split('\n')).catch(e=>{places=null;throw e})),t=towns(stops,rows)
+   const t=await names(stops)
    put(t.length?'<p>'+'Hier warst du in diesem Monat zum ersten Mal.</p><ul class="mo-new">'+t.slice(0,24).map(x=>'<li><button type="button" data-day="'+x.day+'"><b>'+esc(x.name)+'</b><small>'+(x.land==='DE'?'':esc(land(x.land))+' · ')+date(x.day)+'</small></button></li>').join('')+'</ul>'+(t.length>24?'<small>und '+num(t.length-24,0)+' weitere</small>':''):'<p>'+plural(stops.length,'neue Stelle','neue Stellen')+' abseits von Ortschaften.</p>')
   }catch(e){console.warn(e);put('<p>Die Ortsnamen konnten nicht geladen werden.</p>')}
  }
@@ -127,6 +128,6 @@ const Monthly=(()=>{
   if(now===key&&el.firstChild)return
   leave();key=now;el.onclick=null;page(el,m);document.title=el.querySelector('h1').textContent+' · LH2GPX'
  }
- return {mount,leave,latest,link,landsHTML,title,length}
+ return {mount,leave,latest,link,landsHTML,title,length,fresh,names,land,line,byCountry,records}
 })()
 if(typeof module!=='undefined'&&module.exports)module.exports=Monthly

@@ -12,7 +12,7 @@ const {server,chromium}=require('./insights.cjs'),assert=require('node:assert/st
    // Ohne Ziel in der Adresse: Angemeldete sehen die Übersicht. Alle Jahre abwarten, die Karten füllen sich nach.
    await p.goto(url+'/');await p.waitForFunction(()=>typeof days==='object'&&new Set(days.map(d=>d.day.slice(0,4))).size===4&&!document.querySelector('.hm-back')?.hidden)
    assert.equal(await p.locator('#start').isVisible(),true);assert.equal(await p.locator('#karte').isVisible(),false);assert.equal(await p.locator('nav a.active').innerText(),'Start')
-   assert.match(await p.locator('.hm-hero h1').innerText(),/^Gute[nr]? .+, Alex Beispiel$/);assert.equal(await p.locator('.hm-card:visible').count(),7,name+': alle Karten')
+   assert.match(await p.locator('.hm-hero h1').innerText(),/^Gute[nr]? .+, Alex Beispiel$/);assert.equal(await p.locator('.hm-card:visible').count(),8,name+': alle Karten')
    assert.equal(await p.locator('#hmStage canvas').count(),1);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0,name+': kein seitliches Scrollen')
    await p.addScriptTag({content:axe});await p.waitForTimeout(100);await p.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'&&a.effect?.getComputedTiming().iterations!==Infinity&&a.timeline===document.timeline))
    const r=await p.evaluate(()=>axe.run(document.querySelector('#start'),{runOnly:['wcag2a','wcag2aa','wcag21aa','wcag22aa']}));assert.deepEqual(r.violations.map(v=>v.id+' '+v.nodes[0].target+' '+(v.nodes[0].any[0]?.message||'')),[],name+': axe')

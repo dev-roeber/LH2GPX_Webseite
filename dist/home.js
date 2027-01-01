@@ -31,7 +31,7 @@ const Home=(()=>{
   html={};hill=null
   el.innerHTML='<section class="st-hero hm-hero"><div class="st-stage" id="hmStage"></div><div class="st-hero-text" id="hmText"></div><small class="st-tip">Jeder Gipfel ist ein Tag. Ziehen dreht, Antippen öffnet.</small><div class="hm-what" role="group" aria-label="Was das Gebirge zeigt" hidden>'+Object.entries(SHOW).map(([k,[t]])=>'<button type="button" data-show="'+k+'" aria-pressed="'+(k===metric)+'">'+t+'</button>').join('')+'</div></section>'+
    '<div class="hm-do" role="group" aria-label="Schnellzugriff">'+btn('import','plus','Importieren','primary')+btn('karte','map','Karte')+btn('live','live','Live')+btn('suche','search','Suchen')+btn('jahr','spark','Jahr in 3D')+btn('film','play','Lebensfilm')+'</div>'+
-   '<div class="hm-grid">'+['last','week','goal','back','mile','trip','month'].map((k,i)=>'<section class="card hm-card hm-'+k+'" data-card="'+k+'" style="--i:'+i+'" hidden></section>').join('')+'</div>'
+   '<div class="hm-grid">'+['last','week','goal','back','mile','trip','month','annual'].map((k,i)=>'<section class="card hm-card hm-'+k+'" data-card="'+k+'" style="--i:'+i+'" hidden></section>').join('')+'</div>'
   hill=typeof Stage3D==='object'?Stage3D.mount(el.querySelector('#hmStage'),{scene:'ridge',yaw:-.3,pitch:.42,dist:3.5,y:.14,sway:.13,fit:1.9,reach:18,label:'3D-Gebirge: Strecke je Tag in den letzten zwölf Monaten',onPick:k=>StatPage.openDay(R.iso(base+k*DAY))}):null
   if(!hill)el.querySelector('.hm-hero').classList.add('flat')
   el.onclick=act
@@ -70,7 +70,7 @@ const Home=(()=>{
 
   // Jahresziel
   const y=now.slice(0,4),target=+cfg.goalYear||0,g=R.goal(all,y,target,now)
-  put(el,'goal','<h2>Dein Jahr '+y+'</h2><div class="hm-year">'+(target?StatPage.ring(g.part):'')+'<div><strong>'+StatPage.round(g.sum)+'</strong><small>'+(target?(g.hit>=0?'Ziel erreicht: '+StatPage.round(target):'von '+StatPage.round(target)+(g.open?', noch '+StatPage.round(g.need)+' pro Tag':'')):'Bei diesem Tempo etwa '+StatPage.round(g.forecast)+' bis Jahresende')+'</small></div></div><button type="button" class="ui-btn ui-btn--ghost" data-do="ziel">'+(target?'Ziel ändern':'Jahresziel setzen')+'</button>')
+  put(el,'goal','<h2>Dein Jahr '+y+'</h2><div class="hm-year">'+(target?StatPage.ring(g.part):'')+'<div><strong>'+StatPage.round(g.sum)+'</strong><small>'+(target?(g.hit>=0?'Ziel erreicht: '+StatPage.round(target):'von '+StatPage.round(target)+(g.open?', noch '+StatPage.round(g.need)+' pro Tag':'')):g.sum>0?'Bei diesem Tempo etwa '+StatPage.round(g.forecast)+' bis Jahresende':'Noch keine Strecke in diesem Jahr')+'</small></div></div><button type="button" class="ui-btn ui-btn--ghost" data-do="ziel">'+(target?'Ziel ändern':'Jahresziel setzen')+'</button>')
 
   // Rückblick
   const mem=R.memories(all,now).slice(0,3)
@@ -86,6 +86,9 @@ const Home=(()=>{
 
   const m=all.length&&Monthly.latest(),md=m?all.filter(d=>d.day.startsWith(m+'-')):[],mm=Math.max(1,...md.map(d=>d.m||0))
   put(el,'month',m?'<h2>Monatsbericht</h2><a class="hm-monthto" href="'+Monthly.link(m)+'"><b>'+Monthly.title(m)+'</b><span class="hm-dots" aria-hidden="true">'+Array.from({length:Monthly.length(m)},(_,i)=>{const d=md.find(x=>+x.day.slice(8)===i+1);return '<i style="--h:'+((d?.m||0)/mm).toFixed(2)+'"></i>'}).join('')+'</span><small>'+dist(md.reduce((a,d)=>a+(d.m||0),0))+' an '+num(md.filter(d=>d.m>0).length,0)+' Tagen</small></a>':'')
+
+  const ry=all.length&&Yearly.latest(),yd=ry?all.filter(d=>d.day.startsWith(ry+'-')):[],ym=Array(12).fill(0);for(const d of yd)ym[+d.day.slice(5,7)-1]+=d.m||0
+  put(el,'annual',ry?'<h2>Jahresbericht</h2><a class="hm-monthto" href="'+Yearly.link(ry)+'"><b>'+'Dein Jahr '+ry+'</b><span class="hm-dots" aria-hidden="true">'+ym.map(v=>'<i style="--h:'+(v/Math.max(1,...ym)).toFixed(2)+'"></i>').join('')+'</span><small>'+dist(ym.reduce((a,b)=>a+b,0))+' an '+num(yd.filter(d=>d.m>0).length,0)+' Tagen</small></a>':'')
  }
  return {mount}
 })()

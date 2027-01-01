@@ -110,3 +110,48 @@ def test_hourly_asks_once_and_survives_a_restart(monkeypatch):
     # The current day changes and is never stored.
     asyncio.run(weather.hourly(53.14, 8.21, datetime.now(timezone.utc).date()))
     assert len(kept) == 1
+
+
+def test_weather_does_not_wait_for_a_silent_kp_service(monkeypatch):
+    """GFZ out of reach: weather comes without the index, nobody asks again for ten minutes, later it is added."""
+    asked, up = [], []
+
+    class Client:
+        def __init__(self, **kw):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return None
+
+        async def get(self, url, params):
+            asked.append("kp" if "gfz" in url else "weather")
+            if "gfz" in url:
+                if not up:
+                    await asyncio.sleep(.1)
+                    raise weather.httpx.ConnectTimeout("silent")
+                return weather.httpx.Response(200, json={"datetime": ["2020-05-01T00:00:00Z", "2020-05-09T21:00:00Z"],
+                                                         "Kp": [2, 7]}, request=weather.httpx.Request("GET", url))
+            return weather.httpx.Response(200, json={"hourly": {"temperature_2m": [1]*24}},
+                                          request=weather.httpx.Request("GET", url))
+    monkeypatch.setattr(weather.httpx, "AsyncClient", Client)
+    monkeypatch.setattr(weather, "store", weather.Store())
+    monkeypatch.setattr(weather, "hourly_cache", weather.OrderedDict())
+    monkeypatch.setattr(weather, "kp_cache", weather.OrderedDict())
+    monkeypatch.setattr(weather, "KP_WAIT", .01)
+
+    async def run():
+        first = await weather.hourly(53.14, 8.21, date(2020, 5, 1))
+        assert "kp" not in first and first["temperature_2m"][0] == 1
+        await asyncio.sleep(.15)
+        await weather.hourly(53.14, 8.21, date(2020, 5, 9))
+        assert asked.count("kp") == 1
+        up.append(1)
+        month = date(2020, 5, 1)
+        weather.kp_cache[month] = (0, weather.kp_cache[month][1])
+        assert (await weather.hourly(53.14, 8.21, date(2020, 5, 1)))["kp"][1] == 2
+        assert (await weather.hourly(53.14, 8.21, date(2020, 5, 9)))["kp"][23] == 7
+        assert asked.count("kp") == 2 and asked.count("weather") == 2
+    asyncio.run(run())

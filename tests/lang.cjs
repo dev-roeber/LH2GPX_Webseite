@@ -23,7 +23,7 @@ const server=createServer(async(req,res)=>{
   // Von der englischen Startseite geht es englisch weiter.
   await p.goto(base+'/en.html');assert.equal(await lang(),'en');await p.locator('a.pill[href="./#karte"]').click();await p.waitForURL(/#karte/);await p.locator('#side .list > *').first().waitFor();assert.equal(await lang(),'en')
   await p.waitForTimeout(1500);await clean('Karte');assert.equal(await p.title().then(t=>/LH2GPX/.test(t)),true)
-  for(const [hash,text] of [['tage','Your days'],['reisen','Your trips'],['statistik','Statistics'],['monat','Monthly report'],['mehr','My data']]){await p.evaluate(h=>{location.hash=h},hash);await p.locator('#'+hash+' h1',{hasText:text}).waitFor();await p.waitForTimeout(700);await clean(hash)}
+  for(const [hash,text] of [['tage','Your days'],['reisen','Your trips'],['statistik','Statistics'],['monat','Monthly report'],['jahr','Annual report'],['mehr','My data']]){await p.evaluate(h=>{location.hash=h},hash);await p.locator('#'+hash+' h1',{hasText:text}).waitFor();await p.waitForTimeout(700);await clean(hash)}
   // Übersetzte Auswahlfelder behalten ihren deutschen Wert.
   await p.locator('select[data-config="mode"]').selectOption({label:'Hiking'});assert.equal(await p.evaluate(()=>cfg.mode),'Wandern')
   for(const pg of ['/','/login.html','/demo.html','/tour.html','/404.html']){await p.goto(base+pg);await p.waitForTimeout(1500);assert.equal(await lang(),'en');await clean(pg)}
