@@ -1,6 +1,19 @@
 # Web1 auf devroeber
 
-## Produktiver Release-Nachweis · 02.01.2027, 01:27 MEZ (Website und Backend `93818bf`)
+## Produktiver Release-Nachweis · 02.01.2027, 17:43 MEZ (Website `140c7ce`, Backend `2570046`)
+
+Nur lesend geprüft, nichts am Betrieb verändert.
+
+- **Website.** Version 2.55.0, `/var/www/lh2gpx/current` zeigt auf `releases/140c7ce2e87cf8421ca7a34b760a6aab8bfe83ae` (Merge von PR #271), live seit 17:16 MEZ. Alle 372 Dateien sind bytegleich mit `dist/` auf `main`.
+- **Backend.** Version 2.54.0: API, Datenbank, Import, Export und Vorschau laufen seit 13:27 MEZ auf `2570046427f10f1fc87cd5b2403e8bc3fc9a8681` (PR #270). Gegenüber `main` fehlt nur die neue Versionsnummer. `GET /api/v1/ready` intern 200. Ortssuche und Straßenabgleich unverändert.
+- **Datenbank.** Migrationsstand 39 per SQL gelesen. 53.037 von 313.187 Punkten gelten als Stillstand.
+- **Caddy.** Caddyfile unverändert, SHA-256 `857b41e5…`.
+- **Sicherungen.** Dump 02.01., 13:26 MEZ, letzter WAL-Versand 17:40 MEZ, Basissicherung 27.12.2026. Kein neuer Wiederherstellungstest.
+- **Fehler-Monitoring.** 10 Gruppen in 7 Tagen, letzte Meldung 01.01., 20:46 MEZ (Wetter, langsam). Zu kurz für eine Aussage.
+- **CI.** Alle Prüfungen sind auf `140c7ce` und `2570046` grün, beide Versionen haben Tag und GitHub-Release.
+- **Nicht geprüft.** Alles hinter der Anmeldung mit echtem Konto und echte Geräte, auch der neue Live-Modus und der Kalender.
+
+## Produktiver Release-Nachweis · 02.01.2027, 01:27 MEZ (Website und Backend `93818bf`, historisch)
 
 Nur lesend geprüft, nichts verändert.
 
