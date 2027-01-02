@@ -44,7 +44,7 @@ Schlüssel: `^[a-z][a-z_]{0,19}:[A-Za-z0-9:._-]{1,80}$`, UUIDs klein geschrieben
 - Gzip für Einzelstrecken-Seiten und NDJSON bei explizitem `Accept-Encoding: gzip`; Cache-Control private, no-store. Paging-Grenzen unverändert.
 - API/CI-Tests erfolgreich, physische Geräte- und vollständige Konflikt-/Offline-Abnahme offen. Die ursprüngliche 20.12.-Vertragsbeschreibung folgt als Ausgangsstand.
 
-**Geprüft am 20.12.2026 gegen `backend/app/sync.py` und `tracker.py` in `5026836`.** Alle Kurzpfade beginnen mit `/api/v1`. Für Live-Versand und Abgleich gelten getrennte Geräteschalter. Einmalcodes sind 120 Sekunden gültig. Nach `POST /devices/claim` muss der Besitzer das Gerät im Browser bestätigen. `POST /live/ingest` erwartet eine stabile Batch-UUID, ausdrückliche Zustimmung und 1 bis 256 Punkte.
+**Geprüft am 20.12.2026 gegen `backend/app/sync.py` und `tracker.py` in `5026836`.** Alle Kurzpfade beginnen mit `/api/v1`. Für Live-Versand und Abgleich gelten getrennte Geräteschalter. Einmalcodes sind 5 Minuten gültig, nach dem Scan bleiben wieder 5 Minuten zum Bestätigen (vor 2.56.0: 120 Sekunden insgesamt). Nach `POST /devices/claim` muss der Besitzer das Gerät im Browser bestätigen. `POST /live/ingest` erwartet eine stabile Batch-UUID, ausdrückliche Zustimmung und 1 bis 256 Punkte.
 
 Einzelstrecken unterstützen `limit` von 1 bis 200000. Zum Fortsetzen `after_segment` und `after_seq` gemeinsam mit den Werten des letzten Punkts senden. Ohne Seiteneinteilung führen mehr als 200000 Punkte zu HTTP 413. Der NDJSON-Abruf mit der Null-UUID liefert sämtliche sichtbaren Strecken. Im Entwicklungszweig W2 kann der Server NDJSON als gzip senden. Der iOS-Zweig begrenzt den Sammelabruf auf vollständig ungeladene Sammlungen mit höchstens 100000 sichtbaren Punkten. Einzelstrecken werden separat geladen.
 
@@ -52,6 +52,12 @@ Der Server ist die Quelle der Wahrheit. Die App hält eine lokale Kopie und eine
 
 ## Anmeldung
 - QR-Pairing wie beim Tracker (`/api/v1/devices/claim`), danach erlaubt der Besitzer auf der Website „App-Abgleich“ für das Gerät (`POST /api/v1/devices/{slot}/sync?enabled=true`).
+- Kopplung ab Version 2.56.0, alles nur ergänzt (Apps, die nur `code` und `name` senden, koppeln unverändert):
+  - `POST /devices/claim` nimmt zusätzlich `platform` (`ios`, `android`) und `model` (bis 48 Zeichen). Antwort zusätzlich `expires_in` und `check` (zweistellige Prüfzahl, die auch die Website zeigt). `409` nennt in `detail`: `unknown`, `expired`, `used`, `full`.
+  - `GET /sync/settings` = Stand dieses Geräts, auch vor der Bestätigung: `{state: pending|ready|gone, expires_in, label, check, sync, tracking, account}`. `?wait=20&have=pending` antwortet, sobald sich der Stand ändert, spätestens nach 20 Sekunden.
+  - `DELETE /sync/settings` zieht die Anfrage zurück oder trennt das Gerät.
+  - Website: `GET /devices?wait=20&have=<rev>` wartet ebenso. `POST /devices/pairings/{id}/confirm` nimmt `{accept, sync, tracking}`, ohne Inhalt wie früher.
+  - `/pair#CODE` (Kamera-App) führt über `404.html` auf `pair.html` mit dem Knopf `lh2gpx://pair#CODE`. Die App darf daraus nie ohne „Anfrage senden“ koppeln.
 - Jede Anfrage: `Authorization: Bearer <Geräte-Token>`, `Origin: https://lh2gpx.devroeber.de`, `X-Web1: 1`.
 - `401` = Gerät entfernt oder Abgleich aus: lokale Kontodaten behalten, Sync pausieren, Hinweis zeigen.
 - Limits: je 1.200 Anfragen/min für normale und für schwere Abrufe (Punkte, Fotos, Statistik). Gesamtabgleich und Kontoexport: höchstens 2 gleichzeitig je Konto und 4 insgesamt, Abbruch nach 60 Sekunden ohne Abnahme. Sonst `429` mit `Retry-After`.

@@ -8,6 +8,7 @@ import asyncio
 import json
 import zlib
 from contextlib import aclosing
+from time import monotonic
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -78,6 +79,7 @@ SYNC_HEAVY_LIMIT = 1200
 def sync_routes(connect, account, guard):
     router = APIRouter(prefix="/api/v1")
     limits = AccountLimits()
+    seen = {}
 
     async def device(request, db, cost=1):
         auth = request.headers.get("authorization", "")
@@ -89,6 +91,14 @@ def sync_routes(connect, account, guard):
             raise HTTPException(401)
         limits.take(token, "sync" if cost == 1 else "sync-heavy", SYNC_LIMIT if cost == 1 else SYNC_HEAVY_LIMIT)
         await db.execute("SELECT set_config('web1.user_id',%s,true)", (str(uid),))
+        # "Last synced" on the website: once a minute is enough.
+        if monotonic() - seen.get(token, -60) >= 60:
+            if len(seen) > 4096:
+                seen.clear()
+            seen[token] = monotonic()
+            await db.execute("""INSERT INTO web1.device_seen(user_id,slot)
+                SELECT user_id,slot FROM web1.devices WHERE token_digest=%s
+                ON CONFLICT(user_id,slot) DO UPDATE SET seen=now()""", (token,))
         return uid
 
     @router.post("/devices/{slot}/sync")

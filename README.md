@@ -26,7 +26,7 @@ Der Deploy-Timer veröffentlicht den statischen Teil aus `main` nach bestandener
 
 ## Mehr → Meine Daten
 
-Übersicht, Filter, Importverlauf, Speicher nach Quelle, Export (GPX/CSV, Gesamtbestand oder Kartenzeitraum), Kopplung von Trackern und der Löschbereich arbeiten auf den Webkonto-Daten. Geräte koppeln: erneut anmelden, Konto ausdrücklich verknüpfen, im Tracker ab TestFlight 2.0 (354) den Code scannen oder eingeben, dann nur das eigene Gerät bestätigen. „Gerät entfernen“ widerruft den Schlüssel. Das Verbinden startet keine Aufnahme.
+Übersicht, Filter, Importverlauf, Speicher nach Quelle, Export (GPX/CSV, Gesamtbestand oder Kartenzeitraum), Kopplung von Trackern und der Löschbereich arbeiten auf den Webkonto-Daten. Geräte koppeln: erneut anmelden, Konto ausdrücklich verknüpfen, im Tracker ab TestFlight 2.0 (354) den Code scannen oder eingeben und „Anfrage senden“ tippen. Die Seite zeigt die Anfrage von selbst, dort Prüfzahl vergleichen, Abgleich und Live-Empfang einstellen und bestätigen. „Gerät trennen“ widerruft den Schlüssel. Das Verbinden startet keine Aufnahme.
 
 [Höhen aus Geländedaten](docs/ELEVATION.md)
 

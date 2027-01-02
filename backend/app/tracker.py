@@ -1,10 +1,12 @@
 from datetime import timedelta
 import asyncio
 import base64
+import hashlib
 import io
 import json
 import secrets
 from time import monotonic
+from typing import Literal
 
 import psycopg
 import psycopg_pool
@@ -12,7 +14,7 @@ from uuid import UUID,uuid4
 
 import qrcode
 from fastapi import APIRouter,HTTPException,Request
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse,StreamingResponse
 from starlette.background import BackgroundTask
 from pydantic import AwareDatetime,BaseModel,Field,StrictBool
 
@@ -25,6 +27,16 @@ from .ownership import AccountLimits
 class Claim(BaseModel):
     code: str = Field(pattern=r"^[A-Z2-7]{20}$")
     name: str = Field(min_length=1,max_length=48)
+    # Newer apps only. Older ones send code and name.
+    platform: Literal["ios","android"] | None = None
+    model: str | None = Field(default=None,max_length=48)
+
+
+class Answer(BaseModel):
+    """The owner's decision. Without a body: accept, nothing allowed yet (old website)."""
+    accept: StrictBool = True
+    sync: StrictBool = False
+    tracking: StrictBool = False
 
 
 class Fix(BaseModel):
@@ -42,10 +54,41 @@ class Batch(BaseModel):
     points: list[Fix] = Field(min_length=1,max_length=256)
 
 
+CODE_LIFETIME = 300
+MAX_WAIT = 20
 STREAM_LIFETIME = 300
 HEARTBEAT = 12
 FALLBACK = 4
 MIN_UPDATE = .5
+
+
+def check_number(token_digest):
+    """Two digits shown in the app and on the website, so the owner confirms the right device."""
+    return f"{int.from_bytes(hashlib.sha256(b'pair'+bytes(token_digest)).digest()[:4])%100:02}"
+
+
+async def changed(broker, uid, wait, read, same, request):
+    """Long poll: answers at once if something differs from what the caller has, else on the next change or after
+    `wait` seconds. Holds no database connection while waiting."""
+    deadline = monotonic()+min(max(wait,0),MAX_WAIT)
+    signal = broker.subscribe(uid) if wait>0 and uid else None
+    try:
+        while True:
+            if signal:
+                signal.clear()
+            value = await read()
+            left = deadline-monotonic()
+            if left<=0 or not same(value) or await request.is_disconnected():
+                return value
+            # Without a free listener or after a lost notification, look again every two seconds.
+            pause = min(left,HEARTBEAT if signal and broker.ready else 2)
+            try:
+                await (asyncio.wait_for(signal.wait(),pause) if signal else asyncio.sleep(pause))
+            except asyncio.TimeoutError:
+                pass
+    finally:
+        if signal:
+            broker.unsubscribe(uid,signal)
 
 
 async def live_details(db, uid, track, seq):
@@ -109,52 +152,113 @@ def routes(connect,account,guard,broker):
             uid,_ = await account(request,db)
             session = digest(request.cookies[SESSION])
             await db.execute("DELETE FROM web1.pairings WHERE expires<=now() OR session_hash=%s",(session,))
-            row = await (await db.execute("""INSERT INTO web1.pairings(user_id,session_hash,code)
-               VALUES(%s,%s,%s) RETURNING id""",(uid,session,digest(code)))).fetchone()
+            row = await (await db.execute("""INSERT INTO web1.pairings(user_id,session_hash,code,expires)
+               VALUES(%s,%s,%s,now()+make_interval(secs=>%s)) RETURNING id""",
+               (uid,session,digest(code),CODE_LIFETIME))).fetchone()
         url = "https://lh2gpx.devroeber.de/pair#"+code
         out = io.BytesIO()
         qrcode.make(url).save(out,format="PNG")
-        return {"id":row[0],"code":code,"url":url,"ttl":120,"qr":base64.b64encode(out.getvalue()).decode()}
+        return {"id":row[0],"code":code,"url":url,"ttl":CODE_LIFETIME,"qr":base64.b64encode(out.getvalue()).decode()}
 
     @router.post("/devices/claim")
     async def claim(request:Request, data:Claim):
         guard(request)
         token = secrets.token_urlsafe(32)
         async with await connect() as db:
-            res = await (await db.execute("SELECT web1.claim_pair(%s,%s,%s)",
-                         (digest(data.code),data.name,digest(token)))).fetchone()
-            if not res[0]:
-                raise HTTPException(409)
-        return {"token":token,"state":"pending"}
+            result = (await (await db.execute("SELECT web1.claim_device(%s,%s,%s,%s,%s)",
+                         (digest(data.code),data.name,digest(token),data.platform,data.model))).fetchone())[0]
+            if result!="ok":
+                return JSONResponse({"error":"http_error","detail":result},409,{"Cache-Control":"no-store"})
+        return {"token":token,"state":"pending","expires_in":300,"check":check_number(digest(token))}
 
     @router.get("/devices")
-    async def devices(request:Request):
+    async def devices(request:Request, wait:int=0, have:str=""):
+        """Devices and open requests. With wait and have (the last rev) it answers as soon as something changes."""
+        async def read():
+            async with await connect() as db:
+                await account(request,db)
+                rows = await (await db.execute("""SELECT d.slot,d.label,d.enabled,
+                      coalesce((SELECT sum(points) FROM web1.receipts WHERE device=d.token_digest),0),d.sync,
+                      d.platform,d.model,d.paired_at,s.seen,
+                      (SELECT max(received_at) FROM web1.receipts WHERE device=d.token_digest)
+                      FROM web1.devices d LEFT JOIN web1.device_seen s USING(user_id,slot) ORDER BY d.slot""")).fetchall()
+                pending = await (await db.execute("""SELECT id,device_name,platform,model,claim,
+                     ceil(extract(epoch FROM expires-now()))::int FROM web1.pairings
+                     WHERE expires>now() AND claim IS NOT NULL AND session_hash=%s""",
+                     (digest(request.cookies[SESSION]),))).fetchall()
+            pending = [(*r[:4],check_number(r[4]),r[5]) for r in pending]
+            rev = hashlib.sha256(json.dumps([rows,[r[:5] for r in pending]],default=str).encode()).hexdigest()[:16]
+            return dict(devices=rows,pending=pending,rev=rev)
+        uid = None
+        if wait>0:
+            async with await connect() as db:
+                uid,_ = await account(request,db)
+        return await changed(broker,uid,wait,read,lambda v:v["rev"]==have,request)
+
+    # The device's own view, with its token. Under /sync/ because Caddy passes the token on only there.
+    async def own(request):
+        guard(request)
+        auth = request.headers.get("authorization","")
+        if not auth.startswith("Bearer ") or len(auth)>100:
+            raise HTTPException(401)
+        token = digest(auth[7:])
+        per_device.take(token,"state",90)
         async with await connect() as db:
-            await account(request,db)
-            rows = await (await db.execute("""SELECT slot,label,enabled,coalesce(sum(points),0),sync
-                  FROM web1.devices LEFT JOIN web1.receipts ON device=token_digest GROUP BY slot,label,enabled,sync""")).fetchall()
-            pending = await (await db.execute("""SELECT id,device_name FROM web1.pairings
-                 WHERE expires>now() AND claim IS NOT NULL AND session_hash=%s""",
-                 (digest(request.cookies[SESSION]),))).fetchall()
-        return dict(devices=rows,pending=pending)
+            row = await (await db.execute("SELECT * FROM web1.device_state(%s)",(token,))).fetchone()
+            name = None
+            if row and row[1]=="ready":
+                await db.execute("SELECT set_config('web1.user_id',%s,true)",(str(row[0]),))
+                name = await (await db.execute("SELECT display_name FROM web1.accounts WHERE user_id=%s",(row[0],))).fetchone()
+            left = (await (await db.execute("SELECT ceil(extract(epoch FROM %s::timestamptz-now()))::int",
+                    (row[2] if row else None,))).fetchone())[0]
+        if not row:
+            bad_ingest.take(peer(request),"gone",60)
+            return None,token,dict(state="gone",expires_in=None,label=None,check=None,sync=False,tracking=False,account=None)
+        return row[0],token,dict(state=row[1],expires_in=left,label=row[3],
+            check=check_number(token) if row[1]=="pending" else None,
+            sync=row[4],tracking=row[5],account=(name[0] or None) if name else None)
+
+    @router.get("/sync/settings")
+    async def state(request:Request, wait:int=0, have:str=""):
+        uid,_,now = await own(request)
+        if not uid or wait<=0 or now["state"]!=have:
+            return now
+
+        async def read():
+            return (await own(request))[2]
+        return await changed(broker,uid,wait,read,lambda v:v["state"]==have,request)
+
+    @router.delete("/sync/settings")
+    async def leave(request:Request):
+        uid,token,_ = await own(request)
+        if uid:
+            async with await connect() as db:
+                await db.execute("SELECT set_config('web1.user_id',%s,true)",(str(uid),))
+                await db.execute("DELETE FROM web1.pairings WHERE claim=%s",(token,))
+                await db.execute("DELETE FROM web1.devices WHERE token_digest=%s",(token,))
+        return {"state":"gone"}
 
     @router.post("/devices/pairings/{pair}/confirm")
-    async def confirm(request:Request,pair:UUID):
+    async def confirm(request:Request,pair:UUID,answer:Answer|None=None):
         guard(request)
+        answer = answer or Answer()
         async with await connect() as db:
             uid,_ = await account(request,db)
             await db.execute("SELECT pg_advisory_xact_lock(hashtext(%s))",(str(uid),))
             claimed = await (await db.execute("""DELETE FROM web1.pairings WHERE id=%s AND expires>now()
-                 AND session_hash=%s AND claim IS NOT NULL RETURNING claim,device_name""",
+                 AND session_hash=%s AND claim IS NOT NULL RETURNING claim,device_name,platform,model""",
                  (pair,digest(request.cookies[SESSION])))).fetchone()
             if not claimed:
                 raise HTTPException(409)
-            slot = await (await db.execute("""INSERT INTO web1.devices(user_id,slot,token_digest,label)
-                SELECT %s,n,%s,%s FROM generate_series(1,3) n WHERE n NOT IN
-                (SELECT slot FROM web1.devices) ORDER BY n LIMIT 1 RETURNING slot""",(uid,*claimed))).fetchone()
+            if not answer.accept:
+                return {"declined":True}
+            slot = await (await db.execute("""INSERT INTO web1.devices(user_id,slot,token_digest,label,platform,model,sync,enabled)
+                SELECT %s,n,%s,%s,%s,%s,%s,%s FROM generate_series(1,3) n WHERE n NOT IN
+                (SELECT slot FROM web1.devices) ORDER BY n LIMIT 1 RETURNING slot""",
+                (uid,*claimed,answer.sync,answer.tracking))).fetchone()
             if not slot:
                 raise HTTPException(409)
-        return {"slot":slot[0],"enabled":False}
+        return {"slot":slot[0],"enabled":answer.tracking,"sync":answer.sync}
 
     @router.post("/devices/{slot}/tracking")
     async def activate(request:Request,slot:int,enabled:bool):
