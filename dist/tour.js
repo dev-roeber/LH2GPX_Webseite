@@ -284,9 +284,12 @@ async function openWay(w){
 const redo=()=>{limit=24;shelf();$('#shelf').scrollLeft=0}
 $('#waysSort').onchange=$('#waysYear').onchange=redo
 for(const b of all('#waysKind button'))b.onclick=()=>{wayKind=b.dataset.kind;for(const x of all('#waysKind button'))x.setAttribute('aria-pressed',x===b);redo()}
-function fill(recs,first){
+let fresh=true // noch kein eigener Weg geladen
+function fill(recs){
  myWays=recs;collect(recs);if(!ways.length){$('#waysNote').innerHTML='Noch keine Wege im Webkonto. <a href="./#mehr">Daten importieren</a> oder unten eine GPX-Datei öffnen.';return}
  const y=$('#waysYear'),was=y.value;y.innerHTML='<option value="">Alle Jahre</option>'+[...new Set(ways.map(w=>w.day.slice(0,4)))].sort().reverse().map(v=>'<option>'+v+'</option>').join('');y.value=was
+ // Das neueste Jahr lädt zuerst und kann leer sein (Jahresanfang): dann zählt das erste Jahr mit Wegen.
+ const first=fresh;fresh=false;if(first)$('#waysNote').textContent=''
  for(const e of ['#waysKind','#waysSort','#waysYear','#shelf'])$(e).hidden=false
  shelf()
  // Statt der Beispieltour gleich den schönsten der letzten Wege zeigen, solange niemand etwas gewählt hat.
@@ -297,13 +300,13 @@ let member=false;try{member=localStorage.getItem('lh2gpx-acct')==='1'}catch{}
 // Ohne Konto füllen die Beispieljahre das Regal: erfundene Tage, echte Wege und Höhen.
 const guest=()=>{const hint='Beispieljahre: Die Tage sind erfunden, Wege und Höhen echt. Angemeldet wählst du hier deine eigenen Wege. <a href="login.html?next=%2Ftour.html">Anmelden</a>'
  $('#waysHint').innerHTML=hint;$('#waysHint').hidden=false;$('#waysNote').textContent=''
- DemoYear.load(Core.record).then(l=>{const recs=l.map(Engine.metrics);sample=DemoYear.best(recs,'Stilfser');$('#waysSort').value='hi';fill(recs,true)}).catch(e=>console.warn(e))}
+ DemoYear.load(Core.record).then(l=>{const recs=l.map(Engine.metrics);sample=DemoYear.best(recs,'Stilfser');$('#waysSort').value='hi';fill(recs)}).catch(e=>console.warn(e))}
 select(0)
 if(!member)guest()
 else{
  $('#waysNote').textContent='Deine Wege werden geladen …'
- const load=first=>Cloud.records().then(r=>Cloud.state()==='guest'?guest():fill(r,first)).catch(e=>{$('#waysNote').textContent='Deine Wege konnten nicht geladen werden. '+e.message})
- Cloud.onupdate=()=>load(false);load(true)
+ const load=()=>Cloud.records().then(r=>Cloud.state()==='guest'?guest():fill(r)).catch(e=>{$('#waysNote').textContent='Deine Wege konnten nicht geladen werden. '+e.message})
+ Cloud.onupdate=load;load()
 }
 // Aus der Karte übergebene Strecke: bleibt erhalten, bis eine neue kommt oder „Tour entfernen“.
 if(shared)bridge(db=>{
