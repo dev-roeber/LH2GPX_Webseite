@@ -2337,6 +2337,7 @@ const LANG_EN={
 "Zeigt den Regen der Umgebung":"Shows the rain in the area",
 "Berechnet aus den letzten Messungen":"Calculated from the latest measurements",
 "Gemessen":"Measured",
+"Trocken":"Dry",
 "Trocken {}":"Dry {}",
 "Der Regen zieht nach {}, etwa {} km/h.":"The rain is moving {}, about {} km/h.",
 "Der Regen steht fast.":"The rain is almost stationary.",
