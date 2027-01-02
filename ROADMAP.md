@@ -2,7 +2,7 @@
 
 ## Statusabgleich 02.01.2027
 
-Geprüft am 02.01.2027, 01:27 MEZ: Website und Backend `93818bf` (Stand von `main`), Schema 39 ([Nachweis](deploy/WEB1.md)). Die Kürzel stammen aus den Prüfungen vom 23. und 28.12. Seit dem 23.12. fertig und live:
+Geprüft am 02.01.2027, 17:43 MEZ: Website 2.55.0 (`140c7ce`, Stand von `main`), Backend 2.54.0 (`2570046`), Schema 39 ([Nachweis](deploy/WEB1.md)). Die Kürzel stammen aus den Prüfungen vom 23. und 28.12. Seit dem 23.12. fertig und live:
 
 - [x] **Ortssuche** auf der Karte, weltweit (#183)
 - [x] **W1** geteilte Links als 3D-Flug mit Wetter und **W2** Beispieljahre für Gäste (#190)
@@ -71,7 +71,11 @@ Weitere Punkte vom 29.12., live:
 - [x] **Datenschutz und Auftritt:** Abschnitt zur iOS-App (#256, #262), neues Logo (#260), Text im Fenster „Dein Konto“ (#263)
 - [x] **Runde 7:** ruhige 3D-Kamera zwischen Hochhäusern, Jahresbericht, Häuser und Luftbilder schneller (#264)
 - [x] **Runde 8:** GPS-Zittern zählt nicht als Strecke, Pausen auf der Karte, schnellere Statistik (#265)
-- [ ] **Mitteilungen ausbauen:** Woche, Jahr, Ziele, Rekorde, Serien, Ruhezeit, neues Gerät. Auf die nächste Runde verschoben, Serverteil mit Migration 040 vorbereitet, nicht eingespielt
+- [x] **Jahresanfang:** Die 3D-Seite öffnet den letzten eigenen Weg auch dann, wenn das neue Jahr noch leer ist (#266)
+- [x] **App Store:** iPhone-App auf der Startseite verlinkt (#268), Datenschutztext zu iOS 2.1 (#267), englischer Radartext (#269)
+- [x] **Runde 9:** Live-Modus neu gebaut, Versionen und Neuigkeiten, Karte ohne WebGL (#270)
+- [x] **Kalender auf der Karte:** Tag, Monat, Jahr oder Zeitraum direkt wählen, gleiche Farbstufen in beiden Apps (#271)
+- [ ] **Mitteilungen ausbauen:** Woche, Jahr, Ziele, Rekorde, Serien, Ruhezeit, neues Gerät. Von Sebastian am 02.01. weiter zurückgestellt, Serverteil mit Migration 040 vorbereitet, nicht eingespielt
 
 Offene Vorschläge, gebaut wird nur nach Auswahl:
 
