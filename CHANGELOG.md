@@ -1,5 +1,9 @@
 # Änderungen
 
+## 02.01.2027 · iPhone-App im App Store verlinkt
+
+- Startseite (Deutsch und Englisch) führt zur App im App Store. Die Antwort „Gibt es eine App?“ stimmt wieder, auch in den strukturierten Daten.
+
 ## 01.01.2027 · Runde 8: GPS-Zittern, Pausen auf der Karte, schnellere Statistik
 
 - Behoben: Liegt das Gerät still, zählte das Zittern des GPS als Strecke. Wer mindestens drei Minuten im Umkreis von 25 m bleibt, legt jetzt 0 m zurück. Gilt für alle Wege, auch alte, im Webkonto (Migration 039, `points.still`) und im Browser (`Engine.rests`). Punkte, Zeiten und Aufstieg bleiben unverändert, langsames Gehen zählt weiter.
