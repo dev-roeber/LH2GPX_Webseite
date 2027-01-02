@@ -133,6 +133,10 @@ function heatData(){
  }
  return raw.map(([p,w])=>({type:'Feature',properties:{w:w/peak},geometry:{type:'Point',coordinates:ll(p)}}))
 }
+// Karte ohne WebGL (flatmap.js), erst bei Bedarf geladen
+let flatLoad=null
+const flatMap=()=>flatLoad||=new Promise((ok,no)=>{const js=document.createElement('script');js.src='flatmap.js';js.onload=ok;js.onerror=()=>{flatLoad=null;js.remove();no(Error('flatmap.js'))};document.head.append(js)})
+const flatShow=full=>FlatMap.show($('#map'),{rows:active.map(r=>r===selected?full:r),sel:full,net:cfg.online,onpick:pick})
 async function drawMap(fit=true){
  mapAbort?.abort();mapAbort=new AbortController()
  const epoch=++revisionMap,notice=$('#mapNotice')
@@ -141,8 +145,16 @@ async function drawMap(fit=true){
  if(mapOff){
   active=chosen();if(!active.includes(selected))selected=active.find(r=>r.kind==='track'&&r.pts.length>1)||active[0]
   origin=selected?.pts[0][1]??0;$('#player').hidden=true;side()
-  text.textContent='Dieser Browser kann die Karte nicht zeichnen, dafür braucht er WebGL 2. Schalte die Grafikbeschleunigung ein oder nimm einen aktuellen Browser. Tage, Reisen, Statistik, Import und Export funktionieren trotzdem.'
-  notice.hidden=false
+  try{await flatMap()}catch{
+   if(epoch!==revisionMap)return
+   notice.classList.remove('is-flat');notice.hidden=false
+   text.textContent='Dieser Browser kann die Karte nicht zeichnen, dafür braucht er WebGL 2. Schalte die Grafikbeschleunigung ein oder nimm einen aktuellen Browser. Tage, Reisen, Statistik, Import und Export funktionieren trotzdem.'
+   return
+  }
+  if(epoch!==revisionMap)return
+  flatShow(selected);notice.classList.add('is-flat');notice.hidden=false
+  text.textContent='Einfache Karte ohne 3D, denn dieser Browser hat kein WebGL 2.'
+  if(selected?.kind==='track'&&selected.pts.length>1)try{const full=await onRoads(selected);if(epoch===revisionMap&&full?.pts?.length>1)flatShow(full)}catch{} // Die vereinfachte Linie bleibt stehen
   return
  }
  const timer=setTimeout(()=>{

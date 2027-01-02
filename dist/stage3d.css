@@ -146,3 +146,5 @@ label.set-switch{flex-direction:row}
 .md .set-ring{z-index:0}
 @media(max-width:820px){.md-space-cols{grid-template-columns:minmax(0,1fr);gap:8px}.md-space-cols .md-tower{height:240px}}
 .set-grid.is-one{grid-template-columns:minmax(0,1fr)}
+
+.set-new{margin-left:auto;padding:2px 9px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:var(--fs-xs)}

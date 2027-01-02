@@ -411,7 +411,7 @@ test('Alle teilbaren Seiten haben vollständige OpenGraph- und Twitter-Vorschaud
  const fs=require('node:fs')
  const ogSize=fs.statSync('dist/og.png').size
  assert.ok(ogSize>10000&&ogSize<300*1024,'og.png muss unter 300 KB (WhatsApp-Limit) bleiben')
- const pages=['index.html','en.html','google-zeitachse-exportieren.html','json-zu-gpx.html','gps-heatmap-3d.html','google-timeline-to-gpx.html','export-google-timeline.html','gps-heatmap-map.html','demo.html','tour.html','datenschutz.html','impressum.html','share.html']
+ const pages=['index.html','en.html','google-zeitachse-exportieren.html','json-zu-gpx.html','gps-heatmap-3d.html','google-timeline-to-gpx.html','export-google-timeline.html','gps-heatmap-map.html','demo.html','tour.html','datenschutz.html','impressum.html','neuigkeiten.html','whats-new.html','share.html']
  const required=['property="og:title"','property="og:description"','property="og:image"','property="og:image:secure_url"','property="og:image:type"','property="og:image:width"','property="og:image:height"','property="og:image:alt"','name="twitter:card"','name="twitter:title"','name="twitter:description"','name="twitter:image"','name="twitter:image:alt"']
  for(const p of pages){
   const html=fs.readFileSync('dist/'+p,'utf8')
@@ -1095,7 +1095,7 @@ test('Ratgeber: gleiche Kopf- und Fußzeile, Bilder mit Maßen und Bildtext, eig
  const fs=require('node:fs'),read=f=>fs.readFileSync('dist/'+f,'utf8'),pairs=[['google-zeitachse-exportieren.html','export-google-timeline.html'],['json-zu-gpx.html','google-timeline-to-gpx.html'],['gps-heatmap-3d.html','gps-heatmap-map.html']],guides=pairs.flat()
  // Der Sprachlink führt auf die passende Seite, sonst ist alles gleich.
  const norm=(h,t)=>h.match(new RegExp('<'+t+'[ >].*?</'+t+'>','s'))[0].replaceAll(' aria-current="page"','').replace(/<a href="[^"]+"( hreflang="\w+" lang=)/,'<a$1')
- for(const set of [[...pairs.map(p=>p[0]),'datenschutz.html','impressum.html'],[...pairs.map(p=>p[1]),'en.html']])for(const t of ['header','footer'])assert.equal(new Set(set.map(f=>norm(read(f),t))).size,1,set[0]+' '+t)
+ for(const set of [[...pairs.map(p=>p[0]),'datenschutz.html','impressum.html','neuigkeiten.html'],[...pairs.map(p=>p[1]),'en.html','whats-new.html']])for(const t of ['header','footer'])assert.equal(new Set(set.map(f=>norm(read(f),t))).size,1,set[0]+' '+t)
  // hreflang gilt nur, wenn beide Seiten aufeinander zeigen.
  const url='https://lh2gpx.devroeber.de/',alts=h=>[...h.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">/g)].map(m=>m[1]+' '+m[2]).sort()
  for(const [de,en] of pairs){for(const f of [de,en])assert.deepEqual(alts(read(f)),['de '+url+de,'en '+url+en,'x-default '+url+en].sort(),f);assert.ok(read(de).includes('<a href="'+en+'" hreflang="en"'));assert.ok(read(en).includes('<a href="'+de+'" hreflang="de"'));assert.match(read(en),/<html lang="en" data-lang-page="en"/)}
@@ -1213,4 +1213,37 @@ test('GPS-Zittern im Stillstand ist keine Strecke, langsames Gehen schon',()=>{
  const light=m(Array.from({length:13},(_,i)=>at(i%2*5,0,i*10)));assert.ok(light>59&&light<61,'zwei Minuten: '+light)
  // Ohne Uhrzeit gibt es keinen Stillstand
  assert.ok(m(sofa.map(p=>[p[0],p[1],null,null]))>500)
+})
+test('Live-Modus: Strecke, Tempo, Richtung, Stillstand und Verlauf',()=>{
+ const L=require('./dist/livetrack.js'),at=(x,y,s,h=null)=>[53+y/111195,8+x/111195/Math.cos(53*Math.PI/180),1e12+s*1e3,h]
+ const legs=[];assert.equal(L.add(legs,[at(0,0,0,5),at(50,0,10,8),at(50,0,10,8),at(40,0,5)]),2) // doppelte und ältere Punkte zählen nicht
+ L.add(legs,[at(100,0,20,7),at(150,0,30,9)]);let s=L.series(legs)
+ assert.ok(Math.abs(s.metres-150)<1&&Math.abs(s.v.at(-1)-5)<.05,'5 m/s');assert.equal(s.v[0],null);assert.equal(s.up,5);assert.equal(s.secs,30);assert.ok(Math.abs(L.heading(s)-90)<.5)
+ // Nach mehr als fünf Minuten ohne Punkt: neuer Abschnitt, die Lücke zählt nicht
+ L.add(legs,[at(150,2000,700),at(150,1900,720)]);s=L.series(legs);assert.equal(legs.length,2);assert.ok(Math.abs(s.metres-250)<1);assert.ok(Math.abs(L.heading(s)-180)<.5);assert.equal(L.standing(s),null)
+ assert.ok(Math.abs(L.place(s,1e12+15e3).p[1]-at(75,0,0)[1])<1e-6);assert.equal(L.place(s,1e12+200e3).i,3);assert.deepEqual(L.place(s,1e12+200e3).p,legs[0].at(-1))
+ // Vier Minuten Zittern am selben Ort: Tempo 0, steht seit dem Ankommen
+ L.add(legs,Array.from({length:25},(_,i)=>at(150+i%2*6,1900,730+i*10)));s=L.series(legs);assert.equal(s.v.at(-1),0);assert.ok(Math.abs(s.metres-250)<1);assert.equal(L.standing(s),1e12+720e3)
+ const ring=L.circle(53,8,100);assert.deepEqual(ring[0].map(v=>v.toFixed(9)),ring.at(-1).map(v=>v.toFixed(9)));assert.ok(Math.abs((ring[0][1]-53)*111195-100)<.1)
+ assert.ok(Math.abs(L.bearing([0,179.9],[0,-179.9])-90)<.1)
+})
+test('Version: eine Quelle, alle Stellen und beide Seiten stimmen, Protokoll ist lückenlos',()=>{
+ const fs=require('node:fs'),V=require('./scripts/version.cjs'),list=V.validate(require('./releases.json')),log=fs.readFileSync('CHANGELOG.md','utf8')
+ for(const [f,s] of V.outputs(list))assert.ok(fs.readFileSync(f,'utf8')===s,f+': node scripts/version.cjs ausführen')
+ const numbered=[...log.matchAll(/^## (\d+\.\d+\.\d+) · (\d\d)\.(\d\d)\.(\d{4}) · /gm)].map(m=>[m[1],m[4]+'-'+m[3]+'-'+m[2]])
+ assert.deepEqual(numbered,list.filter(r=>!r.version.includes('-')).map(r=>[r.version,r.datum]))
+ const first=log.match(/^## .*$/m)[0];assert.ok(first.startsWith('## '+list[0].version+' · '),'oberster Abschnitt ist die aktuelle Version')
+ assert.ok(V.compare('2.10.0','2.9.9')>0&&V.compare('1.0.0','1.0.0-beta.2')>0&&V.compare('1.0.0','1.0.0')===0)
+ const r={version:'1.0.0',datum:'2027-01-01',de:'a',en:'b',punkte:[{art:'neu',de:'a',en:'b'}]}
+ assert.throws(()=>V.validate([r,r]),/neuer sein/);assert.throws(()=>V.validate([{...r,en:''}]),/Englisch/);assert.throws(()=>V.validate([{...r,punkte:[{art:'x',de:'a',en:'b'}]}]),/art/)
+})
+test('Karte ohne WebGL: Ausschnitt, Kacheln und Antippen stimmen',()=>{
+ const F=require('./dist/flatmap.js'),p=(a,b)=>[F.x(b),F.y(a)]
+ assert.ok(Math.abs(F.x(0)-.5)<1e-12&&Math.abs(F.y(0)-.5)<1e-12&&Math.abs(F.y(85.0511))<1e-4)
+ const pts=[p(53,8),p(53.2,8.4)],v=F.fit(pts,400,600),k=256*2**v.z,at=q=>[(q[0]-v.x)*k+200,(q[1]-v.y)*k+300]
+ for(const q of pts){const [x,y]=at(q);assert.ok(x>=39.9&&x<=360.1&&y>=39.9&&y<=560.1)}
+ assert.equal(F.fit([pts[0]],400,600).z,16);assert.equal(F.fit([],400,600).z,5)
+ const t=F.tiles(v,400,600);assert.ok(Math.min(...t.map(a=>a[3]))<=0&&Math.max(...t.map(a=>a[3]+a[5]))>=400&&Math.max(...t.map(a=>a[4]+a[5]))>=600);assert.ok(t.length<20)
+ assert.ok(F.tiles({x:.001,y:.5,z:3},600,400).every(a=>a[1]>=0&&a[1]<8),'Datumsgrenze')
+ const w={pts};assert.equal(F.hit([w],200,300,at),w);assert.equal(F.hit([w],60,60,at),null)
 })

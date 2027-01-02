@@ -122,8 +122,8 @@ const server=createServer(async(req,res)=>{
   await mp.locator('.mx-wxfold').click();for(const q of ['.mapbar','#dayStrip','.locator'])await mp.locator(q+' .mx-fold').click()
   await free();assert.ok(!(await mp.locator('#locate').isVisible())&&!(await mp.locator('#style').isVisible()));assert.ok((await mp.locator('.mx-wx3').boundingBox()).width<=44)
   await mp.reload();await mp.locator('#dayStrip.is-folded').waitFor().catch(async e=>{throw Error('Tagesleiste nach dem Neuladen: '+JSON.stringify([errors,await mp.evaluate(()=>[document.querySelector('#dayStrip')?.outerHTML.slice(0,200),localStorage.getItem('lh2gpx-folds'),location.hash,document.body.className,document.documentElement.className,typeof days==='object'&&days.length,document.querySelector('dialog[open]')?.innerText.slice(0,200),document.readyState])]),{cause:e})});await mp.locator('.locator .mx-fold').click();assert.ok(await mp.locator('#locate').isVisible(),'eingeklappt bleibt gespeichert')
-  await mp.evaluate(()=>Live.start('demo'));await mp.locator('#liveBody').waitFor();await free()
-  await mp.locator('#liveHud .mx-fold').click();assert.ok(!(await mp.locator('#liveBody').isVisible()));assert.deepEqual(errors,[]);await mc.close()}
+  await mp.evaluate(()=>Live.start('demo'));await mp.locator('#liveHud[data-size=mini]').waitFor();assert.ok(!(await mp.locator('#liveBody').isVisible()));await free()
+  await mp.locator('#liveMore').click();await mp.locator('#liveBody').waitFor();await free();assert.deepEqual(errors,[]);await mc.close()}
   // Handy quer und Tablet: Kopfzeile passt, Knöpfe der Zeitachse bleiben in der Leiste, nichts liegt übereinander (Regression: Knöpfe abgeschnitten, Felder gestapelt)
   // Nacheinander: vier 3D-Karten zugleich lasten langsame Rechner ohne Grafikkarte aus, Klicks laufen dann ab
   for(const [width,height] of [[844,390],[667,375],[900,700],[1024,768]]){const lc=await browser.newContext({locale:'de-DE',viewport:{width,height}}),p=await lc.newPage(),err=[],at=width+'x'+height;p.on('pageerror',e=>err.push(e.message))
@@ -176,7 +176,8 @@ const server=createServer(async(req,res)=>{
    await Promise.all([['#karte','#side .list > *'],['#tage','#dayDetail h2'],['#statistik','#stTop'],['demo.html','.show-nomap'],['','#landing h1']].map(async([path,sel])=>{
     const gp=await plain.newPage(),gerr=[];gp.on('pageerror',e=>gerr.push(e.message))
     await gp.goto('http://127.0.0.1:'+server.address().port+'/'+path);await gp.locator(sel).first().waitFor({timeout:15000})
-    if(path==='#karte'){await gp.waitForFunction(()=>!document.querySelector('#mapNotice').hidden);assert.match(await gp.locator('#mapNotice').innerText(),/WebGL 2/)}
+    if(path==='#karte'){await gp.waitForFunction(()=>!document.querySelector('#mapNotice').hidden);assert.match(await gp.locator('#mapNotice').innerText(),/WebGL 2/)
+     const f=await gp.evaluate(()=>FlatMap.state());assert.ok(f.ways>0&&f.sel,'simple map shows tracks');await gp.locator('.flat [data-z="1"]').click();assert.ok((await gp.evaluate(()=>FlatMap.state())).view.z>f.view.z)}
     if(path==='demo.html'){const h=await gp.locator('#step h2').innerText();await gp.locator('#dots button').nth(5).click();assert.notEqual(await gp.locator('#step h2').innerText(),h,'demo text goes on')}
     assert.deepEqual(gerr,[],'/'+path+' without WebGL: page errors')
    }))

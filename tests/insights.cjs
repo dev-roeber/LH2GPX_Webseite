@@ -175,8 +175,8 @@ if(require.main===module)(async()=>{
     assert.equal(await p.evaluate(()=>{const d=days.filter(x=>x.day.startsWith(location.hash.slice(6))).reduce((a,b)=>b.m>a.m?b:a);return document.querySelector('.yr-top [data-day]').dataset.day===d.day||document.querySelector('.yr-top button[data-day]').dataset.day===d.day}),true)
     await p.locator('.yr-hero [data-show=up]').click();assert.match(await p.locator('#yrStage canvas').getAttribute('aria-label'),/Aufstieg je Tag im Jahr/);await audited(p,'jahr-'+w,'#jahr')
     await p.locator('.yr-months>a').nth(6).click();await p.waitForFunction(()=>/^#monat=\d{4}-07$/.test(location.hash)&&document.querySelector('#monat h1')?.textContent.startsWith('Monatsbericht Juli'))
-    await p.evaluate(()=>{location.hash='jahr=1999'});await p.locator('#jahr').getByText('liegen keine Daten vor').waitFor()
-    await p.evaluate(()=>{location.hash='monat=1999-01'});await p.getByText('Für diesen Monat liegen keine Daten vor').waitFor();await p.close()}))
+    await p.evaluate(()=>{location.hash='jahr=1999'});await p.locator('#jahr').getByText('liegen noch keine Daten vor').waitFor()
+    await p.evaluate(()=>{location.hash='monat=1999-01'});await p.getByText('Für diesen Monat liegen noch keine Daten vor').waitFor();await p.close()}))
   }
   // Reisebuch: abbrechen, dann ein echtes PDF mit Titel, Überblick, einer Seite je Tag und Quellen
   const book=async()=>{

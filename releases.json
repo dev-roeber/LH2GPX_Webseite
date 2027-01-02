@@ -1,0 +1,466 @@
+[
+ {"version":"2.54.0","datum":"2027-01-02",
+  "de":"Live-Modus neu gebaut, Seite „Neuigkeiten“","en":"Live mode rebuilt, What’s new page",
+  "punkte":[
+   {"art":"neu","de":"Live läuft jetzt in drei Größen: klein, als Karte und ganz groß. Klein bleibt am unteren Rand nur eine Zeile, damit die Karte frei ist.","en":"Live now comes in three sizes: small, as a card and full. Small leaves just one line at the bottom, so the map stays clear."},
+   {"art":"neu","de":"Die Karte folgt deinem Standort auf Wunsch mit Norden oben oder dreht sich in Fahrtrichtung mit. „Nur Karte“ blendet alles andere aus.","en":"The map follows your position with north up, or turns with your direction of travel. “Map only” hides everything else."},
+   {"art":"neu","de":"Live zeigt die ganze laufende Aufnahme mit Tempo, Strecke, Dauer, Höhe und Aufstieg. Im Verlauf kannst du zurückgehen und ihn abspielen.","en":"Live shows the whole current recording with speed, distance, time, elevation and climb. You can scrub back through it and replay it."},
+   {"art":"neu","de":"Sind mehrere Geräte verbunden, stehen auch die letzten Standorte der anderen auf der Karte.","en":"If several devices are connected, the last positions of the others are on the map too."},
+   {"art":"neu","de":"Geräte ohne 3D-Grafik zeigen jetzt eine einfache Karte mit deinen Wegen statt eines Hinweises.","en":"Devices without 3D graphics now show a simple map with your tracks instead of a notice."},
+   {"art":"besser","de":"Jahres- und Monatsberichte ohne Daten führen zum letzten Bericht mit Daten.","en":"Yearly and monthly reports without data take you to the latest report that has some."},
+   {"art":"behoben","de":"Die Live-Karte wurde alle fünf Minuten kurz leer, und die Anzeige verdeckte auf dem Handy den eigenen Standort.","en":"The live map went blank for a moment every five minutes, and on phones the panel covered your own position."},
+   {"art":"neu","de":"Diese Seite: Jede Version hat eine Nummer und steht hier mit dem, was sich geändert hat.","en":"This page: every version has a number and is listed here with what has changed."}
+  ]},
+ {"version":"2.53.1","datum":"2027-01-02",
+  "de":"iPhone-App im App Store","en":"iPhone app in the App Store",
+  "punkte":[
+   {"art":"neu","de":"Die Startseite führt zur kostenlosen App im App Store.","en":"The home page links to the free app in the App Store."}
+  ]},
+ {"version":"2.53.0","datum":"2027-01-01",
+  "de":"Stillstand zählt nicht mehr als Strecke","en":"Standing still no longer counts as distance",
+  "punkte":[
+   {"art":"behoben","de":"Liegt das Gerät still, zählte das Zittern des GPS als Strecke. Das gilt jetzt nicht mehr, auch nicht für alte Wege.","en":"With the device lying still, GPS jitter was counted as distance. That no longer happens, not even for old tracks."},
+   {"art":"neu","de":"Am gewählten Weg steht, wo du länger Pause gemacht hast.","en":"The selected track shows where you took longer breaks."},
+   {"art":"besser","de":"Die Statistik lädt schneller.","en":"Statistics load faster."}
+  ]},
+ {"version":"2.52.0","datum":"2027-01-01",
+  "de":"Jahresbericht und ruhige 3D-Kamera","en":"Yearly report and a calmer 3D camera",
+  "punkte":[
+   {"art":"neu","de":"Jahresbericht in der Statistik, auch zum Drucken.","en":"Yearly report in the statistics, ready to print."},
+   {"art":"behoben","de":"Zwischen Hochhäusern kippte die 3D-Kamera in die Draufsicht.","en":"Between tall buildings the 3D camera tipped into a top-down view."},
+   {"art":"besser","de":"Häuser und Luftbilder erscheinen schneller.","en":"Buildings and aerial images appear faster."}
+  ]},
+ {"version":"2.51.1","datum":"2027-01-01",
+  "de":"Neues Logo","en":"New logo",
+  "punkte":[
+   {"art":"besser","de":"Logo und Symbole zeigen dasselbe Motiv wie die Apps.","en":"Logo and icons show the same design as the apps."}
+  ]},
+ {"version":"2.51.0","datum":"2026-12-31",
+  "de":"Silvesterfeuerwerk","en":"New Year’s fireworks",
+  "punkte":[
+   {"art":"neu","de":"Am 31. Dezember und 1. Januar steigen Raketen über der 3D-Karte auf. Abschaltbar unter Kartenstil.","en":"On 31 December and 1 January rockets rise above the 3D map. You can turn this off under Map style."}
+  ]},
+ {"version":"2.50.1","datum":"2026-12-31",
+  "de":"3D-Karte ohne Löcher im Wald","en":"3D map without gaps in the forest",
+  "punkte":[
+   {"art":"behoben","de":"Der Wald endete an harten Kanten, und senkrechte Streifen liefen durchs Bild.","en":"Forests ended at hard edges, and vertical stripes ran through the picture."}
+  ]},
+ {"version":"2.50.0","datum":"2026-12-30",
+  "de":"Bäume, Fassaden und Dächer weltweit","en":"Trees, facades and roofs worldwide",
+  "punkte":[
+   {"art":"neu","de":"3D-Bäume in Wäldern und Parks, passend zur Jahreszeit.","en":"3D trees in forests and parks that follow the seasons."},
+   {"art":"neu","de":"Häuser weltweit mit Dächern und Fenstern, nachts mit Licht.","en":"Houses worldwide with roofs and windows, lit at night."}
+  ]},
+ {"version":"2.49.2","datum":"2026-12-30",
+  "de":"Sauberer Horizont am 3D-Himmel","en":"Clean horizon in the 3D sky",
+  "punkte":[
+   {"art":"behoben","de":"Bei Regen lag ein körniger Streifen am Horizont.","en":"In rain there was a grainy stripe along the horizon."}
+  ]},
+ {"version":"2.49.1","datum":"2026-12-30",
+  "de":"Karte und Konto schneller","en":"Faster map and account",
+  "punkte":[
+   {"art":"besser","de":"Geländehöhen, Luftbilder und eigene Wege laden schneller.","en":"Terrain, aerial images and your own tracks load faster."}
+  ]},
+ {"version":"2.49.0","datum":"2026-12-30",
+  "de":"Neue Startseite","en":"New home page",
+  "punkte":[
+   {"art":"neu","de":"Anflug aufs Stilfser Joch und alle Seiten der echten App zum Ausprobieren.","en":"A flight to the Stelvio Pass and every page of the real app to try out."}
+  ]},
+ {"version":"2.48.1","datum":"2026-12-30",
+  "de":"Lebensfilm geht nicht mehr verloren","en":"Life film no longer gets lost",
+  "punkte":[
+   {"art":"behoben","de":"Das fertige Video war nach einem Neuladen weg. Jetzt bleibt es auf dem Gerät, bis du es löschst.","en":"The finished video was gone after a reload. Now it stays on your device until you delete it."}
+  ]},
+ {"version":"2.48.0","datum":"2026-12-30",
+  "de":"Lebensfilm in 3D mit Musik","en":"Life film in 3D with music",
+  "punkte":[
+   {"art":"neu","de":"Berge wachsen beim Anflug aus der Karte, dazu Musik.","en":"Mountains rise from the map as you fly in, with music."},
+   {"art":"behoben","de":"Bei vielen Jahren fehlten Reisen im Film.","en":"With many years of data, trips were missing from the film."}
+  ]},
+ {"version":"2.47.0","datum":"2026-12-30",
+  "de":"Regenradar weltweit","en":"Rain radar worldwide",
+  "punkte":[
+   {"art":"neu","de":"Regenradar für die ganze Erde, mit Regen, Schnee und Hagel in eigenen Farben und bis zu 6 Stunden Vorhersage.","en":"Rain radar for the whole world, with rain, snow and hail in their own colours and a forecast of up to 6 hours."}
+  ]},
+ {"version":"2.46.0","datum":"2026-12-30",
+  "de":"Plastische Wolken und Wetter-Vorschau","en":"Volumetric clouds and weather preview",
+  "punkte":[
+   {"art":"neu","de":"Räumliche Wolken, Nebel in den Tälern und echte Sterne auf der 3D-Karte.","en":"Volumetric clouds, fog in the valleys and real stars on the 3D map."},
+   {"art":"neu","de":"Die nächsten drei Tage lassen sich in 3D vorspulen.","en":"You can fast-forward through the next three days in 3D."}
+  ]},
+ {"version":"2.45.0","datum":"2026-12-30",
+  "de":"Echte Sonne im Relief, Globus bei Tag und Nacht","en":"Real sun in reliefs, globe by day and night",
+  "punkte":[
+   {"art":"neu","de":"Im Relief steht die Sonne wie zur Aufnahmezeit. Der Reisen-Globus zeigt Tag und Nacht wie gerade jetzt.","en":"In reliefs the sun stands as it did when you recorded. The trips globe shows day and night as they are right now."}
+  ]},
+ {"version":"2.44.0","datum":"2026-12-30",
+  "de":"Orte im 3D-Gelände, Zeitspirale und Münzen","en":"Places in 3D terrain, time spiral and coins",
+  "punkte":[
+   {"art":"neu","de":"Ortsnamen, Flüsse und Gipfel liegen auf dem Gelände.","en":"Place names, rivers and peaks lie on the terrain."},
+   {"art":"neu","de":"Die Statistik zeigt alle Jahre als Spirale und Münzen für Meilensteine.","en":"Statistics show all your years as a spiral, and coins for milestones."}
+  ]},
+ {"version":"2.43.1","datum":"2026-12-30",
+  "de":"Karte beginnt mit heute","en":"Map starts with today",
+  "punkte":[
+   {"art":"besser","de":"Angemeldet zeigt die Karte zuerst den heutigen Tag, sonst den letzten mit Daten.","en":"When signed in, the map first shows today, or else the latest day with data."}
+  ]},
+ {"version":"2.43.0","datum":"2026-12-30",
+  "de":"Statistik in Bereichen","en":"Statistics in sections",
+  "punkte":[
+   {"art":"besser","de":"Die lange Statistikseite ist in Bereiche aufgeteilt.","en":"The long statistics page is split into sections."},
+   {"art":"neu","de":"Reisen zeigen ihr echtes 3D-Gelände.","en":"Trips show their real 3D terrain."}
+  ]},
+ {"version":"2.42.0","datum":"2026-12-30",
+  "de":"Übersicht als Startseite der App","en":"Overview as the app’s start page",
+  "punkte":[
+   {"art":"neu","de":"Die letzten zwölf Monate als 3D-Gebirge, dazu letzter Tag, Woche und Jahresziel.","en":"The last twelve months as a 3D mountain range, plus your latest day, week and yearly goal."}
+  ]},
+ {"version":"2.41.0","datum":"2026-12-29",
+  "de":"Reisen auf dem Globus","en":"Trips on the globe",
+  "punkte":[
+   {"art":"neu","de":"Bögen führen auf einem 3D-Globus zu jedem Reiseziel.","en":"Arcs on a 3D globe lead to every destination."}
+  ]},
+ {"version":"2.40.0","datum":"2026-12-29",
+  "de":"Schnellsuche","en":"Quick search",
+  "punkte":[
+   {"art":"neu","de":"Die Lupe oben findet Funktionen, Einstellungen, Orte und Tage.","en":"The magnifier at the top finds features, settings, places and days."}
+  ]},
+ {"version":"2.39.1","datum":"2026-12-29",
+  "de":"Karte wartet nicht mehr auf die Aufzeichnung","en":"Map no longer waits for the recording",
+  "punkte":[
+   {"art":"behoben","de":"Während einer Live-Aufzeichnung blieb die Karte beim Öffnen einige Sekunden ohne Wege.","en":"During a live recording the map opened without tracks for a few seconds."}
+  ]},
+ {"version":"2.39.0","datum":"2026-12-29",
+  "de":"Ratgeber und Konverter auf Englisch","en":"Guides and converter in English",
+  "punkte":[
+   {"art":"neu","de":"Konverter, Exportanleitung und Heatmap-Seite gibt es auch auf Englisch.","en":"The converter, export guide and heatmap page are now available in English."}
+  ]},
+ {"version":"2.38.0","datum":"2026-12-29",
+  "de":"App auf Deutsch und Englisch","en":"App in German and English",
+  "punkte":[
+   {"art":"neu","de":"Die App spricht Deutsch und Englisch, umschaltbar unter „Mehr“.","en":"The app speaks German and English. Switch under “More”."}
+  ]},
+ {"version":"2.37.0","datum":"2026-12-29",
+  "de":"Kartenwerkzeuge","en":"Map tools",
+  "punkte":[
+   {"art":"neu","de":"Vergleichen, Messen, Bild speichern, Steilheit, Freiflug und Wissen zum Ort.","en":"Compare, measure, save an image, steepness, free flight and facts about a place."}
+  ]},
+ {"version":"2.36.0","datum":"2026-12-29",
+  "de":"Wege an Straßen anpassen","en":"Snap tracks to roads",
+  "punkte":[
+   {"art":"neu","de":"Auto-, Rad- und Fußwege liegen in fünf Ländern auf der wahrscheinlichsten Straße.","en":"In five countries, drives, rides and walks are drawn on the most likely road."}
+  ]},
+ {"version":"2.35.0","datum":"2026-12-29",
+  "de":"GPS-Ausreißer, Tage je Land, Monatsbericht","en":"GPS outliers, days per country, monthly report",
+  "punkte":[
+   {"art":"neu","de":"Unmögliche GPS-Sprünge werden ausgeblendet.","en":"Impossible GPS jumps are hidden."},
+   {"art":"neu","de":"Die Statistik zählt Tage je Land und hat einen Monatsbericht.","en":"Statistics count days per country and include a monthly report."}
+  ]},
+ {"version":"2.34.2","datum":"2026-12-29",
+  "de":"Quellenangabe der Karte frei","en":"Map credits no longer covered",
+  "punkte":[
+   {"art":"behoben","de":"Auf dem Handy verdeckten Knöpfe die Quellenangabe der Karte.","en":"On phones, buttons covered the map credits."}
+  ]},
+ {"version":"2.34.1","datum":"2026-12-29",
+  "de":"Feinschliff für Handy quer und Tablet","en":"Polish for landscape phones and tablets",
+  "punkte":[
+   {"art":"behoben","de":"Auf dem quer gehaltenen Handy lagen Bedienelemente übereinander.","en":"On phones held sideways, controls overlapped."}
+  ]},
+ {"version":"2.34.0","datum":"2026-12-29",
+  "de":"Konverter im Browser","en":"Converter in your browser",
+  "punkte":[
+   {"art":"neu","de":"Google-Zeitachse ohne Anmeldung in GPX, KML oder GeoJSON umwandeln. Die Datei bleibt im Browser.","en":"Convert your Google Timeline to GPX, KML or GeoJSON without an account. The file stays in your browser."}
+  ]},
+ {"version":"2.33.1","datum":"2026-12-29",
+  "de":"Pflege","en":"Maintenance",
+  "punkte":[
+   {"art":"besser","de":"Angaben für Suchmaschinen korrigiert, Demo lädt ruhiger.","en":"Corrected details for search engines, demo loads more smoothly."}
+  ]},
+ {"version":"2.33.0","datum":"2026-12-29",
+  "de":"Karten ohne Internet","en":"Maps without internet",
+  "punkte":[
+   {"art":"neu","de":"Zuletzt angesehene Kartenteile sind auch ohne Internet da.","en":"Recently viewed map areas work offline too."},
+   {"art":"neu","de":"Regenradar für Europa, Schnee auf der Karte.","en":"Rain radar for Europe, snow on the map."}
+  ]},
+ {"version":"2.32.0","datum":"2026-12-29",
+  "de":"Große Konten schnell und genau","en":"Large accounts, fast and precise",
+  "punkte":[
+   {"art":"besser","de":"Auch sehr viele Wege erscheinen sofort, in voller Genauigkeit und farbig.","en":"Even a huge number of tracks appears at once, in full detail and colour."}
+  ]},
+ {"version":"2.31.2","datum":"2026-12-29",
+  "de":"Feinschliff der ganzen Karte","en":"Polish across the map",
+  "punkte":[
+   {"art":"behoben","de":"Fehlende Kartenteile holt die Karte nach einer Störung von selbst nach.","en":"After an outage the map now fetches missing tiles by itself."}
+  ]},
+ {"version":"2.31.1","datum":"2026-12-28",
+  "de":"Orte, Grenzen und Wasser besser lesbar","en":"Places, borders and water easier to read",
+  "punkte":[
+   {"art":"besser","de":"Ortsnamen und Grenzen bleiben bei jedem Wetter lesbar.","en":"Place names and borders stay readable in any weather."}
+  ]},
+ {"version":"2.31.0","datum":"2026-12-28",
+  "de":"Wetter folgt der Karte","en":"Weather follows the map",
+  "punkte":[
+   {"art":"besser","de":"Die Karte zeigt das Wetter dort, wo du gerade hinschaust.","en":"The map shows the weather wherever you are looking."}
+  ]},
+ {"version":"2.30.0","datum":"2026-12-28",
+  "de":"Amtliche Wetterwarnungen","en":"Official weather warnings",
+  "punkte":[
+   {"art":"neu","de":"Warnungen des Deutschen Wetterdienstes auf der Karte.","en":"Warnings from the German weather service on the map."}
+  ]},
+ {"version":"2.29.0","datum":"2026-12-28",
+  "de":"Regenradar mit Vorhersage","en":"Rain radar with forecast",
+  "punkte":[
+   {"art":"neu","de":"Zwei Stunden Vorhersage und Klartext wie „Leichter Regen in etwa 15 Min“.","en":"A two-hour forecast and plain text such as “Light rain in about 15 min”."}
+  ]},
+ {"version":"2.28.1","datum":"2026-12-28",
+  "de":"Karte aufgeräumt","en":"Tidier map",
+  "punkte":[
+   {"art":"neu","de":"Alle Bedienelemente der Karte lassen sich einklappen.","en":"Every control on the map can be folded away."}
+  ]},
+ {"version":"2.28.0","datum":"2026-12-28",
+  "de":"Echte Gewässer im Relief","en":"Real water in reliefs",
+  "punkte":[
+   {"art":"neu","de":"Meer, Flüsse und Seen kommen aus OpenStreetMap.","en":"Sea, rivers and lakes come from OpenStreetMap."}
+  ]},
+ {"version":"2.27.1","datum":"2026-12-28",
+  "de":"Fehler behoben","en":"Bug fixes",
+  "punkte":[
+   {"art":"behoben","de":"Der Lebensfilm brach ab, wenn ein Jahr ganz ohne Wege dazwischen lag.","en":"The life film stopped if there was a year without any tracks in between."}
+  ]},
+ {"version":"2.27.0","datum":"2026-12-28",
+  "de":"Reisebuch zum Drucken","en":"Travel book to print",
+  "punkte":[
+   {"art":"neu","de":"Jede Reise wird auf Wunsch ein PDF mit Reliefs, Fotos und Zahlen.","en":"Turn any trip into a PDF with reliefs, photos and numbers."}
+  ]},
+ {"version":"2.26.0","datum":"2026-12-28",
+  "de":"Lebensfilm über alle Jahre","en":"Life film across all years",
+  "punkte":[
+   {"art":"neu","de":"Alle Wege aller Jahre wachsen als Lichtspuren über die Erde, auch als Video.","en":"All tracks from all years grow across the earth as trails of light, also as a video."}
+  ]},
+ {"version":"2.25.0","datum":"2026-12-28",
+  "de":"Heute vor einem Jahr","en":"A year ago today",
+  "punkte":[
+   {"art":"neu","de":"Ein Rückblick zeigt, wo du am gleichen Datum früher warst.","en":"A look back shows where you were on the same date in earlier years."}
+  ]},
+ {"version":"2.24.0","datum":"2026-12-28",
+  "de":"Geteilte Strecken als Flug","en":"Shared tracks as a flight",
+  "punkte":[
+   {"art":"neu","de":"Geteilte Links öffnen als Flug über echtes Gelände.","en":"Shared links open as a flight over real terrain."},
+   {"art":"neu","de":"Ohne Konto zeigt die App zwei Beispieljahre.","en":"Without an account the app shows two sample years."}
+  ]},
+ {"version":"2.23.3","datum":"2026-12-28",
+  "de":"Schnellerer Start","en":"Faster start",
+  "punkte":[
+   {"art":"besser","de":"Die App startet bei jedem weiteren Besuch aus dem Speicher des Geräts.","en":"On repeat visits the app starts from your device’s storage."}
+  ]},
+ {"version":"2.23.2","datum":"2026-12-28",
+  "de":"Import liest mehr Dateien","en":"Import reads more files",
+  "punkte":[
+   {"art":"besser","de":"Import versteht auch Exporte aus Dawarich, Overland und OwnTracks.","en":"The import also understands exports from Dawarich, Overland and OwnTracks."}
+  ]},
+ {"version":"2.23.1","datum":"2026-12-28",
+  "de":"Läuft auch ohne 3D-Grafik","en":"Works without 3D graphics",
+  "punkte":[
+   {"art":"behoben","de":"Auf Geräten ohne 3D-Grafik startete die Seite gar nicht.","en":"On devices without 3D graphics the site did not start at all."}
+  ]},
+ {"version":"2.23.0","datum":"2026-12-23",
+  "de":"Ortssuche auf der Karte","en":"Place search on the map",
+  "punkte":[
+   {"art":"neu","de":"Städte, Berge, Sehenswürdigkeiten und mit Konto auch Adressen finden.","en":"Find cities, mountains and sights, and addresses too with an account."}
+  ]},
+ {"version":"2.22.2","datum":"2026-12-23",
+  "de":"Fehler behoben","en":"Bug fixes",
+  "punkte":[
+   {"art":"behoben","de":"Geteilte Strecken zeigten den Tag in der falschen Zeitzone.","en":"Shared tracks showed the day in the wrong time zone."}
+  ]},
+ {"version":"2.22.1","datum":"2026-12-23",
+  "de":"Pflege","en":"Maintenance",
+  "punkte":[
+   {"art":"besser","de":"Nur Dokumentation, in der App ändert sich nichts.","en":"Documentation only, no change in the app."}
+  ]},
+ {"version":"2.22.0","datum":"2026-12-22",
+  "de":"„Wann war ich hier?“","en":"“When was I here?”",
+  "punkte":[
+   {"art":"neu","de":"Eine Stelle antippen zeigt alle Tage, an denen du dort warst.","en":"Tap a spot to see every day you were there."}
+  ]},
+ {"version":"2.21.0","datum":"2026-12-22",
+  "de":"Reisen","en":"Trips",
+  "punkte":[
+   {"art":"neu","de":"Mehrtägige Reisen werden erkannt und haben eine eigene Seite.","en":"Trips of several days are detected and get their own page."}
+  ]},
+ {"version":"2.20.1","datum":"2026-12-22",
+  "de":"Anmeldung besser geschützt","en":"Better protected sign-in",
+  "punkte":[
+   {"art":"behoben","de":"Die Sperre nach falschen Passwörtern griff bei langsamen Versuchen nicht.","en":"The lock after wrong passwords did not catch slow attempts."}
+  ]},
+ {"version":"2.20.0","datum":"2026-12-22",
+  "de":"Reisen vergleichen","en":"Compare trips",
+  "punkte":[
+   {"art":"neu","de":"Zwei Reisen stehen Tag für Tag nebeneinander.","en":"See two trips side by side, day by day."}
+  ]},
+ {"version":"2.19.2","datum":"2026-12-22",
+  "de":"Pflege","en":"Maintenance",
+  "punkte":[
+   {"art":"besser","de":"Nur Dokumentation, in der App ändert sich nichts.","en":"Documentation only, no change in the app."}
+  ]},
+ {"version":"2.19.1","datum":"2026-12-22",
+  "de":"Pflege","en":"Maintenance",
+  "punkte":[
+   {"art":"besser","de":"Vorarbeiten für das Zurücksetzen des Passworts, noch nicht eingeschaltet.","en":"Groundwork for password reset, not switched on yet."}
+  ]},
+ {"version":"2.19.0","datum":"2026-12-22",
+  "de":"Anmeldeseite in 3D","en":"3D sign-in page",
+  "punkte":[
+   {"art":"neu","de":"Hinter der Anmeldung steht das echte Stilfser Joch bei Nacht.","en":"Behind the sign-in form stands the real Stelvio Pass at night."}
+  ]},
+ {"version":"2.18.0","datum":"2026-12-22",
+  "de":"Datenverkehr in der Verwaltung","en":"Traffic in the admin area",
+  "punkte":[
+   {"art":"neu","de":"Die Verwaltung zeigt den Datenverkehr des Servers.","en":"The admin area shows the server’s traffic."}
+  ]},
+ {"version":"2.17.0","datum":"2026-12-22",
+  "de":"Startseite zeigt die echte App","en":"Home page shows the real app",
+  "punkte":[
+   {"art":"neu","de":"Karte, Tage und Statistik direkt auf der Startseite ausprobieren.","en":"Try the map, days and statistics right on the home page."}
+  ]},
+ {"version":"2.16.0","datum":"2026-12-22",
+  "de":"Statistik, Tage und Reliefs neu","en":"New statistics, days and reliefs",
+  "punkte":[
+   {"art":"neu","de":"Reliefs mit Schatten und fünf Oberflächen, Tage mit Monatskalender.","en":"Reliefs with shadows and five surfaces, days with a monthly calendar."}
+  ]},
+ {"version":"2.15.2","datum":"2026-12-22",
+  "de":"Höhenfeld lässt sich verkleinern","en":"Elevation panel can be minimised",
+  "punkte":[
+   {"art":"besser","de":"Das Feld „3D-Gelände“ steht nicht mehr mitten auf der Karte.","en":"The “3D terrain” panel no longer sits in the middle of the map."}
+  ]},
+ {"version":"2.15.1","datum":"2026-12-22",
+  "de":"Fehler behoben","en":"Bug fixes",
+  "punkte":[
+   {"art":"behoben","de":"„Kartenstil“ ließ sich nicht öffnen, und die 3D-Karte blieb manchmal flach.","en":"“Map style” did not open, and the 3D map sometimes stayed flat."}
+  ]},
+ {"version":"2.15.0","datum":"2026-12-22",
+  "de":"Oldenburg, Wesermarsch und Ammerland in 3D","en":"Oldenburg, Wesermarsch and Ammerland in 3D",
+  "punkte":[
+   {"art":"neu","de":"Amtliches Gelände und echte Dachformen für drei weitere Gebiete.","en":"Official terrain and real roof shapes for three more areas."}
+  ]},
+ {"version":"2.14.0","datum":"2026-12-22",
+  "de":"Ruhigere Fahrten auf der Startseite","en":"Smoother flights on the home page",
+  "punkte":[
+   {"art":"besser","de":"Alle Kamerafahrten der Startseite laufen ohne Ruck.","en":"All camera flights on the home page run without jerks."}
+  ]},
+ {"version":"2.13.1","datum":"2026-12-22",
+  "de":"Feinschliff der 3D-Karte","en":"3D map polish",
+  "punkte":[
+   {"art":"besser","de":"Gebäude zeigen ihre Farbe, wo sie bekannt ist.","en":"Buildings show their colour where it is known."}
+  ]},
+ {"version":"2.13.0","datum":"2026-12-22",
+  "de":"Wege vergleichen","en":"Compare tracks",
+  "punkte":[
+   {"art":"neu","de":"Zwei Wege nebeneinander, mit Höhe, Tempo und Zeit.","en":"Two tracks side by side, with elevation, speed and time."}
+  ]},
+ {"version":"2.12.0","datum":"2026-12-22",
+  "de":"Anflug vom Globus","en":"Fly in from the globe",
+  "punkte":[
+   {"art":"neu","de":"Der Kameraflug beginnt im Weltall.","en":"The camera flight starts in space."}
+  ]},
+ {"version":"2.11.0","datum":"2026-12-22",
+  "de":"Schatten von Bergen und Häusern","en":"Shadows from mountains and buildings",
+  "punkte":[
+   {"art":"neu","de":"Schatten passen zum Sonnenstand.","en":"Shadows match the position of the sun."}
+  ]},
+ {"version":"2.10.0","datum":"2026-12-22",
+  "de":"„Mehr“ in 3D","en":"“More” in 3D",
+  "punkte":[
+   {"art":"neu","de":"Drehbare Landschaft deiner aktiven Tage.","en":"A landscape of your active days that you can turn."}
+  ]},
+ {"version":"2.9.0","datum":"2026-12-22",
+  "de":"Fotos und Wetter im Film","en":"Photos and weather in the film",
+  "punkte":[
+   {"art":"neu","de":"Eigene Fotos erscheinen im Film dort, wo sie entstanden sind.","en":"Your photos appear in the film where you took them."}
+  ]},
+ {"version":"2.8.0","datum":"2026-12-22",
+  "de":"Neue Kapitel auf der Startseite","en":"New chapters on the home page",
+  "punkte":[
+   {"art":"neu","de":"Statistik zum Antippen und der Harz aus amtlicher Vermessung.","en":"Statistics you can tap and the Harz mountains from official survey data."}
+  ]},
+ {"version":"2.7.0","datum":"2026-12-22",
+  "de":"Wege als Video","en":"Tracks as a video",
+  "punkte":[
+   {"art":"neu","de":"Kameraflug als Video in Quer, Hochkant oder Quadrat speichern.","en":"Save the camera flight as a landscape, portrait or square video."}
+  ]},
+ {"version":"2.6.0","datum":"2026-12-22",
+  "de":"Verlauf in der Statistik","en":"History in the statistics",
+  "punkte":[
+   {"art":"neu","de":"Strecke, Zeit und Aufstieg nach Tag, Woche, Monat oder Jahr.","en":"Distance, time and climb by day, week, month or year."}
+  ]},
+ {"version":"2.5.0","datum":"2026-12-22",
+  "de":"Wetter steht in der Landschaft","en":"Weather within the landscape",
+  "punkte":[
+   {"art":"neu","de":"Regen, Schnee und Wolken drehen sich mit der Karte.","en":"Rain, snow and clouds turn with the map."}
+  ]},
+ {"version":"2.4.0","datum":"2026-12-22",
+  "de":"Kamerafahrt mit vier Kameras","en":"Camera flight with four cameras",
+  "punkte":[
+   {"art":"neu","de":"Pause, Regler, Tempo und eigene Kamerapunkte.","en":"Pause, slider, speed and your own camera points."}
+  ]},
+ {"version":"2.3.0","datum":"2026-12-22",
+  "de":"Licht nach Uhrzeit","en":"Light by time of day",
+  "punkte":[
+   {"art":"neu","de":"Die 3D-Karte zeigt jede gewünschte Uhrzeit.","en":"The 3D map shows any time of day you choose."}
+  ]},
+ {"version":"2.2.0","datum":"2026-12-22",
+  "de":"Echte Dachformen im Harz","en":"Real roof shapes in the Harz",
+  "punkte":[
+   {"art":"neu","de":"707 Gebäude rund um Braunlage mit amtlichen Dächern.","en":"707 buildings around Braunlage with official roof data."}
+  ]},
+ {"version":"2.1.0","datum":"2026-12-22",
+  "de":"Weichere Bewegungen","en":"Softer motion",
+  "punkte":[
+   {"art":"besser","de":"Auswahlfelder und der Wechsel zwischen Hell und Dunkel gleiten.","en":"Selections and the switch between light and dark glide."}
+  ]},
+ {"version":"2.0.0","datum":"2026-12-22",
+  "de":"Die 3D-Karte mit amtlichem Gelände","en":"The 3D map with official terrain",
+  "punkte":[
+   {"art":"neu","de":"Der Harz in 1-Meter-Auflösung, mit Höhenmessung und Querschnitt.","en":"The Harz in 1-metre resolution, with elevation readings and cross-sections."}
+  ]},
+ {"version":"1.2.1","datum":"2026-12-21",
+  "de":"3D-Karte auf dem Handy aufgeräumt","en":"Tidier 3D map on phones",
+  "punkte":[
+   {"art":"behoben","de":"Höhenfeld und Wetter lagen auf schmalen Bildschirmen übereinander.","en":"The elevation panel and weather overlapped on narrow screens."}
+  ]},
+ {"version":"1.2.0","datum":"2026-12-21",
+  "de":"Höhe am Kartenmittelpunkt","en":"Elevation at the map centre",
+  "punkte":[
+   {"art":"neu","de":"Die 3D-Karte nennt Geländehöhe und Neigung.","en":"The 3D map shows terrain elevation and tilt."}
+  ]},
+ {"version":"1.1.2","datum":"2026-12-21",
+  "de":"Feinschliff","en":"Polish",
+  "punkte":[
+   {"art":"besser","de":"Ruhigere Knöpfe, mehr Messwerte in der Verwaltung.","en":"Calmer buttons, more readings in the admin area."}
+  ]},
+ {"version":"1.1.1","datum":"2026-12-21",
+  "de":"Importe robuster","en":"Sturdier imports",
+  "punkte":[
+   {"art":"besser","de":"Unterbrochene Importe laufen zuverlässiger weiter.","en":"Interrupted imports resume more reliably."}
+  ]},
+ {"version":"1.1.0","datum":"2026-12-21",
+  "de":"Einwilligung für Statistik","en":"Consent for analytics",
+  "punkte":[
+   {"art":"neu","de":"Besuchsstatistik nur nach Zustimmung, jederzeit widerrufbar.","en":"Visitor analytics only with consent, which you can withdraw at any time."}
+  ]},
+ {"version":"1.0.0","datum":"2026-12-20",
+  "de":"Erste feste Version","en":"First stable release",
+  "punkte":[
+   {"art":"neu","de":"Webkonto mit Import, Karte, Tagen, Statistik, Fotos und Abgleich mit der App.","en":"Web account with import, map, days, statistics, photos and app sync."}
+  ]},
+ {"version":"0.6.0-beta.5","datum":"2026-12-17",
+  "de":"Beta: neues Aussehen, 3D und Live","en":"Beta: new look, 3D and live mode",
+  "punkte":[
+   {"art":"neu","de":"Neue Oberfläche, 3D-Streckenlabor und der erste Live-Modus (Beta 1 bis 5).","en":"New interface, 3D track lab and the first live mode (beta 1 to 5)."}
+  ]},
+ {"version":"0.5.0-beta.1","datum":"2026-12-16",
+  "de":"Erste öffentliche Beta","en":"First public beta",
+  "punkte":[
+   {"art":"neu","de":"Start der eigenständigen Website mit Globus und Statistik.","en":"Launch of the standalone website with a globe and statistics."}
+  ]}
+]

@@ -5,7 +5,7 @@
 const fs=require('node:fs'),path=require('node:path'),acorn=require('acorn')
 const DIST=path.join(__dirname,'../dist')
 /* Bleibt deutsch: Verwaltung, Rechtstexte und Ratgeber; en.html und die englischen Ratgeber sind schon englisch. */
-const SKIP=/^(maplibre|mediabunny|lang|pdf|perf|scene3d|report|sw\.js|admin|datenschutz|impressum|google-zeitachse|gps-heatmap|json-zu-gpx|convert\.js|en\.html|google-timeline|export-google|entdecken|redirect)/
+const SKIP=/^(maplibre|mediabunny|lang|pdf|perf|scene3d|report|sw\.js|admin|datenschutz|impressum|neuigkeiten|whats-new|google-zeitachse|gps-heatmap|json-zu-gpx|convert\.js|en\.html|google-timeline|export-google|entdecken|redirect)/
 const ATTR=/\s(?:aria-label|title|placeholder|alt|aria-valuetext|aria-description|label)=(?:"([^"]*)"|'([^']*)')/g
 const ent=s=>s.replace(/&nbsp;/g,'\u00a0').replace(/&(amp|lt|gt|quot|shy|#39);/g,(_,k)=>({amp:'&',lt:'<',gt:'>',quot:'"',shy:'\u00ad','#39':"'"})[k])
 const norm=s=>ent(s).replace(/[\s\u00a0]+/g,' ').replace(/(\{\}){2,}/g,'{}').trim()

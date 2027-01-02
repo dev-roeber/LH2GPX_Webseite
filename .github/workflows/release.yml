@@ -1,0 +1,23 @@
+name: Release
+# Jede neue Version auf main bekommt einen Tag und ein GitHub-Release mit dem Text aus releases.json und CHANGELOG.md.
+on:
+  push:
+    branches: [main]
+    paths: [releases.json]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          v=$(node -p 'require("./releases.json")[0].version')
+          gh release view "v$v" >/dev/null 2>&1 && exit 0
+          node scripts/version.cjs --notes > "$RUNNER_TEMP/notes.md"
+          gh release create "v$v" --target "$GITHUB_SHA" --title "$v · $(node -p 'require("./releases.json")[0].de')" --notes-file "$RUNNER_TEMP/notes.md"
+        env:
+          GH_TOKEN: ${{ github.token }}

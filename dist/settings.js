@@ -24,6 +24,11 @@ const Settings=(()=>{
  const seg=(k,t,h,opts)=>'<fieldset class="set-row set-seg"><legend>'+t+'</legend><div>'+opts.map(([v,l])=>'<label><input type="radio" name="set-'+k+'" data-config="'+k+'" value="'+v+'" '+(String(cfg[k])===String(v)?'checked':'')+'><span>'+l+'</span></label>').join('')+'</div>'+hint(h)+'</fieldset>'
  const theme=(v,t)=>'<label class="set-theme set-theme--'+v+'"><input type="radio" name="set-theme" data-config="theme" value="'+v+'" '+((cfg.theme||'system')===v?'checked':'')+'><span class="set-mini" aria-hidden="true"><svg viewBox="0 0 120 70" preserveAspectRatio="xMidYMid slice"><path class="a" d="M0 52 30 26l16 13 22-25 26 29 26-14v41H0Z"/><path class="b" d="M0 60Q34 38 66 52t54-10v28H0Z"/><path class="c" d="M8 61Q34 40 58 50t50-20"/><circle class="d" cx="108" cy="30" r="4"/></svg></span><span>'+t+'</span></label>'
  const card=(id,k,t,sub,html)=>'<section class="card set-card" id="'+id+'" data-sec aria-labelledby="'+id+'H"><div class="set-head"><span class="md-mark">'+svg(k)+'</span><div><h2 id="'+id+'H">'+t+'</h2><p>'+sub+'</p></div></div>'+html+'</section>'
+ /* Die Nummer steht nur einmal in index.html (Fußzeile), scripts/version.cjs setzt sie. „Neu“ verschwindet nach dem ersten Ansehen. */
+ const SEEN='lh2gpx-version',version=()=>document.querySelector('[data-app-version]')?.textContent||''
+ const news=()=>{const v=version();let seen=v;try{seen=localStorage.getItem(SEEN)||''}catch{}
+  return '<a class="set-link" id="setNews" href="'+(typeof Lang!=='undefined'&&Lang.lang==='en'?'whats-new.html':'neuigkeiten.html')+'">'+svg('spark')+'<span>Neuigkeiten<small>Version '+esc(v)+'</small></span>'+(seen===v?'':'<b class="set-new">Neu</b>')+'</a>'}
+ addEventListener('click',e=>{if(e.target.closest?.('#setNews'))try{localStorage.setItem(SEEN,version())}catch{}})
  const link=(href,k,t,sub)=>'<a class="set-link" href="'+href+'">'+svg(k)+'<span>'+t+'<small>'+sub+'</small></span></a>'
 
  /* ---------- Daten-Check ---------- */
@@ -82,7 +87,7 @@ const Settings=(()=>{
    '<dl class="set-facts"><div><dt>Verbindung</dt><dd id="setNet"></dd></div><div><dt>Offline-Kopie</dt><dd id="setOff">Wird geprüft …</dd></div><div><dt>Browser-Speicher</dt><dd id="setUse">–</dd></div></dl>'+
    '<button type="button" class="ui-btn ui-btn--secondary" id="setReload">Neueste Version laden</button>')+
   card('setAbout','info','Über LH2GPX','Webkonto auf deinem eigenen Server mit Synchronisierung zur iOS-App.',
-   '<div class="set-links">'+link('tour.html','cube','3D-Streckenlabor','Strecken als Relief')+link('tour.html#tour','play','3D-Touren','Geführte Kamerafahrt')+link('google-zeitachse-exportieren.html','file','Zeitachse exportieren','Anleitung')+link('datenschutz.html','shield','Datenschutz','Speicherung &amp; Rechte')+link('impressum.html','doc','Impressum','Kontakt')+'</div>'+
+   '<div class="set-links">'+news()+link('tour.html','cube','3D-Streckenlabor','Strecken als Relief')+link('tour.html#tour','play','3D-Touren','Geführte Kamerafahrt')+link('google-zeitachse-exportieren.html','file','Zeitachse exportieren','Anleitung')+link('datenschutz.html','shield','Datenschutz','Speicherung &amp; Rechte')+link('impressum.html','doc','Impressum','Kontakt')+'</div>'+
    '<p class="set-note">Straßenkarte und Wetterabfragen sind optional. Für Wetter werden gerundete Ortsdaten an Open-Meteo gesendet, für Karten und Gelände die angeforderten Kacheln an OpenFreeMap, OpenStreetMap, OpenTopoMap, EOX, LGLN oder AWS.</p><p class="set-lic"><a href="MAPLIBRE-LICENSE.txt">MapLibre-Lizenz</a><a href="OFL.txt">DM Sans</a></p>')+
   '</div>'
  }

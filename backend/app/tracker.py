@@ -78,7 +78,22 @@ async def live_details(db, uid, track, seq):
             break
         trail.append([lat,lon,stamp])
     return dict(slot=device[0],label=device[1],points=int(device[2]),accuracy=device[3],
-                battery=device[4],received=device[5],trail=trail[::-1])
+                battery=device[4],received=device[5],trail=trail[::-1],track=track,
+                others=await others(db, uid, device[0]))
+
+
+async def others(db, uid, slot):
+    """Where the other devices were last seen within a day, without points in privacy zones."""
+    rows = await (await db.execute("""
+        SELECT d.slot,d.label,ST_Y(p.position),ST_X(p.position),p.recorded_at
+          FROM web1.devices d
+          CROSS JOIN LATERAL (SELECT track_id FROM web1.receipts r WHERE r.user_id=d.user_id AND r.device=d.token_digest
+            ORDER BY r.received_at DESC LIMIT 1) r
+          CROSS JOIN LATERAL (SELECT position,recorded_at FROM web1.visible v WHERE v.user_id=d.user_id AND v.track_id=r.track_id
+            ORDER BY v.segment_no DESC,v.seq DESC LIMIT 1) p
+         WHERE d.user_id=%s AND d.enabled AND d.slot<>%s AND p.recorded_at>now()-interval '24 hours'
+         ORDER BY d.slot""", (uid,slot))).fetchall()
+    return [dict(slot=r[0],label=r[1],lat=r[2],lon=r[3],time=r[4]) for r in rows]
 
 
 def routes(connect,account,guard,broker):
