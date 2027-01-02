@@ -2,6 +2,7 @@ import asyncio
 from .accounts import routes, cleanup
 from .apm import install_apm
 from .traffic import start as start_traffic
+from .version import VERSION
 import json
 import logging
 import os
@@ -53,7 +54,7 @@ def create_app():
     env = os.getenv("LH2GPX_ENV", "development")
     if env not in {"development", "staging", "production"}:
         raise ValueError("Invalid LH2GPX_ENV")
-    api = FastAPI(title="LH2GPX", version="1.0.0", lifespan=lifespan,
+    api = FastAPI(title="LH2GPX", version=VERSION, lifespan=lifespan,
                   docs_url=None, redoc_url=None,
                   openapi_url="/api/v1/openapi.json" if env == "development" else None)
     api.state.ready = False
@@ -91,7 +92,7 @@ def create_app():
 
     @api.get("/api/v1/health")
     async def health():
-        return {"status": "ok"}
+        return {"status": "ok", "version": VERSION}
 
     @api.get("/api/v1/ready", responses={503: {"description": "Not ready"}})
     async def ready():

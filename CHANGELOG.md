@@ -1,10 +1,23 @@
 # Änderungen
 
-## 02.01.2027 · iPhone-App im App Store verlinkt
+Technisches Protokoll aller Versionen. Die kurze Fassung für Besucher steht in `releases.json` und auf der Seite „Neuigkeiten“.
+Ablauf und Nummern: [docs/VERSIONEN.md](docs/VERSIONEN.md). Die Nummern 1.1.0 bis 2.53.1 wurden am 02.01.2027 nachträglich vergeben.
+
+## 2.54.0 · 02.01.2027 · Live-Modus neu gebaut, Versionen und Neuigkeiten
+
+- Live-Modus (`live.js`, `livetrack.js`): drei Größen (klein, Karte, ganz groß), auf dem Handy startet er klein. Folgen mit Norden oben oder in Fahrtrichtung, „Nur Karte“, Bildschirm bleibt an.
+- Live-Modus: ganze laufende Aufnahme mit Tempo, Strecke, Dauer, Höhe und Aufstieg, Verlauf zum Ziehen und Abspielen, „Steht seit“, Genauigkeitskreis, Auswahl des Geräts und letzte Standorte der anderen Geräte.
+- Behoben: Die Live-Karte wurde bei jedem Verbindungswechsel (alle fünf Minuten) leer, baute sich bei jedem Punkt neu auf, vergaß den Rückblick und lief nach einem Seitenwechsel nicht weiter. Auf dem Handy verdeckte die Anzeige den eigenen Standort.
+- Neu: Karte ohne WebGL (`flatmap.js`, lädt nur bei Bedarf): OpenStreetMap-Kacheln und eigene Wege auf einer 2D-Fläche, mit Verschieben, Zoomen, Auswählen und Tastatur.
+- Jahres- und Monatsbericht: Ohne Daten steht dort ein Knopf zum letzten Bericht mit Daten.
+- Server: `/api/v1/live/stream` liefert zusätzlich `details.track` und `details.others` (höchstens 24 Stunden alt, nie aus Privatzonen). Nur ergänzt, die Apps sind nicht betroffen.
+- Versionierung: `releases.json` ist die eine Quelle. `scripts/version.cjs` trägt die Nummer überall ein und schreibt die Seiten `neuigkeiten.html` und `whats-new.html`. Die Prüfungen schlagen fehl, wenn sich Website oder Backend ohne neue Version ändern. `/api/v1/health` nennt die Version, jede Version auf `main` bekommt einen Tag und ein GitHub-Release.
+
+## 2.53.1 · 02.01.2027 · iPhone-App im App Store verlinkt
 
 - Startseite (Deutsch und Englisch) führt zur App im App Store. Die Antwort „Gibt es eine App?“ stimmt wieder, auch in den strukturierten Daten.
 
-## 01.01.2027 · Runde 8: GPS-Zittern, Pausen auf der Karte, schnellere Statistik
+## 2.53.0 · 01.01.2027 · Runde 8: GPS-Zittern, Pausen auf der Karte, schnellere Statistik
 
 - Behoben: Liegt das Gerät still, zählte das Zittern des GPS als Strecke. Wer mindestens drei Minuten im Umkreis von 25 m bleibt, legt jetzt 0 m zurück. Gilt für alle Wege, auch alte, im Webkonto (Migration 039, `points.still`) und im Browser (`Engine.rests`). Punkte, Zeiten und Aufstieg bleiben unverändert, langsames Gehen zählt weiter.
 - Neu: Am gewählten Weg steht, wo du mindestens fünf Minuten gestanden hast und wie lange. Im Höhenprofil sind diese Pausen zarte Streifen. Abschaltbar unter Kartenstil → Wege → „Pausen“.
@@ -12,7 +25,7 @@
 - Statistik auf dem Handy: „Jahresbericht“ und „Monatsbericht“ waren abgeschnitten.
 - Tests: `webkonto.cjs` wartet, bis vorläufige Kacheln nachgeladen sind.
 
-## 01.01.2027 · Runde 7: ruhige 3D-Kamera, Jahresbericht, schnellere Häuser und Luftbilder
+## 2.52.0 · 01.01.2027 · Runde 7: ruhige 3D-Kamera, Jahresbericht, schnellere Häuser und Luftbilder
 
 - Behoben: Zwischen Hochhäusern (Tokio, Oldenburg) kippte die 3D-Kamera in die Draufsicht. `camguard.js` prüft Häuser jetzt nur noch am Standort der Kamera, hebt sie höchstens leicht an, zoomt danach heraus und gleitet statt zu springen. Flacher als 38° Neigung wird der Blick nie.
 - Behoben: Bei ruhigem Wetter brach das Zeichnen des 3D-Himmels mit einem Fehler ab, der Himmel blieb stehen (`wxfx.js`).
@@ -23,16 +36,16 @@
 - Server, Luftbilder: Bilder kommen in Blöcken zu 2 × 2 vom Landesamt, die neueste Anfrage zuerst, Auffrischungen zuletzt (`ground.py`).
 - Server, Wetter: Ist der Dienst für den Kp-Index nicht erreichbar, wartet das Wetter nicht mehr auf ihn. Der Wert wird je Monat geholt und nachgetragen (`weather.py`).
 
-## 01.01.2027 · Neues Logo und App-Symbol
+## 2.51.1 · 01.01.2027 · Neues Logo und App-Symbol
 
 - Logo, Browser-Tab, Startbildschirm-Symbol und alle Vorschaubilder zeigen das neue Motiv der Apps: Nadel mit Berglandschaft und orangem Weg. Dateien: `mark.svg`, `app-180.png`, `app-192.png`, `app-512.png`, `app-maskable-512.png`. Erzeugt im iOS-Repo mit `scripts/icon/web.py`.
 
-## 31.12.2026 · Silvesterfeuerwerk auf der 3D-Karte
+## 2.51.0 · 31.12.2026 · Silvesterfeuerwerk auf der 3D-Karte
 
 - Neu: Am 31. Dezember und 1. Januar steigen Raketen über der 3D-Karte auf (`fireworks.js`), auch beim Ansehen eines Wegs von diesen Tagen. Kugeln, Goldregen, Palmen, Ringe, Knistersterne, Herzen und Batterien stehen fest im Raum, mit Leuchtspur, Rauch und Lichtschein am Boden; Berge verdecken sie. Dazu die neue Jahreszahl, um Mitternacht Countdown und Finale.
 - Wird nur an diesen Tagen geladen. Abschaltbar unter Kartenstil → Wetter („Feuerwerk“), aus bei „Bewegung reduzieren“, weniger Raketen auf langsamen Geräten. Zum Testen: localStorage `lh2gpx-fire=force`.
 
-## 31.12.2026 · 3D-Karte: Wald ohne Löcher, Teiche blau, Nacht heller
+## 2.50.1 · 31.12.2026 · 3D-Karte: Wald ohne Löcher, Teiche blau, Nacht heller
 
 - Behoben: Der Wald endete an einer harten Kante oder hatte ein Loch. Bäume werden jetzt mit der Entfernung gleichmäßig lockerer, und die Tempobremse dünnt die ganze Ansicht aus. Sie hielt die 30 Bilder je Sekunde im Stromsparmodus des iPhones für Ruckeln.
 - Behoben: Senkrechte Streifen quer durchs Bild. Amtliche und weltweite Geländehöhen stießen dort rund 10 m versetzt aneinander, dahinter versanken Bäume und Häuser (`terrain.js`).
@@ -40,7 +53,7 @@
 - Bäume und Häuser sind nachts heller.
 - Straßennamen stehen in 3D aufrecht zum Betrachter und wiederholen sich seltener.
 
-## 30.12.2026 · 3D-Karte: Bäume, Fassaden, Dächer weltweit, Luftbild wieder sichtbar
+## 2.50.0 · 30.12.2026 · 3D-Karte: Bäume, Fassaden, Dächer weltweit, Luftbild wieder sichtbar
 
 - Behoben: Luftbild, Wald und Wellen lagen in 3D unter der später geladenen Grundkarte und waren meist unsichtbar (`ground()` in `mapx.js`). Außerhalb Niedersachsens liefert der Luftbilddienst Weiß, das bleibt jetzt durchsichtig (`dop20://`). Auf scharfen Bildschirmen kommen Luftbilder in doppelter Auflösung.
 - Neu: 3D-Bäume in Wäldern, Parks und Gärten (`nature3d.js`), mit Jahreszeit (im Winter kahle Äste), Schnee und Schatten. Flächen aus OpenStreetMap, der einzelne Baum ist frei gewählt. Eigene Wege, Straßen, Häuser und Wasser bleiben frei.
@@ -49,13 +62,13 @@
 - Tempobremse: Ruckelt die Karte beim Bewegen, zeichnet sie weniger ferne Bäume und zuletzt glatte Wände. Handys bekommen von Anfang an weniger. Abschaltbar unter Kartenstil → 3D („Fenster und Fassaden“, „Bäume“).
 - Tagesleiste: Der erste und letzte Tag wird nicht mehr abgeblendet.
 
-## 30.12.2026 · 3D-Himmel: kein Streifen mehr am Horizont
+## 2.49.2 · 30.12.2026 · 3D-Himmel: kein Streifen mehr am Horizont
 
 - Behoben: Bei Regen und flachem Blick lag zwischen Himmel und Boden ein körniger Streifen mit harter Kante. Regenfahnen werden mit der Entfernung weicher, ferner Boden verschwindet im selben Dunst wie der Himmel.
 - Bei bedecktem Himmel leuchtet der Horizont nicht mehr weiß, die Wolken gehen ohne Kante in den Dunst über.
 - Das feine Raster in den Wolken ist weicher.
 
-## 30.12.2026 · Server beschleunigt Karte und Konto
+## 2.49.1 · 30.12.2026 · Server beschleunigt Karte und Konto
 
 - Geländehöhen kommen vom eigenen Server statt aus den USA, mit der Quelle als Rückfall. Der Browser behält sie 30 Tage.
 - Luftbilder (LGLN, 20 cm) speichert der Server zwischen, höchstens 20 GB. Ältere als ein Tag zeigt er sofort und holt sie im Hintergrund neu. Oldenburg, Ammerland und Wesermarsch lädt er vorab.
@@ -63,7 +76,7 @@
 - Behoben: Während einer Aufzeichnung konnte das Nachladen der neuesten Wege auf der Karte nach dem ersten Versuch stehen bleiben.
 - Datenbank: Vorübersetzung (JIT) aus, mehr Arbeitsspeicher und Rechenzeit. Ein Jahr zu berechnen dauert etwa ein Viertel der Zeit.
 
-## 30.12.2026 · Landingpage überarbeitet
+## 2.49.0 · 30.12.2026 · Landingpage überarbeitet
 
 - Auftakt: Anflug aus dem All aufs Stilfser Joch, echtes Gelände unter Satellitenbild. Die Kapitel stehen auf breiten Bildschirmen ohne Kasten abwechselnd links und rechts und führen zur passenden Funktion der App.
 - „Das ist die echte App“ zeigt jetzt alle Seiten: Übersicht, Karte, Tage, Reisen, Statistik, Monatsbericht und 3D. Acht Kacheln mit Bildern aus der laufenden App öffnen die gezeigte Funktion im Fenster.
@@ -72,7 +85,7 @@
 - Aktuell halten: `node scripts/landing-shots.cjs` erneuert die Kachelbilder. `check.cjs` schlägt fehl, wenn eine Seite der App auf der Landingpage fehlt.
 - Geräte ohne Grafikkarte oder mit niedriger Bildrate sehen den leichteren Auftakt in Oldenburg, damit die Seite sofort bedienbar ist.
 
-## 30.12.2026 · Lebensfilm: Video geht nicht mehr verloren, Film wie im Kino
+## 2.48.1 · 30.12.2026 · Lebensfilm: Video geht nicht mehr verloren, Film wie im Kino
 
 - Behoben: Das fertige Video lag nur im Arbeitsspeicher und war nach einem Neuladen des Tabs weg. Jetzt sichert der Film alle zwei Sekunden Film auf dem Gerät. Nach einem Neuladen bietet die Seite „Fortsetzen“ oder „Öffnen“ an.
 - Das letzte Video bleibt auf dem Gerät und liegt unter „Video“ bereit, bis du es löschst oder dich abmeldest.
@@ -82,7 +95,7 @@
 - Die Kamera gleitet durch jede Reise, vom ersten zum letzten Tag. Dazu Kilometer und Dauer der Reise.
 - Abspann im Querformat mit Laufschrift aller Reisen.
 
-## 30.12.2026 · Lebensfilm in 3D mit Musik, keine Reise fehlt mehr
+## 2.48.0 · 30.12.2026 · Lebensfilm in 3D mit Musik, keine Reise fehlt mehr
 
 - Behoben: Bei vielen Jahren blieb im Film für keine Reise Zeit, und Tage mit lückenhaften Punkten oder nur Aufenthalten fehlten ganz. Fernreisen (ab 300 km) kommen jetzt immer vor, der Film wird dafür bei Bedarf länger. Sehr lange Aufenthalte und einzelne Tage weit weg zählen auch.
 - Behoben: An- und Abreisetage zogen den Ausschnitt einer Fernreise auf den Atlantik. Jetzt zeigt er das Ziel.
@@ -93,7 +106,7 @@
 - Musik, die aus dem Film berechnet wird (ohne fremde Aufnahme), auch im gespeicherten Video. Abschaltbar.
 - „Film anpassen“: Länge, Reisen selbst wählen, Musik, Fotos, Gelände, Bild speichern.
 
-## 30.12.2026 · Regenradar weltweit, Niederschlagsarten, Regen auf alten Reisen
+## 2.47.0 · 30.12.2026 · Regenradar weltweit, Niederschlagsarten, Regen auf alten Reisen
 
 - Regenradar für die ganze Erde: Deutschland (DWD) und Europa (OPERA) wie bisher, neu das Radar der USA samt Alaska, Hawaii, Karibik und Guam (NOAA MRMS). Überall sonst schätzt ein Satellit den Regen (NOAA), die Leiste sagt dann „geschätzt“.
 - Niederschlagsarten in eigenen Farben mit Legende: Regen, Schneeregen, Schnee, gefrierender Regen, Graupel und Hagel. In Deutschland und den USA vom Radar bestimmt, sonst aus dem Wettermodell GFS.
@@ -102,7 +115,7 @@
 - Alle Quellen sind kostenlos und brauchen keinen Schlüssel.
 - Behoben: rötliche Kästchen („gefrierender Regen“, wo es nur regnet) auf dem iPhone. Safari verändert ausgelesene Bildpunkte absichtlich leicht, die Radarbilder werden jetzt direkt aus der Datei gelesen. Übergänge zwischen Niederschlagsarten laufen weich ineinander.
 
-## 30.12.2026 · Plastisches Wetter und Wetter-Vorschau in 3D
+## 2.46.0 · 30.12.2026 · Plastisches Wetter und Wetter-Vorschau in 3D
 
 - 3D-Karte: Wolken sind räumlich, mit Licht und Schatten je nach Sonnenstand, Wolkenschatten auf dem Boden, Regen- und Schneeschleiern, Nebel in den Tälern, Blitzen zwischen den Bergen, Regenbogen und 758 echten Sternen samt Milchstraße. Auf langsamen Geräten schaltet es sich selbst zurück, abschaltbar unter Kartenstil › Wetter „Plastische Wolken“.
 - Wetter-Vorschau: „3 Tage in 3D vorspulen“ spielt die nächsten 72 Stunden am Ort der Kartenmitte ab, mit Temperatur, Regen, Tag und Nacht als Leiste zum Schieben. Tagesstunden erscheinen auch abends hell, Nachtstunden dunkel; das gilt auch für den Sonnenlauf.
@@ -110,7 +123,7 @@
 - Steilerer Blick in 3D bis 82°.
 - Behoben: ferne Wolken flimmerten; bei sehr flachem Blick stand ein heller Streifen am Horizont. Ist in 3D fest eine helle Tageszeit gewählt, bleibt die Karte auch abends hell.
 
-## 30.12.2026 · Echte Sonne im Relief, Globus bei Tag und Nacht, Rekorde in 3D
+## 2.45.0 · 30.12.2026 · Echte Sonne im Relief, Globus bei Tag und Nacht, Rekorde in 3D
 
 - 3D-Reliefs: neues Licht „Echte Uhrzeit“ (Vorgabe). Die Sonne steht wie zur Aufnahmezeit am Ort des Wegs, beim Abspielen wandern Schatten und Himmelsfarbe mit. Ohne Uhrzeit oder bei Wegen über mehr als anderthalb Tage bleibt es bei Tageslicht. Eine gespeicherte Lichtwahl gilt weiter.
 - 3D-Reliefs: Alle anderen eigenen Wege der Gegend leuchten warm auf dem Gelände, je öfter, desto heller. Abschaltbar unter „Ansicht“. Gespeicherte Bilder enthalten sie bewusst nicht.
@@ -119,7 +132,7 @@
 - Schnellsuche: Rundflug und Rekorde.
 - Behoben: sichtbare Kante am Rand des Globus, grobe Dreiecke statt runder Landpunkte, Monatsbalken passen auf dem Handy ohne Wischen ins Bild.
 
-## 30.12.2026 · Orte im 3D-Gelände, Zeitspirale, Münzen, Monatsbericht in 3D
+## 2.44.0 · 30.12.2026 · Orte im 3D-Gelände, Zeitspirale, Münzen, Monatsbericht in 3D
 
 - 3D-Reliefs: Ortsnamen, Flüsse, Seen, Gipfel sowie Gemeinde-, Landes- und Staatsgrenzen liegen dezent auf dem Gelände (OpenStreetMap über OpenFreeMap, dieselben Kacheln wie das Wasser). Abschaltbar unter „Ansicht“. Gespeicherte Bilder enthalten die Schilder, kleine Vorschauen zeigen Start, Ziel und bis zu vier Namen.
 - Karte: Jeder gezeigte Weg trägt Start und Ziel, auch in Demo und geteilten Links. Abschaltbar unter „Darstellung“. Enden, die weniger als 60 m auseinanderliegen, teilen sich ein Zeichen.
@@ -129,12 +142,12 @@
 - Behoben: leerer dunkler Kreis neben dem Wetter auf dem Handy, verdeckte Knöpfe und Schilder auf der 3D-Seite, schief sitzendes Kontobild, abgeschnittene Zeitraum-Leiste neben der Karte.
 - Backend: Fragen Webseite und App dieselbe Jahresstatistik gleichzeitig ab, wird sie nur noch einmal berechnet.
 
-## 30.12.2026 · Karte beginnt mit dem heutigen Tag
+## 2.43.1 · 30.12.2026 · Karte beginnt mit dem heutigen Tag
 
 - Angemeldet zeigt die Karte beim ersten Laden den heutigen Tag, ohne Daten von heute den letzten Tag mit Daten.
 - Behoben: Sobald ältere Jahre nachgeladen waren, sprang die Karte vom gewählten Tag auf die letzten 30 Tage.
 
-## 30.12.2026 · Statistik in Bereichen, Reisen mit echtem Gelände
+## 2.43.0 · 30.12.2026 · Statistik in Bereichen, Reisen mit echtem Gelände
 
 - Statistik: Überblick, Verlauf, Muster, Rekorde, Reisen, Monate und Vergleich sind jetzt eigene Bereiche statt einer sehr langen Seite. „Alles“ zeigt weiterhin die ganze Seite, gedruckt wird immer alles.
 - Reisen: Die Karten zeigen das echte 3D-Gelände der Reise statt nur einer Skizze (nacheinander gezeichnet, höchstens ein zusätzlicher WebGL-Kontext). Auf dem Handy stehen Bild und Text nebeneinander, die Liste ist deutlich kürzer.
@@ -142,7 +155,7 @@
 - Große Reliefs (3D-Seite, Tag, Großansicht): Die Kamera hält den Weg aus jeder Richtung im Bild.
 - Behoben: Auf der 3D-Seite fehlte das Symbol für „Start“. Ohne erkannte Reise war die Reisen-Seite fast leer. Jahresauswahl der Statistik brach auf dem Handy in eine eigene Zeile um.
 
-## 30.12.2026 · Übersicht als Startseite, Wege in 3D ganz im Bild
+## 2.42.0 · 30.12.2026 · Übersicht als Startseite, Wege in 3D ganz im Bild
 
 - Neu: Seite „Übersicht“ (Navigation „Start“). Die letzten zwölf Monate stehen als 3D-Gebirge da, jeder Gipfel ist ein Tag. Darunter letzter Tag als Relief, letzte sieben Tage im Vergleich, Jahresziel, Rückblick, nächster Meilenstein, letzte Reise und Monatsbericht. Angemeldete sehen sie beim Öffnen zuerst, abschaltbar unter „Mehr“ › Darstellung.
 - Behoben: In den Bergen lag ein Weg auf der geneigten Karte teils außerhalb des Bildes oder die Kamera stand zu nah am Hang. Der Ausschnitt wird jetzt nach dem Laden des Geländes nachgerückt.
@@ -150,7 +163,7 @@
 - Statistik: Die einzelnen Tage eines Monats sind eingeklappt.
 - Kopfzeile passt zwischen 841 und 1.260 px Breite, Jahresauswahl auf sehr schmalen Handys lesbar, Text auf dem Kartenrelief besser lesbar, Dateiauswahl im Stil der Seite.
 
-## 29.12.2026 · Reisen auf dem Globus, aufgeräumte Karte
+## 2.41.0 · 29.12.2026 · Reisen auf dem Globus, aufgeräumte Karte
 
 - Neu: „Reisen“ beginnt mit einem 3D-Globus. Bögen führen vom häufigsten Ort zu jedem Ziel, Antippen öffnet die Reise. Die Karten darunter zeigen den Weg räumlich, lassen sich nach Jahr filtern und sortieren.
 - Neu: Jede Reise zeigt ihre Lage auf dem Globus, ihr Bild wächst beim Öffnen aus der Karte heraus.
@@ -160,7 +173,7 @@
 - Behoben: Ein Reise-Treffer der Schnellsuche öffnete die Übersicht statt der Reise.
 - Weltkarte des Globus: Natural Earth (gemeinfrei), `dist/globe.json`.
 
-## 29.12.2026 · Neues Level: Schnellsuche, Höhenlinien, feinere 3D-Reliefs
+## 2.40.0 · 29.12.2026 · Neues Level: Schnellsuche, Höhenlinien, feinere 3D-Reliefs
 
 - Neu: Schnellsuche (Lupe oben, Strg+K oder „/“). Sie findet Funktionen, Einstellungen, Orte und Tage, auch über ein Datum oder einen Zeitraum.
 - Neu: Bewegte Höhenlinien als Hintergrund. Sie ruhen auf der Karte, auf schwachen Geräten und bei reduzierter Bewegung.
@@ -169,24 +182,24 @@
 - Behoben: Zahlen brachen mitten in der Ziffernfolge um, beim Laden erschien kurz die falsche Seite, Radar und Wetter überlappten auf dem Handy.
 - Behoben (Backend): Ein fehlerhaftes Konto hielt das Anpassen der Wege an Straßen für alle folgenden Konten auf, und einzelne aufgezeichnete Punkte gingen dabei verloren.
 
-## 29.12.2026 · Fehlerprotokoll aufgeräumt, Karte wartet nicht mehr auf die Aufzeichnung
+## 2.39.1 · 29.12.2026 · Fehlerprotokoll aufgeräumt, Karte wartet nicht mehr auf die Aufzeichnung
 
 - Behoben: Lief eine Live-Aufzeichnung, blieb die Karte des großen Kontos beim Öffnen rund fünf Sekunden ohne Wege. Sie zeigt die Wege jetzt nach höchstens einer Sekunde Wartezeit und trägt die neuesten Punkte von selbst nach. Löschen, Ausblenden und Privatzonen wirken weiterhin sofort.
 - Wetter und Polarlicht-Index werden gleichzeitig statt nacheinander abgerufen.
 - Fehlerprotokoll: Automatische Prüfbrowser melden nichts mehr, harmlose Größenmeldungen des Browsers auch nicht. Statt „Unbekannter Grund“ stehen dort eigene Gruppen für fremde Skripte, nicht geladene Dateien, Abbrüche ohne Fehlertext und doppelt vergebene Namen durch Erweiterungen.
 
-## 29.12.2026 · Ratgeber und Konverter auf Englisch
+## 2.39.0 · 29.12.2026 · Ratgeber und Konverter auf Englisch
 
 - Drei englische Seiten mit eigenen Texten und Adressen: `google-timeline-to-gpx.html` (Konverter), `export-google-timeline.html` und `gps-heatmap-map.html`. Sie stehen in der Sitemap und sind mit den deutschen Seiten verknüpft.
 - Der Konverter spricht auf der englischen Seite Englisch, zeigt auch Meilen und schreibt englische Namen in die Datei.
 - Die englische Startseite hat dieselbe Kopf- und Fußzeile und verlinkt die neuen Seiten.
 
-## 29.12.2026 · App auf Deutsch und Englisch
+## 2.38.0 · 29.12.2026 · App auf Deutsch und Englisch
 
 - Karte, Tage, Statistik, Reisen, Import, Konto und die Bilder, Filme und PDFs daraus gibt es auf Englisch. Die Sprache richtet sich im Konto nach dem Browser und lässt sich umstellen.
 - Auf Deutsch bleiben Verwaltung, Ratgeber, Impressum und Datenschutz sowie Ortsnamen aus dem Ortsverzeichnis.
 
-## 29.12.2026 · Kartenwerkzeuge: Vergleichen, Messen, Bild, Steilheit, Freiflug, Wissen zum Ort
+## 2.37.0 · 29.12.2026 · Kartenwerkzeuge: Vergleichen, Messen, Bild, Steilheit, Freiflug, Wissen zum Ort
 
 - Der Stern in der Kartenleiste öffnet den neuen Reiter „Werkzeuge“. Die neuen Werkzeuge laden erst beim Öffnen.
 - Vergleichsregler: zwei Kartenstile oder zwei Jahre liegen übereinander, der Regler in der Mitte teilt sie. Er ersetzt die geteilte Karte.
@@ -200,25 +213,25 @@
 - Behoben: Schließt sich ein Fenster und öffnet sich sofort das nächste, bleibt es nicht mehr leer.
 - Behoben: Beim Messen blieben nach zwei schnellen Tipps Entfernung und Höhenprofil leer.
 
-## 29.12.2026 · Wege an Straßen anpassen
+## 2.36.0 · 29.12.2026 · Wege an Straßen anpassen
 
 - Auto-, Rad- und Fußwege liegen auf der Karte auf der wahrscheinlichsten Straße, auch in der Wiedergabe und im Kameraflug. Für Deutschland, die Niederlande, Dänemark, Schweden und Norwegen. Kilometer, Statistik, Export und Originalpunkte bleiben, wie sie gemessen wurden. Wo keine Straße passt, bleibt der Weg wie aufgezeichnet.
 - Das rechnet der eigene Server mit einer Kopie des OpenStreetMap-Straßennetzes. Standorte gehen dafür an niemanden. Abschalten: „Mehr“ › Einstellungen › „Wege an Straßen anpassen“.
 
-## 29.12.2026 · GPS-Ausreißer, Tage je Land, Monatsbericht
+## 2.35.0 · 29.12.2026 · GPS-Ausreißer, Tage je Land, Monatsbericht
 
 - GPS-Ausreißer sind ausgeblendet: Messpunkte, die für kurze Zeit weit neben dem Weg liegen und nur mit unmöglichem Tempo erreichbar wären. Karte, Statistik, Teilen und Export einzelner Wege rechnen ohne sie. Gespeichert bleiben sie, der App-Abgleich liefert weiter alle Punkte. Unter „Mehr“ lässt es sich ausschalten.
 - Die Statistik zeigt „Tage je Land“, für ein Jahr nach Monaten, für alle Daten nach Jahren. Ein Grenztag zählt für beide Länder, überflogene Länder zählen nicht.
 - Neuer Monatsbericht in der Statistik: Vergleich mit Vormonat und Vorjahr, Tage, Karte, Rekorde, neue Orte, Reisen und Länder.
 
-## 29.12.2026 · Schnellere Prüfungen, Bildvergleich der Karte
+## 2.34.2 · 29.12.2026 · Schnellere Prüfungen, Bildvergleich der Karte
 
 - Höhenfeld, Zeitachse und Positionsknöpfe verdecken auf dem Handy die Quellenangabe der Karte nicht mehr, auch wenn sie mit Wetterdaten mehrere Zeilen hat.
 - Die Bedienfelder der Karte werden bei jeder Änderung in sieben Bildschirmgrößen, flach und in 3D, automatisch mit geprüften Bildern verglichen.
 - Prüfungen laufen je Stand nur noch einmal und nebeneinander: gut 7 statt fast 30 Minuten.
 - Eine fehlgeschlagene Prüfung auf main meldet der Server einmal statt alle zwei Minuten.
 
-## 29.12.2026 · Feinschliff: Handy quer, Tablet, Pfeile und Globus
+## 2.34.1 · 29.12.2026 · Feinschliff: Handy quer, Tablet, Pfeile und Globus
 
 - Auf dem quer gehaltenen Handy liegt nichts mehr übereinander: Die Navigation steht in der Kopfzeile, die Karte nutzt die ganze Breite.
 - Auf Tablets und in schmalen Fenstern sind „Importieren“ und die Knöpfe der Zeitachse nicht mehr abgeschnitten.
@@ -228,13 +241,13 @@
 - Nach dem Aus- und Einschalten speichert „Karten ohne Internet“ auch schon gesehene Kartenteile wieder.
 - Unvollständige Wetterdaten vergangener Tage holt der Server nach einer Stunde neu, nicht erst nach 30 Tagen.
 
-## 29.12.2026 · Konverter im Browser und ausgebaute Ratgeber
+## 2.34.0 · 29.12.2026 · Konverter im Browser und ausgebaute Ratgeber
 
 - „JSON zu GPX“ ist jetzt ein echter Konverter: Google-Zeitachse (JSON, Takeout-ZIP) oder GPX wählen, Zeitraum eingrenzen, als GPX, KML oder GeoJSON speichern. Ohne Anmeldung, die Datei bleibt im Browser. Grenze: 1,5 Millionen Punkte.
 - Die drei Ratgeber haben Bilder, Tabellen, Lösungen für typische Probleme und häufige Fragen. Der Exportweg auf dem iPhone ist an die aktuelle Google-Hilfe angepasst.
 - Ratgeber, Datenschutz und Impressum teilen sich Kopf- und Fußzeile. Ratgeber, Demo, 3D-Streckenlabor und die englische Seite haben eigene Vorschaubilder.
 
-## 29.12.2026 · Suchmaschinen: technische Korrekturen
+## 2.33.1 · 29.12.2026 · Suchmaschinen: technische Korrekturen
 
 - Konto und Verwaltung sind nicht mehr in `robots.txt` gesperrt. Erst dadurch kann Google ihr `noindex` lesen.
 - Strukturierte Daten nennen den Seitennamen und als Plattform nur noch „Web“, solange die iPhone-App nicht erschienen ist.
@@ -242,7 +255,7 @@
 - Fehlerhafter und widersprüchlicher Text auf der Heatmap-Seite berichtigt.
 - Ein Test prüft Titel, Beschreibungen, Hauptüberschriften, strukturierte Daten und gesperrte Seiten.
 
-## 29.12.2026 · Regenradar für Europa, Karten ohne Internet, Schnee auf der Karte
+## 2.33.0 · 29.12.2026 · Regenradar für Europa, Karten ohne Internet, Schnee auf der Karte
 
 - Das Regenradar zeigt jetzt auch außerhalb Deutschlands den Regen der letzten drei Stunden, von Island bis Griechenland, soweit die Länder ihre Messungen freigeben (Italien nur zum Teil). Eine Vorhersage gibt es weiter nur in Deutschland. Quelle: EUMETNET OPERA, CC BY 4.0. Der eigene Server holt und verteilt die Bilder.
 - Zuletzt angesehene Kartenteile bleiben auf dem Gerät und sind auch ohne Internet da. Abmelden löscht sie, unter „Kartenstil“ lässt es sich ausschalten.
@@ -250,7 +263,7 @@
 - Die Quelle des Regenradars steht jetzt auch in der Quellenangabe auf der Karte.
 - Im langsamen Netz wartet das Wetter in 3D bis zu 30 Sekunden auf die Antwort, statt nach 15 Sekunden für eine Minute aufzugeben.
 
-## 29.12.2026 · Große Konten: alle Wege genau, farbig und sofort da
+## 2.32.0 · 29.12.2026 · Große Konten: alle Wege genau, farbig und sofort da
 
 - Der Server bereitet die Wege großer Konten fertig auf, sobald sich etwas ändert. Die Karte zeigt sie dadurch auch beim ersten Öffnen schnell.
 - „Aktivität“ und „Nach Tag“ färben jetzt auch bei großen Konten jeden Weg in voller Genauigkeit.
@@ -258,7 +271,7 @@
 - Schnelle Fahrten erscheinen auch in Kartenausschnitten, in denen kein Messpunkt liegt.
 - Das Wetter vergangener Tage bleibt auf dem Server gespeichert (Ort auf etwa 1 km gerundet, ohne Bezug zum Konto). Gleichzeitige Anfragen teilen sich einen Abruf.
 
-## 29.12.2026 · Feinschliff der gesamten Karte
+## 2.31.2 · 29.12.2026 · Feinschliff der gesamten Karte
 
 - Fehlende Kartenteile holt die Karte nach einer Störung von selbst nach, statt dauerhaft Lücken zu zeigen. Eine Meldung kommt erst, wenn auch der zweite Versuch scheitert.
 - Serverkacheln für sehr viele Wege: Linien laufen lückenlos über Kachelgrenzen, und es gibt keine erfundenen geraden Striche mehr, wo ein Weg den Ausschnitt verlässt und wiederkommt, pausiert oder ausgeblendet ist. Auch Wege mit sehr vielen kurzen Stücken passen jetzt bei jedem Zoom in eine Kachel.
@@ -269,7 +282,7 @@
 - 3D: Wettereffekte verdecken die Zoomknöpfe und die Quellenangabe nicht mehr.
 - Live: „Folgen“ behält deine Zoomstufe und endet, sobald du die Karte verschiebst.
 
-## 28.12.2026 · Orte, Grenzen und Wasser klar erkennbar
+## 2.31.1 · 28.12.2026 · Orte, Grenzen und Wasser klar erkennbar
 
 - Ortsnamen, Landes- und Ländergrenzen, Flüsse und Ufer liegen jetzt über Geländeschatten, Regenradar, Warnflächen und Abdunklung, aber unter den Wegen. Sie sind größer, kräftiger und auf hellen wie dunklen Karten gleich aufgebaut.
 - Die Nachtkarte trennt Land und Wasser deutlich: Wasser ist blau statt fast schwarz.
@@ -277,7 +290,7 @@
 - Die Geländeschattierung wird beim Herauszoomen schwächer und deckt die Karte nicht mehr zu.
 - Satellit zeigt jetzt auch Orte und Grenzen. In Straßenkarte und Topografie stehen die Ortsnamen in 3D aufrecht über dem Gelände.
 
-## 28.12.2026 · Wetter folgt dem Kartenausschnitt
+## 2.31.0 · 28.12.2026 · Wetter folgt dem Kartenausschnitt
 
 - Wetteranzeige, Regen, Schnee, Nebel, Wind und Tageslicht zeigen in 3D jetzt immer das aktuelle Wetter in der Kartenmitte. Verschiebst du die Karte an einen anderen Ort oder suchst einen, wechselt das Wetter mit, etwa von Regen auf Schnee.
 - Spielst du einen Weg ab oder verschiebst die Zeitachse, siehst du weiter das Wetter von damals. Verlässt die Karte den Weg, gilt wieder das aktuelle.
@@ -287,7 +300,7 @@
 - „Meine Position“ kommt in 3D jetzt immer an. Bisher konnte der Neuaufbau von Gelände und Licht den Kartenflug abbrechen.
 - Sprünge zu einem Abschnitt, etwa unter „Mehr“, bleiben nicht mehr auf halbem Weg stehen, wenn oben gerade eine Statusleiste verschwindet.
 
-## 28.12.2026 · Amtliche Wetterwarnungen
+## 2.30.0 · 28.12.2026 · Amtliche Wetterwarnungen
 
 - Die Karte färbt Gebiete, für die der Deutsche Wetterdienst gerade warnt: Gelb, Orange, Rot und Dunkelrot nach Warnstufe, Hitze und UV in Violett. Vorabinformationen, spätere und nur in Höhenlagen geltende Warnungen sind blasser. Beim Hineinzoomen bleibt fast nur der Rand, damit Karte und Weg lesbar bleiben.
 - Eine Zeile unter Wetter und Regenradar nennt die wichtigste Warnung am eigenen Ort oder in der Kartenmitte. Ein Tipp zeigt alle Warnungen dort mit Zeitraum, Höhenlage, Text und Verhaltenshinweisen. Die Zeile erscheint nur, wenn im Ausschnitt gewarnt wird, und lässt sich einklappen.
@@ -296,7 +309,7 @@
 - Behoben: Fiel die Hauptkarte aus, lag die Ersatzkarte über dem Regenradar.
 - Datenschutzseite: Abruf von Regenradar und Warnungen beim Deutschen Wetterdienst ergänzt.
 
-## 28.12.2026 · Regenradar mit Vorhersage
+## 2.29.0 · 28.12.2026 · Regenradar mit Vorhersage
 
 - Das Regenradar zeigt jetzt immer den Regen von jetzt. Bisher blieb es auf der Uhrzeit des gewählten Wegs stehen. Nur wer die Zeitachse abspielt oder verschiebt, sieht den Regen von damals (bis etwa drei Tage zurück).
 - Neu: Vorhersage für zwei Stunden, Klartext für den Ort („Leichter Regen in etwa 15 Min“), Verlauf als Balken mit Regler, Zugrichtung und Tempo des Regens, gemessene Blitze mit Entfernung.
@@ -305,52 +318,52 @@
 - Unter Kartenstil → Wetter: Deckkraft und Blitze einstellbar. Die Leiste lässt sich einklappen.
 - Fällt der Wetterdienst aus, steht das da, und das Radar versucht es nach einer Minute erneut.
 
-## 28.12.2026 · Karte aufgeräumt
+## 2.28.1 · 28.12.2026 · Karte aufgeräumt
 
 - Alles auf der Karte lässt sich einklappen: Werkzeugleiste, Tagesleiste, Wetter, die Knöpfe rechts und die Live-Anzeige haben jetzt einen Minus-Knopf. Übrig bleibt ein runder Knopf mit Symbol. Die Wahl bleibt auf dem Gerät gespeichert.
 - „Meine Position“ holt in 3D auch das Wetter und das Tageslicht von hier und jetzt. Beim nächsten Weg, Tag oder Zeitpunkt gilt wieder das Wetter des Wegs.
 - Behoben: In 3D lag der Kompass hinter dem Positionsknopf, und bei minimierter Zeitachse verdeckte die Höhenanzeige die Legende. Das Info-Symbol für die Kartenquellen sitzt wieder mittig und ist im dunklen Design hell.
 - Behoben: Die Beispieljahre konnten beim Anmelden doppelt geladen werden und einen Fehler auslösen.
 
-## 28.12.2026 · Echte Gewässer im 3D-Relief
+## 2.28.0 · 28.12.2026 · Echte Gewässer im 3D-Relief
 
 - 3D-Reliefs zeigen Meer, Flüsse und Seen aus OpenStreetMap statt sie aus der Höhe zu raten. Marsch unter 0 m wie die Wesermarsch bleibt Land, dafür erscheinen auch Seen und Flüsse über dem Meeresspiegel. Die Daten kommen aus denselben OpenFreeMap-Kacheln wie die Karte.
 - Sind die Kacheln nicht erreichbar, gilt wie bisher: Nur große zusammenhängende Flächen auf oder unter 0 m sind Wasser.
 - Behoben: Auf der 3D-Seite war das Höhenprofil von Wegen ohne eigene Höhen falsch, wenn das Gelände feiner als 97 Punkte aufgelöst war.
 
-## 28.12.2026 · Fehlerrunde nach dem Ausbau
+## 2.27.1 · 28.12.2026 · Fehlerrunde nach dem Ausbau
 
 - Behoben: Der Lebensfilm brach ab, wenn zwischen zwei Jahren ein Jahr ganz ohne Wege lag.
 - Behoben: Verschwand die Fortschrittsleiste genau beim Klicken, rutschte die Seite, und der Klick ging verloren (etwa beim Speichern des Jahresziels). Sie wartet jetzt bis zum Loslassen.
 - Behoben: 3D-Reliefs zeigten an flachen Küsten wie Dubai Wasserflecken an Land. Wasser ist jetzt nur noch, was als große Fläche auf oder unter 0 m liegt.
 - Behoben: Im Reisebuch stand die Höhenquelle manchmal doppelt.
 
-## 28.12.2026 · Reisebuch zum Drucken
+## 2.27.0 · 28.12.2026 · Reisebuch zum Drucken
 
 - Jede erkannte Reise wird auf Wunsch ein PDF: Titelseite mit 3D-Relief, Überblick mit Weg und Strecke je Tag, danach je Reisetag Relief, Zahlen, Höhenprofil, Wetter, Orte und Fotos. Zu finden auf der Seite einer Reise unter „Reisebuch (PDF)“.
 - Titel, Widmung, Format (A4 oder 21 × 21 cm) und Zahl der Fotos sind wählbar.
 - Das Buch entsteht im Browser und wird nirgends hochgeladen. Text bleibt echter Text, Bilder haben rund 200 dpi.
 
-## 28.12.2026 · Lebensfilm über alle Jahre
+## 2.26.0 · 28.12.2026 · Lebensfilm über alle Jahre
 
 - Neuer „Lebensfilm“ in der Statistik und auf dem Globus: Alle Wege aller Jahre wachsen als Lichtspuren über die Erde, jedes Jahr in eigener Farbe. Die Kamera zeigt je Jahr die gewohnte Umgebung und fliegt zu den weitesten Reisen. Kilometer, Tage und eine Lebenslinie mit einem Balken je Monat laufen mit.
 - Als Video speicherbar: kurz, mittel oder lang, hochkant, quer oder quadratisch, 720p oder 1080p. Der Film entsteht auf dem Gerät und wird nicht hochgeladen.
 - Über GPS-Lücken wird keine Linie gezogen, Privatzonen bleiben verborgen. Bei reduzierter Bewegung zeigt der Film ein Standbild je Kapitel. Ohne Konto läuft er mit den Beispieljahren.
 
-## 28.12.2026 · Heute vor einem Jahr
+## 2.25.0 · 28.12.2026 · Heute vor einem Jahr
 
 - Beim Öffnen der Karte zeigt eine kleine 3D-Szene, wo du am gleichen Datum in einem früheren Jahr warst: mit dem Wetter von damals und einem Foto des Tages. Gibt es mehrere Jahre, wählst du zwischen ihnen. Gibt es das Datum nicht, kommt ein Tag bis zu drei Tage daneben („Um diese Zeit vor einem Jahr“).
 - „Ansehen“ öffnet den Tag, „Film“ fliegt den längsten Weg ab. Danach oder nach dem Schließen ist der Rückblick für heute erledigt. Abschalten unter „Mehr“ → „Darstellung“.
 - Privatzonen bleiben verborgen, denn die Wege kommen schon bereinigt vom Server.
 - Behoben: Nach einer Veröffentlichung übernahm die neue Version im Speicher des Browsers selten erst sehr spät.
 
-## 28.12.2026 · Geteilte Links als Flug, Beispieljahre für Gäste
+## 2.24.0 · 28.12.2026 · Geteilte Links als Flug, Beispieljahre für Gäste
 
 - Geteilte Strecken öffnen als Flug: Anflug vom Globus, echtes Gelände, Satellitenbild in den Bergen, Höhenprofil zum Ziehen, vier Kameras, Großansicht. Schon verschickte Links profitieren sofort. Ohne WebGL erscheint die Strecke als Zeichnung.
 - Beim Teilen wählbar: das Wetter des Tages. Der Server fragt es einmal ab und speichert es im Link. Werte und Licht sind grob gerundet, Uhrzeiten stehen nicht im Link.
 - Ohne Konto zeigt die App zwei erfundene Beispieljahre auf echten Wegen statt einer einzigen Runde: Karte, Tage, Reisen, Statistik und 3D-Seite.
 
-## 28.12.2026 · Schneller Start, ruhiger Betrieb
+## 2.23.3 · 28.12.2026 · Schneller Start, ruhiger Betrieb
 
 - Schneller Start bei jedem Besuch: Statt rund 65 Dateien fragt der Browser nur noch nach der Seite, der Version und dem Karten-Worker. Alles andere kommt aus dem Speicher, eine neue Version ist trotzdem beim ersten Aufruf da.
 - Behoben: Ein Aufruf ohne Netz mit Adresse wie `/#karte` startete nicht.
@@ -358,7 +371,7 @@
 - Veröffentlichung ohne Fehlalarm: `deploy/ci-wait.sh` überspringt die Runde, solange die Tests laufen. Fehlgeschlagene Tests bleiben ein Fehler.
 - Bibliotheken werden jeden Montag gegen die Schwachstellen-Datenbank OSV geprüft (`scripts/audit-libraries.cjs`, `.github/workflows/audit.yml`), auch MapLibre und mediabunny in `dist/`.
 
-## 28.12.2026 · Zweite Prüfung: Import, Anmeldung, Ausfälle
+## 2.23.2 · 28.12.2026 · Zweite Prüfung: Import, Anmeldung, Ausfälle
 
 - Import liest jetzt auch Dateien mit BOM oder in UTF-16, GPX ohne Zeitzone (gilt laut Standard als UTC), einzelne GeoJSON-Features sowie Exporte aus Dawarich, Overland und OwnTracks. Sekunden statt Millisekunden landen nicht mehr im Jahr 1970.
 - Eine leere oder unsinnige Höhe kostet nicht mehr den ganzen Punkt. Eine beschädigte Datei in einem ZIP bricht nicht mehr den ganzen Import ab, und beschädigte Dateien melden „beschädigt“ statt „interner Fehler“.
@@ -369,13 +382,13 @@
 - Passwort ändern: Falsche Versuche mit dem alten Passwort werden gebremst. Kaputte Passkey-Antworten und ungültige Zeichen ergeben eine klare Absage statt eines Serverfehlers.
 - Reisen mit vielen Daten: Die Seite blockiert nur noch rund 0,1 s statt 2 s.
 
-## 28.12.2026 · Prüfung von Website und Backend
+## 2.23.1 · 28.12.2026 · Prüfung von Website und Backend
 
 - Ohne WebGL 2 (alte Geräte, abgeschaltete Grafikbeschleunigung) startete die ganze Seite nicht. Jetzt fehlt nur die Karte, mit einem Hinweis. Liste, Tage, Reisen, Statistik, Import und Export laufen weiter, ebenso die Demo-Seite und geteilte Strecken.
 - Statistik über alle Jahre: Die Datenbank berechnete Entfernungen und Privatzonen je Punkt viermal, und jeder neue Live-Punkt verwarf das Ergebnis aller Jahre. Jetzt wird einmal gerechnet, und abgeschlossene Jahre sowie Lieblingsorte bleiben im Speicher.
 - „Jahr in 3D“ und „Nochmal abspielen“ bei geteilten Strecken: Knöpfe vor dem Laden der Karte werfen keinen Fehler mehr. Ist der Kartendienst nicht erreichbar, steht das im Bild.
 
-## 23.12.2026 · Ortssuche auf der Karte
+## 2.23.0 · 23.12.2026 · Ortssuche auf der Karte
 
 - Neues Werkzeug „Ort suchen“ in der Kartenleiste: 82.000 Städte, Berge, Pässe, Inseln, Flughäfen und Sehenswürdigkeiten weltweit (`dist/places.json`, erzeugt mit `tools/places.py` aus GeoNames), dazu eigene Orte und Koordinaten. Das geht auch ohne Konto.
 - Mit Konto auch Adressen: in Deutschland über den eigenen Photon-Dienst, weltweit über Photon von komoot. Dorthin geht nur der Suchtext, und nur wenn die eigenen Quellen nicht reichen.
@@ -383,7 +396,7 @@
 - Behoben: „Wann war ich hier?“ bekam live keine Antwort, weil der Kopf `X-Web1` fehlte.
 - Einmalig nach dem Release: `bash deploy/enable-places.sh` (ohne sudo) startet die Verbindung zum Photon-Container.
 
-## 23.12.2026 · Fehler aus der Vollanalyse
+## 2.22.2 · 23.12.2026 · Fehler aus der Vollanalyse
 
 - Geteilte Strecken zeigen den Tag in der Zeitzone des Besitzers statt in UTC.
 - Import- und Export-Dienst beenden sich bei einem Release sofort. Ein laufender Import geht danach direkt weiter, statt bis zu 10 Minuten zu warten.
@@ -391,18 +404,18 @@
 - Der Hinweis auf einen ungültigen Teilen-Link steht am Computer wieder mittig.
 - Klicks gehen nicht mehr verloren, wenn ältere Jahre genau in diesem Moment nachladen.
 
-## 23.12.2026 · Dokumentation nach PR 175 bis 180
+## 2.22.1 · 23.12.2026 · Dokumentation nach PR 175 bis 180
 
 - README, Roadmap, Betriebsnachweis und Atlas-Status beschreiben den Live-Stand `7988379` mit Schema 32. Offen vermerkt: Freischaltung der Fehlerseite, Prüfung mit echtem Konto und echten Geräten. Keine Änderung an der App.
 
-## 22.12.2026 · „Wann war ich hier?“, schnellere Privatzonen, robuste Importe
+## 2.22.0 · 22.12.2026 · „Wann war ich hier?“, schnellere Privatzonen, robuste Importe
 
 - Karte: neues Werkzeug „Wann war ich hier?“. Eine Stelle antippen zeigt alle Tage, an denen du dort warst, neueste zuerst, mit Uhrzeit und Dauer. Gesucht wird über alle Jahre und Originalpunkte. Ein Eintrag öffnet den Tag. Orte in Privatzonen bleiben ausgenommen.
 - Privatzonen werden beim Speichern markiert statt bei jeder Abfrage neu berechnet (Migration 032). Mit einer Zone und 240.000 Punkten sinkt die Abfrage lokal von 824 auf 124 ms.
 - Importe werden in Blöcken von 50.000 Punkten gespeichert. Bricht der Server ab, geht es beim letzten fertigen Block weiter.
 - Admin-Cockpit: letzte Tages-, Wochen- und laufende Sicherung mit Alter. Bleibt eine aus, erscheint ein Hinweis.
 
-## 22.12.2026 · Reisen, Zwischenspeicher, Warnungen
+## 2.21.0 · 22.12.2026 · Reisen, Zwischenspeicher, Warnungen
 
 - Neue Seite „Reisen“ (`#reisen`, erreichbar über Tage und Statistik): Mehrtägige Reisen werden erkannt. Jede hat eine eigene Adresse mit Karte, Tagesliste, Wetter, Fotos, Film und Video.
 - Jahre, Jahresdaten und Statistik bleiben im Speicher der API, bis sich ihre Daten ändern. Neue Live-Punkte erneuern nur das betroffene Jahr (Migration 031: `year_versions`, `map_version.base`).
@@ -411,27 +424,27 @@
 - Cockpit meldet neue Fehler seit dem letzten Besuch. Verwalter sehen auch auf der Karte einen Punkt am Konto.
 - Eigene Fehlerseite (`404.html`, aktiv nach `sudo bash deploy/enable-404.sh`) und eigene Seitentitel für Karte, Tage, Reisen, Statistik und Mehr.
 
-## 22.12.2026 · Anmeldung und Downloads abgesichert
+## 2.20.1 · 22.12.2026 · Anmeldung und Downloads abgesichert
 
 - Behoben: Die Anmeldesperre vergaß falsche Passwörter nach spätestens 5 Sekunden und griff bei langsamen Versuchen nie. Fehlversuche zählen jetzt, bis eine Stunde lang keiner mehr dazukommt.
 - Passwörter werden außerhalb des Hauptablaufs geprüft. Eine Anmeldung hält andere Anfragen nicht mehr auf. Die Antwortzeit verrät nicht, ob ein Konto existiert.
 - Kontoexport und Gesamtabgleich: höchstens 2 gleichzeitig je Konto und 4 insgesamt. Nimmt der Empfänger 60 Sekunden lang nichts an, wird der Download beendet und die Datenbankverbindung frei.
 
-## 22.12.2026 · Reisen vergleichen
+## 2.20.0 · 22.12.2026 · Reisen vergleichen
 
 - Statistik: neuer Bereich „Reisen vergleichen“. Zwei mehrtägige Reisen stehen Tag für Tag nebeneinander, mit Strecke, Aufstieg und Zeit in Bewegung, je Tag oder aufsummiert.
 - Reisen mit Übernachtung werden erkannt und vorgeschlagen. Jeder andere Zeitraum bis 120 Tage geht auch.
 - Beide Wege erscheinen im selben Maßstab. Tage ohne Aufzeichnung bleiben „keine Daten“. Alles wird im Browser gerechnet.
 
-## 22.12.2026 · Dokumentation auf dem geprüften Stand
+## 2.19.2 · 22.12.2026 · Dokumentation auf dem geprüften Stand
 
 - README, Roadmap, Betriebsnachweis und die Atlas-Dokumente beschreiben jetzt den Live-Stand `a93d08d` mit Schema 30. Überholte Angaben (Browser-Import, lokale Sicherung, fehlender Branch-Schutz, „DGM1 nicht aktiv“) sind korrigiert oder als historisch gekennzeichnet. Keine Änderung an der App.
 
-## 22.12.2026 · Passwort zurücksetzen vorbereitet
+## 2.19.1 · 22.12.2026 · Passwort zurücksetzen vorbereitet
 
 - Backend und Anmeldeseite können ein vergessenes Passwort per E-Mail-Link neu setzen: 30 Minuten gültig, einmal nutzbar, danach überall abgemeldet. Ohne Mail-Zugang bleibt alles aus und unsichtbar (`docs/MAIL.md`). Keine Datenbankänderung.
 
-## 22.12.2026 · Anmeldeseite in 3D
+## 2.19.0 · 22.12.2026 · Anmeldeseite in 3D
 
 - Neue Anmeldeseite: Hinter der Karte steht das echte Stilfser Joch bei Nacht. Ein Licht fährt die Passstraße hinauf, je weiter das Formular ausgefüllt ist. Nach der Anmeldung geht die Sonne auf.
 - Szene drehen, Gelände antippen für die Höhe, Animation anhalten. Bei reduzierter Bewegung und auf schwachen Geräten ein Standbild. Es werden keine fremden Kacheln geladen.
@@ -441,14 +454,14 @@
 - Behoben: Bei falschem Passwort stand nur „http_error“ in der Karte. Jetzt sagt sie, was los ist.
 - Behoben: `next=` akzeptierte Adressen mit Backslash oder Tabulator, die auf fremde Seiten führen konnten.
 
-## 22.12.2026 · Admin-Cockpit · Datenverkehr
+## 2.18.0 · 22.12.2026 · Admin-Cockpit · Datenverkehr
 
 - Neuer Bereich „Datenverkehr“: aktuelle Rate mit 3D-Ring der letzten 60 Minuten, Heute, Gestern, 7 Tage, 30 Tage, Monate, Gesamt und jeder einzelne Tag über Kalender oder Datumsfeld.
 - 3D-Verlauf je Stunde oder Tag, Aufteilung nach Art, 3D-Landschaft über 26 Wochen, Wertetabelle, CSV-Export und Kachel in der Übersicht.
 - Gemessen wird am öffentlichen Webserver (tatsächlich übertragene Bytes), gespeichert nur als Summe je Stunde und Art (Migration 030). Keine Adressen, Konten oder einzelnen Seitenaufrufe. Zeiten ohne Messung heißen „keine Daten“.
 - Freischaltung auf dem Server einmalig mit `sudo bash deploy/enable-traffic.sh`, nach Migration 030 und Backend-Release.
 
-## 22.12.2026 · Landingpage zeigt die echte App
+## 2.17.0 · 22.12.2026 · Landingpage zeigt die echte App
 
 - Neues Fenster mit den wirklichen Ansichten der App: Karte, Tage, Statistik und 3D-Relief, gefüllt mit zwei erfundenen Beispieljahren auf echten Wegen mit echter Geländehöhe. Kameraflug, Heatmap, „Höhe & Schnitt“, Verlauf, Wegevergleich und „Jahr in 3D“ laufen direkt darin. Neue Funktionen der App erscheinen dort von selbst.
 - Eigene Datei testen (JSON, ZIP, GPX) mit dem Leser des echten Imports, ohne Hochladen. Beispielwoche als GPX, KML oder GeoJSON herunterladen.
@@ -456,7 +469,7 @@
 - Kartenkapitel sind bedienbar: Tag der Wiedergabe, Wetter der Altstadt, Luftbild gegen Karte, Sonne über dem Wurmberg. Außerhalb des Bildes ruht die Kartenbühne.
 - Entfernt: gezeichnete Attrappen und erfundene Zahlen. Behoben: „Cookie-Einstellungen“ auf der Landingpage zeigte nichts an.
 
-## 22.12.2026 · Statistik, Tage, 3D-Seite und Reliefs
+## 2.16.0 · 22.12.2026 · Statistik, Tage, 3D-Seite und Reliefs
 
 - **3D-Reliefs überall:** Berge werfen Schatten, fünf Oberflächen (Natur, Luftbild, Höhenstufen, Hangneigung, Papier), Spur nach Tempo, Höhe oder Steigung gefärbt, Überhöhung bis „naturgetreu“, Schilder für Start, Ziel, Gipfel und Kilometer, Großansicht und Bild speichern. Jede Option ist erklärt und gilt für alle Reliefs auf dem Gerät. Luftbilder laden erst, wenn sie gewählt sind.
 - **Tage:** Monatskalender mit Spuren, Schnellauswahl, 3D-Ring über 24 Stunden, Tagesband, Einordnung („so weit wie …“), Chronik mit Lücken, Höhe und Tempo gekoppelt mit dem Relief, derselbe Tag in anderen Jahren.
@@ -467,28 +480,28 @@
 - Behoben: Der Abstieg zählte bei Wegen aus dem Webkonto jedes Messrauschen mit. Er passt jetzt zum geglätteten Aufstieg.
 - Behoben: „3D pausiert“ blieb nach dem Wechsel der Tour über dem Gelände stehen. Tage im Aktivitätskalender sind groß genug zum Antippen.
 
-## 22.12.2026 · Feld „3D-Gelände“ auf der Karte
+## 2.15.2 · 22.12.2026 · Feld „3D-Gelände“ auf der Karte
 
 - Das Feld steht jetzt links über dem Player statt mitten auf der Karte und lässt sich mit einem Tipp auf eine schmale Zeile mit der Höhe verkleinern.
 - Auf dem Handy startet es verkleinert, am Computer aufgeklappt. Die Wahl bleibt auf dem Gerät gespeichert.
 
-## 22.12.2026 · Atlas 2.0 · Ladereihenfolge der 3D-Karte
+## 2.15.1 · 22.12.2026 · Atlas 2.0 · Ladereihenfolge der 3D-Karte
 
 - Bei langsamer Verbindung konnte die 3D-Ansicht starten, bevor der Baustein für die Schatten geladen war. Die Karte blieb dann flach. Behoben.
 - „Kartenstil“ öffnete seit dem letzten Stand nicht mehr. Behoben, der Schalter „Amtliches Gelände“ gilt jetzt für alle Gebiete.
 - Amtliches Gelände und Dächer für Oldenburg, Wesermarsch und Ammerland sind freigeschaltet.
 
-## 22.12.2026 · Atlas 2.0 · A01/A02 Oldenburg, Wesermarsch und Ammerland
+## 2.15.0 · 22.12.2026 · Atlas 2.0 · A01/A02 Oldenburg, Wesermarsch und Ammerland
 
 - Die 3D-Karte kann amtliches Gelände (1 m) und echte Dachformen stückweise vom eigenen Server laden, nur für den gezeigten Ausschnitt.
 - Im Flachland blieben amtliche Häuser unsichtbar, wenn das Gelände fast auf 0 m liegt. Behoben.
 
-## 22.12.2026 · Atlas 2.0 · A04 Landeseite auf demselben Kameramotor
+## 2.14.0 · 22.12.2026 · Atlas 2.0 · A04 Landeseite auf demselben Kameramotor
 
 - Anflug aus dem All und alle Kamerafahrten der Landeseite laufen ruhiger, mit Vorausblick und ohne Ruck beim Start.
 - Handy: Messwert und Quellen verdecken die Überschrift im ersten Kapitel nicht mehr.
 
-## 22.12.2026 · Atlas 2.0 · Restpunkte A01, A02, A05, A07, A10
+## 2.13.1 · 22.12.2026 · Atlas 2.0 · Restpunkte A01, A02, A05, A07, A10
 
 - „Höhe & Schnitt“ erklärt, warum GPS-Höhen im Ganzen zu hoch oder zu tief liegen können.
 - Gebäude zeigen ihre Farbe aus OpenStreetMap, wo eine eingetragen ist.
@@ -496,53 +509,53 @@
 - Bei 200 % und 400 % Zoom überdeckt die Höhenanzeige den Player nicht mehr, die Statistik passt in die Breite.
 - Animationen der Karte, des Jahresrückblicks und der Tour ruhen in Hintergrund-Tabs und setzen danach ohne Sprung fort.
 
-## 22.12.2026 · Atlas 2.0 · A06 Wege vergleichen
+## 2.13.0 · 22.12.2026 · Atlas 2.0 · A06 Wege vergleichen
 
 - Statistik: zwei Wege nebeneinander, mit Höhe, Tempo oder Zeit über der Strecke und einer Tabelle der Unterschiede.
 - Jede Stelle im Vergleich lässt sich auf der Karte abspielen, jeder Zeitraum im Verlauf auf der Karte öffnen.
 
-## 22.12.2026 · Atlas 2.0 · A04 Anflug vom Globus
+## 2.12.0 · 22.12.2026 · Atlas 2.0 · A04 Anflug vom Globus
 
 - Der Kameraflug beginnt im Weltall und fliegt bis zum Start deines Wegs. Abschaltbar, jederzeit unterbrechbar, bei reduzierter Bewegung aus.
 - Im Film wählbar: „Mit Anflug vom Globus beginnen“.
 
-## 22.12.2026 · Atlas 2.0 · A03 Schlagschatten
+## 2.11.0 · 22.12.2026 · Atlas 2.0 · A03 Schlagschatten
 
 - Berge und Häuser werfen in der 3D-Karte Schatten passend zum Sonnenstand, auch ferne Berge außerhalb des Bildes.
 - Amtliche Häuser liegen im Schatten von Nachbarhäusern und Hängen.
 - Hausdächer bleiben bei tiefer Sonne erkennbar statt fast schwarz.
 
-## 22.12.2026 · „Mehr“ und Admin-Cockpit in 3D
+## 2.10.0 · 22.12.2026 · „Mehr“ und Admin-Cockpit in 3D
 
 - „Mehr“: drehbare 3D-Landschaft der aktiven Tage je Monat und Jahr, Speicherturm, Endpunktschutz mit 3D-Vorschau, Daten-Check mit Empfehlungen, Quellen, Bereichsleiste mit Suche und neu geordnete Einstellungen.
 - Admin-Cockpit: Systemkern mit Ampel und benannten Hinweisen, 3D-Säulen für Aktivität, Füllstände und Tagesrhythmus, Messwerte mit Verlauf, Befehle über Strg/Cmd + K, Filter für Sitzungen, Fehler und Audit, Audit als Zeitleiste mit Nachladen.
 - Behoben: Speicher-Ring auf „Mehr“ war winzig, Fehlermeldungen im Admin sahen aus wie Erfolge, gesperrte Konten waren schlecht lesbar.
 
-## 22.12.2026 · Atlas 2.0 · A09 Fotos und Wetter im Film
+## 2.9.0 · 22.12.2026 · Atlas 2.0 · A09 Fotos und Wetter im Film
 
 - Eigene Fotos vom Weg erscheinen im Film dort, wo sie aufgenommen wurden. Fotos in Privatzonen bleiben außen vor.
 - Regen, Schnee und Wolken laufen im Takt der Filmbilder und ruckeln oder rasen nicht mehr.
 
-## 22.12.2026 · Atlas 2.0 · A08 Landingpage
+## 2.8.0 · 22.12.2026 · Atlas 2.0 · A08 Landingpage
 
 - Zwei neue Kapitel: Statistik mit antippbarer Beispielwoche und der Harz aus amtlicher Vermessung.
 - Bewegung lässt sich anhalten, Kapitel lassen sich einzeln weiterschalten.
 - Behoben: Die Kamera kam nach einem Kapitelwechsel manchmal nicht am Ziel an. Auf dem iPhone verdeckte die Karte des Kapitels die Leiste, Messwert und Quellenangaben.
 
-## 22.12.2026 · Atlas 2.0 · A09 Wiedergabe und Film
+## 2.7.0 · 22.12.2026 · Atlas 2.0 · A09 Wiedergabe und Film
 
 - Kameraflug zeigt Strecke, Tempo, Höhe und Uhrzeit. Lange Aufenthalte laufen im Zeitraffer, das lässt sich abschalten.
 - Video in Quer, Hochkant oder Quadrat, 720p oder 1080p, mit Überblick, Messwerten, Restzeit und Vorschau. Speichern oder direkt teilen.
 - Behoben: Die abgespielte Linie verband Teilstücke über GPS-Lücken. Im Video fehlten der Marker und seit A07 Regen, Schnee und Wolken.
 - Die Wiedergabe steht in Hintergrund-Tabs still und läuft danach an derselben Stelle weiter.
 
-## 22.12.2026 · Atlas 2.0 · A06 Statistiken
+## 2.6.0 · 22.12.2026 · Atlas 2.0 · A06 Statistiken
 
 - Neuer „Verlauf“ in der Statistik: Strecke, Bewegungszeit, Aufstieg, Höchsttempo, Aufenthalte und erfasste Tage nach Tag, Woche, Monat oder Jahr.
 - Zeitraum mit zwei Reglern wählen, mit dem Vorjahr vergleichen, als Tabelle lesen, als CSV sichern, Tage direkt öffnen.
 - 3D-Kalender: jede Säule ein Tag, drehbar, mit Wert zum Antippen.
 
-## 22.12.2026 · Atlas 2.0 · A07 Wetterwelt
+## 2.5.0 · 22.12.2026 · Atlas 2.0 · A07 Wetterwelt
 
 - Regen, Schnee und Wolken stehen jetzt in der Landschaft und drehen sich mit der Karte.
 - Jeder Wettereffekt lässt sich einzeln abschalten, „Wetter bewegen“ hält alles an.
@@ -550,37 +563,37 @@
 - Fehlende Wetterwerte erscheinen als unbekannt statt als 0. Die Quelle nennt Vorhersage, letzte Tage oder Archiv samt Abrufzeit.
 - Behoben: Bei Ausfall oder offline blieb das Wetter vom vorigen Ort stehen. Der Zustimmungstext behauptete, Open-Meteo sehe deine IP-Adresse. Das stimmt nicht, unser Server fragt an.
 
-## 22.12.2026 · Atlas 2.0 · A04 Kamerafahrt
+## 2.4.0 · 22.12.2026 · Atlas 2.0 · A04 Kamerafahrt
 
 - „Flug“ hat jetzt Pause, Regler, Tempo und vier Kameras. Greifst du selbst in die Karte, hält die Fahrt an und springt nicht zurück.
 - „Kamera merken“ speichert eigene Kamerapunkte je Weg im Browser. Das Video nutzt dieselbe Fahrt.
 - Bei GPS-Lücken wartet die Kamera und schneidet um, statt eine Strecke zu erfinden.
 - Behoben: Während das Gelände lädt, kippt die Kamera nicht mehr in die Senkrechte.
 
-## 22.12.2026 · Atlas 2.0 · A03 Licht und Schatten
+## 2.3.0 · 22.12.2026 · Atlas 2.0 · A03 Licht und Schatten
 
 - Die Tageszeit in der 3D-Karte kennt jetzt auch „Jetzt“, „Morgen“ und eine freie Uhrzeit mit angezeigter Zeitzone.
 - Amtliche Gebäude werfen Schatten, passend zum Sonnenstand. Sie sind angenähert und lassen sich abschwächen oder ausschalten. Beim Sonnenlauf wandern sie mit.
 
-## 22.12.2026 · Atlas 2.0 · A02 Gebäude (Pilot Harz)
+## 2.2.0 · 22.12.2026 · Atlas 2.0 · A02 Gebäude (Pilot Harz)
 
 - In Braunlage und Umgebung stehen 707 Gebäude mit ihren amtlichen Dachformen (LoD2, LGLN, CC BY 4.0) auf dem 1-m-Gelände. Antippen zeigt Dachform, Höhe und Bodenhöhe.
 - Behoben: Bei verstärkten Höhen hob der Kameraschutz die Kamera doppelt an.
 
-## 22.12.2026 · Atlas 2.0 · A05 Bewegung, zweiter Teil
+## 2.1.0 · 22.12.2026 · Atlas 2.0 · A05 Bewegung, zweiter Teil
 
 - Auswahlfelder (Zeitraum, Tour, Kartenstil, Konto, Verwaltung) gleiten zur neuen Auswahl. Zustand und Fokus stimmen sofort.
 - Hell/Dunkel wechselt auf allen Seiten mit Umschalter als Kreis vom Knopf aus. Textseiten blenden beim Wechsel weich über.
 - Kennzahlen zählen nur noch vom zuletzt gezeigten echten Wert zum neuen. Vorher liefen sie bei jedem Anzeigen von 0 hoch.
 
-## 22.12.2026 · Atlas 2.0 · A01 Gelände (Pilot Harz)
+## 2.0.0 · 22.12.2026 · Atlas 2.0 · A01 Gelände (Pilot Harz)
 
 - Rund um Wurmberg und Braunlage nutzt die 3D-Karte amtliche 1-m-Höhendaten (DGM1, LGLN, CC BY 4.0). Überall sonst bleibt das weltweite Modell.
 - Neu in der 3D-Karte: „Höhe & Schnitt“ zeigt die Geländehöhe am Punkt, den Querschnitt zwischen zwei Punkten und die GPS-Höhe des gewählten Wegs neben dem Gelände.
 - Neu im Kartenstil: vier Szenen (Relief, Stadt, Hybrid, Topografie), Überhöhung 0 bis 3× und „Naturgetreu“.
 - Behoben: Die Schummerung fehlte in der 3D-Karte, weil MapLibre ihre Quelle still verworfen hat. Die Höhenanzeige zeigte die verstärkte statt der echten Höhe.
 
-## 21.12.2026 · Mobile 3D-Karte: HUD und Wetter ohne Überdeckung
+## 1.2.1 · 21.12.2026 · Mobile 3D-Karte: HUD und Wetter ohne Überdeckung
 
 - Das 3D-Höhenfeld und der Wetterstatus erhalten auf schmalen Displays getrennte Seitenbereiche. Das Höhenfeld beginnt unter Zoom-/Standortsteuerung; lange Wettertexte bleiben in ihrer Spur.
 - Browser-Regression prüft Überlappungen zwischen Wetter, 3D-HUD und Standortsteuerung bei 320, 360, 390, 430 und 560 px.
@@ -589,7 +602,7 @@
 - **iOS-CI** `50874828472` erfolgreich: Linux-Logiktests, optimierter Release-Build, iPhone-Simulator-Build und Simulator-Tests. Kein TestFlight-Upload.
 - **Android** `50874828190` erfolgreich: Unit-Tests, Debug-APK und Lint; `LH2GPX-debug.apk` (18.122.241 Bytes), SHA-256 `b8aca5e34de025ad969cee224a80ee752b2eba4335d06732ee99ea318286a383`, mit `apksigner` geprüft.
 
-## 21.12.2026 · 3D-Karte: Höhenstatus, Kamera-Quick-Control und Terrain-Schalter
+## 1.2.0 · 21.12.2026 · 3D-Karte: Höhenstatus, Kamera-Quick-Control und Terrain-Schalter
 
 - Die aktive 3D-Karte zeigt in einem kompakten Glas-HUD die am Kartenmittelpunkt abgefragte Geländehöhe, die Perspektivenneigung und – wenn bekannt – die regionale oder globale Höhenquelle. Ein Tap wechselt direkt zwischen Kameraperspektiven.
 - „Echtes Gelände“ steuert nun MapLibre-Terrain, Schummerung und DEM-Kacheln. Gebäude und LGLN-Luftbilder bleiben separat steuerbar.
@@ -600,7 +613,7 @@
 - Nachbuilds: iOS-CI `50864092599` erfolgreich (Release-/Simulator-Build und Tests; kein TestFlight-Upload). Android `50864092739` erfolgreich; signaturgeprüftes Debug-APK `LH2GPX-debug.apk`, SHA-256 geprüft.
 - Vollständiger Bestands- und Ausbauaudit: [docs/MAP-3D-AUDIT.md](docs/MAP-3D-AUDIT.md).
 
-## 21.12.2026 · R04/R05/R09/R10 abgeglichen; PR #135/#136/#138 produktiv
+## 1.1.2 · 21.12.2026 · R04/R05/R09/R10 abgeglichen; PR #135/#136/#138 produktiv
 
 - `ROADMAP.md` trennt aktuelle Teilumsetzungen von noch ausstehenden Geräte-, Lizenz-, Betriebs- und Zugänglichkeitsabnahmen.
 - Admin-Übersicht ergänzt um punktuelle Datenbank-Antwortzeit, Anzahl/maximale Verbindungen und Serverlast der letzten Minute. Die Werte enthalten keine Nutzer- oder Standortdaten.
@@ -612,13 +625,13 @@
 - PR #138 entfernt die Transform-Animation gemeinsamer Buttons, nachdem WebKit den Login-Button im Browser-Smoke wiederholt als instabil eingestuft hat. Hover-Schatten und die gedrückte Helligkeitsrückmeldung bleiben erhalten; Chromium- und WebKit-Smokes sind im PR- und Main-CI grün.
 - Native Buildtrigger nach dem Website-Release: iOS-CI `50847306694` erfolgreich (Release-/Simulator-Build und Tests, kein TestFlight-Upload); Android `50847312935` erfolgreich, APK-Artefakt `LH2GPX-debug` verfügbar.
 
-## 21.12.2026 · O01–O04 Teilumsetzung und produktiver Release (PR #126, #127)
+## 1.1.1 · 21.12.2026 · O01–O04 Teilumsetzung und produktiver Release (PR #126, #127)
 
 - Produktiver Code `acd4200`: GPS-Qualitätsdiagnostik v2, getrennte Original-/abgeleitete Ansicht, Importstatus/Bestandsvergleich und mehrere Wiederanlauf-Identitäten, strikter optionaler Sync-Konflikt, gzip und lesende Importjob-API. SQL 028/029 produktiv. Karten-Bounds-Fix inkl. Pole/Datumsgrenze.
 - GA4-Consent-Regrant korrigiert; frühere Eventabdeckung bewusst auf drei erlaubte Ereignisse reduziert, echte GA4-Netzwerk-/Property-Abnahme offen. Inhaltsbasierter SW-Cache.
 - 10/10 PR-Checks, Main-CI beider Workflows, 37 lokale Tests und isolierter Smoke-Test grün. Vollständige Paket-/Geräte-/Importlastabnahme bleibt offen. [Details](docs/O01-O04.md).
 
-## 21.12.2026 · Datadog Stufe 2 APM, Mobile-Perf, R05 3D-Kartenwelt & DSGVO-GA4-Tracking (PRs #116–#119)
+## 1.1.0 · 21.12.2026 · Datadog Stufe 2 APM, Mobile-Perf, R05 3D-Kartenwelt & DSGVO-GA4-Tracking (PRs #116–#119)
 
 - **Datadog Stufe 2 Backend-APM & Mobile-Perf (`PR #116`, `62c388c`):** Zero-PII-APM-Modul (`backend/app/apm.py`, `backend/tests/test_apm.py`, `backend/lh2gpx-web1-api.container`) für FastAPI (nur statische Routen-Templates) und PostGIS (nur `<VERB> <web1.object>`) über `/var/run/datadog/apm.socket` (`service:lh2gpx-web1`). Mobile-Landingpage-Perf dauerhaft stabilisiert (`maplibre-gl.css` & Demo-Skripte in `#appScripts`, Mobile-Hero-Blur/Backdrop-Filter entfernt + `content-visibility: auto`, lokal 0 ms TBT).
 - **R05 3D-Kartenwelt (`PR #117`, `2de75ff`):** Strukturierte regionale DGM1-/LoD2-/DOP20-Abdeckungs- & Lizenz-Registry (`dist/region.js`, `dist/mapx.js` inkl. Live-Anzeige im 3D-Stildialog) sowie lokaler Gebäude-/Terrain-Kamera-Kollisionsschutz (`dist/camguard.js` mit 35-m-BBox-Index, 5-Punkt-Strahl, `terrain.exaggeration` & `featureHeight`).

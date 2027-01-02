@@ -76,7 +76,7 @@ Weitere Punkte vom 29.12., live:
 Offene Vorschläge, gebaut wird nur nach Auswahl:
 
 - [ ] **N2** gemeinsame Reise
-- [ ] **N3** flache Karte ohne WebGL
+- [x] **N3** flache Karte ohne WebGL
 - [ ] **N7** Firefox in der CI
 - [ ] **N8** CSV-Import
 - [ ] **N9** geführter Umzug von Dawarich, OwnTracks und Overland (Dateien sind schon lesbar)

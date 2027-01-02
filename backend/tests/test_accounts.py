@@ -1,6 +1,8 @@
 import json
 import os
 import time
+from datetime import datetime, timedelta, timezone
+from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -199,6 +201,8 @@ def test_pair(client,monkeypatch):
     info = latest("?details=true&slot=1")[5]
     assert info["battery"] == 72 and info["accuracy"] == 5 and info["points"] == 1
     assert info["trail"][0][:2] == [1,2]
+    # The website loads the whole way with this id; no other device has sent anything.
+    assert client.get("/api/v1/tracks/"+info["track"]).json()[0][0][:2] == [1,2] and info["others"] == []
     assert latest("?details=true&slot=2") is None
     zone = client.post("/api/v1/privacy",json={"lat":1,"lon":2,"radius":100}).json()["id"]
     assert latest("?details=true&slot=1") is None
@@ -206,6 +210,21 @@ def test_pair(client,monkeypatch):
     assert client.delete("/api/v1/privacy/"+zone).is_success
     assert latest()[1:3] == [1, 2]
     assert client.get("/api/v1/devices").json()["devices"][0][3]==1
+    # A second device: each one sees where the other was last, but never inside a privacy zone.
+    pair = client.post("/api/v1/devices/pairings").json()
+    other = client.post("/api/v1/devices/claim",json={"code":pair["code"],"name":"watch"}).json()
+    assert client.post("/api/v1/devices/pairings/"+pair["id"]+"/confirm").json()["slot"] == 2
+    assert client.post("/api/v1/devices/2/tracking?enabled=true").is_success
+    now = datetime.now(timezone.utc)
+    for token, lat, age in ((claim["token"],10,60),(other["token"],20,30)):
+        assert client.post("/api/v1/live/ingest",headers={"Authorization":"Bearer "+token},
+            json={"consent":True,"batch":str(uuid4()),"points":[{"lat":lat,"lon":2,"time":(now-timedelta(seconds=age)).isoformat()}]}).is_success
+    found = latest("?details=true")
+    assert found[1] == 20 and [(o["slot"],o["label"],o["lat"]) for o in found[5]["others"]] == [(1,"phone",10)]
+    zone = client.post("/api/v1/privacy",json={"lat":10,"lon":2,"radius":100}).json()["id"]
+    assert latest("?details=true")[5]["others"] == []
+    assert client.delete("/api/v1/privacy/"+zone).is_success
+    assert client.delete("/api/v1/devices/2").is_success
     assert client.post("/api/v1/devices/1/tracking?enabled=false").is_success
     assert latest() is None
     assert client.delete("/api/v1/devices/1").status_code==200

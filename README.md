@@ -134,7 +134,13 @@ Betrieb:
 - Caddy-Änderungen und neue Kartenquellen in der CSP brauchen ein sudo-Skript des Betreibers (`deploy/apply-csp-*.sh`, `deploy/enable-*.sh`).
 - GPS im Browser zeichnet nur im sichtbaren Tab auf. In automatisierten Browsern bleibt die Karte flach.
 
+## Versionen
+
+Die aktuelle Nummer und alle Änderungen stehen in `releases.json` und auf der Seite [Neuigkeiten](https://lh2gpx.devroeber.de/neuigkeiten.html), technisch in `CHANGELOG.md`. Jede Änderung an `dist/` oder `backend/` braucht eine neue Version, das prüft die CI. Ablauf: [docs/VERSIONEN.md](docs/VERSIONEN.md).
+
 ## Live-Modus
+
+Drei Größen (klein, Karte, ganz groß), „Nur Karte“, Folgen mit Norden oben oder in Fahrtrichtung. Gezeigt wird die ganze laufende Aufnahme mit Verlauf zum Ziehen und Abspielen. Rechnung in `livetrack.js`, Anzeige in `live.js`, Prüfung in `tests/live.cjs`.
 
 Der Knopf „Live“ auf der Karte zeigt die neuesten Standort-Updates. Quellen sind austauschbar (`Live.register(id,{name,note,start})`, `start` liefert eine Stopp-Funktion):
 

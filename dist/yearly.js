@@ -35,7 +35,7 @@ const Yearly=(()=>{
   const all=dated(),ds=all.filter(d=>d.day.startsWith(y+'-')),years=known(),prev=years.filter(x=>x<y).at(-1),next=years.find(x=>x>y),c=compare(all,y,today()),my=epoch
   const go=(x,s,label)=>x?'<a class="pill" href="'+link(x)+'" aria-label="'+label+': '+x+'" title="'+x+'">'+s+'</a>':''
   const head='<div class="row spread"><div><h1>Jahresbericht '+y+'</h1>'+(c.live?'<p class="muted">Das Jahr läuft noch.</p>':'')+'</div><div class="row">'+go(prev,'‹','Früheres Jahr')+go(next,'›','Späteres Jahr')+'<a class="pill" href="#statistik">Statistik</a></div></div>'
-  if(!ds.length){el.innerHTML=head+(loading()?'<p>Frühere Jahre laden noch …</p>':'<p>Für dieses Jahr liegen keine Daten vor.</p>');return}
+  if(!ds.length){el.innerHTML=head+(loading()?'<p>Frühere Jahre laden noch …</p>':'<p>Für dieses Jahr liegen noch keine Daten vor. Sobald du unterwegs warst, entsteht hier dein Bericht.</p>'+(prev||next?'<p><a class="ui-btn ui-btn--primary" href="'+link(prev||next)+'">Bericht '+(prev||next)+' ansehen</a></p>':''));return}
   const active=ds.filter(d=>d.m>0),top=active.reduce((a,b)=>!a||b.m>a.m?b:a,null),routes=ds.filter(d=>d.items.some(r=>r.kind==='track'&&r.pts.length>1))
   const trips=Trips.list().filter(t=>t.from.slice(0,4)<=y&&t.to.slice(0,4)>=y).sort((a,b)=>a.from.localeCompare(b.from)),streak=R.streaks(active,today()).best,modes=breakdown(ds).filter(x=>x[1].m>0),sumModes=modes.reduce((a,b)=>a+b[1].m,0)||1
   const high=Math.max(1,...c.months,...c.old),W=R.week(ds,zone()),peak=Math.max(1,...W.hours)

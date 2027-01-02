@@ -68,8 +68,6 @@
 .md-device span{font-weight:bold;font-size:17px}
 .md-device small{color:var(--ink-2)}
 .md-device button:last-child{background:transparent;color:var(--danger);font-size:14px}
-#liveBody .live-account{grid-template-columns:repeat(3,minmax(0,1fr))}
-#liveBody button{margin:9px 5px 0 0}
 .md-explain{margin:-8px 0 14px;color:var(--ink-2);font-size:14px;line-height:1.45}
 .md-actions{display:grid;gap:8px;margin-top:14px}
 .md-ok,.md-warn{font-size:14px;line-height:1.45;padding:10px 12px;border-radius:12px;background:var(--surface-2)}

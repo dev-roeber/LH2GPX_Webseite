@@ -5,12 +5,13 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.api import create_app
+from app.version import VERSION
 
 
 def test_lifecycle():
     api = create_app()
     with TestClient(api) as client:
-        assert client.get("/api/v1/health").json() == {"status": "ok"}
+        assert client.get("/api/v1/health").json() == {"status": "ok", "version": VERSION}
         assert client.get("/api/v1/ready").json() == {"status": "ready"}
         api.state.ready = False
         assert client.get("/api/v1/ready").status_code == 503

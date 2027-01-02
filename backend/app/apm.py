@@ -19,10 +19,12 @@ import threading
 import time
 from typing import Any
 
+from .version import VERSION
+
 _SOCKET_PATH = os.getenv("DD_TRACE_UNIX_SOCKET", "")
 _SERVICE = os.getenv("DD_SERVICE", "lh2gpx-web1")
 _ENV = os.getenv("DD_ENV", "prod")
-_VERSION = os.getenv("DD_VERSION", "1.0.0")
+_VERSION = VERSION
 
 _TRACE_CTX: contextvars.ContextVar[tuple[int, int] | None] = contextvars.ContextVar(
     "dd_trace_ctx", default=None
