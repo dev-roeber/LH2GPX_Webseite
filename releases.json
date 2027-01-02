@@ -1,4 +1,12 @@
 [
+ {"version":"2.55.0","datum":"2027-01-02",
+  "de":"Kalender auf der Karte ausgebaut","en":"Bigger calendar on the map",
+  "punkte":[
+   {"art":"neu","de":"Im Kalender wählst du jetzt auch einen ganzen Monat, ein ganzes Jahr oder einen Zeitraum aus zwei Tagen.","en":"The calendar now also lets you choose a whole month, a whole year or a period between two days."},
+   {"art":"neu","de":"Ein Tipp auf den Monatsnamen zeigt alle Jahre und Monate mit ihren Kilometern.","en":"Tap the name of the month to see all years and months with their distance."},
+   {"art":"besser","de":"Seitlich wischen wechselt den Monat, und je kräftiger die Farbe, desto weiter warst du an dem Tag unterwegs.","en":"Swipe sideways to change the month. The stronger the colour, the further you travelled that day."},
+   {"art":"besser","de":"Heute, Gestern, 30 Tage und Alle stehen als Schnellwahl oben im Kalender.","en":"Today, yesterday, 30 days and all are quick choices at the top of the calendar."}
+  ]},
  {"version":"2.54.0","datum":"2027-01-02",
   "de":"Live-Modus neu gebaut, Seite „Neuigkeiten“","en":"Live mode rebuilt, What’s new page",
   "punkte":[

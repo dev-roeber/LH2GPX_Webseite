@@ -170,7 +170,7 @@ function period(){
  const from=new Date(Date.parse(last+'T00:00:00Z')-(+r-1)*864e5).toISOString().slice(0,10)
  return dated().filter(d=>d.day>=from)
 }
-function periodTitle(){const r=cfg.range||'30';if(r==='all')return 'Alle Daten';if(r==='today')return 'Heute';if(r.includes('..')){const [a,b]=r.split('..');return a===b?date(a):date(a)+' – '+date(b)}return (RANGES.find(x=>x[0]===r)?.[1]||r+' Tage').replace(/^/,'Letzte ').replace('Letzte 1 Jahr','Letztes Jahr')}
+function periodTitle(){const r=cfg.range||'30';if(r==='all')return 'Alle Daten';if(r==='today')return 'Heute';if(r.includes('..')){const [a,b]=r.split('..'),y=a.slice(0,4);if(a===y+'-01-01'&&b===y+'-12-31')return y;if(a.endsWith('-01')&&a.slice(0,7)===b.slice(0,7)&&+b.slice(8)===new Date(Date.UTC(y,+a.slice(5,7),0)).getUTCDate())return new Date(a+'T12:00Z').toLocaleDateString('de-DE',{month:'long',year:'numeric',timeZone:'UTC'});return a===b?date(a):date(a)+' – '+date(b)}return (RANGES.find(x=>x[0]===r)?.[1]||r+' Tage').replace(/^/,'Letzte ').replace('Letzte 1 Jahr','Letztes Jahr')}
 function periodNote(ds){const d=ds.filter(x=>x.day!=='Undatiert').map(x=>x.day).sort();return ds.length+(ds.length===1?' Tag':' Tage')+' mit Daten'+(d.length?' · '+(d[0]===d.at(-1)?date(d[0]):date(d[0])+' – '+date(d.at(-1))):'')}
 async function setRange(r){cfg.range=r;scope=null;selected=null;visibleCount=30;await save();drawMap()}
 function rangeDialog(){

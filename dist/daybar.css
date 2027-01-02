@@ -15,18 +15,33 @@ html.is-live #dayStrip{display:none}
 .ds-day[aria-selected=true] small,.ds-day[aria-selected=true] i{color:inherit;opacity:.85}
 .ds-all b{font-size:14px}
 .ds-mon{flex:none;writing-mode:vertical-rl;rotate:180deg;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--chrome-muted);padding:0 2px;border-left:1px solid var(--chrome-line)}
-.cal-head [data-m]{font-size:22px;font-weight:700}
-.cal-head{display:flex;align-items:center;justify-content:space-between;gap:var(--s3,12px);margin-bottom:var(--s3,12px)}
-.cal-head div{display:grid;text-align:center}.cal-head b{font-size:var(--fs-l,18px)}.cal-head small{color:var(--muted)}
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:var(--s2,8px);margin-bottom:var(--s3,12px)}
+.cal-head [data-step]{flex:none;font-size:22px;font-weight:700}
+#calTitle{flex:1;min-width:0;min-height:48px;display:grid;place-items:center;gap:0;padding:4px 8px;border:0;border-radius:12px;background:transparent;color:var(--ink);font:inherit;line-height:1.25;cursor:pointer}
+#calTitle:hover{background:var(--surface-2)}#calTitle[tabindex]{cursor:default;background:transparent}
+#calTitle b{font-size:var(--fs-l,18px);font-weight:800}#calTitle:not([tabindex]) b:after{content:"";display:inline-block;width:7px;height:7px;margin-left:8px;border:solid var(--accent);border-width:0 2px 2px 0;rotate:45deg;translate:0 -3px}
+#calTitle small{color:var(--muted)}
+.cal-quick,.cal-years{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:-6px 0 4px;padding:6px 2px 10px;overscroll-behavior-x:contain}
+.cal-quick::-webkit-scrollbar,.cal-years::-webkit-scrollbar{display:none}
+.cal-quick .seg,.cal-years .seg{flex:none;min-height:44px}
+.cal-hint{margin:0 0 var(--s3,12px)}
+.cal-swipe{touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:var(--s4,16px)}
+.cal-months{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:var(--s4,16px)}
+.cal-months .cal-day{aspect-ratio:auto;min-height:62px;gap:3px}.cal-months .cal-day b{font-size:16px}.cal-months .cal-day i{font-size:12px}
 .cal-wd{text-align:center;font-size:var(--fs-xs,12.5px);color:var(--muted);font-weight:700;padding-bottom:4px}
-.cal-day{display:grid;place-items:center;align-content:center;padding:0;min-width:0;width:100%;white-space:nowrap;gap:0;aspect-ratio:1;min-height:40px;border-radius:12px;border:1px solid transparent;font:inherit;line-height:1.1}
-.cal-day.is-empty{color:var(--muted);opacity:.45}
-button.cal-day{background:var(--accent-soft);color:var(--ink);cursor:pointer}
-button.cal-day b{font-weight:800}button.cal-day i{font-style:normal;font-size:10px;color:var(--accent)}
-button.cal-day:hover{border-color:var(--accent)}
-button.cal-day[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}button.cal-day[aria-pressed=true] i{color:inherit}
-.cal-jump{display:grid;gap:4px;flex:1}
+.cal-day{display:grid;place-items:center;align-content:center;padding:0;min-width:0;width:100%;white-space:nowrap;gap:0;aspect-ratio:1;min-height:44px;border-radius:12px;border:1px solid transparent;font:inherit;line-height:1.1;color:var(--ink)}
+.cal-day b{font-weight:800}.cal-day i{font-style:normal;font-size:11px}
+.cal-day.is-empty{color:var(--muted);background:transparent}.cal-day.is-empty b{font-weight:400}
+button.cal-day{cursor:pointer}
+.cal-day.l1{background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
+.cal-day.l2{background:color-mix(in srgb,var(--accent) 22%,var(--surface))}
+.cal-day.l3{background:color-mix(in srgb,var(--accent) 33%,var(--surface))}
+.cal-day.l4{background:color-mix(in srgb,var(--accent) 45%,var(--surface))}
+button.cal-day:hover,.cal-day.is-in{border-color:var(--accent)}
+.cal-day.is-today{box-shadow:inset 0 0 0 2px var(--accent)}
+button.cal-day[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+.cal-more{display:flex;flex-wrap:wrap;gap:8px}.cal-more .ui-btn{flex:1 1 auto}
 @media(max-width:760px){#dayStrip{left:12px;right:76px;padding:3px}.ds-cal{width:40px}.ds-day{min-width:42px;min-height:48px}}
 @media(prefers-reduced-motion:reduce){.ds-day{transition:none}}
 /* „Heute vor einem Jahr“ (memory.js): rechts unten über der Karte, auf dem Handy flach über der Zeitachse */
