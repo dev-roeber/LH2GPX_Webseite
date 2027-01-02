@@ -1,8 +1,8 @@
 # LH2GPX Web · Roadmap
 
-## Statusabgleich 30.12.2026
+## Statusabgleich 02.01.2027
 
-Geprüft am 31.12.2026, 00:48 MEZ: Website und Backend `3a8759b` (Stand von `main`), Schema 36 ([Nachweis](deploy/WEB1.md)). Die Kürzel stammen aus den Prüfungen vom 23. und 28.12. Seit dem 23.12. fertig und live:
+Geprüft am 02.01.2027, 01:27 MEZ: Website und Backend `93818bf` (Stand von `main`), Schema 39 ([Nachweis](deploy/WEB1.md)). Die Kürzel stammen aus den Prüfungen vom 23. und 28.12. Seit dem 23.12. fertig und live:
 
 - [x] **Ortssuche** auf der Karte, weltweit (#183)
 - [x] **W1** geteilte Links als 3D-Flug mit Wetter und **W2** Beispieljahre für Gäste (#190)
@@ -66,6 +66,12 @@ Weitere Punkte vom 29.12., live:
 - [x] **Landingpage** zeigt alle Seiten der App, `check.cjs` meldet fehlende (#248)
 - [x] **3D-Karte:** Bäume, Fassaden und Dächer weltweit, Luftbild wieder sichtbar (#252)
 - [x] **Tempo T2 bis T4:** Höhen und Luftbilder vom eigenen Server, Wegekacheln wiederverwenden, schnellere Datenbank (#253). T1 (Jahre beim Start gleichzeitig laden), T5 (Dateien bündeln) und T6 (HTTP/3) sind nicht ausgewählt
+- [x] **3D-Karte:** Wald ohne Löcher, Teiche blau, Nacht heller (#255), Silvesterfeuerwerk (#258)
+- [x] **Gemeinsam mit den Apps:** Mitteilungen (#257), Streckennamen, Pausen und Ziele (#259, #261)
+- [x] **Datenschutz und Auftritt:** Abschnitt zur iOS-App (#256, #262), neues Logo (#260), Text im Fenster „Dein Konto“ (#263)
+- [x] **Runde 7:** ruhige 3D-Kamera zwischen Hochhäusern, Jahresbericht, Häuser und Luftbilder schneller (#264)
+- [x] **Runde 8:** GPS-Zittern zählt nicht als Strecke, Pausen auf der Karte, schnellere Statistik (#265)
+- [ ] **Mitteilungen ausbauen:** Woche, Jahr, Ziele, Rekorde, Serien, Ruhezeit, neues Gerät. Auf die nächste Runde verschoben, Serverteil mit Migration 040 vorbereitet, nicht eingespielt
 
 Offene Vorschläge, gebaut wird nur nach Auswahl:
 
