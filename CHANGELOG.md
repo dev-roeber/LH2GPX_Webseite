@@ -3,6 +3,14 @@
 Technisches Protokoll aller Versionen. Die kurze Fassung für Besucher steht in `releases.json` und auf der Seite „Neuigkeiten“.
 Ablauf und Nummern: [docs/VERSIONEN.md](docs/VERSIONEN.md). Die Nummern 1.1.0 bis 2.53.1 wurden am 02.01.2027 nachträglich vergeben.
 
+## 2.56.0 · 02.01.2027 · Geräte verbinden und abgleichen, neu gebaut
+
+- Website (`devices.js`, aus `my-data.js` herausgelöst): Die Ansicht „Geräte und Abgleich“ wartet am Server und zeigt die Anfrage der App sofort. Prüfzahl, Schalter für Abgleich und Live-Empfang beim Bestätigen, Ablehnen, Restzeit, Gerätekarten mit Modell und letztem Abgleich. Im Hintergrund ruht die Abfrage.
+- Server: `GET /devices?wait=…&have=…`, `GET` und `DELETE /sync/settings` als Stand des Geräts für die Apps, `confirm` mit Auswahl oder Ablehnung, `claim` mit `platform`, `model`, `check`, `expires_in` und Grund bei 409. Alles nur ergänzt, iOS 2.0 und 2.1 koppeln unverändert.
+- Migration 040: `platform`, `model`, `paired_at`, `device_seen` (letzter Abgleich), `claim_device`, `device_state`, Signale bei Änderungen. Codes gelten 5 Minuten, nach dem Scan erneut 5 Minuten.
+- `/pair#CODE` aus der Kamera-App führt auf `pair.html` mit „In der App öffnen“ statt auf die Fehlerseite.
+- Datenschutz: Betriebssystem, Modell und Zeitpunkte ergänzt. Neue Prüfungen: `tests/pairing.cjs`, `backend/tests/test_pairing.py`.
+
 ## 2.55.0 · 02.01.2027 · Kalender auf der Karte ausgebaut
 
 - Kalender (`daybar.js`): Schnellwahl, ganzer Monat, ganzes Jahr, Zeitraum aus zwei Tagen, Übersicht aller Jahre und Monate, Wischen, Pfeiltasten, Markierung für heute und die aktuelle Auswahl. Ersetzt das Feld `input type=month`.

@@ -528,6 +528,7 @@ Tracker-App, eigenes Modul. Beide Richtungen, der Server ist die Quelle der Wahr
 - [x] iOS: Fotos in der App aufnehmen, auf der Karte am Aufnahmeort, Ebene ein- und ausschaltbar (iOS PR 57, 58)
 - [x] iOS: Statistik aus dem Webkonto anzeigen (iOS PR 57, 58)
 - [x] Website: App-Fotos auf der Karte am Aufnahmeort (Ebene schaltbar) (PR 74)
+- [x] Kopplung, die von selbst weitergeht, mit Prüfzahl, Ablehnen und neuer Geräteansicht (Website 2.56.0)
 
 ## Phase 2 · Einheitliche UI/UX
 - [x] Design-Tokens aus iOS-Designsystem „Gelände“ als CSS-Variablen (PR 51)

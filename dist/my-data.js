@@ -77,7 +77,7 @@ const MyData=(()=>{
    '<div class="md-facts">'+[[points,'GPS-Punkte'],[empty?0:days.filter(d=>/^\d{4}-/.test(d.day)).length,'Aktive Tage'],[sources.size,'Quellen']].map(([n,t])=>'<span><b data-count="'+n+'">'+num(n)+'</b>'+t+'</span>').join('')+'</div></div>'+
    (guest?'':Settings.nav())+'<div class="md-grid" id="mdData" data-sec><div class="md-main" '+(guest?'hidden':'')+'>'+
    (guest?'':'<div class="md-quick">'+quick('','import','Importieren')+quick('mdExport','export','Exportieren')+quick('backup','shield','Sicherung')+'</div>'+
-   '<div class="card md-box">'+row('mdTracker','qr','Geräte verwalten','Tracker koppeln und App-Abgleich erlauben')+
+   '<div class="card md-box">'+row('mdTracker','qr','Geräte verwalten','Handy verbinden und abgleichen')+
    row('mdShares','export','Freigaben','Links erstellen oder zurückziehen')+
    row('mdSync','cloud','Jetzt abgleichen','Webdaten und Einstellungen neu laden')+'</div>')+
    '<div class="card md-box"><div class="md-head"><h2>Sammlung</h2><button id="mdSearch" class="ui-btn ui-btn--secondary ui-btn--sm" '+(empty?'disabled':'')+'>'+glyph('search')+'Suchen</button></div>'+
@@ -133,142 +133,7 @@ const MyData=(()=>{
   $('#mdReset').onclick=()=>{query.value=type.value=src.value='';search()}
   search()
  }
- async function auth(action){
-  const link=action==='link'
-  const res=await fetch('/api/v1/auth/'+action,{method:'POST',cache:'no-store',redirect:'error',
-   headers:{'X-Web1':'1','Content-Type':'application/json'},body:link?'{"confirm":true}':'{}',signal:AbortSignal.timeout(12000)})
-  if(!res.ok)throw res.status
-  return res.json()
- }
- function tracker(returned=false){
-  show('LH2GPX Tracker','<div class="stack"><p>Für iOS und Android · Bestätige dein Gerät und erlaube den App-Abgleich. Den Empfang von Live-Standorten schaltest du separat ein.</p><div class="stack" id="mdPair"></div><button class="ui-btn ui-btn--secondary" id="mdRefresh">Geräte aktualisieren</button></div>')
-  const panel=$('#mdPair'),refresh=$('#mdRefresh')
-  let timer
-  function active(){return panel.isConnected&&modal.open}
-  modal.addEventListener('close',()=>{clearInterval(timer);panel.replaceChildren();if($('#mdRemote')&&location.hash==='#mehr')refreshSpace()},{once:true})
-  async function run(path='',method='GET'){
-   clearInterval(timer)
-   panel.innerHTML='<span role="status">Geräte werden geprüft …</span>'
-   refresh.disabled=true
-   const start=Date.now(),controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000)
-   try{
-    const res=await fetch('/api/v1/devices'+path,{method,signal:controller.signal,cache:'no-store',redirect:'error',headers:{'X-Web1':'1'}})
-    if(!res.ok)throw res.status
-    if(!active())return
-    if(method!=='GET'&&path!=='/pairings')return await run()
-    const data=await res.json()
-    if(!active())return
-    if(path==='/pairings'){
-     if(!/^[A-Z2-7]{20}$/.test(data.code)||!(data.ttl>0)||!data.qr)throw Error()
-     const until=start+Math.min(120,data.ttl)*1000
-     panel.innerHTML='<p>Öffne „Konto“ in der App. Gib den Code ein oder scanne ihn auf dem iPhone. Bestätige dein Gerät danach hier.</p><img width="220" height="220" alt="Einmaliger Kopplungs-QR-Code"><code></code><small></small>'
-     panel.querySelector('img').src='data:image/png;base64,'+data.qr
-     panel.querySelector('code').textContent=data.code
-     function tick(){
-      const left=Math.ceil((until-Date.now())/1000)
-      if(!active()||left<=0){
-       clearInterval(timer);panel.textContent='Code abgelaufen. Aktualisiere die Liste oder erstelle einen neuen Code.'
-      }else panel.querySelector('small').textContent='Noch '+left+' Sekunden gültig. Nach dem Scan Geräte aktualisieren.'
-     }
-     timer=setInterval(tick,500);tick()
-     return
-    }
-    panel.innerHTML='<b role="status">'+data.devices.length+' von 3 Geräten gekoppelt</b><small>Aktualisiert um '+new Date().toLocaleTimeString('de-DE')+'</small>'
-    for(const [id,name] of data.pending){
-     const b=document.createElement('button')
-     b.textContent=name+' bestätigen'
-     b.onclick=()=>{if(confirm('Nur dein eigenes Gerät bestätigen. „'+name+'“ koppeln?'))run('/pairings/'+encodeURIComponent(id)+'/confirm','POST')}
-     panel.append(b)
-    }
-    for(const [slot,name,enabled,count,sync] of data.devices){
-     const line=document.createElement('span')
-     line.textContent=name+' · Empfang '+(enabled?'erlaubt':'aus')
-     const revoke=document.createElement('button')
-     revoke.className='md-revoke'
-     revoke.textContent='Gerät entfernen'
-     revoke.onclick=()=>{if(confirm('Verbindung mit „'+name+'“ trennen? Zum erneuten Verbinden brauchst du einen neuen Code.'))run('/'+encodeURIComponent(slot),'DELETE')}
-     const toggle=document.createElement('button')
-     toggle.textContent=enabled?'Empfang stoppen':'Empfang erlauben'
-     const setEnabled=value=>run('/'+encodeURIComponent(slot)+'/tracking?enabled='+value,'POST')
-     toggle.onclick=()=>{
-      if(enabled)return setEnabled(false)
-      const ask=document.createElement('p'),allow=document.createElement('button'),cancel=document.createElement('button')
-      ask.textContent='Neue Standorte von „'+name+'“ im Konto speichern und auf der Karte zeigen? Du entscheidest in der App, wann du sendest.'
-      allow.className='ui-btn ui-btn--primary';allow.textContent='Ja, Empfang erlauben'
-      allow.onclick=()=>setEnabled(true)
-      cancel.textContent='Abbrechen'
-      cancel.onclick=()=>{card.replaceChildren(line,access,share,stats,hint,toggle,revoke);toggle.focus()}
-      card.replaceChildren(line,ask,allow,cancel)
-      cancel.focus()
-     }
-     const card=document.createElement('section')
-     card.className='md-device'
-     const stats=document.createElement('small')
-     stats.textContent=Number(count)===0?'Noch kein Standort angekommen.':Number(count)===1?'1 Standort gespeichert.':num(Number(count))+' Standorte gespeichert.'
-     const hint=document.createElement('small')
-     hint.textContent=enabled?'In der App startest und stoppst du das Senden.':'Erlaube den Empfang hier. Starte das Senden danach in der App.'
-     const access=document.createElement('small')
-     access.className='md-access'
-     access.textContent=sync?'App-Abgleich erlaubt · Lesen und Ändern im Webkonto':'App-Abgleich aus · Keine Übertragung von Kontodaten'
-     const share=document.createElement('button')
-     share.textContent=sync?'App-Abgleich stoppen':'App-Abgleich erlauben'
-     share.title='Die App darf dann alle Strecken, Fotos, Privatzonen, Einstellungen und Statistiken dieses Kontos laden und ändern.'
-     share.onclick=()=>{if(sync||confirm('„'+name+'“ darf dann alle Daten dieses Kontos laden und ändern. Erlauben?'))run('/'+encodeURIComponent(slot)+'/sync?enabled='+!sync,'POST')}
-     card.append(line,access,share,stats,hint,toggle)
-     if(enabled){
-      const live=document.createElement('button')
-      live.textContent='Live-Karte öffnen'
-      live.onclick=()=>{close();location.hash='karte';Live.start('tracker')}
-      card.append(live)
-     }
-     card.append(revoke)
-     panel.append(card)
-    }
-    if(data.devices.length<3){
-     const b=document.createElement('button')
-     b.className='ui-btn ui-btn--primary';b.textContent=data.devices.length?'Weiteres Gerät verbinden':'QR-Code erstellen'
-     b.onclick=()=>run('/pairings','POST');panel.append(b)
-    }
-   }catch(e){
-    if(e===401){login(false);return}
-    panel.textContent=e===404?'Das Verbinden von Geräten ist noch nicht freigeschaltet.':e===403?'Melde dich zuerst an.':e===429?'Zu viele Anfragen. Bitte später erneut versuchen.':'Kopplung nicht verfügbar. Bitte Geräte erneut abrufen.'
-   }finally{clearTimeout(timeout);refresh.disabled=false}
-  }
-  function login(canLink){
-   panel.innerHTML='<span>Melde dich an, um dein Gerät zu verbinden.</span>'
-   const b=document.createElement('button')
-   b.textContent=canLink?'Webkonto verknüpfen':'Erneut anmelden'
-   b.className='ui-btn ui-btn--primary'
-   b.onclick=async()=>{
-    b.disabled=refresh.disabled=true
-    try{
-     if(canLink){
-      if(!(await auth('link')).linked)throw Error()
-      if(active())await run()
-     }else{
-      if(!(await auth('challenge')).reauthenticate)throw Error()
-      if(active())location.assign('/login.html?reauth=1&next='+encodeURIComponent('/?tracker=link#mehr'))
-     }
-    }catch(e){
-     if(!active())return
-     login(false)
-     panel.firstChild.textContent=e===429?'Zu viele Versuche. Bitte später anmelden.':e===401||e===409?'Anmeldung abgelaufen. Bitte erneut anmelden.':'Verknüpfung nicht verfügbar. Bitte später erneut versuchen.'
-    }finally{refresh.disabled=false;b.disabled=false}
-   }
-   panel.append(b)
-   if(canLink){
-    b.disabled=true
-    fetch('/auth/me',{cache:'no-store',redirect:'error'}).then(r=>r.ok?r.json():Promise.reject()).then(u=>{
-     if(!b.isConnected)return
-     if(!u.user)throw Error()
-     panel.firstChild.textContent='Anmeldung „'+u.user+'“ mit LH2GPX Web verknüpfen? Beim ersten Mal wird ein Webkonto angelegt. Lokale GPS-Daten bleiben auf diesem Gerät.'
-     b.disabled=false
-    }).catch(()=>{if(b.isConnected)login(false)})
-   }
-  }
-  refresh.onclick=()=>run()
-  if(returned)login(true);else run()
- }
+ const tracker=returned=>Devices.open(returned)
  // Live speed and remaining time from samples of the last 15 s: p = share done (0..1), n = amount done.
  function pace(unit){
   let s=[]
@@ -595,7 +460,8 @@ const MyData=(()=>{
    button.disabled=true
    try{Cloud.clear();await reload()}finally{button.disabled=false}
   }
-  if($('#mdTracker'))$('#mdTracker').onclick=()=>tracker()
+  const dev=$('#mdTracker')
+  if(dev){dev.onclick=()=>tracker();if(typeof LH2GPX!=='undefined'&&LH2GPX.user)Devices.summary().then(t=>{if(t&&dev.isConnected)dev.querySelector('small').textContent=t}).catch(()=>{})}
   if(new URLSearchParams(location.search).get('tracker')==='link'&&$('#curtain').hidden){
    window.history.replaceState(null,'','/#mehr')
    tracker(true)
@@ -639,5 +505,5 @@ const MyData=(()=>{
    return me.ok&&up.ok
   }catch{return false}
  }
- return {view,bind,tracker,cloud,cloudReady,send,manage,logout:()=>auth('logout')}
+ return {view,bind,tracker,cloud,cloudReady,send,manage,refreshSpace,logout:()=>Devices.auth('logout')}
 })()

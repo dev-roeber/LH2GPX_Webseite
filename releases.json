@@ -1,4 +1,13 @@
 [
+ {"version":"2.56.0","datum":"2027-01-02",
+  "de":"Geräte verbinden und abgleichen, neu gebaut","en":"Connecting and syncing devices, rebuilt",
+  "punkte":[
+   {"art":"neu","de":"Tippst du in der App auf „Anfrage senden“, geht die Website von selbst weiter. Aktualisieren von Hand ist nicht mehr nötig.","en":"Once you send the request in the app, the website moves on by itself. No more refreshing by hand."},
+   {"art":"neu","de":"Abgleich und Live-Empfang stellst du gleich beim Bestätigen ein, unbekannte Geräte lehnst du ab.","en":"Choose sync and live positions right when you confirm, and decline devices you do not know."},
+   {"art":"neu","de":"Die Geräteansicht zeigt Modell und letzten Abgleich und hält sich selbst aktuell.","en":"The device view shows the model and the last sync and keeps itself up to date."},
+   {"art":"neu","de":"Neuere Apps zeigen eine Prüfzahl, damit du sicher das richtige Gerät bestätigst.","en":"Newer apps show a check number, so you are sure to confirm the right device."},
+   {"art":"besser","de":"Der Code gilt fünf statt zwei Minuten und lässt sich kopieren. Auch die Kamera-App führt jetzt zur richtigen Seite.","en":"The code is valid for five minutes instead of two and can be copied. The camera app now leads to the right page too."}
+  ]},
  {"version":"2.55.0","datum":"2027-01-02",
   "de":"Kalender auf der Karte ausgebaut","en":"Bigger calendar on the map",
   "punkte":[

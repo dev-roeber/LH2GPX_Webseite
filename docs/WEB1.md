@@ -96,6 +96,8 @@ POST /api/v1/photos als JPEG/PNG bis 8 MiB und 12 MP. EXIF-Ausrichtung anwenden 
 
 ## P10 · Tracker-Server
 
+**Nachtrag 2.56.0:** Migration 040. Codes gelten 5 Minuten, Prüfzahl, Ablehnen, Warten auf Änderungen. Aktueller Vertrag: [SYNC-API.md](SYNC-API.md).
+
 Migration 010. POST /api/v1/devices/pairings erzeugt Code mit 96 Bit Entropie, PNG-QR und HTTPS-Fragment. Ablauf nach 120 s. POST devices/claim mit code und name liefert das einmal angezeigte Token an das Gerät. GET devices zeigt den Namen zur Prüfung. Kontositzung bestätigt per POST devices/pairings/{id}/confirm. Erst POST devices/{slot}/tracking?enabled=true aktiviert Empfang, DELETE devices/{slot} widerruft. Keine Übertragung ohne consent=true bei POST live/ingest mit Bearer, Batch-UUID und bis 256 Punkten (lat, lon, time und optionale altitude). Wiederholungen mit identischer Batch-ID sind idempotent. Origin und X-Web1 erforderlich. GET live/stream für die Kontositzung als SSE.
 
 22 Integrationstests einschließlich QR/Claim, Wiederholung, Aktivierung und Widerruf lokal. Noch keine native Integration, Universal-Link-Verifikation, Offline-Pufferung oder Apple-Konfigurationsänderung. Link enthält nur das kurzlebige Geheimnis im Fragment. Kein Einsatz mit echten Geräten vor Abnahme. Pro Batch derzeit ein Track, keine Verbindung zwischen Batchgrenzen.
