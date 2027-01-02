@@ -3,6 +3,13 @@
 Technisches Protokoll aller Versionen. Die kurze Fassung für Besucher steht in `releases.json` und auf der Seite „Neuigkeiten“.
 Ablauf und Nummern: [docs/VERSIONEN.md](docs/VERSIONEN.md). Die Nummern 1.1.0 bis 2.53.1 wurden am 02.01.2027 nachträglich vergeben.
 
+## 2.55.0 · 02.01.2027 · Kalender auf der Karte ausgebaut
+
+- Kalender (`daybar.js`): Schnellwahl, ganzer Monat, ganzes Jahr, Zeitraum aus zwei Tagen, Übersicht aller Jahre und Monate, Wischen, Pfeiltasten, Markierung für heute und die aktuelle Auswahl. Ersetzt das Feld `input type=month`.
+- Farbstufen je Tag fest bis 5, 15, 40 km und mehr, gleich in iOS und Android.
+- Die Tagesleiste nennt den Zeitraum, den die Karte ohne gewählten Tag zeigt („30 Tage“, „Dez 2026“, „2026“), statt immer „Alle“.
+- Neue Browserprüfung `tests/calendar.cjs`.
+
 ## 2.54.0 · 02.01.2027 · Live-Modus neu gebaut, Versionen und Neuigkeiten
 
 - Live-Modus (`live.js`, `livetrack.js`): drei Größen (klein, Karte, ganz groß), auf dem Handy startet er klein. Folgen mit Norden oben oder in Fahrtrichtung, „Nur Karte“, Bildschirm bleibt an.

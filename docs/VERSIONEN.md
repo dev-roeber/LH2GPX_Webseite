@@ -22,4 +22,4 @@ Die Apps haben eigene Nummern. 1.1.0 bis 2.53.1 wurden am 02.01.2027 nachträgli
 - Im Pull Request schlägt `unit` fehl, wenn sich `dist/` oder `backend/` (ohne Tests) ohne höhere Version geändert hat.
 - Nach dem Zusammenführen legt `.github/workflows/release.yml` Tag und GitHub-Release an.
 
-Live prüfen: Fußzeile der Startseite (Website), `/api/v1/health` (Backend).
+Live prüfen: Fußzeile der Startseite (Website), `/api/v1/health` (Backend, nur auf dem Server: `curl 127.0.0.1:18762/api/v1/health`).

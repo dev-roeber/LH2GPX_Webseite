@@ -1,10 +1,10 @@
 {
   "name": "lh2gpx-web",
-  "version": "2.54.0",
+  "version": "2.55.0",
   "private": true,
   "scripts": {
     "test": "node --test check.cjs tests/consent.cjs",
-    "test:browser": "node tests/browser.cjs && node tests/webkonto.cjs && node tests/smoke.cjs && node tests/offline.cjs && node tests/cockpit.cjs && node tests/insights.cjs && node tests/home.cjs && node tests/quick.cjs && node tests/login.cjs && node tests/radar.cjs && node tests/warn.cjs && node tests/weather.cjs && node tests/guide.cjs && node tests/maptools.cjs && node tests/live.cjs && node tests/a11y.cjs && node tests/lang.cjs",
+    "test:browser": "node tests/browser.cjs && node tests/webkonto.cjs && node tests/smoke.cjs && node tests/offline.cjs && node tests/cockpit.cjs && node tests/insights.cjs && node tests/home.cjs && node tests/quick.cjs && node tests/login.cjs && node tests/radar.cjs && node tests/warn.cjs && node tests/weather.cjs && node tests/guide.cjs && node tests/maptools.cjs && node tests/live.cjs && node tests/calendar.cjs && node tests/a11y.cjs && node tests/lang.cjs",
     "test:layout": "node tests/layout.cjs",
     "check": "node scripts/check-syntax.cjs && node scripts/version.cjs --check",
     "benchmark": "POINTS=2000000 node --test check.cjs tests/consent.cjs"

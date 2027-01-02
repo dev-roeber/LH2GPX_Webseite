@@ -37,7 +37,7 @@ jobs:
       matrix:
         include:
           - {name: start, browser: chromium, tests: smoke}
-          - {name: karte, browser: chromium, tests: browser webkonto offline radar warn weather live layout}
+          - {name: karte, browser: chromium, tests: browser webkonto offline radar warn weather live calendar layout}
           - {name: seiten, browser: chromium, tests: cockpit insights home quick login guide maptools a11y lang}
           # Nur diese Dateien kennen LH2GPX_BROWSER, die übrigen starten immer Chromium
           - {name: alle, browser: webkit, tests: browser cockpit insights login}
