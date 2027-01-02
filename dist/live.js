@@ -109,11 +109,12 @@ const Live=(()=>{
   }
   // Im Hintergrund und auf anderen Seiten ruht die Verbindung, danach geht es von selbst weiter.
   function visibility(){if(!onMap()){if(stream||request||timer)stopConnection();timer=0}else if(!terminal&&!stream&&!request){attempt=0;st.flown=false;connect()}}
-  const later=()=>setTimeout(visibility)
+  // Der Seitenwechsel blendet weich über, #karte erscheint erst danach. Deshalb zählt die Karte selbst, nicht die Adresse.
+  const later=()=>setTimeout(visibility),shownAgain=new MutationObserver(visibility)
   st.selectDevice=slot=>{st.slot=slot;st.now=null;stopConnection();message('Gerät wird verbunden …',true);terminal=false;attempt=0;connect()}
-  document.addEventListener('visibilitychange',visibility);addEventListener('hashchange',later);addEventListener('pagehide',stopConnection);addEventListener('pageshow',later)
+  document.addEventListener('visibilitychange',visibility);shownAgain.observe($('#karte'),{attributes:true,attributeFilter:['hidden']});addEventListener('pagehide',stopConnection);addEventListener('pageshow',later)
   connect()
-  return ()=>{active=false;document.removeEventListener('visibilitychange',visibility);removeEventListener('hashchange',later);removeEventListener('pagehide',stopConnection);removeEventListener('pageshow',later);stopConnection()}
+  return ()=>{active=false;document.removeEventListener('visibilitychange',visibility);shownAgain.disconnect();removeEventListener('pagehide',stopConnection);removeEventListener('pageshow',later);stopConnection()}
  }})
  register('device',{name:'Dieses Gerät',note:'Standort dieses Browsers. Bleibt auf dem Gerät.',start(){
   if(!navigator.geolocation)throw Error('Dieser Browser bietet keinen Standortzugriff.')
@@ -377,7 +378,7 @@ const Live=(()=>{
   for(const b of all('[data-src]'))b.onclick=async()=>{const f=$('#liveFeed')?.value.trim();if(f!=null)cfg.liveFeed=f;close();start(b.dataset.src)}
  }
  new ResizeObserver(()=>geo.style.setProperty('--live-h',hud.hidden?'0px':hud.offsetHeight+16+'px')).observe(hud)
- addEventListener('hashchange',()=>setTimeout(()=>{if(!st.on)return;if(!onMap())root.classList.remove('live-free');awake();render()}))
+ new MutationObserver(()=>{if(!st.on)return;if(!onMap())root.classList.remove('live-free');awake();render()}).observe($('#karte'),{attributes:true,attributeFilter:['hidden']})
  // Wer die Karte selbst verschiebt, will sich umsehen: Folgen endet, der Knopf holt den Punkt zurück.
  map.on('dragstart',()=>{goal=null;if(st.on&&st.follow&&st.now){st.follow=st.turn=false;render()}})
  map.on('rotatestart',e=>{if(st.on&&st.turn&&e.originalEvent){st.turn=false;render()}})

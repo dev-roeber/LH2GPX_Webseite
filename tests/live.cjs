@@ -56,7 +56,9 @@ server.removeAllListeners('request');server.on('request',(q,r)=>{
    const before=opened;for(const s of [...streams])s.end();assert.ok(await p.locator('.live-dot').isVisible());await p.waitForFunction(()=>Live.state.legs.length>0&&Live.state.now);for(let i=0;i<50&&opened===before;i++)await p.waitForTimeout(100);assert.ok(opened>before,name+': neu verbunden');assert.ok(await p.locator('.live-dot').isVisible())
    assert.equal(await p.evaluate(()=>Live.state.legs.length),2)
    // Andere Seite und zurück: Live ruht und läuft weiter
-   await p.evaluate(()=>{location.hash='tage'});for(let i=0;i<50&&streams.size;i++)await p.waitForTimeout(100);assert.equal(streams.size,0);await p.evaluate(()=>{location.hash='karte'});for(let i=0;i<50&&!streams.size;i++)await p.waitForTimeout(100);assert.equal(streams.size,1,name+': nach dem Seitenwechsel')
+   await p.evaluate(()=>{location.hash='tage'});for(let i=0;i<150&&streams.size;i++)await p.waitForTimeout(100);assert.equal(streams.size,0);await p.evaluate(()=>{location.hash='karte'});for(let i=0;i<150&&!streams.size;i++)await p.waitForTimeout(100);assert.equal(streams.size,1,name+': nach dem Seitenwechsel')
+   // Echte Browser blenden über: #karte erscheint erst deutlich nach dem Adresswechsel
+   await p.evaluate(()=>{document.querySelector('#karte').hidden=true});for(let i=0;i<150&&streams.size;i++)await p.waitForTimeout(100);assert.equal(streams.size,0);await p.evaluate(()=>{document.querySelector('#karte').hidden=false});for(let i=0;i<150&&!streams.size;i++)await p.waitForTimeout(100);assert.equal(streams.size,1,name+': nach dem Überblenden')
    // Zweites Gerät steht mit Namen auf der Karte, Antippen wählt es
    await p.evaluate(()=>Live.size('full'));await p.locator('.lv-devices [data-slot="2"]').click();for(let i=0;i<50&&slot!=='2';i++)await p.waitForTimeout(100);assert.equal(slot,'2');await p.locator('.live-dot').waitFor()
    // Nichts Sichtbares mehr (Privatzone, Gerät entfernt): Punkt und Weg verschwinden sofort
